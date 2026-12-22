@@ -426,7 +426,7 @@ export const CITY_SEASONS_A: readonly CitySeason[] = [
           { who: 'sol', text: "Mei. She's giving a free dumpling with every lantern, I just know it.", vi: "Bà Mei. Thể nào bà cũng tặng mỗi khách một cái há cảo, tôi biết mà." },
           { who: 'you', text: "Leo, who's that waving by the bus?", vi: "Anh Leo, ai đang vẫy ở chỗ xe buýt kia vậy?" },
           { who: 'nora', text: "Surprise, little brother. Close your mouth, you'll swallow a moth.", vi: "Bất ngờ chưa, em trai. Ngậm miệng lại, kẻo nuốt phải bướm đêm." },
-          { who: 'square', text: "Nora? You're here? In twelve years you've never come down!", vi: "Chị Nora? Chị ở đây à? Bao nhiêu năm chị có xuống lần nào đâu!" },
+          { who: 'square', text: "Nora? You're here? In twelve years you've never come down!", vi: "Chị Nora? Chị ở đây à? Mười hai năm nay chị có xuống lần nào đâu!" },
           { who: 'nora', text: "Sunflowers for you. And Theo's brought your niece, on her first bus.", vi: "Hoa hướng dương cho em. Còn anh Theo bế cô cháu gái, lần đầu được đi xe buýt." },
           { who: 'theo', text: "She slept from Old Bridge to Hill Farm. Then she saw the lanterns.", vi: "Con ngủ từ cầu Cũ tới trang trại Đồi. Rồi con nhìn thấy đèn lồng." },
           { who: 'nora', text: "And hello, you! Did he make you hang lanterns too?", vi: "Chào cả bạn nữa! Nó bắt bạn treo đèn lồng luôn hả?" },
@@ -604,7 +604,7 @@ export const CITY_SEASONS_A: readonly CitySeason[] = [
           { who: 'frank', text: "Thirty years, and I've never once asked him that.", vi: "Ba mươi năm, mà tôi chưa hỏi nó câu đó lần nào." },
         ],
         questions: [
-          { q: 'Vì sao cả sáng ông Frank chẳng bán được gì?', options: ['Colin đến tận sạp gây sự', 'Ben đòi bán tiệm cho FreshWay', 'Ông vừa biết FreshWay sẽ mở ở thị trấn'], answer: 2 },
+          { q: 'Vì sao sáng nay ông Frank khó ở?', options: ['Colin đến tận sạp gây sự', 'Ben đòi bán tiệm cho FreshWay', 'Ông vừa biết FreshWay sẽ mở ở thị trấn'], answer: 2 },
           { q: 'Hal mất bao nhiêu khách khi siêu thị mở quầy cá?', options: ['Một phần ba', 'Một nửa số khách', 'Gần hết khách'], answer: 0 },
           { q: 'Theo Hal, ông Frank nên làm gì?', options: ['Lên văn phòng nói chuyện với Colin', 'Hỏi xem Ben thật sự muốn gì', 'Khuyên Ben bán tiệm cho sớm'], answer: 1 },
         ],

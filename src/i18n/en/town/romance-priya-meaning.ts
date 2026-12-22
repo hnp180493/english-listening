@@ -680,7 +680,7 @@ const romancePriyaMeaning: Record<string, string> = {
   'Hana bảo đó là ly cà phê thứ một trăm em uống hết kể từ đám cưới.': 'Hana says that was the hundredth coffee I\'ve finished since the wedding.',
   'Cô ấy đếm từ đầu đến giờ. Còn vẽ cả biểu đồ.': 'She\'s been counting all along. She even drew a chart.',
   'Dĩ nhiên rồi.': 'Of course she did.',
-  'Cô ấy muốn đóng khung nó. Treo cạnh cái dập ghim.': 'She wants to frame it. And hang it next to the stapler.',
+  'Hana muốn đóng khung cái biểu đồ. Treo cạnh cái dập ghim.': 'She wants to frame it. And hang it next to the stapler.',
   'Chín giờ hai mươi lăm': 'Nine twenty-five',
   'Đây là khúc vỉa hè anh đã hỏi em. Sáng nào em cũng đi ngang.': 'This is the bit of pavement where you asked me. I walk past it every morning.',
   'Có sáng em vẫn ngồi phòng mười bốn mười phút. Anh vẫn gõ cửa hai lần.': 'Some mornings I still sit in room fourteen for ten minutes. You still knock twice.',

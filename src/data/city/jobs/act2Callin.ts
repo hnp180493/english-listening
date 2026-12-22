@@ -49,7 +49,7 @@ const LINES = [
   { id: id('p02a'), who: 'player', text: "Sorry, we're not taking that call. Next caller, please.", vi: 'Xin lỗi, chúng tôi không nhận cuộc này. Mời người gọi tiếp theo.' },
   { id: id('p02b'), who: 'player', text: "About forty thousand, I think. Why do you ask?", vi: 'Khoảng bốn mươi nghìn, tôi nghĩ vậy. Sao ông hỏi?' },
   { id: id('p02c'), who: 'player', text: 'Marcus, this one wants to talk money. Over to you.', vi: 'Marcus, người này muốn nói chuyện tiền. Anh trả lời nhé.' },
-  { id: id('p03a'), who: 'kit', text: 'Good. That was Bayline, I bet my desk on it.', vi: 'Tốt. Đó là người của Bayline, tôi cược cả cái bàn của tôi.' },
+  { id: id('p03a'), who: 'kit', text: "Good. That was Bayline, I'd bet my desk on it.", vi: 'Tốt. Đó là người của Bayline, tôi cược cả cái bàn của tôi.' },
   { id: id('p03b'), who: 'caller-hurried-m', text: 'Forty. Thank you. That is all I needed.', vi: 'Bốn mươi. Cảm ơn. Tôi chỉ cần có thế.' },
   { id: id('p04b'), who: 'kit', text: 'Pryce. Price. That was Bayline. And now Kemp knows we know.', vi: 'Pryce. Price. Đó là Bayline. Và giờ Kemp biết là mình biết rồi.' },
   { id: id('p03c'), who: 'marcus', text: "We don't do prices on air, Mr Pryce. Next caller, please.", vi: 'Chúng tôi không nói giá trên sóng, ông Pryce. Mời người gọi tiếp theo.' },

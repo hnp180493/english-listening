@@ -17,7 +17,7 @@ const office: Record<string, string> = {
   'Nhận lỗi đặt hàng thay ông': 'Take the blame for his order',
   'Viết thư xin lỗi hội đồng': 'Write an apology letter to the board',
   'Đóng cửa văn phòng sớm': 'Close the office early',
-  'Bạn ghi biên bản nhé. Không cần khôn lỏi gì. Chỉ ai nói gì, và mọi con số.': 'You\'re taking the minutes. You don\'t need to be clever. Just who says what, and every number.',
+  'Bạn ghi biên bản nhé. Không cần tỏ ra thông minh đâu. Chỉ ai nói gì, và mọi con số.': 'You\'re taking the minutes. You don\'t need to be clever. Just who says what, and every number.',
   '...Anh ghi biên bản. Nếu em im lặng, anh đá vào ghế em.': '...You\'re taking the minutes. And if I go quiet, kick my chair.',
   '...Anh ghi biên bản. Em chọn anh vì anh sẽ viết điều em nói, không phải điều lẽ ra em nên nói.': '...You\'re taking the minutes. I picked you because you\'ll write down what I say, not what I should have said.',
   'À! Sarah. Sarah ở Old Bridge. Cô có chút thời gian không?': 'Ah! Sarah. Sarah from Old Bridge. Have you a moment?',

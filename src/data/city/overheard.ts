@@ -29,7 +29,7 @@ export const CITY_OVERHEARD: readonly ListenScene[] = [
       { who: 'frank', text: 'Maybe those anglers keep the big ones for themselves.', vi: 'Biết đâu mấy tay câu đó giữ con to lại cho mình.' },
       { who: 'hal', text: 'I pay them by the kilo. They know exactly what I want.', vi: 'Tôi trả tiền theo cân. Họ thừa biết tôi cần loại nào.' },
       { who: 'frank', text: 'Then put them in a little bowl and call them sardines.', vi: 'Vậy thì bỏ chúng vào cái bát nhỏ rồi gọi là cá mòi đi.' },
-      { who: 'hal', text: 'Says the man selling comics with half the covers torn off.', vi: 'Nói nghe hay chưa, cái ông bán truyện rách nửa cái bìa.' },
+      { who: 'hal', text: 'Says the man selling comics with half the covers torn off.', vi: 'Nói nghe hay chưa, cái ông bán truyện mà nửa số cuốn rách mất bìa.' },
       { who: 'frank', text: 'Torn covers are half price, Hal. That is called business.', vi: 'Bìa rách thì bán nửa giá, Hal ạ. Thế gọi là buôn bán.' },
     ],
     gist: { q: 'Hal đang phàn nàn chuyện gì?', options: ['Frank bày sạp truyện chắn lối vào sạp cá', 'Người câu ở thị trấn toàn đem cá nhỏ tới', 'Cá ở cầu tàu dạo này bán đắt quá'], answer: 1 },

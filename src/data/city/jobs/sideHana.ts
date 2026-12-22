@@ -129,7 +129,7 @@ const LINES_2 = [
   // three messages about a book
   { id: b('m1'), who: 'colin', text: 'Morning, mate. Is there a book about shops in your library? For a friend.', vi: 'Chào mate. Thư viện có sách nào về cửa hàng không? Cho một người bạn.' },
   { id: b('m2'), who: 'yuki', text: 'Hello. I think I have a book of yours. About listening. Sorry it is late.', vi: 'Xin chào. Hình như tôi đang giữ một cuốn sách của các bạn. Về việc nghe. Xin lỗi vì trễ.' },
-  { id: b('m3'), who: 'finch', text: 'Sorry, sorry. A book for Priya is rather late. Quietly, no rush.', vi: 'Xin lỗi, xin lỗi. Cuốn sách của Priya hơi trễ hạn. Nhẹ nhàng thôi, không vội.' },
+  { id: b('m3'), who: 'finch', text: "Sorry, sorry. Priya's book is rather late. Quietly, no rush.", vi: 'Xin lỗi, xin lỗi. Cuốn sách của Priya hơi trễ hạn. Nhẹ nhàng thôi, không vội.' },
   { id: b('p01'), who: 'priya', text: 'Someone from the library rang? Which message? I am in trouble, aren\'t I.', vi: 'Thư viện gọi à? Tin nhắn nào? Tôi gặp rắc rối rồi phải không.' },
   { id: b('p02'), who: 'priya', text: 'That one says mate. That is Colin, being Colin.', vi: 'Cái đó nói mate. Là Colin, đúng kiểu Colin.' },
   { id: b('p03'), who: 'priya', text: "That's Yuki, the student. She says sorry once. Mr Finch says it twice.", vi: 'Đó là Yuki, cô sinh viên. Cô ấy chỉ xin lỗi một lần. Ông Finch nói hai lần.' },
@@ -138,7 +138,7 @@ const LINES_2 = [
   { id: b('f02'), who: 'finch', text: 'Sorry, sorry. You rang Yuki? She came in with her own book, very confused.', vi: 'Xin lỗi, xin lỗi. Bạn gọi cho Yuki à? Cô bé mang sách của chính mình tới, ngơ ngác lắm.' },
   { id: b('f03'), who: 'finch', text: 'Seven weeks, you say? Eleven, I am afraid. I count very carefully.', vi: 'Bảy tuần à? Mười một tuần cơ. Tôi đếm cẩn thận lắm.' },
   { id: b('f04'), who: 'finch', text: 'I do not say sorry four times. Twice is plenty. Four would be rude.', vi: 'Tôi đâu có xin lỗi bốn lần. Hai lần là đủ. Bốn lần thì bất lịch sự.' },
-  { id: b('z1'), who: 'hana', text: 'Two sorries, and you knew. I am nearly not needed.', vi: 'Hai tiếng xin lỗi, thế là bạn biết. Gần như không cần tôi nữa.' },
+  { id: b('z1'), who: 'hana', text: 'Two sorries, and you knew. You hardly need me now.', vi: 'Hai tiếng xin lỗi, thế là bạn biết. Gần như không cần tôi nữa.' },
   { id: b('z2'), who: 'hana', text: 'The book went home. Priya is reformed. For now.', vi: 'Cuốn sách đã về thư viện. Priya đã sửa mình. Tạm thời.' },
   { id: b('z3'), who: 'hana', text: 'Listen for what people repeat. Everybody repeats something.', vi: 'Nghe xem người ta hay lặp lại gì. Ai cũng lặp lại một thứ gì đó.' },
   { id: b('w1'), who: 'kit', text: 'The library on campus asks, kindly, for its books back. Mr Finch says sorry.', vi: 'Thư viện trường nhờ, rất lịch sự, mọi người trả sách. Ông Finch xin lỗi.' },
@@ -222,7 +222,7 @@ export const JOB_HANA_2: JobDoc = {
 const c = (key: string) => `job-hana3-${key}`;
 
 const LINES_3 = [
-  { id: c('01'), who: 'hana', text: 'My voice is back. Today I test you. Monday, three messages for Priya.', vi: 'Tôi có giọng lại rồi. Hôm nay tôi kiểm tra bạn. Thứ Hai, ba tin nhắn cho Priya.' },
+  { id: c('01'), who: 'hana', text: "My voice is back. Today I'm testing you. Monday, three messages for Priya.", vi: 'Tôi có giọng lại rồi. Hôm nay tôi kiểm tra bạn. Thứ Hai, ba tin nhắn cho Priya.' },
   { id: c('c01'), who: 'hana', text: "Mr Whitlock never gets Sarah's town right. He names it after a bus stop.", vi: 'Ông Whitlock chẳng bao giờ gọi đúng tên thị trấn của Sarah. Ông ấy gọi theo tên một trạm xe buýt.' },
   { id: c('c02'), who: 'hana', text: "The Monday meeting is at half nine, on the pavement, as usual.", vi: 'Cuộc họp thứ Hai lúc chín rưỡi, trên vỉa hè, như mọi khi.' },
   { id: c('c01r'), who: 'hana', text: 'A bus stop. Old Bridge, Hill Farm. Never the town.', vi: 'Một trạm xe buýt. Cầu Cũ, Trại Đồi. Không bao giờ là tên thị trấn.' },

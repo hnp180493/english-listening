@@ -100,7 +100,7 @@ export default gold({
     w('c3b', t('...That\'s not a thing. It\'s close. It\'s not it.', '...Đâu có ai nói vậy. Gần giống. Nhưng không phải.', 'confused')),
     w('c3c', t('Alone. Hm. No. It had a light in it.', 'Một mình. Hừm. Không. Trong đó có đèn.', 'thinking')),
     w(['c3b', 'c3c'],
-      x('bo', 'Again. Listen to the phone. Before the battery goes.', 'Thêm lần nữa. Nghe điện thoại đi. Trước khi hết pin.'),
+      x('bo', 'Again. Listen again. Before it\'s gone.', 'Thêm lần nữa. Nghe lại đi. Trước khi nó mất.'),
       y('Porch light. I\'m gonna leave the porch light on.', 'Đèn hiên. Tôi sẽ để đèn hiên sáng.'),
       t('Porch light. ...Porch light. Oh my God. That\'s it.', 'Đèn hiên. ...Đèn hiên. Trời ơi. Đúng rồi.', 'moved+'),
     ),

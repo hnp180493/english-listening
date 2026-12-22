@@ -197,7 +197,7 @@ export const SUITOR: Suitor = {
             heard: false,
             reply: [
               { who: 'them', en: 'Seven years? I wish. Not even close.', vi: 'Bảy năm á? Em ước. Còn lâu mới tới.', mood: 'pout' },
-              { who: 'them', en: "Eighteen. One year and a half. That's my record.", vi: 'Mười tám. Một năm rưỡi. Đó là kỷ lục của em.', mood: 'thinking', careful: true },
+              { who: 'them', en: "Eighteen. A year and a half. That's my record.", vi: 'Mười tám. Một năm rưỡi. Đó là kỷ lục của em.', mood: 'thinking', careful: true },
             ],
             then: {
               id: 'again',
@@ -290,7 +290,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "The agent's meeting me here at a quarter to nine tomorrow.", vi: 'Người môi giới hẹn gặp em ở đây lúc chín giờ kém mười lăm sáng mai.', mood: 'thinking' },
         { who: 'them', en: "Will you come? I'd rather not sign it on my own.", vi: 'Anh tới nhé? Em không muốn ký một mình.', mood: 'worried' },
         { who: 'narr', vi: 'Tám giờ rưỡi sáng hôm sau, bạn tới trước cửa hàng. Tess đã đứng đó, tay cầm cây bút.', if: 'tess-on-time' },
-        { who: 'them', en: "You came early. Hold my hand while I sign. My writing's shaking.", vi: 'Anh tới sớm. Nắm tay em lúc em ký nhé. Chữ em đang run.', mood: 'love', if: 'tess-on-time' },
+        { who: 'them', en: "You came early. Hold my hand while I sign. My writing's all shaky.", vi: 'Anh tới sớm. Nắm tay em lúc em ký nhé. Chữ em đang run.', mood: 'love', if: 'tess-on-time' },
         { who: 'narr', vi: 'Chín giờ năm, bạn chạy tới. Tess ngồi trên bậc cửa, bản hợp đồng đã ký nằm trên đầu gối.', unless: 'tess-on-time' },
         { who: 'them', en: "I signed at ten to nine. On my own. It's fine. Really.", vi: 'Em ký lúc chín giờ kém mười. Một mình. Không sao. Thật đấy.', mood: 'sad', unless: 'tess-on-time' },
         { who: 'them', en: "Four walls, and they're mine for a whole year. I've never had a year.", vi: 'Bốn bức tường, và chúng là của em trọn một năm. Em chưa từng có một năm nào như thế.', mood: 'moved' },
@@ -400,7 +400,7 @@ export const SUITOR: Suitor = {
           {
             id: 'tess-date-6-c',
             en: "Of course they're sure. You'll be brilliant, Tess.",
-            vi: 'Họ chắc là đúng rồi. Em sẽ làm tuyệt lắm, Tess.',
+            vi: 'Dĩ nhiên là họ chắc chắn rồi. Em sẽ làm tuyệt lắm, Tess.',
             points: 5,
             reply: [{ who: 'them', en: 'Brilliant. Everyone says brilliant. Nobody says stay.', vi: 'Tuyệt. Ai cũng bảo tuyệt. Chẳng ai bảo ở lại.', mood: 'sad' }],
           },
@@ -647,7 +647,7 @@ export const SUITOR: Suitor = {
         { who: 'you', en: "I made you a hot chocolate, Tess. And I'd like to marry you.", vi: 'Anh pha cho em một ly sô-cô-la nóng, Tess. Và anh muốn cưới em.' },
         { who: 'narr', vi: 'Tess nhìn chiếc nhẫn trên nắp ly rất lâu. Rồi cô tháo nó ra, đặt vào lòng bàn tay bạn, khép tay bạn lại.' },
         { who: 'them', en: "I love you. I do. I've never said that and stayed.", vi: 'Em yêu anh. Thật đấy. Em chưa từng nói câu đó mà vẫn ở lại.', mood: 'love' },
-        { who: 'them', en: 'But a few weeks ago, I nearly never opened this shop.', vi: 'Nhưng mới vài tuần trước thôi, em suýt nữa đã không mở cửa hàng này.', mood: 'worried' },
+        { who: 'them', en: "But a few weeks ago, I nearly didn't open this shop.", vi: 'Nhưng mới vài tuần trước thôi, em suýt nữa đã không mở cửa hàng này.', mood: 'worried' },
         { who: 'them', en: 'And that Sunday night, you went home. I still think about it.', vi: 'Mà tối Chủ nhật hôm đó, anh về nhà. Em vẫn còn nghĩ về chuyện đó.', mood: 'sad', if: 'tess-left-the-cart' },
         { who: 'them', en: 'And sometimes I say one thing, and you hear the other.', vi: 'Mà đôi khi em nói một đằng, anh lại nghe một nẻo.', mood: 'sad', unless: 'tess-left-the-cart' },
         { who: 'them', en: "Ask me again. I'm not going anywhere. That's new for me.", vi: 'Hỏi lại em nhé. Em không đi đâu cả. Với em, chuyện đó mới lắm.', mood: 'love' },
@@ -1786,8 +1786,8 @@ const consider3 = consider(
   'Ngày cuối. Mai giấy tờ có hiệu lực. Tess đang kéo cửa cuốn xe cà phê.',
   ["Tomorrow at ten it's done. Mrs Penrose said ten. Not eleven.", 'Mai mười giờ là xong. Bà Penrose bảo mười giờ. Không phải mười một.'],
   ["Anything to say? Last chance. I'm not asking twice.", 'Có gì muốn nói không? Cơ hội cuối. Em không hỏi lần hai đâu.'],
-  ["Don't let it be signed. Stay, Tess.", 'Đừng để nó có hiệu lực. Ở lại đi, Tess.'],
-  ['Let it be signed. We did our best.', 'Cứ để nó có hiệu lực. Mình đã cố hết sức.'],
+  ["Don't let it go through. Stay, Tess.", 'Đừng để nó có hiệu lực. Ở lại đi, Tess.'],
+  ['Let it go through. We did our best.', 'Cứ để nó có hiệu lực. Mình đã cố hết sức.'],
   ["Good. I was hoping you'd say that. Once was enough.", 'Tốt. Em đã mong anh nói câu đó. Một lần là đủ.'],
   ['We did. Look after yourself.', 'Ừ, mình đã cố. Giữ gìn sức khỏe nhé.'],
 );
@@ -1815,12 +1815,12 @@ const reconcile: DramaScene = {
   scene: 'Một chiều mưa, bạn ghé xe cà phê. Tess đang nếm thử một miếng bánh.',
   lines: [
     L('rc', 1, 'them', 'Attempt twenty. Still not right. Want a slice?', 'Lần thứ hai mươi. Vẫn chưa đúng. Anh ăn một miếng không?'),
-    L('rc', 2, 'them', 'Remember the shout from the back? One word? I still use it.', 'Nhớ tiếng hét từ sau bếp không? Một chữ ấy? Em vẫn làm theo.'),
-    L('rc', 3, 'them', 'One spoon. Every time. Since that day.', 'Một thìa. Lần nào cũng thế. Từ hôm đó.'),
+    L('rc', 2, 'them', "Remember the lemons at Poppy's? Just the yellow bit? I still do that.", 'Nhớ mấy quả chanh ở bếp Poppy không? Chỉ lấy phần vàng ấy? Em vẫn làm thế.'),
+    L('rc', 3, 'them', 'Gently. Every time. Since that night.', 'Nhẹ tay. Lần nào cũng thế. Từ tối hôm đó.'),
   ],
   blocks: [
     { kind: 'say', lines: [id('rc', 1), id('rc', 2), id('rc', 3)] },
-    { kind: 'question', about: id('rc', 2), q: 'Tess đang nhắc lại chuyện gì?', options: [{ id: 'honey', vi: 'Buổi thử bánh ở Twin Ovens, Dot hét chữ mật ong' }, { id: 'wheel', vi: 'Cabin số bảy trên vòng đu quay' }, { id: 'sunday', vi: 'Ngày Chủ nhật nghỉ ở phố biển' }], answer: 'honey', hit: 'reconcile-q' },
+    { kind: 'question', about: id('rc', 2), q: 'Tess đang nhắc lại chuyện gì?', options: [{ id: 'honey', vi: 'Buổi tối nướng bánh chanh ở bếp Twin Ovens' }, { id: 'wheel', vi: 'Cabin số bảy trên vòng đu quay' }, { id: 'sunday', vi: 'Ngày Chủ nhật nghỉ ở phố biển' }], answer: 'honey', hit: 'reconcile-q' },
   ],
 };
 

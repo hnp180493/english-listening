@@ -34,7 +34,7 @@ const LINES_1 = [
   { id: a('n04'), who: 'nell', text: "That's all. Tell Bridget she owes me a biscuit.", vi: 'Vậy thôi. Bảo Bridget là chị ấy nợ tôi một cái bánh quy.' },
   // what came of it
   { id: a('h01'), who: 'bridget', text: 'You went to bed seven? He moved. Eleven, by the window. Over here.', vi: 'Bạn tới giường bảy à? Ông ấy chuyển rồi. Giường mười một, cạnh cửa sổ. Đằng này.' },
-  { id: a('h02'), who: 'bridget', text: 'He took them with a milky tea. Nell says try again at lunch, with water.', vi: 'Ông ấy uống thuốc với trà sữa. Nell bảo trưa uống lại, bằng nước lọc.' },
+  { id: a('h02'), who: 'bridget', text: 'He took them with a milky tea. Nell says try again at lunch, with water.', vi: 'Ông ấy uống thuốc với trà pha sữa. Nell bảo trưa uống lại, bằng nước lọc.' },
   { id: a('h03'), who: 'bridget', text: "Mr Boyle? We've a Doyle. Same bag, I'm sure. I'll check the label.", vi: 'Ông Boyle á? Ở đây có ông Doyle. Chắc cùng túi đấy. Để tôi xem nhãn.' },
   { id: a('h04'), who: 'bridget', text: 'At night? Nell would have my head. Breakfast, it says here.', vi: 'Buổi tối á? Nell mà biết thì chết tôi. Trên này ghi là bữa sáng.' },
   { id: a('h05'), who: 'bridget', text: 'Bed eleven, two tablets at breakfast, water. Perfect.', vi: 'Giường mười một, hai viên vào bữa sáng, nước lọc. Hoàn hảo.' },
@@ -249,7 +249,7 @@ const LINES_3 = [
   { id: c('c02'), who: 'nell', text: 'And fifty candles, if Poppy has fifty. Not fifteen. She will notice.', vi: 'Và năm mươi cây nến, nếu Poppy có đủ. Không phải mười lăm. Chị ấy sẽ để ý đấy.' },
   { id: c('c01r'), who: 'nell', text: 'Lemon. The yellow one.', vi: 'Vị chanh. Cái màu vàng.' },
   { id: c('c02r'), who: 'nell', text: 'Fifty. Five, oh.', vi: 'Năm mươi. Năm, không.' },
-  { id: c('c03'), who: 'nell', text: "Here she comes. Act normal. Whatever that is.", vi: 'Chị ấy tới kìa. Làm như bình thường đi. Bình thường là sao cũng được.' },
+  { id: c('c03'), who: 'nell', text: "Here she comes. Act normal. Whatever that is.", vi: 'Chị ấy tới kìa. Làm như bình thường đi. Mà bình thường là thế nào thì chịu.' },
   // two at once: Bridget chatting to the learner, Poppy on Nell's phone
   { id: c('g01'), who: 'nell', text: 'Bridget! We were just talking about tablets. Oh, my phone.', vi: 'Bridget! Bọn tôi đang nói chuyện thuốc men thôi. Ơ, điện thoại tôi.' },
   { id: c('b01'), who: 'bridget', text: "What are you two whispering about? Never mind. I've had a day.", vi: 'Hai người thì thầm gì thế? Thôi kệ. Tôi mệt cả ngày rồi.' },

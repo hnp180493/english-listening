@@ -205,7 +205,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Chưa hết trang, đầu Emma đã ngả lên vai bạn. Bạn để yên cho cô ngủ. Mặt trời lặn dần sau mặt hồ.' },
         { who: 'them', en: "What time is it? It's dark! Why didn't you wake me up?", vi: 'Mấy giờ rồi? Tối mịt rồi! Sao anh không gọi em dậy?', mood: 'surprised' },
         { who: 'them', en: "Somebody was going to pick up a cake at six. I wasn't there!", vi: 'Sáu giờ có người đến lấy bánh. Mà em lại không có ở đó!', mood: 'sad' },
-        { who: 'you', en: 'Joss gave it to them. He sent a picture. Look at it.', vi: 'Joss đưa bánh cho họ rồi. Cậu ấy gửi ảnh đây. Em xem này.' },
+        { who: 'you', en: 'Joss gave it to them. He sent a picture. Here, look.', vi: 'Joss đưa bánh cho họ rồi. Cậu ấy gửi ảnh đây. Em xem này.' },
         { who: 'them', en: "You don't get it. The last time I wasn't there for somebody...", vi: 'Anh không hiểu đâu. Lần trước, lúc người ta cần mà em không có ở đó...', mood: 'sad' },
         { who: 'narr', vi: 'Emma bỏ lửng câu nói. Cô phủi cỏ trên váy, phủi mãi không thôi.' },
         { who: 'them', en: 'So what happened in the book? Did she open the bakery?', vi: 'Thế trong sách sao rồi? Cô ấy có mở được tiệm bánh không?', mood: 'gentle' },
@@ -403,7 +403,7 @@ export const SUITOR: Suitor = {
             en: 'The cafe can wait an hour. And I can wait for you.',
             vi: 'Quán chờ một tiếng cũng được. Còn anh thì chờ em được.',
             points: 20,
-            reply: [{ who: 'them', en: "Hey! Don't make me cry in the pasta.", vi: 'Này! Đừng làm em khóc vào đĩa mì chứ.', mood: 'moved' }],
+            reply: [{ who: 'them', en: "Hey! Don't make me cry into my pasta.", vi: 'Này! Đừng làm em khóc vào đĩa mì chứ.', mood: 'moved' }],
           },
           {
             id: 'cafe-date-10-c',

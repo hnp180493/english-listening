@@ -52,7 +52,7 @@ const ORDERS: readonly ShiftOrder[] = [
   o(2, 1, 'm', 'Hello, can you tell Mr Whitlock the meeting has moved to half past eleven, please?', 'Alô, chị báo ông Whitlock là cuộc họp đã dời sang mười một rưỡi giúp tôi nhé.', 'whitlock', 'moved', 'h1130'),
   o(3, 1, 'f', "Good morning, this is for Sarah. There's a parcel for her at the desk, so please collect it by four.", 'Chào buổi sáng, tin này gửi Sarah. Có một bưu kiện của cô ấy ở quầy, nhờ cô ấy tới lấy chậm nhất bốn giờ.', 'sarah', 'parcel', 'by4'),
   o(4, 1, 'm', "Hi, can you tell Vivian I'm running late? I'll be there at quarter past two.", 'Chào chị, báo Vivian giúp tôi là tôi sẽ đến muộn nhé? Hai giờ mười lăm tôi tới.', 'vivian', 'late', 'h215'),
-  o(5, 1, 'f', 'Hello, could you ask Dev to send the file first thing tomorrow, please?', 'Alô, anh nhờ Dev gửi tệp cho tôi vào sáng sớm mai được không?', 'dev', 'file', 'tmrw'),
+  o(5, 1, 'f', 'Hello, could you ask Dev to send the file first thing tomorrow, please?', 'Alô, chị nhờ Dev gửi tệp cho tôi vào sáng sớm mai được không?', 'dev', 'file', 'tmrw'),
   o(6, 1, 'm', "Can you tell Hana I'm running late? I should be there by noon.", 'Chị báo Hana giúp tôi là tôi sẽ đến muộn nhé? Chắc trưa tôi tới.', 'hana', 'late', 'noon'),
   o(7, 1, 'f', 'Hi, this is for Priya. The meeting has moved to quarter past two.', 'Chào chị, tin này gửi Priya. Cuộc họp đã dời sang hai giờ mười lăm.', 'priya', 'moved', 'h215'),
   o(8, 1, 'm', 'Could you ask Mr Whitlock to call me back by four, please?', 'Chị nhờ ông Whitlock gọi lại cho tôi chậm nhất bốn giờ nhé.', 'whitlock', 'call', 'by4'),

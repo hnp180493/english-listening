@@ -54,7 +54,7 @@ export const SUITOR: Suitor = {
     title: 'Cuốn sách cầm ngược',
     scene: 'Hiệu sách Harbour Press lúc sắp đóng cửa. Bạn đứng ở kệ truyện trinh thám đã một tiếng, tay cầm một cuốn sách.',
     lines: [
-      { who: 'them', en: "We close in five minutes. You've been on that shelf for an hour.", vi: 'Năm phút nữa tôi đóng cửa. Bạn đứng ở kệ đó cả tiếng rồi.', mood: 'neutral' },
+      { who: 'them', en: "We close in five minutes. You've been at that shelf for an hour.", vi: 'Năm phút nữa tôi đóng cửa. Bạn đứng ở kệ đó cả tiếng rồi.', mood: 'neutral' },
       { who: 'you', en: "I wasn't really reading, Claire.", vi: 'Thật ra tôi chẳng đọc gì cả, Claire.' },
       { who: 'them', en: "I know. You've held that book upside down since six.", vi: 'Tôi biết. Bạn cầm ngược cuốn đó từ sáu giờ rồi.', mood: 'thinking' },
       { who: 'you', en: "I didn't come for a book. I think I'm falling for you.", vi: 'Tôi đâu có đến vì sách. Tôi nghĩ là tôi đang phải lòng bạn.' },
@@ -466,7 +466,7 @@ export const SUITOR: Suitor = {
           },
           {
             id: 'claire-date-7-f',
-            en: 'Only sixteen pages? That is kind, for twelve years. Send them.',
+            en: "Only sixteen pages? That's kind, for twelve years. Send them.",
             vi: 'Có mười sáu trang thôi à? Vậy là nhẹ tay lắm, so với mười hai năm. Gửi đi em.',
             points: -5,
             heard: false,
@@ -527,8 +527,8 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'school', en: "Claire? You're getting on the nine? You never come down.", vi: 'Chị? Chị định lên xe số 9 à? Chị có bao giờ xuống đâu.' },
         { who: 'them', en: "And you're getting off it. On a Sunday. With no honey.", vi: 'Còn em thì đang xuống xe. Vào Chủ nhật. Mà không mang mật ong.', mood: 'surprised' },
         { who: 'other', as: 'school', en: "I couldn't wait. I brought you this. I've kept it twenty years.", vi: 'Em không đợi được. Em mang cho chị cái này. Em giữ nó hai mươi năm rồi.' },
-        { who: 'narr', vi: 'Trong phong bì là mười một trang giấy kẻ ô, chữ trẻ con, kín mực đỏ đã phai. Claire đứng yên.', cg: 'claire-cg-two-envelopes' },
-        { who: 'other', as: 'school', en: 'Cut the rain, keep page ninety, the rest is good. That is all?', vi: 'Cắt bớt cơn mưa, giữ trang chín mươi, phần còn lại hay. Chỉ có vậy thôi à?' },
+        { who: 'narr', vi: 'Trong phong bì là mười một trang giấy kẻ ô, chữ trẻ con, kín mực đỏ đã phai. Claire đứng yên. Daniel nghiêng đầu, đọc to dòng bút chì ngoài phong bì của chị.', cg: 'claire-cg-two-envelopes' },
+        { who: 'other', as: 'school', en: 'Cut the rain, keep page ninety, the rest is good. That\'s all?', vi: 'Cắt bớt cơn mưa, giữ trang chín mươi, phần còn lại hay. Chỉ có vậy thôi à?' },
         { who: 'them', en: "That's all. I'm circling good.", vi: 'Chỉ vậy thôi. Chị khoanh chữ hay.', mood: 'moved' },
       ],
       choice: {
@@ -740,8 +740,8 @@ export const SUITOR: Suitor = {
           },
           {
             id: 'claire-mend-1-g',
-            en: 'Ninety? Then we had better start before dark.',
-            vi: 'Chín mươi thùng á? Vậy phải bắt đầu trước khi trời tối.',
+            en: "Ninety? Then we'd better get started right now.",
+            vi: 'Chín mươi thùng á? Vậy phải bắt tay vào ngay thôi.',
             points: -5,
             heard: false,
             reply: [{ who: 'them', en: "Ninety? Nineteen. We'll be done by supper.", vi: 'Chín mươi á? Mười chín thôi. Trước bữa tối là xong.', mood: 'pout' }],
@@ -1090,7 +1090,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'amira', en: 'Three hundred labels. Three languages. Nora says check the English first.', vi: 'Ba trăm cái nhãn. Ba thứ tiếng. Nora bảo nhờ chị soát phần tiếng Anh trước.' },
         { who: 'them', en: 'Saffron has a double F. Everything else is lovely.', vi: 'Chữ saffron có hai chữ F. Còn lại đều đẹp.', mood: 'thinking' },
         { who: 'other', as: 'amira', en: 'Two hundred are printed already. Every single one.', vi: 'Hai trăm cái in xong rồi. Không sót cái nào.' },
-        { who: 'them', en: 'Nobody reads a label as closely as I do. Probably.', vi: 'Chẳng ai đọc nhãn kỹ như em đâu. Chắc vậy.', mood: 'worried' },
+        { who: 'them', en: 'Nobody reads a label as closely as I do. Probably.', vi: 'Chẳng ai đọc nhãn kỹ như chị đâu. Chắc vậy.', mood: 'worried' },
       ],
       choice: {
         after: 3,
@@ -1178,7 +1178,7 @@ export const SUITOR: Suitor = {
       scene: 'Một năm sau đám cưới, giờ đóng cửa. Trên tường sau quầy, trong một khung kính nhỏ, là mười một trang giấy kẻ ô kín mực đỏ, treo cạnh cuốn sách của Daniel.',
       lines: [
         { who: 'them', en: 'Daniel framed it. The red pen and all. For our anniversary.', vi: 'Daniel đóng khung nó. Cả vết mực đỏ. Làm quà kỷ niệm ngày cưới.', mood: 'happy' },
-        { who: 'them', en: 'He says every writer needs one bad editor, and one good one.', vi: 'Nó bảo nhà văn nào cũng cần một biên tập viên tệ, và một người tốt.', mood: 'thinking' },
+        { who: 'them', en: 'He says every writer needs one bad editor, and one good one.', vi: 'Nó bảo nhà văn nào cũng cần một biên tập viên tệ, và một biên tập viên giỏi.', mood: 'thinking' },
         { who: 'you', en: 'And which one were you?', vi: 'Còn em là người nào?' },
         { who: 'them', en: 'Both. Turn the sign to closed. My favourite hour.', vi: 'Cả hai. Anh lật biển sang đóng cửa đi. Giờ em thích nhất.', mood: 'love' },
       ],
@@ -1747,7 +1747,7 @@ const consider2 = consider(
   'Ngày thứ hai. Claire gọi cho bạn, giọng hơi run vì ghét điện thoại.',
   ['Daniel rang. He wants to know what to call you now.', 'Daniel gọi. Nó muốn biết giờ nên gọi anh là gì.'],
   ['What should I tell him?', 'Em nên nói gì với nó?'],
-  ["Tell him I'm still his brother in law. I want us back.", 'Bảo thầy ấy là anh vẫn là anh rể. Anh muốn mình quay lại.'],
+  ["Tell him I'm still his brother-in-law. I want us back.", 'Bảo thầy ấy là anh vẫn là anh rể. Anh muốn mình quay lại.'],
   ["Tell him the truth. It's over.", 'Cứ nói thật với thầy ấy. Hết rồi.'],
   ["Then I'll tell him. He'll be relieved. So am I.", 'Vậy em sẽ nói. Nó sẽ nhẹ cả người. Em cũng vậy.'],
   ["I will. He'll write it down somewhere, I expect.", 'Em sẽ nói. Chắc nó lại ghi vào đâu đó.'],
@@ -1757,8 +1757,8 @@ const consider3 = consider(
   'Ngày cuối. Mai là giấy tờ có hiệu lực. Claire đang lật tấm biển sang đóng cửa.',
   ["Tomorrow it's signed and done. The last page, I suppose.", 'Mai là ký xong hết. Trang cuối rồi, chắc vậy.'],
   ["Is there anything you'd change?", 'Anh có muốn sửa gì không?'],
-  ["Don't let it be signed. Stay, Claire. Please.", 'Đừng để nó có hiệu lực. Ở lại đi Claire. Anh xin em.'],
-  ['Let it be signed. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
+  ["Don't let it go through. Stay, Claire. Please.", 'Đừng để nó có hiệu lực. Ở lại đi Claire. Anh xin em.'],
+  ['Let it go through. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
   ["Then strike it out. I was hoping you'd say that.", 'Vậy thì gạch nó đi. Em đã mong anh nói vậy.'],
   ['We did. Look after yourself.', 'Ừ, mình đã cố. Anh giữ gìn sức khỏe.'],
 );
@@ -1786,12 +1786,12 @@ const reconcile: DramaScene = {
   scene: 'Một chiều mưa. Bạn ghé tiệm, tóc ướt sũng; Claire đang đứng ở cửa nhìn ra phố.',
   lines: [
     L('rc', 1, 'them', "You're soaked. Some people never learn.", 'Anh ướt sũng rồi. Có người chẳng bao giờ rút kinh nghiệm.'),
-    L('rc', 2, 'them', 'Best wet day in years, I said once. On the promenade.', 'Ngày mưa vui nhất trong mấy năm, em từng nói vậy. Ở phố biển.'),
+    L('rc', 2, 'them', 'Best wet day in years, I said once. At the station.', 'Ngày mưa vui nhất trong mấy năm, em từng nói vậy. Ở ga.'),
     L('rc', 3, 'them', 'I never did cross that line out.', 'Em chưa bao giờ gạch câu đó đi.'),
   ],
   blocks: [
     { kind: 'say', lines: [id('rc', 1), id('rc', 2), id('rc', 3)] },
-    { kind: 'question', about: id('rc', 2), q: 'Claire đang nhắc lại chuyện gì?', options: [{ id: 'rain', vi: 'Buổi chiều mắc mưa trên phố biển' }, { id: 'library', vi: 'Buổi hẹn ở thư viện ông Finch' }, { id: 'proposal', vi: 'Trang giấy cầu hôn' }], answer: 'rain', hit: 'reconcile-q' },
+    { kind: 'question', about: id('rc', 2), q: 'Claire đang nhắc lại chuyện gì?', options: [{ id: 'rain', vi: 'Buổi sáng mắc mưa ở cửa ga' }, { id: 'library', vi: 'Buổi hẹn ở thư viện ông Finch' }, { id: 'proposal', vi: 'Trang giấy cầu hôn' }], answer: 'rain', hit: 'reconcile-q' },
   ],
 };
 

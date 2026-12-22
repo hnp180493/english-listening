@@ -253,7 +253,7 @@ export const SUITOR: Suitor = {
             points: 15,
             heard: true,
             reply: [
-              { who: 'them', en: 'It\'s the ring that makes it good. It\'s Amira\'s mum\'s. I mind it for her.', vi: 'Là chiếc nhẫn làm nó tốt. Nhẫn của mẹ Amira. Anh giữ giùm cô ấy.' },
+              { who: 'them', en: 'It\'s the ring that makes it good. It\'s Amira\'s mum\'s. I\'m minding it for her.', vi: 'Tuần này vui là nhờ chiếc nhẫn. Nhẫn của mẹ Amira. Anh đang giữ giùm cô ấy.' },
             ],
           },
           {
@@ -273,13 +273,13 @@ export const SUITOR: Suitor = {
     {
       id: 'jonah-date-7',
       title: 'Hẹn hò lần bảy: gara nhà Mia',
-      scene: 'Chiều Chủ nhật, gara nhà Mia. Cuộn băng cũ, giá để trống, một cái trống đã bị gió hỏng. Mia mở cửa cuốn lên cho hai người.',
+      scene: 'Chiều Chủ nhật, gara nhà Mia. Cuộn băng cũ, giá để trống, một cái trống thủng mặt. Mia mở cửa cuốn lên cho hai người.',
       lines: [
         { who: 'other', as: 'friend', en: 'I only said yes because you\'re with him. I wouldn\'t have let him in alone.', vi: 'Tớ chỉ đồng ý vì bạn đi cùng anh ấy. Một mình anh ấy tới là tớ không cho vào.' },
         { who: 'other', as: 'friend', en: 'Nine gigs in here. Look at that wall. We signed it every time.', vi: 'Chín buổi ở đây. Nhìn bức tường kia đi. Lần nào tụi tớ cũng ký lên.' },
         { who: 'them', en: 'I never signed the ninth one. I didn\'t want it to end.', vi: 'Anh chưa ký buổi thứ chín. Anh không muốn nó kết thúc.' },
         { who: 'them', en: 'Is that the drum I broke? I\'m sorry about that.', vi: 'Cái trống anh làm hỏng đây à? Anh xin lỗi vụ đó.' },
-        { who: 'other', as: 'friend', en: 'I\'ve heard him tell it his way. Hear mine.', vi: 'Tớ nghe anh ấy kể theo cách của anh ấy rồi. Nghe cách của tớ đi.' },
+        { who: 'other', as: 'friend', en: 'I\'ve heard him tell it his way. Now hear mine.', vi: 'Tớ nghe anh ấy kể theo cách của anh ấy rồi. Nghe cách của tớ đi.' },
         { who: 'them', en: 'It wasn\'t her. It was me. I wasn\'t brave enough to ask her to stay.', vi: 'Không phải cô ấy. Là anh. Anh không đủ can đảm xin cô ấy ở lại.' },
       ],
       choice: {
@@ -321,7 +321,7 @@ export const SUITOR: Suitor = {
         { who: 'you', en: 'Will you sing yours? Just a line.', vi: 'Anh hát của anh nhé? Chỉ một câu thôi.' },
         { who: 'narr', vi: 'Jonah hát, rất khẽ, như hát với một người không có mặt ở đó.' },
         { who: 'narr', vi: 'Một chiếc thuyền giấy nhỏ, gấp từ tờ thực đơn, nằm trên bậc thềm cạnh chân anh.' },
-        { who: 'them', en: 'We\'d launched them off the pier at dawn. The tide was small. We were not sure.', vi: 'Tụi mình đã thả chúng từ cầu tàu lúc bình minh. Thủy triều nhỏ. Tụi mình không chắc.' },
+        { who: 'them', en: 'We\'d launched them off the pier at dawn. The tide was low. We weren\'t sure.', vi: 'Tụi mình đã thả chúng từ cầu tàu lúc bình minh. Thủy triều thấp. Tụi mình không chắc.' },
       ],
       choice: {
         after: 4,
@@ -386,7 +386,7 @@ export const SUITOR: Suitor = {
             heard: false,
             reply: [
               { who: 'them', en: 'To. Five to. We\'ve got twelve minutes, not twenty. Run.', vi: 'Kém. Chín giờ kém năm. Còn mười hai phút, không phải hai mươi. Chạy đi.', mood: 'worried' },
-              { who: 'them', en: 'It\'s five to nine.', vi: 'Bây giờ là chín giờ kém năm.', mood: 'worried', careful: true },
+              { who: 'them', en: 'It\'s at five to nine.', vi: 'Bài đó lên lúc chín giờ kém năm.', mood: 'worried', careful: true },
             ],
           },
         ],
@@ -398,7 +398,7 @@ export const SUITOR: Suitor = {
       scene: 'Chín giờ kém năm ở quán Bo. Mia lên sân khấu hát bài bốn mươi hai. Jonah ngồi cạnh cửa, tay nắm quai đàn. Cửa sau ngay sau lưng anh.',
       lines: [
         { who: 'narr', vi: 'Mia hát hết bài. Bo cầm micro, giọng vang cả phòng.' },
-        { who: 'other', as: 'bo', en: 'Anyone want to sing with her? A duet? Come on, there\'s a free spot.', vi: 'Ai muốn song ca với cô ấy không? Hay lắm đó. Còn một chỗ trống.' },
+        { who: 'other', as: 'bo', en: 'Anyone want to sing with her? A duet? Come on, there\'s a free spot.', vi: 'Ai muốn hát với cô ấy không? Song ca nhé? Lên đi, còn một chỗ trống.' },
         { who: 'them', en: 'That\'s her. That\'s forty-two. Same hair, same shoes, same song.', vi: 'Là cô ấy. Là bài bốn mươi hai. Cùng mái tóc, cùng đôi giày, cùng bài hát.' },
         { who: 'narr', vi: 'Cả phòng vỗ tay. Jonah không vỗ. Hai tay anh đang giữ chặt quai đàn.' },
         { who: 'them', en: 'I haven\'t walked up there in eight years. Not once.', vi: 'Anh chưa bước lên đó suốt tám năm. Chưa một lần.' },
@@ -436,7 +436,7 @@ export const SUITOR: Suitor = {
             vi: 'Vậy mình đi thôi. Anh không phải làm vậy.',
             points: 0,
             reply: [
-              { who: 'them', en: 'Thanks. Back door. I\'ll carry you out.', vi: 'Cảm ơn em. Cửa sau. Anh đưa em ra.', mood: 'sad' },
+              { who: 'them', en: 'Thanks. Back door. I\'ll walk you out.', vi: 'Cảm ơn em. Cửa sau. Anh đưa em ra.', mood: 'sad' },
               { who: 'narr', vi: 'Cánh cửa sau đóng lại. Phía sau lưng hai người, Mia vẫn đứng đó, chiếc micro trên tay.' },
             ],
           },
@@ -511,8 +511,8 @@ export const SUITOR: Suitor = {
           },
           {
             id: 'jonah-date-12-b',
-            en: 'The ninth? That\'s this Thursday. We\'re not ready.',
-            vi: 'Ngày chín á? Là thứ Năm này. Tụi mình chưa sẵn sàng.',
+            en: 'The ninth? That\'s today. We\'re not ready.',
+            vi: 'Ngày chín á? Là hôm nay mà. Tụi mình chưa sẵn sàng.',
             points: -5,
             heard: false,
             reply: [
@@ -535,7 +535,7 @@ export const SUITOR: Suitor = {
         { who: 'you', en: 'Don\'t be sorry. We weren\'t ready.', vi: 'Đừng xin lỗi. Mình chưa sẵn sàng thôi.' },
         { who: 'you', en: 'You were scared. That\'s all right.', vi: 'Anh sợ. Không sao đâu.' },
         { who: 'narr', vi: 'Một con bồ câu đáp xuống bậc thềm, nhìn hai người rồi lững thững đi tiếp.' },
-        { who: 'them', en: 'I wasn\'t. But I\'d like to be. That\'s new.', vi: 'Anh chưa sẵn sàng. Nhưng anh muốn sẵn sàng. Điều đó là mới.' },
+        { who: 'them', en: 'I wasn\'t ready. But I\'d like to be. That\'s new.', vi: 'Anh chưa sẵn sàng. Nhưng anh muốn sẵn sàng. Điều đó là mới.' },
       ],
       choice: {
         after: 4,
@@ -549,7 +549,7 @@ export const SUITOR: Suitor = {
             points: 20,
             heard: true,
             reply: [
-              { who: 'them', en: 'Weren\'t. Wasn\'t. I\'d like to. Say it with me. Next Thursday.', vi: 'Chưa. Chưa. Anh muốn. Nói cùng anh. Thứ Năm tới.', mood: 'moved' },
+              { who: 'them', en: 'I\'d like to be. Yes. Say it with me. Next Thursday.', vi: 'Anh muốn sẵn sàng. Ừ. Nói cùng anh đi. Thứ Năm tới.', mood: 'moved' },
             ],
           },
           {
@@ -591,8 +591,8 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'friend', en: 'This one\'s been owed for eight years. Ladies and gentlemen, Jonah.', vi: 'Bài này nợ tám năm rồi. Thưa quý vị, Jonah.' },
         { who: 'them', en: 'The thirteenth gig. We\'d launched them off the pier at dawn.', vi: 'Buổi diễn thứ mười ba. Tụi mình đã thả chúng từ cầu tàu lúc bình minh.' },
         { who: 'narr', vi: 'Mia hát đoạn một, Jonah hát đoạn hai, và lần đầu tiên sau tám năm, hai giọng gặp nhau ở giữa.' },
-        { who: 'them', en: 'That\'s the end of it. A proper ending. And the next one\'s for you.', vi: 'Hết bài rồi. Một đoạn kết đúng nghĩa. Và bài tiếp theo là cho em.' },
-        { who: 'you', en: 'Yes, Jonah. I heard every word.', vi: 'Có, Jonah. Em nghe từng chữ.' },
+        { who: 'them', en: 'That\'s the end of it. A proper ending. The next one\'s for you. Marry me?', vi: 'Hết bài rồi. Một đoạn kết đúng nghĩa. Bài tiếp theo là cho em. Lấy anh nhé?' },
+        { who: 'you', en: 'Yes, Jonah. I heard every word.', vi: 'Đồng ý, Jonah. Em nghe từng chữ.' },
       ],
     },
     later: {
@@ -632,7 +632,7 @@ export const SUITOR: Suitor = {
             points: 15,
             heard: true,
             reply: [
-              { who: 'them', en: 'Staying. I\'ll play the second verse. Not tonight\'s. Next Thursday\'s.', vi: 'Ở lại. Anh sẽ đàn đoạn hai. Không phải tối nay. Thứ Năm tới.' },
+              { who: 'them', en: 'Staying. I\'ll play the second verse. Not tonight. Next Thursday.', vi: 'Ở lại. Anh sẽ đàn đoạn hai. Không phải tối nay. Thứ Năm tới.' },
               { who: 'them', en: 'Ask me again soon. The door\'s open.', vi: 'Sớm hỏi lại anh nhé. Cửa đang mở.', if: 'jonah-mend-1-a' },
             ],
           },
@@ -653,7 +653,7 @@ export const SUITOR: Suitor = {
     {
       id: 'jonah-mend-2',
       title: 'Mười phút trước bảy giờ',
-      scene: 'Chiều ở cầu tàu. Bảy giờ kém mười. Jonah và Mia mang cây đàn tới thử âm, nhưng Mia đứng cách xa anh một quãng.',
+      scene: 'Chiều ở cầu tàu. Sáu rưỡi. Jonah và Mia mang cây đàn tới thử âm, nhưng Mia đứng cách xa anh một quãng.',
       lines: [
         { who: 'them', en: 'The gig\'s at ten to seven. Not seven. Bo moved it.', vi: 'Buổi diễn là bảy giờ kém mười. Không phải bảy giờ. Bo dời rồi.' },
         { who: 'other', as: 'friend', en: 'You haven\'t practised the second verse. I can hear it.', vi: 'Cậu chưa tập đoạn hai. Tớ nghe ra được.' },
@@ -700,7 +700,7 @@ export const SUITOR: Suitor = {
       { who: 'narr', vi: 'Mia đi chuyến xe số 9 từ thị trấn lên, đứng ở hàng cuối, tay cầm một bông hướng dương.' },
       { who: 'them', en: 'I promised you a song. I finished one. Not that one. This one.', vi: 'Anh đã hứa với em một bài hát. Anh viết xong một bài rồi. Không phải bài đó. Bài này.' },
       { who: 'narr', vi: 'Jonah hát trọn một bài ngắn, có đủ đoạn kết. Bài về ban nhạc cũ vẫn nằm yên, chưa xong.' },
-      { who: 'them', en: 'I promise to finish things with you. Starting with this.', vi: 'Anh hứa sẽ cùng em làm trọn mọi điều. Bắt đầu từ điều này.' },
+      { who: 'them', en: 'I promise to see things through with you. Starting with this.', vi: 'Anh hứa sẽ cùng em làm trọn mọi điều. Bắt đầu từ điều này.' },
       { who: 'you', en: 'I promise to listen to every song. Even the sad ones.', vi: 'Em hứa sẽ nghe mọi bài anh hát. Cả những bài buồn.' },
       { who: 'narr', vi: 'Cả phố biển vỗ tay. Gianna khóc to nhất, rồi bảo ai cũng phải vào quán ăn mì.' },
       { who: 'them', en: 'Pasta at Gianna\'s, everyone. For once, I\'m the one paying.', vi: 'Mời mọi người ăn mì ở quán Gianna. Lần này anh trả tiền.' },
@@ -825,7 +825,7 @@ export const SUITOR: Suitor = {
       title: 'Cây đàn cũ của Mia',
       scene: 'Chiều ở quảng trường chợ. Jonah mở một hộp đàn đã lâu không ai chạm vào, mùi gỗ cũ bay ra.',
       lines: [
-        { who: 'them', en: 'Mia left it in the garage. She said keep it. I never could.', vi: 'Mia để nó trong gara. Cô ấy bảo giữ lấy. Anh chưa bao giờ giữ nổi.' },
+        { who: 'them', en: 'Mia left it in the garage. She said play it. I never could.', vi: 'Mia để nó trong gara. Cô ấy bảo cứ đàn đi. Anh chưa bao giờ đàn nổi.' },
         { who: 'you', en: 'Play it now.', vi: 'Đàn nó đi anh.' },
         { who: 'them', en: 'Out of tune. Of course it is. Eight years.', vi: 'Lệch tông. Dĩ nhiên rồi. Tám năm mà.' },
       ],
@@ -845,7 +845,7 @@ export const SUITOR: Suitor = {
       title: 'Chữ ký trên tường',
       scene: 'Gara nhà Mia, sáng sớm. Jonah đứng trước bức tường đầy chữ ký, cây bút dạ trên tay.',
       lines: [
-        { who: 'them', en: 'Twelve names. I never signed the last. Today I\'m signing it.', vi: 'Mười hai cái tên. Anh chưa ký buổi cuối. Hôm nay anh ký.' },
+        { who: 'them', en: 'Nine gigs. I never signed the last one. Today I\'m signing it.', vi: 'Chín buổi diễn. Buổi cuối anh chưa ký. Hôm nay anh ký.' },
         { who: 'you', en: 'Sign it big.', vi: 'Ký thật to đi anh.' },
         { who: 'them', en: 'Small. I want to be the one who finishes things quietly.', vi: 'Nhỏ thôi. Anh muốn là người làm xong mọi thứ một cách lặng lẽ.' },
       ],
@@ -857,7 +857,7 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'them', en: 'Don\'t clap. It isn\'t finished. It\'s about the ring.', vi: 'Đừng vỗ tay. Nó chưa xong. Là bài về chiếc nhẫn.' },
         { who: 'you', en: 'Whose ring?', vi: 'Nhẫn của ai?' },
-        { who: 'them', en: 'Yours, I hope. Soon. If I can find a rhyme for yes.', vi: 'Của em, anh hy vọng. Sớm thôi. Nếu anh tìm được vần cho chữ có.' },
+        { who: 'them', en: 'Yours. Who else\'s? I just need a rhyme for yes.', vi: 'Của em. Còn của ai nữa? Anh chỉ còn thiếu một vần cho chữ có.' },
       ],
     },
   ],
@@ -972,7 +972,7 @@ export const PHONE: readonly RomanceScene[] = [
     title: 'Chuyến xe số chín',
     scene: 'Chiều muộn, bạn gọi từ bến xe thị trấn. Jonah ở quảng trường chợ, giữa tiếng ồn của phiên chợ cuối.',
     lines: [
-      { who: 'you', en: 'I\'m on the nine. Do you want anything from town?', vi: 'Em đang ở xe số chín. Anh muốn gì từ thị trấn không?' },
+      { who: 'you', en: 'I\'m about to get the nine. Do you want anything from town?', vi: 'Em sắp lên xe số chín. Anh muốn gì từ thị trấn không?' },
       { who: 'them', en: 'Strings. A new set. And your face when you get here.', vi: 'Dây đàn. Một bộ mới. Và gương mặt em khi em tới.' },
       { who: 'them', en: 'I\'ll save you a plate. Gianna\'s making the one with extra cheese.', vi: 'Anh để dành cho em một đĩa. Gianna đang làm món nhiều phô mai.' },
     ],

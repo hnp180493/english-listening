@@ -83,7 +83,7 @@ export const SUITOR: Suitor = {
         { who: 'you', en: "Right here. This fountain's older than anything in town.", vi: 'Ngay đây. Đài phun nước này lâu đời hơn mọi thứ trong thị trấn.' },
         { who: 'them', en: "Hey, that's my line! You were listening.", vi: 'Ê, câu đó của anh mà! Hóa ra em nghe kỹ thế.' },
         { who: 'you', en: 'And over there is the clinic. Very easy to find.', vi: 'Còn đằng kia là phòng khám. Rất dễ tìm.' },
-        { who: 'them', en: 'Very easy. Says the girl who got lost on day one.', vi: 'Rất dễ tìm. Nói bởi cô gái lạc đường ngay tuần đầu.' },
+        { who: 'them', en: 'Very easy. Says the girl who got lost on day one.', vi: 'Rất dễ tìm. Nói bởi cô gái lạc đường ngay ngày đầu.' },
         { who: 'narr', vi: 'Đi hết một vòng thị trấn, hai người trải khăn ngồi ăn trưa trong công viên.' },
         { who: 'them', en: 'You know, my mom would love you.', vi: 'Em biết không, mẹ anh mà gặp em chắc quý lắm.' },
         { who: 'you', en: "Then let's visit her someday. With sunflowers.", vi: 'Vậy hôm nào mình về thăm mẹ nhé. Mang theo hoa hướng dương.' },
@@ -117,7 +117,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "You start at the station, and you've got to say hi to everybody.", vi: 'Em đi từ bến xe, và phải chào hết mọi người.', mood: 'proud' },
         { who: 'narr', vi: 'Trong hộp có sáu quân cờ. Năm quân còn mới. Quân thứ sáu màu xanh, cũ mòn, sứt một góc.' },
         { who: 'them', en: "Every time you land on somebody's house, you've got to wave.", vi: 'Cứ đi vào nhà ai là phải vẫy tay chào.', mood: 'happy' },
-        { who: 'you', en: 'Why waving?', vi: 'Sao lại phải vẫy tay?' },
+        { who: 'you', en: 'Why wave?', vi: 'Sao lại phải vẫy tay?' },
         { who: 'them', en: "It's just polite. You should always say hi. And, you know, bye.", vi: 'Lịch sự thôi mà. Gặp thì phải chào. Đi cũng phải chào.', mood: 'wistful' },
       ],
       choice: {

@@ -60,12 +60,12 @@ const LINES: readonly JobLine[] = [
   { id: id('t01'), who: 'tess', text: "Lumen's dead quiet. Wren's selling tickets, and that's it.", vi: 'Rạp Lumen im ru. Wren đang bán vé, thế thôi.' },
   { id: id('t02'), who: 'tess', text: "I'm outside the Loom. Was it the Loom? I can't swear to it now.", vi: 'Tôi đang đứng trước xưởng Loom. Có phải Loom không nhỉ? Giờ tôi không dám chắc.' },
   { id: id('t03'), who: 'tess', text: "I'm at Bo's, and someone inside is singing very badly. Was it Bo's?", vi: 'Tôi đang ở quán Bo, có người trong đó hát dở tệ. Có phải quán Bo không?' },
-  { id: id('j04'), who: 'jun', text: "Then we can't clear Rico's channel. He'll have to change it again.", vi: 'Thế thì chưa rửa được kênh của Rico. Anh ấy sẽ phải đổi kênh lần nữa.' },
+  { id: id('j04'), who: 'jun', text: "Then we can't clear Rico's channel. He'll have to change it again.", vi: 'Thế thì chưa minh oan được cho kênh của Rico. Anh ấy sẽ phải đổi kênh lần nữa.' },
   { id: id('th01'), who: 'theo', text: "Nothing at the pharmacy. Nell's locking up. She asked if I'm ill.", vi: 'Ở nhà thuốc chẳng có gì. Nell đang khóa cửa. Cô ấy hỏi tôi có ốm không.' },
   { id: id('th02'), who: 'theo', text: "I'm at the ferry office, and Odile's giving me a very long look.", vi: 'Tôi đang ở văn phòng bến phà, và bà Odile đang nhìn tôi rất lâu.' },
   { id: id('o01'), who: 'odile', text: 'If you think my office leaks, you can say it to my face.', vi: 'Nếu các cậu nghĩ văn phòng tôi để lọt tin, thì cứ nói thẳng vào mặt tôi.' },
   { id: id('th03'), who: 'theo', text: "I'm outside the hospital. Somebody's just asked me if I'm lost.", vi: 'Tôi đang đứng trước bệnh viện. Có người vừa hỏi tôi có bị lạc không.' },
-  { id: id('j05'), who: 'jun', text: "Then the ferry office isn't cleared. Odile won't like that one bit.", vi: 'Thế thì văn phòng bến phà chưa được rửa. Bà Odile sẽ chẳng ưa chút nào.' },
+  { id: id('j05'), who: 'jun', text: "Then the ferry office isn't cleared. Odile won't like that one bit.", vi: 'Thế thì văn phòng bến phà chưa được minh oan. Bà Odile sẽ chẳng ưa chút nào.' },
   // the words, typed at Jun's stall
   { id: id('p00'), who: 'jun', text: "Over here, by the soldering iron. Tell me what you heard.", vi: 'Đằng này, cạnh cái mỏ hàn. Kể tôi nghe bạn nghe được gì.' },
   { id: id('p01'), who: 'jun', text: 'What did the driver say, exactly? Word for word, please.', vi: 'Tay tài xế nói gì, chính xác ấy? Từng chữ một nhé.' },
@@ -86,7 +86,7 @@ const LINES: readonly JobLine[] = [
   // the last word, by grade
   { id: id('e1'), who: 'rico', text: 'Three channels, three spots, one car. And you saw it with your own eyes.', vi: 'Ba kênh, ba chỗ, một chiếc xe. Mà bạn còn thấy tận mắt.' },
   { id: id('e2'), who: 'rico', text: 'Kemp listens to the Trust. And now the Trust knows it.', vi: 'Kemp nghe lén Ban quản lý cảng. Và giờ Ban biết chuyện đó.' },
-  { id: id('e3'), who: 'rico', text: "We got there. Not every channel's cleared, but we got there.", vi: 'Cũng xong. Chưa rửa được hết các kênh, nhưng cũng xong.' },
+  { id: id('e3'), who: 'rico', text: "We got there. Not every channel's cleared, but we got there.", vi: 'Cũng xong. Chưa minh oan được cho hết các kênh, nhưng cũng xong.' },
   { id: id('e4'), who: 'mei', text: "Next time, write it down slower, dear. Dumplings don't run away.", vi: 'Lần sau ghi chậm thôi cháu. Há cảo có chạy đi đâu.' },
   { id: id('e5'), who: 'rico', text: "Well, we know one thing. Bayline came. We just didn't see much of it.", vi: 'Thôi, mình biết được một điều. Bayline có tới. Chỉ là mình chẳng thấy được mấy.' },
   { id: id('e6'), who: 'rico', text: "Delaney believes Jun, and that's enough for tonight.", vi: 'Bà Delaney tin Jun, thế là đủ cho tối nay.' },
@@ -155,9 +155,9 @@ export const JOB_CHANNELS: JobDoc = {
     { id: 'ferry', label: 'Kênh bến phà nói đón ở đâu', line: id('n03'), consequence: 'odileHurt' },
   ],
   consequences: {
-    ricoUnclear: { name: 'Bảo Tess canh nhầm chỗ: chưa rửa được kênh của Rico', rejoin: 'Rico đổi kênh lần nữa; kết quả ở kênh cổng cảng vẫn đứng.' },
+    ricoUnclear: { name: 'Bảo Tess canh nhầm chỗ: chưa minh oan được cho kênh của Rico', rejoin: 'Rico đổi kênh lần nữa; kết quả ở kênh cổng cảng vẫn đứng.' },
     missed: { name: 'Canh nhầm chỗ: không thấy tận mắt xe Bayline, chỉ nghe Gus kể', rejoin: 'Gus thấy xe và nghe được lời tay tài xế; bẫy vẫn thành.' },
-    odileHurt: { name: 'Bảo Theo canh nhầm chỗ: chưa rửa được kênh bến phà, bà Odile phật ý', rejoin: 'Kết quả ở kênh cổng cảng vẫn đứng; Odile sẽ nguôi.' },
+    odileHurt: { name: 'Bảo Theo canh nhầm chỗ: chưa minh oan được cho kênh bến phà, bà Odile phật ý', rejoin: 'Kết quả ở kênh cổng cảng vẫn đứng; Odile sẽ nguôi.' },
     noWords: { name: 'Không gõ lại được lời tay tài xế', rejoin: 'Jun dùng lời Gus thuật lại.' },
   },
   steps: [

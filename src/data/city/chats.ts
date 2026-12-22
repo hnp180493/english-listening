@@ -376,7 +376,7 @@ export const CITY_CHATS: readonly CityScene[] = [
       { who: 'amira', text: 'She buys it, she shouts about the price, she buys it again.', vi: 'Bà ấy mua, bà ấy la về giá, rồi bà ấy lại mua.' },
       { who: 'amira', text: "Oh, that's Hal from the fish stall next door, waving at me.", vi: 'Ơ, Hal ở sạp cá bên cạnh đang vẫy tôi kìa.' },
       { who: 'hal', text: 'Amira! A lady at my stall wants to know what goes with cod.', vi: 'Amira! Có bà khách bên tôi muốn biết cá tuyết thì nêm gì.' },
-      { who: 'amira', text: 'Lemon, black pepper, a little cumin. Send her over, Hal.', vi: 'Chanh, tiêu đen, một chút thì là. Bảo bà ấy qua đây, Hal.' },
+      { who: 'amira', text: 'Lemon, black pepper, a little cumin. Send her over, Hal.', vi: 'Chanh, tiêu đen, một chút thì là Ai Cập. Bảo bà ấy qua đây, Hal.' },
       { who: 'you', text: 'Do you two often help each other?', vi: 'Hai người hay giúp nhau vậy à?' },
       { who: 'amira', text: 'Hal sends me his customers, I send him mine.', vi: 'Hal gửi khách cho tôi, tôi gửi khách cho anh ấy.' },
       { who: 'amira', text: 'And Gianna says you know Leo! I was at school with his sister.', vi: 'Mà Gianna bảo bạn quen Leo! Tôi học cùng trường với chị cậu ấy đấy.' },
@@ -627,7 +627,7 @@ export const CITY_CHATS: readonly CityScene[] = [
     lines: [
       { who: 'bo', text: "Wanna know a secret? I've never sung in my own bar. Not once.", vi: 'Muốn biết bí mật không? Tôi chưa từng hát ở quán của chính mình. Chưa một lần.' },
       { who: 'you', text: 'Never? Not even one little song?', vi: 'Chưa bao giờ á? Một bài nhỏ cũng không?' },
-      { who: 'bo', text: "Twelve years. I fix the microphones. I don't use them.", vi: 'Mười hai năm. Tôi sửa đồ cho người ta hát, chứ tôi không hát.' },
+      { who: 'bo', text: "Twelve years. I fix the microphones. I don't use them.", vi: 'Mười hai năm. Tôi sửa micro, chứ tôi không dùng tới.' },
       { who: 'bo', text: 'But I want a live night. A real guitar, a real voice.', vi: 'Nhưng tôi muốn có một tối nhạc sống. Đàn thật, giọng thật.' },
       { who: 'you', text: 'Do you know anyone who could play?', vi: 'Anh có quen ai chơi nhạc được không?' },
       { who: 'bo', text: "Funny you ask. Here's Jonah now, the busker from the market square.", vi: 'Hỏi đúng lúc ghê. Jonah tới kìa, anh chàng hát rong ở quảng trường chợ.' },

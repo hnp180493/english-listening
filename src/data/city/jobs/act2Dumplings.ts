@@ -105,7 +105,7 @@ const LINES = [
   { id: id('k02b'), who: 'player', text: 'The movers come Friday, half seven.', vi: 'Bên chuyển đồ tới thứ Sáu, bảy rưỡi.' },
   { id: id('k03b'), who: 'mei', text: "Half seven was me, dear. I said it to see if he'd correct me. He did.", vi: 'Bảy rưỡi là bà nói đấy cháu. Bà nói để xem hắn có sửa không. Hắn sửa.' },
   { id: id('k02c'), who: 'player', text: 'The movers come Friday, at half past five.', vi: 'Bên chuyển đồ tới thứ Sáu, năm rưỡi.' },
-  { id: id('k03c'), who: 'mei', text: 'Half six is half past six, dear. Not half to.', vi: 'Half six là sáu giờ rưỡi, cháu ạ. Không phải năm rưỡi.' },
+  { id: id('k03c'), who: 'mei', text: 'Half six is half past six, dear. Not half past five.', vi: 'Half six là sáu giờ rưỡi, cháu ạ. Không phải năm rưỡi.' },
   { id: id('k04'), who: 'player', text: "And they'll use the black door at the front.", vi: 'Và họ sẽ vào cửa đen phía trước.' },
   { id: id('k05'), who: 'mei', text: 'The back, dear. Back. The black one is where he stood.', vi: 'Cửa sau, cháu. Cửa sau. Cái cửa đen là chỗ hắn đứng.' },
   { id: id('k04s'), who: 'player', text: 'And they want the side door, I think.', vi: 'Và chắc họ muốn vào cửa hông.' },

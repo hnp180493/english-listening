@@ -95,7 +95,7 @@ export const CITY_GATHERINGS: readonly CitySeason[] = [
             ],
           },
           { who: 'rico', text: "Tess, your eight hundred paid for this office. I won't forget it.", vi: 'Tess, tám trăm của cô đã trả cho cái văn phòng này. Tôi không quên đâu.' },
-          { who: 'tess', text: "Your partner promised it back. I'm holding you both to it.", vi: 'Cộng sự của anh đã hứa trả lại. Tôi giữ lời cả hai người đấy.', if: 'job-tess:promised-tess' },
+          { who: 'tess', text: "Your partner promised it back. I'm holding you both to it.", vi: 'Cộng sự của anh đã hứa trả lại. Tôi bắt cả hai người phải giữ lời đấy.', if: 'job-tess:promised-tess' },
           { who: 'tess', text: "Nobody's promised me anything yet. I'm still counting.", vi: 'Chưa ai hứa gì với tôi cả. Tôi vẫn đang đếm.', unless: 'job-tess:promised-tess' },
           { who: 'theo', text: 'Engine running. Coming in. Tell Nora.', vi: 'Máy chạy rồi. Đang vào. Báo Nora giúp.' },
           { who: 'you', text: "Theo says he's coming in!", vi: 'Anh Theo bảo đang vào rồi!' },
@@ -324,7 +324,7 @@ export const CITY_GATHERINGS: readonly CitySeason[] = [
           // the eight hundred goes in the jar, and once married the shop is open
           {
             who: 'tess',
-            text: 'And I signed for a shop on the seafront. Four walls, one window.',
+            text: 'And I signed the lease on a shop on the seafront. Four walls, one window.',
             vi: 'Và tôi đã ký thuê một cửa hàng ở bờ biển. Bốn bức tường, một ô cửa sổ.',
             if: 'job-live:tess-paid',
             withPartner: [

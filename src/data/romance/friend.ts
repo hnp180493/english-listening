@@ -331,7 +331,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "Hi. I need to say something, and it's not a joke.", vi: 'Chị ơi. Em phải nói chuyện này, mà không phải em đùa đâu.', mood: 'cry' },
         { who: 'them', en: "No. I'm not moving. And I missed you so much. I never told you.", vi: 'Không. Em không chuyển đâu. Mà em nhớ chị lắm. Em chưa bao giờ nói.', mood: 'cry' },
         { who: 'narr', vi: 'Mia đọc trang bốn, đọc hết, từng chữ. Đầu bên kia, chị vừa khóc vừa gật đầu.' },
-        { who: 'them', en: "My hands are shaking. I said no, and the sky didn't fall down.", vi: 'Tay em run quá. Em nói không, mà trời có sập đâu.', mood: 'relieved' },
+        { who: 'them', en: "My hands are shaking. I said no, and the sky didn't fall.", vi: 'Tay em run quá. Em nói không, mà trời có sập đâu.', mood: 'relieved' },
       ],
       choice: {
         after: 7,

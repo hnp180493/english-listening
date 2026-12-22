@@ -107,7 +107,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Two for the wheel, Fay. No, you don\'t have to look up. Just the tickets.', vi: 'Hai vé đu quay, Fay. Không, chị không cần ngẩng lên. Cứ đưa vé thôi.' },
         { who: 'narr', vi: 'Hai người vào cabin. Vòng quay chầm chậm đưa cả hai lên cao.' },
         { who: 'them', en: 'From up here you can see the whole firm. All three cars. Look, that\'s Theo.', vi: 'Từ trên này nhìn thấy cả hãng. Cả ba xe. Nhìn kìa, Theo đó.', if: 'job-m2' },
-        { who: 'them', en: 'From up here you can see the whole town. Look, that is my taxi.', vi: 'Từ trên này nhìn thấy cả thị trấn. Nhìn kìa, taxi của anh đó.', unless: 'job-m2' },
+        { who: 'them', en: 'From up here you can see the whole city. Look, that\'s my taxi.', vi: 'Từ trên này nhìn thấy cả thành phố. Nhìn kìa, taxi của anh đó.', unless: 'job-m2' },
         { who: 'you', en: 'Rico. Do you ever stop working?', vi: 'Rico. Có bao giờ anh thôi nghĩ chuyện làm không?' },
         { who: 'them', en: 'Sorry. Yes. Stopping. Look at the bay instead. Look at the bay.', vi: 'Xin lỗi. Có. Đang thôi đây. Nhìn vịnh đi. Nhìn vịnh đi em.' },
         { who: 'them', en: 'Auntie Rosa brought me up here once. I talked the whole way round.', vi: 'Có lần dì Rosa dẫn anh lên đây. Anh nói suốt cả vòng.' },
@@ -208,7 +208,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Trước cửa nhà bạn, Rico hạ cửa kính nhưng không tắt máy.' },
         { who: 'them', en: 'Go on, in you go. I\'m waiting till your light\'s on.', vi: 'Đi đi, vào nhà đi. Anh đợi tới khi đèn nhà em sáng.' },
         { who: 'you', en: 'Rico, it\'s six in the morning. It\'s already light.', vi: 'Rico, sáu giờ sáng rồi. Trời sáng rồi mà.' },
-        { who: 'them', en: 'Not that light. Yours. The one in the hall. Yours.', vi: 'Không phải cái đèn đó. Đèn của em. Cái ở hành lang. Của em.' },
+        { who: 'them', en: 'Not that light. Yours. The one in the hall. Yours.', vi: 'Không phải cái sáng đó. Đèn của em. Cái ở hành lang. Của em.' },
         { who: 'you', en: 'Do you do this for everybody?', vi: 'Anh làm thế với ai cũng vậy hả?' },
         { who: 'them', en: 'Everybody. Mrs Okafor\'s cat. A goose. Everybody.', vi: 'Ai cũng vậy. Con mèo của bà Okafor. Một con ngỗng. Ai cũng vậy.' },
         { who: 'narr', vi: 'Bạn vào nhà, bật đèn hành lang. Qua cửa sổ bạn thấy chiếc taxi còn đứng thêm một lúc, rồi mới lăn bánh. Một phút sau điện thoại bạn reo.' },
@@ -252,7 +252,7 @@ export const SUITOR: Suitor = {
                   points: 10,
                   sets: ['rico-light-ok'],
                   reply: [
-                    { who: 'them', en: 'Half eight. Yes. Good. Night, partner.', vi: 'Tám rưỡi. Đúng rồi. Tốt. Ngủ ngon, cộng sự.', mood: 'happy' },
+                    { who: 'them', en: 'Half eight. Yes. Good. Copy, partner.', vi: 'Tám rưỡi. Đúng rồi. Tốt. Rõ, cộng sự.', mood: 'happy' },
                   ],
                 },
                 {
@@ -287,7 +287,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Auntie Rosa? It\'s Rico. Rico! I\'ve got someone with me. No, not a fare.', vi: 'Dì Rosa hả? Rico đây. Rico! Con có người ở đây. Không, không phải khách.' },
         { who: 'them', en: 'A person. A nice person. A very nice, Auntie, let me, Auntie, wait.', vi: 'Một người. Một người dễ thương. Rất dễ, dì ơi, để con, dì ơi, khoan.' },
         { who: 'you', en: 'Let her talk, Rico.', vi: 'Để dì nói đi, Rico.' },
-        { who: 'them', en: 'I am letting her! She\'s talking. She\'s saying let you talk. She\'s never said that.', vi: 'Anh đang để dì nói mà! Dì đang nói. Dì bảo để em nói. Dì chưa bao giờ nói thế.' },
+        { who: 'them', en: 'I am letting her! She\'s talking. She says to let you talk. She\'s never said that.', vi: 'Anh đang để dì nói mà! Dì đang nói. Dì bảo để em nói. Dì chưa bao giờ nói thế.' },
         { who: 'narr', vi: 'Rico đặt điện thoại xuống bàn. Lần đầu tiên anh khoanh tay lại như sợ chúng bay đi.' },
         { who: 'you', en: 'Hello, Auntie Rosa.', vi: 'Chào dì Rosa.' },
         { who: 'them', en: 'I miss half of what she says. I\'m busy getting ready to answer.', vi: 'Anh bỏ lỡ nửa những gì dì nói. Anh bận chuẩn bị trả lời rồi.' },
@@ -311,7 +311,7 @@ export const SUITOR: Suitor = {
           {
             id: 'rico-date-6-b',
             en: 'Rico has told me so much.',
-            vi: 'Rico kể cho em nghe nhiều lắm.',
+            vi: 'Rico kể cho con nghe nhiều lắm.',
             points: 15,
             reply: [
               { who: 'them', en: 'She laughs. That\'s what everybody says, she says. I don\'t know why she laughs.', vi: 'Dì cười. Dì bảo ai cũng nói thế. Anh không hiểu sao dì cười.' },
@@ -320,7 +320,7 @@ export const SUITOR: Suitor = {
           {
             id: 'rico-date-6-c',
             en: 'Can I talk to Sam instead?',
-            vi: 'Cho em nói với Sam được không?',
+            vi: 'Cho con nói với Sam được không?',
             points: 0,
             reply: [
               { who: 'them', en: 'Sam hates the phone. She says he\'s in the garden with Chip.', vi: 'Sam ghét điện thoại. Dì bảo nó ở ngoài vườn với Chip.' },
@@ -516,7 +516,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'tess', en: 'Sit down. Don\'t touch anything. I need to show you something. Rico can\'t be here.', vi: 'Ngồi đi. Đừng đụng vào gì cả. Tôi cần cho bạn xem một thứ. Rico không được có mặt.' },
         { who: 'narr', vi: 'Tess mở cuốn sổ xanh ra quầy, như người ta mở một cánh cửa sổ.' },
         { who: 'other', as: 'tess', en: 'This spring. Forty-one fares that went to the wrong house first.', vi: 'Mùa xuân này. Bốn mươi mốt cuốc đi nhầm nhà trước.' },
-        { who: 'other', as: 'tess', en: 'Fourteen were free. That\'s a hundred and twenty-six dollars. Rent\'s on the first.', vi: 'Mười bốn cuốc miễn phí. Là một trăm hai mươi sáu đô. Tiền thuê vào mồng một.' },
+        { who: 'other', as: 'tess', en: 'Fourteen were free. That\'s a hundred and twenty-six dollars. Rent\'s due on the first.', vi: 'Mười bốn cuốc miễn phí. Là một trăm hai mươi sáu đô. Tiền thuê vào mồng một.' },
         { who: 'narr', vi: 'Cửa bật mở. Rico bước vào, đã nói được nửa câu trước khi qua ngưỡng cửa.' },
         { who: 'them', en: 'What are we talking about? Numbers? I love numbers. I\'m brilliant at numbers.', vi: 'Đang nói chuyện gì thế? Số à? Anh mê số. Anh giỏi số lắm.' },
         { who: 'other', as: 'tess', en: 'Say fifteen. Now say fifty.', vi: 'Nói "fifteen" đi. Giờ nói "fifty".' },
@@ -625,9 +625,9 @@ export const SUITOR: Suitor = {
     {
       id: 'rico-date-11',
       title: 'Hẹn hò lần mười một: chìa khóa',
-      scene: 'Ba giờ năm mươi sáng, đại lộ Nhà Ga. Bạn ngồi ghế phụ xe một. Từ sáng thứ Ba tới giờ Rico chưa ngủ.',
+      scene: 'Ba giờ năm mươi sáng, đại lộ Nhà Ga. Bạn ngồi ghế phụ xe một. Từ tối thứ Ba tới giờ Rico chưa ngủ.',
       lines: [
-        { who: 'other', as: 'tess', en: 'Car one, you\'ve been on since Tuesday morning. That\'s thirty hours.', vi: 'Xe một, anh trực từ sáng thứ Ba. Ba mươi tiếng rồi đấy.' },
+        { who: 'other', as: 'tess', en: 'Car one, you\'ve been on since Tuesday night. That\'s thirty hours.', vi: 'Xe một, anh trực từ tối thứ Ba. Ba mươi tiếng rồi đấy.' },
         { who: 'narr', vi: 'Đèn đỏ. Rico dừng xe. Đầu anh gục xuống một giây.' },
         { who: 'them', en: 'Green. Green\'s on. Is it green? Partner, is it green?', vi: 'Xanh. Đèn xanh rồi. Xanh chưa? Cộng sự, xanh chưa?', mood: 'sad' },
         { who: 'you', en: 'It\'s red, Rico. It\'s still red.', vi: 'Vẫn đỏ, Rico. Vẫn còn đỏ.' },
@@ -870,7 +870,7 @@ export const SUITOR: Suitor = {
       { who: 'them', en: 'Blue for fares. Red for roadworks. And these gold ones, they\'re new.', vi: 'Xanh là cuốc khách. Đỏ là đường đang sửa. Còn mấy cái màu vàng này, mới cắm.' },
       { who: 'you', en: 'Three gold pins. The cart, the harbour, the wheel.', vi: 'Ba cái ghim vàng. Xe cà phê, bến cảng, vòng đu quay.' },
       { who: 'them', en: 'Our three dates. And one more, right here. The office. Where it all started.', vi: 'Ba buổi hẹn của mình. Và thêm một cái, ngay đây. Văn phòng. Nơi mọi chuyện bắt đầu.', if: 'job-m2' },
-      { who: 'them', en: 'Our three dates. And one more, right here. The car. Where it all started.', vi: 'Ba buổi hẹn của mình. Và thêm một cái, ngay đây. Chiếc xe. Nơi mọi chuyện bắt đầu.', unless: 'job-m2' },
+      { who: 'them', en: 'Our first three dates. And one more, right here. The car. Where it all started.', vi: 'Ba buổi hẹn đầu tiên của mình. Và thêm một cái, ngay đây. Chiếc xe. Nơi mọi chuyện bắt đầu.', unless: 'job-m2' },
       { who: 'narr', vi: 'Rico quỳ xuống giữa hai cái điện thoại, tay cầm một chiếc nhẫn. Đúng lúc đó điện thoại số hai reo.' },
       { who: 'them', en: 'Let it ring. Let it ring! For once. Will you marry me? Will you?', vi: 'Kệ nó reo. Kệ nó! Một lần thôi. Em lấy anh nhé? Có không em?' },
       { who: 'you', en: 'Yes. Yes! Now answer the phone, Rico.', vi: 'Có. Có chứ! Giờ thì nghe máy đi, Rico.' },
@@ -930,7 +930,7 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'you', en: 'I\'m sorry, Rico. I need more time.', vi: 'Em xin lỗi, Rico. Em cần thêm thời gian.' },
         { who: 'them', en: 'Time. Right. I have time. I\'m a taxi driver. I\'ve got hours.', vi: 'Thời gian. Được. Anh có thời gian. Anh là tài xế mà. Anh có cả mấy tiếng.', mood: 'sad' },
-        { who: 'them', en: 'I\'m good at waiting. Ask Sam. Sam has waited for a bench since June.', vi: 'Anh giỏi chờ lắm. Hỏi Sam đi. Sam chờ một cái ghế từ tháng Sáu.' },
+        { who: 'them', en: 'I\'m good at waiting. Ask Sam. Sam\'s been waiting for a bench since June.', vi: 'Anh giỏi chờ lắm. Hỏi Sam đi. Sam chờ một cái ghế từ tháng Sáu.' },
         { who: 'narr', vi: 'Rico đứng dậy, đầu gối kêu rắc, rồi nhấc máy. Anh không nói hai lần nữa.' },
         { who: 'them', en: 'Rico and Partner. Just Rico, for now. Where to?', vi: 'Rico và Cộng sự. Tạm thời chỉ Rico thôi. Đi đâu ạ?' },
       ],
@@ -1207,7 +1207,7 @@ export const SUITOR: Suitor = {
       title: 'Ghim đen',
       scene: 'Rico đứng trước bản đồ, cầm một cái ghim đen. Anh đã cắm ba cái.',
       lines: [
-        { who: 'them', en: 'Black is for mine. My mistakes. Three this month. Three.', vi: 'Đen là của anh. Lỗi của anh. Ba cái tháng này. Ba.' },
+        { who: 'them', en: 'Black is mine. My mistakes. Three this month. Three.', vi: 'Đen là của anh. Lỗi của anh. Ba cái tháng này. Ba.' },
         { who: 'you', en: 'Last month it was fourteen.', vi: 'Tháng trước mười bốn cái.' },
         { who: 'them', en: 'Fourteen. I know. I counted. Twice.', vi: 'Mười bốn. Anh biết. Anh đếm rồi. Hai lần.' },
       ],
@@ -1251,7 +1251,7 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'them', en: 'Sam. How are you? How\'s work? How\'s the bench? Is it comfortable?', vi: 'Sam. Khỏe không? Việc sao? Cái ghế sao? Ngồi có êm không?' },
         { who: 'narr', vi: 'Sam nhìn Rico một lúc lâu, rồi nhìn bạn. Sam gật đầu một lần.' },
-        { who: 'them', en: 'He nodded. Did you see that? Five questions, one nod. I\'ll take it.', vi: 'Nó gật đầu. Em thấy không? Năm câu hỏi, một cái gật. Anh nhận.', mood: 'moved' },
+        { who: 'them', en: 'He nodded. Did you see that? Four questions, one nod. I\'ll take it.', vi: 'Nó gật đầu. Em thấy không? Bốn câu hỏi, một cái gật. Anh nhận.', mood: 'moved' },
       ],
     },
     {
@@ -1938,8 +1938,8 @@ const consider3 = consider(
   'Ngày cuối. Mai giấy tờ có hiệu lực. Rico ngồi trong xe, máy tắt.',
   ["Tomorrow it's signed. Mrs Penrose said ten o'clock. I wrote it down twice.", 'Mai là ký xong. Bà Penrose bảo mười giờ. Anh ghi lại hai lần.'],
   ['Anything you want to say? You can say it once. Once is enough.', 'Em có gì muốn nói không? Nói một lần thôi. Một lần là đủ.'],
-  ["Don't let it be signed. Stay, Rico. Please.", 'Đừng để giấy tờ có hiệu lực. Ở lại đi, Rico. Làm ơn.'],
-  ['Let it be signed. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
+  ["Don't let it go through. Stay, Rico. Please.", 'Đừng để giấy tờ có hiệu lực. Ở lại đi, Rico. Làm ơn.'],
+  ['Let it go through. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
   ['Once is enough. I heard it. I heard it the first time.', 'Một lần là đủ. Anh nghe rồi. Nghe ngay từ lần đầu.'],
   ['We did. Look after yourself, partner.', 'Ừ, mình đã cố. Giữ gìn sức khỏe nhé, cộng sự.'],
 );

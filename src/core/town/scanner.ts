@@ -117,7 +117,7 @@ function fill(t: ScanTemplate, f: ScanFacts, who: ScanLine['who']): ScanLine {
     thing: thing?.vi ?? SOMETHING.vi,
   };
   const put = (s: string, w: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => w[k] ?? '');
-  const text = put(t.text, en);
+  const text = put(t.text, en).replace(/\ba (?=orange\b)/g, 'an ');
   return { who, text: text[0].toUpperCase() + text.slice(1), vi: put(enMode ? tr(t.vi) : t.vi, vi) };
 }
 

@@ -187,9 +187,9 @@ T {key} | I can keep it. I can't play it. Not without you. | Anh giữ được.
 
 == date kit-date-6 | Hẹn hò lần sáu: mười tám nếp | Date six: eighteen folds | Năm giờ mười lăm sáng. Chợ đêm đang dọn. Bà Mei vẫn còn một nồi há cảo bốc hơi, và Kit mang theo một phong bì mỏng chưa mở. | Quarter past five in the morning. The night market is packing up. Mei still has one steaming pot of dumplings, and Kit has brought a thin, unopened envelope.
 N | Hơi nước từ nồi há cảo bốc lên che mờ cả cái biển đèn lồng. Mei vẫy tay gọi hai người lại. | Steam from the dumpling pot blurs the sign of the lanterns. Mei waves the two of you over.
-O:mei | Kit! You look like a man who has not slept in a week. Sit. | Kit! Cậu nhìn như người không ngủ cả tuần. Ngồi đi. | Kit! You look like a man who has not slept in a week. Sit.
+O:mei | Kit! You look like a man who hasn't slept in a week. Sit. | Kit! Cậu nhìn như người không ngủ cả tuần. Ngồi đi. | Kit! You look like a man who hasn't slept in a week. Sit.
 O:mei | And what is that? A thin envelope. Thin ones are bad. Open it. | Còn đó là gì? Một cái phong bì mỏng. Thư mỏng là thư xấu. Mở ra. | And what is that? A thin envelope. Thin ones are bad. Open it.
-T | It's from head office. I'll open it later. Mei, look at the pot. | Từ trụ sở. Anh mở sau. Mei, bà nhìn cái nồi kìa. | It's from head office. I'll open it later. Mei, look at the pot.
+T | It's from head office. I'll open it later. Mei, look at the pot. | Từ trụ sở. Cháu mở sau. Bà Mei, bà nhìn cái nồi kìa. | It's from head office. I'll open it later. Mei, look at the pot.
 T {key} | Eighteen folds on each one. Not eighty. She counts them all. | Mỗi cái mười tám nếp. Không phải tám mươi. Bà đếm hết. | Eighteen folds on each one. Not eighty. She counts them all.
 ? | Mei khoanh tay, nhìn chằm chằm vào phong bì. Bạn nói gì? | Mei folds her arms and stares at the envelope. What do you say?
 - a {pts=15 heard} | Eighteen. That's a lot of folds. Mei, you're a genius. | Mười tám. Nhiều nếp thật. Mei, bà là thiên tài. | Eighteen. That's a lot of folds. Mei, you're a genius.
@@ -202,7 +202,7 @@ T {key} | Eighteen folds on each one. Not eighty. She counts them all. | Mỗi c
 N | Lá thư của trụ sở: ca ngày, chín giờ tới năm giờ, ghế biên tập bản tin. Ca đêm sẽ ngừng phát. Hạn trả lời: thứ Sáu. | The head office letter: the day desk, nine to five, the news editor's chair. The night show will stop. Answer by Friday.
 Y | Kit. This is a good job. A real desk. | Kit. Đây là công việc tốt. Một cái bàn thật. | Kit. This is a good job. A real desk.
 T | Nine to five. I'd be asleep when you're awake. Or the other way round. | Chín giờ tới năm giờ. Anh sẽ ngủ lúc em thức. Hoặc ngược lại. | Nine to five. I'd be asleep when you're awake. Or the other way round.
-T | And you'd be there at nine. In a shirt. With a lanyard. | Và anh sẽ có mặt lúc chín giờ. Mặc sơ mi. Đeo thẻ. | And you'd be there at nine. In a shirt. With a lanyard.
+T | And I'd be there at nine. In a shirt. With a lanyard. | Và anh sẽ có mặt lúc chín giờ. Mặc sơ mi. Đeo thẻ. | And I'd be there at nine. In a shirt. With a lanyard.
 T@sad {key} | I'd take it. If it were only me. | Anh sẽ nhận. Nếu chỉ có mình anh. | I'd take it. If it were only me.
 ? | Kit nhìn đôi dép lê của mình, rồi nhìn bạn. Bạn nói gì? | Kit looks at his slippers, then at you. What do you say?
 - a {pts=20 heard} | You'd take it. But it isn't only you. | Anh sẽ nhận. Nhưng đâu chỉ có mình anh. | You'd take it. But it isn't only you.
@@ -251,7 +251,7 @@ T {key} | He said twelve East Road. Not twenty. Write it down, quick. | Ông nó
 > O:oldman | Ward eight. Yes. How did you know? I never said. | Khu tám. Đúng. Sao cô biết? Tôi chưa nói mà. | Ward eight. Yes. How did you know? I never said.
 > T@moved | Because the line said it, Mr... Because we listen. That's all we do here. | Vì đường dây báo, thưa ông... Vì bọn cháu nghe. Ở đây bọn cháu chỉ làm có thế. | Because the line said it, sir. Because we listen. That's all we do here.
 - b {pts=-5 miss} | Rosie. Twenty East Road. | Rosie. Số hai mươi đường East. | Rosie. Twenty East Road.
-> T@worried | Twelve. Twelve East Road. Twenty's the dentist. Cross it out. | Mười hai. Số mười hai đường East. Số hai mươi là nha sĩ. Gạch đi. | Twelve. Twelve East Road. Twenty's the dentist. Cross it out.
+> T@worried | Twelve. Twelve East Road. East Road stops at eighteen. Cross it out. | Mười hai. Số mười hai đường East. Đường East chỉ tới số mười tám. Gạch đi. | Twelve. Twelve East Road. East Road only goes up to eighteen. Cross it out.
 > T@worried {careful} | Twelve East Road. | Số mười hai đường East. | Twelve East Road.
 
 == date kit-date-11 | Hẹn hò lần mười một: sáu giờ sáng | Date eleven: six in the morning | Sáu giờ sáng, ánh sáng xám qua cửa sổ phòng thu. Bạn đã ở ghế đêm bốn tiếng. Kit đọc cuốn sổ ghi chép của bạn, từng dòng một, ngón tay lướt trên giấy. | Six in the morning, grey light through the studio window. You have sat in the night chair for four hours. Kit reads your log line by line, his finger sliding down the page.
@@ -284,7 +284,7 @@ N | Đèn đỏ tắt. Marcus giữ đúng lời, anh không nói một câu nà
 
 == again kit-again-1 {if=kit-date-9-b} | Một con số sai | A wrong number | Đêm sau, hai giờ sáng. Kit gõ cửa phòng thu của chính mình, như khách. Anh cầm hai ly trà và một tờ bản tin mới. | The next night at two. Kit knocks on his own studio door like a visitor. He carries two cups of tea and a fresh typed sheet.
 N | Tách trà của Kit bốc khói giữa hai người. Anh chưa uống ngụm nào. | Kit's tea steams between the two of you. He has not taken a sip.
-T | You read fifty. The station phoned. Six people stood at the wrong stop. | Em đọc năm mươi. Nhà ga gọi lên. Sáu người đứng nhầm trạm. | You read fifty. The station phoned. Six people stood at the wrong stop.
+T | You read fifty. The station phoned. Six people asked where all the buses were. | Em đọc năm mươi. Nhà ga gọi lên. Sáu người hỏi xe buýt đâu hết cả rồi. | You read fifty. The station phoned. Six people wanted to know where the buses had gone.
 Y | I'm so sorry, Kit. I thought it was fifty. | Em xin lỗi, Kit. Em tưởng là năm mươi. | I'm so sorry, Kit. I thought it was fifty.
 N | Kit ngồi xuống đối diện bạn, thẳng như một cây cột. Anh không nhìn vào tờ giấy. | Kit sits opposite you, straight as a post. He does not look at the paper.
 T {key} | I should've said it twice. It's my fault. I should've. | Lẽ ra anh phải nói hai lần. Là lỗi của anh. Lẽ ra anh phải nói. | I should've said it twice. It's my fault. I should've.
@@ -313,7 +313,7 @@ Y | One week. The box stays on the shelf. | Một tuần. Hộp này vẫn ở t
 N | Cuộn băng quay một vòng, rồi dừng lại. Căn phòng chỉ còn tiếng quạt của bàn mixer. | The tape turns once, then stops. The room is left with only the hum of the mixer's fan.
 T | I wouldn't play it. I'd wipe it first. Tell me which. | Anh sẽ không phát nó. Anh sẽ xóa trước. Chọn đi. | I wouldn't play it. I'd wipe it first. Tell me which.
 Y | Which what? | Chọn cái gì? | Which what?
-Y | Wipe it, or keep it? You decide. | Xóa hay giữ? Anh quyết. | Wipe it, or keep it? You decide.
+T | Wipe it, or keep it? You decide. | Xóa hay giữ? Em quyết. | Wipe it, or keep it? You decide.
 T@worried {key} | I wouldn't keep a tape you'd rather I didn't. That's the rule. | Anh sẽ không giữ cuộn băng nào em không muốn anh giữ. Đó là quy tắc. | I wouldn't keep a tape you'd rather I didn't. That's the rule.
 ? | Kit đặt ngón tay lên nút xóa nhưng không bấm. Bạn nói gì? | Kit rests a finger on the erase button but does not press it. What do you say?
 - a {pts=15 heard} | You wouldn't? Then keep it. I want you to. | Anh không giữ á? Vậy cứ giữ. Em muốn anh giữ. | You wouldn't? Then keep it. I want you to.
@@ -323,15 +323,15 @@ T@worried {key} | I wouldn't keep a tape you'd rather I didn't. That's the rule.
 > T@worried | Wouldn't. I said I wouldn't. I wouldn't keep it. | Sẽ không. Anh nói là anh sẽ không giữ. | Wouldn't. I said I wouldn't. I wouldn't keep it.
 > T@worried {careful} | I wouldn't keep it. | Anh sẽ không giữ. | I wouldn't keep it.
 
-== mend kit-mend-2 | Chuông xe đạp | The bicycle bell | Chiều chủ nhật ở cổng bệnh viện. Kit đứng trước dãy cửa sổ khu tám, một chiếc chuông xe đạp nhỏ trong lòng bàn tay. | Sunday afternoon at the hospital gate. Kit stands before the row of ward eight windows with a small bicycle bell in his palm.
+== mend kit-mend-2 | Chuông xe đạp | The bicycle bell | Chiều chủ nhật ở cổng bệnh viện. Kit đứng trước dãy cửa sổ khu tám, một cuộn băng nhỏ trong lòng bàn tay. | Sunday afternoon at the hospital gate. Kit stands before the row of ward eight windows with a small tape in his palm.
 N | Một chuyến xe buýt đỗ lại bên kia đường, người xuống người lên, rồi rời đi. Kit không nhúc nhích. | A bus stops across the road, people getting off and on, then leaves. Kit does not move.
 T | Pete kept the radio. Rosie kept the bell. I kept the tape. | Pete giữ cái radio. Rosie giữ cái chuông. Anh giữ cuộn băng. | Pete kept the radio. Rosie kept the bell. I kept the tape.
-T | He's in there, in bed six. Twelve East Road is just across the road. | Ông ấy ở trong kia, giường số sáu. Số mười hai đường East chỉ ngay bên kia đường. | He's in there, in bed six. Twelve East Road is just across the road.
+T | The old man's in there, in bed six. Twelve East Road is just across the road. | Ông cụ ở trong kia, giường số sáu. Số mười hai đường East chỉ ngay bên kia đường. | He's in there, in bed six. Twelve East Road is just across the road.
 Y | Have you ever been in? | Anh đã bao giờ vào chưa? | Have you ever been in?
 T@sad {key} | I can't go in. I can wait here, though. Will you? | Anh không vào được. Nhưng anh chờ ở đây được. Em chờ cùng anh nhé? | I can't go in. I can wait here, though. Will you?
-? | Kit nắm chặt chiếc chuông. Bạn nói gì? | Kit grips the bell tightly. What do you say?
+? | Kit nắm chặt cuộn băng. Bạn nói gì? | Kit grips the tape tightly. What do you say?
 - a {pts=15 heard} | You can't go in? Then we wait together. | Anh không vào được? Vậy mình cùng chờ. | You can't go in? Then we wait together.
-> T | Together. Rosie's bus is at four. We'll see her. | Cùng nhau. Chuyến xe của Rosie lúc bốn giờ. Mình sẽ thấy bà. | Together. Rosie's bus is at four. We'll see her.
+> T | Together. Rosie's coming at four. We'll see her. | Cùng nhau. Bốn giờ bà Rosie tới. Mình sẽ thấy bà. | Together. Rosie gets here at four. We'll see her.
 > T {if=kit-mend-2-a} | Ask me again soon. Properly. In daylight. | Sớm hỏi lại anh nhé. Cho đàng hoàng. Giữa ban ngày. | Ask me again soon. Properly. In daylight.
 - b {pts=-5 miss} | You can go in? Then go. Hurry. | Anh vào được á? Vậy vào đi. Nhanh lên. | You can go in? Then go. Hurry.
 > T | Can't. I said can't. Not in there. Not yet. | Không vào được. Anh bảo không. Không phải trong đó. Chưa. | Can't. I said can't. Not in there. Not yet.

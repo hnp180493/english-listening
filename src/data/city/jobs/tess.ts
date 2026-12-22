@@ -96,7 +96,7 @@ const LINES: readonly JobLine[] = [
   { id: id('e3'), who: 'rico', text: "It's all in. A bit crumpled, but it's all in.", vi: 'Nộp đủ rồi. Hơi nhàu một chút, nhưng đủ cả.' },
   { id: id('e4'), who: 'rico', text: "Tess's money's in there too. We don't lose this one. We can't.", vi: 'Tiền của Tess cũng nằm trong đó. Vụ này mình không được thua. Không thể.' },
   { id: id('e5'), who: 'rico', text: "Delaney's got it, and that's what matters. Just about.", vi: 'Bà Delaney nhận rồi, thế là được. Vừa sát nút.' },
-  { id: id('e6'), who: 'rico', text: "I'm buying Tess a lemon cake. Not making one. Buying one.", vi: 'Anh sẽ mua cho Tess một cái bánh chanh. Không tự làm đâu. Mua.' },
+  { id: id('e6'), who: 'rico', text: "I'm buying Tess a lemon cake. Not making one. Buying one.", vi: 'Tôi sẽ mua cho Tess một cái bánh chanh. Không tự làm đâu. Mua.' },
   // Bay FM, by how it ended
   { id: id('f1'), who: 'kit', text: "Word on the harbour tonight. Rico's firm has put in its bid for the gatehouse.", vi: 'Tin ở cảng tối nay. Hãng của Rico đã nộp hồ sơ xin trạm gác.' },
   { id: id('f2'), who: 'kit', text: 'A taxi was seen racing round the old market today. Somebody had a deadline.', vi: 'Hôm nay có người thấy một chiếc taxi phóng vòng quanh chợ cũ. Chắc ai đó bị dí hạn.' },

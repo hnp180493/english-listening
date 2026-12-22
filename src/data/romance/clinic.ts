@@ -112,7 +112,7 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần bốn: khám cho bác sĩ',
       scene: 'Phòng khám vừa hết khách. Kim ngồi trên giường khám, còn bạn đeo ống nghe của cô.',
       lines: [
-        { who: 'them', en: "Okay, doctor. I'm all yours. What seems to be the problem?", vi: 'Rồi, bác sĩ. Em giao cho anh đấy. Em bị gì nào?', mood: 'tease' },
+        { who: 'them', en: "Okay, doctor. I'm all yours. So, what's wrong with me?", vi: 'Rồi, bác sĩ. Em giao cho anh đấy. Em bị gì nào?', mood: 'tease' },
         { who: 'you', en: "Let's see. When did you last eat something?", vi: 'Để xem nào. Lần cuối em ăn gì là lúc nào?' },
         { who: 'them', en: 'I had an apple. That was, um, yesterday.', vi: 'Em ăn một quả táo. Hình như là, ừm, hôm qua.', mood: 'thinking' },
         { who: 'you', en: "And when did anybody last ask how you're feeling?", vi: 'Thế lần cuối có người hỏi em thấy thế nào là lúc nào?' },
@@ -195,7 +195,7 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần sáu: bệnh nhân khó tính nhất',
       scene: 'Sáu giờ sáng ở công viên. Kim đang buộc dây giày, mặt đỏ bừng dù trời lạnh.',
       lines: [
-        { who: 'them', en: "Morning! Let's go. Two times around the park today.", vi: 'Chào buổi sáng! Đi nào. Hôm nay hai vòng công viên.', mood: 'happy', outfit: 'run' },
+        { who: 'them', en: "Morning! Let's go. Twice around the park today.", vi: 'Chào buổi sáng! Đi nào. Hôm nay hai vòng công viên.', mood: 'happy', outfit: 'run' },
         { who: 'you', en: 'Your face is all red. Let me feel your forehead.', vi: 'Mặt em đỏ hết lên rồi. Để anh sờ trán xem.' },
         { who: 'them', en: "It's the cold air. Don't touch it. I'm the doctor here.", vi: 'Tại trời lạnh thôi. Đừng sờ. Ở đây em mới là bác sĩ.', mood: 'flustered' },
         { who: 'narr', vi: 'Mới chạy được mười bước, Kim đã phải vịn vào gốc cây.' },
@@ -298,7 +298,7 @@ export const SUITOR: Suitor = {
             en: "You don't have to be the doctor right now.",
             vi: 'Lúc này em không cần phải làm bác sĩ đâu.',
             points: 20,
-            reply: [{ who: 'them', en: "I don't know how to be anything else tonight.", vi: 'Tối nay em không biết phải làm gì khác nữa.', mood: 'cry' }],
+            reply: [{ who: 'them', en: "I don't know how to be anything else tonight.", vi: 'Tối nay em chẳng biết làm gì khác ngoài làm bác sĩ.', mood: 'cry' }],
           },
           {
             id: 'clinic-date-8-b',
@@ -325,7 +325,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "I was mad at you. You were right, though. That's why I was mad.", vi: 'Em đã giận anh. Nhưng anh nói đúng. Vì thế em mới giận.', if: 'clinic-date-8-c', mood: 'sad', outfit: 'everyday' },
         { who: 'them', en: "You came. I've been standing here for twenty minutes.", vi: 'Anh đến rồi. Em đứng đây hai mươi phút rồi.', unless: 'clinic-date-8-c', mood: 'nervous', outfit: 'everyday' },
         { who: 'you', en: "Is this Mr. Walsh's orchard?", vi: 'Đây là vườn của ông Walsh à?' },
-        { who: 'them', en: "It's hers now. What do I even say to her?", vi: 'Giờ là của bà ấy. Em biết nói gì với bà đây?', mood: 'sad' },
+        { who: 'them', en: "It's his wife's now. What do I even say to her?", vi: 'Giờ là của vợ ông ấy. Em biết nói gì với bà đây?', mood: 'sad' },
         { who: 'narr', vi: 'Cửa mở. Một bà cụ nhìn cái giỏ, nhìn Kim, rồi ôm chầm lấy cô. "Cô là người ông ấy để dành quả ngọt nhất."' },
         { who: 'them', en: "I'm so sorry. I should've come a long time ago.", vi: 'Cháu xin lỗi. Đáng lẽ cháu phải đến từ lâu rồi.', mood: 'cry' },
         { who: 'narr', vi: 'Kim khóc trên vai bà cụ, khóc cho ông Walsh, cho bà Hall, cho tất cả. Lần đầu tiên.' },

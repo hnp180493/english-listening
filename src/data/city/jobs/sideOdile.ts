@@ -132,7 +132,7 @@ const LINES_2 = [
   { id: b('c05'), who: 'odile', text: 'Harbour, I have a ferry to steer. Read back what you have.', vi: 'Cảng ơi, tôi còn phải lái phà. Đọc lại những gì đã ghi đi.' },
   // Theo at the launch, by what was written
   { id: b('t01'), who: 'theo', text: 'South of the lighthouse. I know the current there. Going.', vi: 'Phía nam ngọn hải đăng. Tôi biết dòng chảy ở đó. Đi đây.' },
-  { id: b('t02'), who: 'theo', text: "North? The tide goes south this hour. I'll look south first, then.", vi: 'Phía bắc á? Giờ này thủy triều chảy về nam. Thế thì tôi tìm phía nam trước.' },
+  { id: b('t02'), who: 'theo', text: "North? The tide's running south right now. I'll look south first, then.", vi: 'Phía bắc á? Giờ này thủy triều chảy về nam. Thế thì tôi tìm phía nam trước.' },
   { id: b('t03'), who: 'theo', text: "By the pier? I'd see it from here. I'll try past the lighthouse.", vi: 'Cạnh cầu tàu á? Thế thì từ đây tôi đã thấy rồi. Tôi thử ra phía sau hải đăng.' },
   { id: b('t04'), who: 'theo', text: 'Found them. Petrel, one nine five. Two cold people and a dog.', vi: 'Thấy rồi. Petrel, một chín năm. Hai người lạnh cóng và một con chó.' },
   { id: b('t05'), who: 'theo', text: 'I hailed a Betrel. No such boat. Then I saw Petrel on the bow.', vi: 'Tôi gọi một chiếc Betrel. Chẳng có thuyền nào tên thế. Rồi tôi thấy chữ Petrel ở mũi thuyền.' },

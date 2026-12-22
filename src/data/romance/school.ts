@@ -119,7 +119,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Phía cuối ngăn kéo là một xấp phong bì xanh mỏng, buộc dây. Nét chữ trẻ con.' },
         { who: 'them', en: "I always tell the class, make mistakes. It's the only way to learn.", vi: 'Lúc nào anh cũng bảo lớp, cứ sai đi. Chỉ có thế mới học được.', mood: 'thinking' },
         { who: 'you', en: 'And do you ever make any?', vi: 'Thế anh có bao giờ sai không?' },
-        { who: 'them', en: "Goodness, no. I'd never hear the end of it.", vi: 'Trời, không. Anh mà sai thì anh tự mắng mình cả đời.', mood: 'flustered' },
+        { who: 'them', en: "Goodness, no. I'd never hear the end of it.", vi: 'Trời, không. Anh mà sai thì bị nhắc tới già mất.', mood: 'flustered' },
       ],
       choice: {
         after: 4,
@@ -160,7 +160,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "It went down the wrong way. I've swallowed a marble.", vi: 'Nó trôi nhầm đường rồi. Anh vừa nuốt một viên bi.', mood: 'surprised' },
         { who: 'narr', vi: 'Anh uống hết. Rồi anh lẳng lặng mua thêm ly nữa, "để cho chắc".' },
         { who: 'them', en: "I was wrong. There, I've said it. It wasn't even painful.", vi: 'Anh đã sai. Đấy, anh nói rồi. Mà cũng chẳng đau gì.', mood: 'laugh' },
-        { who: 'you', en: 'How long since you last said that?', vi: 'Lần trước anh nói câu đó là bao giờ?' },
+        { who: 'you', en: 'When did you last say that?', vi: 'Lần trước anh nói câu đó là bao giờ?' },
         { who: 'them', en: "Nineteen ninety something. I'd have to look it up.", vi: 'Năm một chín chín mấy đó. Để anh tra lại đã.', mood: 'thinking' },
       ],
       choice: {
@@ -241,7 +241,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'I was sent away to school when I was nine. I wrote home every Sunday.', vi: 'Chín tuổi anh bị gửi đi học xa. Chủ nhật nào anh cũng viết thư về nhà.', mood: 'wistful' },
         { who: 'them', en: 'My father was a headmaster. He always wrote back. Well, he sent them back.', vi: 'Bố anh là hiệu trưởng. Lần nào ông cũng hồi âm. À, ông gửi trả lại.', mood: 'neutral' },
         { who: 'narr', vi: 'Bạn mở một lá. "Dear Dad, I mis you very much." Có người đã khoanh chữ "mis" bằng mực đỏ, và ghi ở cuối trang: "7/10".' },
-        { who: 'them', en: "So I've written for twelve years, and I can't let anybody mark it.", vi: 'Nên anh viết mười hai năm, mà không dám đưa ai chấm.', mood: 'sad' },
+        { who: 'them', en: "So I've been writing my novel for twelve years, and I can't let anybody mark it.", vi: 'Nên cuốn tiểu thuyết đó anh viết mười hai năm rồi, mà không dám đưa ai chấm.', mood: 'sad' },
         { who: 'you', en: "I don't want to mark it. I just want to read it.", vi: 'Em đâu muốn chấm. Em chỉ muốn đọc thôi.' },
         { who: 'them', en: "Yes. I'm trying terribly hard to believe that.", vi: 'Ừ. Anh đang cố hết sức để tin điều đó.', mood: 'moved' },
       ],

@@ -37,7 +37,7 @@ export const TALKS: readonly StreetTalk[] = [
       { who: 'you', text: 'A kitten? Can you look after one, though?', vi: 'Mèo con á? Nhưng bạn có chăm nổi không?' },
       { who: 'them', text: 'I hope so. My place feels so quiet in the evenings.', vi: 'Mong là được. Tối đến nhà mình vắng quá.' },
       { who: 'you', text: 'Then go for it. Just start with an easy one.', vi: 'Vậy cứ nuôi đi. Có điều chọn con nào dễ nuôi trước.' },
-      { who: 'them', text: "The note's on the notice board. There are two left.", vi: 'Tờ báo dán trên bảng tin đấy. Còn hai con.' },
+      { who: 'them', text: "The note's on the notice board. There are two left.", vi: 'Tờ giấy dán trên bảng tin đấy. Còn hai con.' },
       { who: 'you', text: "Then let's go and look at it together.", vi: 'Vậy mình cùng ra xem đi.' },
       { who: 'them', text: "Yes! You're the best. If it scratches me, it's your fault.", vi: 'Hay! Bạn là nhất. Nó mà cào mình thì tại bạn đấy.' },
     ],

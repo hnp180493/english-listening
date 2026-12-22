@@ -90,17 +90,17 @@ export const RADIO_CALLS: readonly RadioCall[] = [
   {
     id: 'fm-call-5',
     kind: 'radio',
-    title: 'Gọi tới: quầy bánh bao ở chợ đêm',
+    title: 'Gọi tới: quầy há cảo ở chợ đêm',
     scene: 'Radio đang phát Bay FM, một người gọi vào nói rất nhanh.',
     level: 2,
     lines: [
       { who: 'marcus', text: "You're on the air. What've you got for us?", vi: 'Bạn đang lên sóng. Có gì cho chúng tôi nào?' },
-      { who: 'caller-hurried-f', text: "Okay, so, everyone's gotta try the dumplings at the night market.", vi: 'Rồi, mọi người phải thử bánh bao ở chợ đêm nhé.' },
+      { who: 'caller-hurried-f', text: "Okay, so, everyone's gotta try the dumplings at the night market.", vi: 'Rồi, mọi người phải thử há cảo ở chợ đêm nhé.' },
       { who: 'caller-hurried-f', text: "Mei's stall, the one at the end, by the lanterns.", vi: 'Quầy của bà Mei, cái ở cuối, cạnh mấy cái lồng đèn.' },
       { who: 'caller-hurried-f', text: 'Get there early, though, she sells out by eight.', vi: 'Nhưng tới sớm nhé, tám giờ là bà ấy bán hết.' },
       { who: 'marcus', text: "Noted. I'll be there at seven, and I'm not sharing.", vi: 'Ghi nhận. Bảy giờ tôi có mặt, và tôi không chia đâu.' },
     ],
-    gist: { q: 'Người gọi khuyên mọi người làm gì?', options: ['Tới quầy lồng đèn mua quà', 'Ăn bánh bao ở quầy bà Mei', 'Tránh chợ đêm vì đông'], answer: 1 },
+    gist: { q: 'Người gọi khuyên mọi người làm gì?', options: ['Tới quầy lồng đèn mua quà', 'Ăn há cảo ở quầy bà Mei', 'Tránh chợ đêm vì đông'], answer: 1 },
   },
   {
     id: 'fm-call-6',
@@ -196,7 +196,7 @@ export const RADIO_ADS: readonly RadioAd[] = [
     id: 'ad-bo',
     place: 'bo',
     lines: [
-      { text: "At Bo's karaoke, the big room is booked from nine every Thursday.", vi: 'Quán karaoke của Bo: phòng lớn có người đặt từ chín giờ mỗi tối thứ Năm.' },
+      { text: "At Bo's karaoke, the big room is booked from seven every Thursday.", vi: 'Quán karaoke của Bo: phòng lớn có người đặt từ bảy giờ mỗi tối thứ Năm.' },
       { text: 'The small room is free, and so are the crisps.', vi: 'Phòng nhỏ còn trống, và bim bim miễn phí.' },
     ],
   },
@@ -247,7 +247,7 @@ export const RADIO_ADS: readonly RadioAd[] = [
     place: 'shop',
     lines: [
       { text: "Ben's shop in the town is open till eight every night.", vi: 'Cửa hàng của Ben dưới thị trấn mở tới tám giờ mỗi tối.' },
-      { text: 'If he has not got it, you do not need it.', vi: 'Thứ gì anh ấy không có thì bạn cũng không cần đâu.' },
+      { text: "If he hasn't got it, you don't need it.", vi: 'Thứ gì anh ấy không có thì bạn cũng không cần đâu.' },
     ],
   },
 ];

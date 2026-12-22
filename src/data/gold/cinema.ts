@@ -123,7 +123,7 @@ export default gold({
     t('Until I can pay for a bulb. ...Friday\'s off. There\'s no Friday.', 'Tới khi tôi trả nổi một cái bóng đèn. ...Thứ Sáu hủy. Không có thứ Sáu nào cả.', 'sad'),
     w('!rel:ex', t('Forty seats. Forty-six people. I thought that was a lot.', 'Bốn mươi ghế. Bốn mươi sáu người. Tôi tưởng thế là nhiều.', 'wistful'), t('It\'s the first time anyone\'s seen a thing of mine before I could change it.', 'Đây là lần đầu có người xem một thứ của tôi trước khi tôi kịp sửa.', 'wistful'), t('I still don\'t know if I wanted that.', 'Tôi vẫn không biết mình có muốn thế không.', 'sad')),
     w('rel:lover', t('Next to you is the only place I could stand it.', 'Ngồi cạnh anh là chỗ duy nhất em chịu được.', 'love')),
-    w('!rel:ex', y('I do.', 'Tôi thì có.'), t('You do?', 'Bạn có à?', 'surprised'), y('I\'d want to see what\'s next.', 'Tôi muốn xem cái tiếp theo.'), t('There isn\'t a next. ...There\'s the money, and there isn\'t any.', 'Chưa có cái tiếp theo. ...Có tiền, và rồi không còn xu nào.', 'sad')),
+    w('!rel:ex', y('I do.', 'Tôi thì biết.'), t('You do?', 'Bạn biết à?', 'surprised'), y('I\'d want to see what\'s next.', 'Tôi muốn xem cái tiếp theo.'), t('There isn\'t a next. ...There\'s the money, and there isn\'t any.', 'Không có cái tiếp theo đâu. ...Còn chuyện tiền nữa, mà tiền thì không có.', 'sad')),
     w('rel:ex', t('Thank you for watching.', 'Cảm ơn đã xem.', 'gentle')),
     t('Don\'t turn the lights on yet.', 'Đừng bật đèn vội.', 'gentle'),
     n('Bạn không bật. Phòng tối đen. Quạt máy chiếu quay chậm dần rồi ngưng.'),

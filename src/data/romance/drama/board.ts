@@ -329,7 +329,7 @@ const quarrelNeglect: DramaScene = {
     L('qn', 4, 'them', 'Have I, um, done something? Just tell me.', 'Anh có, ừm, làm gì sai không? Em cứ nói đi.'),
     L('qn', 5, 'you', "No, Tom. I've been miles away. That's on me, not you.", 'Không đâu Tom. Dạo này em cứ để đầu óc đâu đâu. Lỗi ở em, không phải anh.'),
     L('qn', 6, 'you', "I've been busy. So have you.", 'Em bận. Anh cũng bận mà.'),
-    L('qn', 7, 'you', 'Did I forget a meeting?', 'Em quên hẹn gì à?'),
+    L('qn', 7, 'you', 'Did I forget we were meeting?', 'Em quên hẹn gì à?'),
     L('qn', 8, 'them', "Oh. Okay. Um. Breakfast tomorrow? Six o'clock?", 'Ồ. Được. Ừm. Mai ăn sáng cùng nhé? Sáu giờ?'),
     L('qn', 9, 'them', "Busy. Right. Sorry. Busy is, um, what people say before they go.", 'Bận. Ừ. Xin lỗi. Bận là, ừm, câu người ta hay nói trước khi đi.'),
     L('qn', 10, 'them', 'No meeting. Um. Just me. In the kitchen.', 'Không có hẹn nào. Ừm. Chỉ có anh. Trong bếp.'),
@@ -353,7 +353,7 @@ const quarrelNeglect: DramaScene = {
 const coldNeglect: DramaScene = {
   id: 'board-cold-neglect',
   title: 'Tom đang giận',
-  scene: 'Hôm sau. Bạn về nhà, Tom đang rửa hai cái đĩa.',
+  scene: 'Hôm sau. Bạn vừa ngủ dậy, Tom đang rửa hai cái đĩa.',
   lines: [
     L('cn', 1, 'them', "Oh. Um. You're up.", 'Ồ. Ừm. Em dậy rồi.'),
     L('cn', 2, 'them', 'I watered your plant. It will probably die now. Sorry.', 'Anh tưới cây của em rồi. Chắc giờ nó chết mất. Xin lỗi.'),
@@ -642,8 +642,8 @@ const consider3 = consider(
   'Ngày cuối. Mai giấy tờ có hiệu lực. Tom đứng trước bảng tin, tay cầm một tờ giấy chưa ghim.',
   ["Tomorrow it's all signed. I, um, don't know where to pin that.", 'Mai là ký xong hết. Anh, ừm, chẳng biết ghim chuyện đó vào đâu.'],
   ['Is there, um, anything you want to say?', 'Em có, ừm, điều gì muốn nói không?'],
-  ["Don't let it be signed. Stay, Tom. Please.", 'Đừng để giấy tờ có hiệu lực. Ở lại đi Tom. Làm ơn.'],
-  ['Let it be signed. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
+  ["Don't let it go through. Stay, Tom. Please.", 'Đừng để giấy tờ có hiệu lực. Ở lại đi Tom. Làm ơn.'],
+  ['Let it go through. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
   ['I hoped you would say that. I, um, really hoped.', 'Anh đã mong em nói vậy. Anh, ừm, mong lắm.'],
   ['We did. Um. Take care of yourself.', 'Ừ, mình đã cố. Ừm. Em giữ gìn sức khỏe nhé.'],
 );

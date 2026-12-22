@@ -287,7 +287,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "He was in the hospital back then. Five years, he's been looking.", vi: 'Hồi đó ông nằm viện. Ông tìm nó năm năm nay.', mood: 'sad' },
         { who: 'them', en: 'He said, Button? And Chip knew. So I gave him the leash.', vi: 'Ông gọi, Button hả? Mà Chip nhận ra. Nên anh đưa dây cho ông.', mood: 'cry' },
         { who: 'them', en: 'I never say it. What I want. I just stand here and wait.', vi: 'Anh chẳng bao giờ nói ra. Rằng anh muốn gì. Anh chỉ đứng đây đợi.', mood: 'sad' },
-        { who: 'them', en: "You should go. The last bus went. There's nothing else tonight.", vi: 'Em về đi. Chuyến cuối chạy rồi. Tối nay hết rồi.', mood: 'hurt' },
+        { who: 'them', en: "You should go. The last bus is gone. There's nothing else tonight.", vi: 'Em về đi. Chuyến cuối chạy rồi. Tối nay hết rồi.', mood: 'hurt' },
         { who: 'narr', vi: 'Bốn ngày liền, Sam chỉ nói một chữ mỗi ngày. Bà Okafor gọi lúc bảy giờ sáng, và anh để chuông reo.' },
       ],
       choice: {
@@ -353,7 +353,7 @@ export const SUITOR: Suitor = {
           },
           {
             id: 'station-date-9-c',
-            en: 'So which name does he use now?',
+            en: 'So which name does he answer to now?',
             vi: 'Thế giờ nó tên gì?',
             points: 0,
             reply: [{ who: 'them', en: 'Both. He comes for food, whatever you call him.', vi: 'Cả hai. Có đồ ăn thì gọi gì nó cũng tới.', mood: 'laugh' }],
