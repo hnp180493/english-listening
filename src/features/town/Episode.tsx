@@ -550,7 +550,10 @@ function PassBubble({ pass, items, heard, label, again, quiet = false, locked = 
         : veil
         ? tl`♪ ${tr(veil)}… · ${index + 1}/${items.length}`
         : who
-        ? tl`${who} đang nói… · ${index + 1}/${items.length}`
+        ? who === 'Bạn'
+          ? // the learner's own line: a sentence of its own, so English does not read "You is speaking…" (as Conversation)
+            tl`Bạn đang nói… · ${index + 1}/${items.length}`
+          : tl`${who} đang nói… · ${index + 1}/${items.length}`
         : 'Sắp nói…'
     : locked
       ? 'Đã nghe cả đoạn.'

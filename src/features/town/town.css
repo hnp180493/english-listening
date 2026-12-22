@@ -1966,6 +1966,14 @@
     padding: var(--space-3) var(--space-3) var(--space-3);
     border-radius: var(--radius-lg);
   }
+  /* …except while an episode's first whole listen plays (owner, 2026-12-22: "đang nói chuyện chưa trả lời câu hỏi mà
+   * để cái popup vào vậy che hết màn hình?"): the answers cannot be picked yet and are not shown (.is-hearing below),
+   * so a card over the whole stage was half blank and hid the two who talk. It keeps to the foot, as tall as what it
+   * holds, and takes the stage once the passage has been heard and the answers come. */
+  .town-ep.is-hearing {
+    top: auto;
+    max-height: calc(100% - 2 * var(--space-2));
+  }
   .town-talk-head {
     top: calc(-1 * var(--space-3));
     margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;

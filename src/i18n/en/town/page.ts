@@ -68,6 +68,7 @@ const page: Record<string, string> = {
   'Nghe lại liền mạch': 'Hear it all again, nonstop',
   'Nghe lại liền mạch, không dừng': 'Once more, straight through without stopping',
   '{} đang nói… · {}/{}': '{0} is speaking… · {1}/{2}',
+  'Bạn đang nói… · {}/{}': 'You’re speaking… · {0}/{1}',
   'Sắp nói…': 'About to speak…',
   'Đã nghe cả đoạn.': 'You heard the whole exchange.',
   'Hết đoạn. Hai người vừa nói chuyện gì?': 'That’s the end. What were the two of them talking about?',
