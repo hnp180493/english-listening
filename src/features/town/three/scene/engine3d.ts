@@ -989,6 +989,24 @@ export class TownEngine3D {
     geo.dispose();
   }
 
+  private frameWaits: (() => void)[] = [];
+
+  /**
+   * Right after the next picture of the town, before the browser shows it: the one moment something else may be drawn
+   * into its canvas. In a screen frame the town skips (30 pictures a second at the lower levels) the canvas is empty,
+   * and anything drawn into it, one pixel too, puts it on the screen like that: a blank flash.
+   */
+  private afterFrame(): Promise<void> {
+    return this.running ? new Promise<void>((done) => this.frameWaits.push(done)) : Promise.resolve();
+  }
+
+  private frameDrawn(): void {
+    if (this.frameWaits.length === 0) return;
+    const waits = this.frameWaits;
+    this.frameWaits = [];
+    for (const done of waits) done();
+  }
+
   /** warmRooms ran (once a stage). */
   private roomsWarm = false;
 
@@ -1012,6 +1030,14 @@ export class TownEngine3D {
     shade(pet.root);
     pet.root.position.set(set.guest.x + 0.3, 0, set.guest.z + 0.3);
     scene.add(who.root, pet.root);
+    // (a talk that took the café's room meanwhile keeps it)
+    const giveBack = () => {
+      who.dispose();
+      pet.dispose();
+      if (set.root.parent !== scene) return;
+      set.root.removeFromParent();
+      if (home) home.add(set.root);
+    };
     const cam = new PerspectiveCamera(set.shot.fov, 16 / 9, 0.05, 120);
     cam.position.set(...set.shot.position);
     cam.lookAt(...set.shot.target);
@@ -1020,31 +1046,24 @@ export class TownEngine3D {
     } catch {
       // compiled on the draw below then
     }
+    await this.afterFrame();
     // gone meanwhile (the page left), or a room came up: nothing to draw any more
     if (!this.running || this.room) {
-      who.dispose();
-      pet.dispose();
-      set.root.removeFromParent();
-      if (home) home.add(set.root);
+      giveBack();
       return;
     }
     // drawn into one pixel of the canvas (the town's next frame draws over it), a few materials at a time: the same
     // shaders as on the screen (a render target would get others), the shadow pass's too, and the room's buffers
     try {
-      await this.firstDraws(scene, cam, () => new Promise<void>((done) => requestAnimationFrame(() => done())), () => !this.running || !!this.room || set.root.parent !== scene);
+      await this.firstDraws(scene, cam, () => this.afterFrame(), () => !this.running || !!this.room || set.root.parent !== scene);
     } finally {
-      who.dispose();
-      pet.dispose();
-      // (a talk that took the café's room meanwhile keeps it)
-      if (set.root.parent === scene) {
-        set.root.removeFromParent();
-        if (home) home.add(set.root);
-      }
+      giveBack();
     }
   }
 
   stop(): void {
     this.running = false;
+    this.frameDrawn();
     this.gfxOff?.();
     this.gfxOff = null;
     if (this.warmHandle) {
@@ -3145,6 +3164,7 @@ export class TownEngine3D {
     this.measure(realDt);
     this.stats.cpuMs += (performance.now() - began - this.stats.cpuMs) * 0.05;
     if (this.visible) this.raf = requestAnimationFrame(this.frame);
+    this.frameDrawn();
   };
 
   /** Frames drawn since the stage started (TownStage3D's first-seconds fps check on a software renderer). */
@@ -3996,6 +4016,13 @@ export class TownEngine3D {
     void id;
   }
 
+  /** The time somebody was not posed for (`lag`) goes by now: before what they do changes, or they are seen again. */
+  private catchUp(p: Person): void {
+    if (!p.lag) return;
+    p.ch.update(p.lag, p.speed);
+    p.lag = 0;
+  }
+
   /**
    * Somebody far casts no shadow on a lighter tier (the shadow pass draws every caster again: an avatar is about 23
    * draws). Put on their meshes when it changes, and again each second while off (an avatar worn meanwhile casts).
@@ -4008,13 +4035,6 @@ export class TownEngine3D {
     p.ch.root.traverse((o) => {
       if ((o as Mesh).isMesh) o.castShadow = cast;
     });
-  }
-
-  /** The time somebody was not posed for (`lag`) goes by now: before what they do changes, or they are seen again. */
-  private catchUp(p: Person): void {
-    if (!p.lag) return;
-    p.ch.update(p.lag, p.speed);
-    p.lag = 0;
   }
 
   /**
