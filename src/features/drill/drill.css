@@ -323,6 +323,9 @@
 }
 
 /* ---------- Ôn tập hand-off (docs/review-system.md D9) ---------- */
+.drill-review-note {
+  margin: 0;
+}
 .drill-review-link {
   display: inline-flex;
   align-items: center;
