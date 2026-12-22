@@ -5938,3 +5938,17 @@ only when asked: the horse summoned, four sides close up, a canter, getting off 
   through bit, side of the neck and hand (piecewise Hermite, no kink at `REIN_VIA`). A test keeps each rein on its own
   side and close by the neck (horseTack.test.ts). `npm run look -- --only ride` adds two shots from just behind the
   rider's shoulder (`ride-stand-rider-right`, `ride-stand-rider-left`), the view the owner saw it from.
+
+## 52. Room floors: seams drawn by the floor's material (2026-12-21)
+
+Owner, 2026-12-21: "thỉnh thoảng sàn nhà nó giật giật khi di chuyển" (screenshot: the learner's house, oak planks).
+A room's plank and tile seams were gaps of 6–16 mm between the floor's quads over a dark plane at y 0. From a room's
+shot such a gap is under a pixel tall, so it was drawn as broken dashes that crawled whenever the camera eased (a panel
+opening, a guest walking in); the dark plane also sat exactly at the slab's top and the two fought for each pixel.
+Now (`interiors/floorSeams.ts`) the planks and tiles lie edge to edge in a mesh of their own (`floor`, one more draw
+call a room), each with its shade as before, and its material darkens a band round each seam line in the fragment
+shader: as wide as the seam or one pixel (`fwidth`), whichever is wider, and fainter by the same share, so a seam thinner
+than a pixel is one even faint line; seams closer than about two to a pixel fade into their average. The slab's top is
+4 mm under the floor. Carpet and grass floors have no seams and stay in the shell. The pattern (rows of 0.24, planks of
+1.3 staggered 0.53 a row; boards 0.36; tiles `tile`) is the one the quads had; `floorSeams.test.ts` checks the pieces
+cover the floor and that the shader's seams sit on their edges.

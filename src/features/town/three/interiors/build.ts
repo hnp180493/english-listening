@@ -33,6 +33,7 @@ import {
 } from 'three';
 import { Merge, shapes, type Paint, type Place } from '../scene/merge';
 import { C } from '../scene/palette3d';
+import { floorPieces, seamFloorMaterial, type SeamGrid } from './floorSeams';
 import type { InteriorId, InteriorSet, RoomAnchor, RoomShot } from './contracts';
 
 /** A room's fill light: near neutral (the town's people keep their colours indoors). */
@@ -304,8 +305,8 @@ export function shell(r: Room, s: ShellStyle): void {
   const m = r.shell;
   const cut = s.cut ?? C.trim;
   const T = 0.14;
-  // the slab under the floor (its edge shows on the open sides)
-  m.add(shapes.box(W + T * 2 + 0.06, 0.2, D + T * 2 + 0.06, 0.05, 1), s.floor === 'grass' ? C.earth : C.woodDark, { x: -T / 2, y: -0.1, z: -T / 2 }, { ao: false, shade: -0.05 });
+  // the slab under the floor (its edge shows on the open sides), its top a few mm under the floor's (never the same depth)
+  m.add(shapes.box(W + T * 2 + 0.06, 0.2, D + T * 2 + 0.06, 0.05, 1), s.floor === 'grass' ? C.earth : C.woodDark, { x: -T / 2, y: -0.104, z: -T / 2 }, { ao: false, shade: -0.05 });
   floor(r, s);
   if (r.outdoor) return;
   const wl = s.wallLeft ?? s.wall;
@@ -351,37 +352,29 @@ function floor(r: Room, s: ShellStyle): void {
   const x0 = -W / 2;
   const z0 = -D / 2;
   const y = 0.001;
-  if (s.floor === 'planks' || s.floor === 'boards') {
-    // planks run along X, staggered seams; each plank a touch lighter or darker
-    const pw = s.floor === 'planks' ? 0.24 : 0.36;
-    let row = 0;
-    for (let z = z0; z < D / 2 - 1e-6; z += pw, row++) {
-      const z1 = Math.min(D / 2, z + pw);
-      const len = 1.3;
-      const off = (row * 0.53) % len;
-      let i = 0;
-      for (let x = x0 - off; x < W / 2 - 1e-6; x += len, i++) {
-        const xa = Math.max(x0, x);
-        const xb = Math.min(W / 2, x + len);
-        const k = ((row * 7 + i * 3) % 5) / 5;
-        const c = a.clone().lerp(b, k);
-        m.quadUp(xa, z + 0.008, xb - 0.008, z1 - 0.008, y, c);
-      }
-    }
-    // the gaps between planks, a shade darker
-    m.quadUp(x0, z0, W / 2, D / 2, 0, b.clone().multiplyScalar(0.72));
-  } else if (s.floor === 'tiles' || s.floor === 'stone') {
+  if (s.floor === 'planks' || s.floor === 'boards' || s.floor === 'tiles' || s.floor === 'stone') {
+    // planks run along X, staggered seams, each plank a touch lighter or darker; tiles a checker. The pieces lie edge
+    // to edge in a mesh of their own and its material draws the seams (floorSeams.ts: thin gaps between quads crawled)
+    const planks = s.floor === 'planks' || s.floor === 'boards';
     const t = s.tile ?? 0.4;
-    let i = 0;
-    for (let x = x0; x < W / 2 - 1e-6; x += t, i++) {
-      let j = 0;
-      for (let z = z0; z < D / 2 - 1e-6; z += t, j++) {
-        const c = (i + j) % 2 === 0 ? a : b;
-        const g = s.floor === 'stone' ? 0.012 : 0.006;
-        m.quadUp(x + g, z + g, Math.min(W / 2, x + t) - g, Math.min(D / 2, z + t) - g, y, c);
-      }
+    const pw = s.floor === 'planks' ? 0.24 : 0.36;
+    const gap = s.floor === 'stone' ? 0.012 : 0.006;
+    const grid: SeamGrid = planks
+      ? { x0, z0, x1: W / 2, z1: D / 2, row: pw, len: 1.3, stagger: 0.53, halfZ: 0.008, halfX: 0.004 }
+      : { x0, z0, x1: W / 2, z1: D / 2, row: t, len: t, stagger: 0, halfZ: gap, halfX: gap };
+    const f = new Merge();
+    for (const p of floorPieces(grid)) {
+      const c = planks ? a.clone().lerp(b, ((p.row * 7 + p.i * 3) % 5) / 5) : (p.i + p.row) % 2 === 0 ? a : b;
+      f.quadUp(p.xa, p.za, p.xb, p.zb, y, c);
     }
-    m.quadUp(x0, z0, W / 2, D / 2, 0, a.clone().lerp(b, 0.5).multiplyScalar(0.8));
+    const seam = planks ? b.clone().multiplyScalar(0.72) : a.clone().lerp(b, 0.5).multiplyScalar(0.8);
+    const g = f.build();
+    if (!g) return;
+    r.geo(g);
+    const mesh = new Mesh(g, r.mat(seamFloorMaterial(grid, seam)));
+    mesh.name = 'floor';
+    mesh.receiveShadow = true;
+    r.root.add(mesh);
   } else if (s.floor === 'grass') {
     m.quadUp(x0, z0, W / 2, D / 2, y, a, b, a, b);
   } else {
