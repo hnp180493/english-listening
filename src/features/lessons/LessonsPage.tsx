@@ -17,7 +17,8 @@ export default function LessonsPage() {
   const lesson = id ? getLesson(id) : undefined;
 
   // key: switching lessons (e.g. "Bài tiếp theo") remounts the view, so step/quiz state starts fresh.
-  if (lesson) return <LessonView key={lesson.id} lesson={lesson} />;
+  // &at=real opens on "Nghe người thật nói" (Hôm nay's real-speech suggestion, core/realListen.ts).
+  if (lesson) return <LessonView key={lesson.id} lesson={lesson} atReal={params.at === 'real'} />;
 
   const course = getCourse(courseId);
   const hasLessons = !!course && lessonsOf(course.id).length > 0;

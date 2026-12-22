@@ -56,6 +56,7 @@ src/
     benchmark.ts    periodic checkup scoring, results, form rotation
     progressReport.ts  pure report model + rule-based Vietnamese "Nhận xét"
     goals.ts        Home daily plan
+    realListen.ts   Hôm nay's one piece of REAL speech a day, by the sound change missed lately (docs/progress-report.md §7)
     lessons.ts      course/lesson progress
     town/           "Thị trấn" rules: xu, daily tasks, level, synced progress `town-progress`, store, walking map (content `data/town.ts`, layout `data/townWorld.ts`, game `features/town/`, docs/town.md)
     syncMerge.ts    per-key mergers for account sync and backups (every synced key needs one + tests)
