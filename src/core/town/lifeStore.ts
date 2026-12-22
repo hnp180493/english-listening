@@ -3,17 +3,19 @@
 // (./store commitTown), so a step writes both.
 
 import { useSyncExternalStore } from 'react';
-import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
+import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { addFriendPoints, friendDayId, friendHearts, giftGameDay, giftInHand, setFriendDays, setHeartCap } from './friendship';
 import { emptyTownLife, mergeTownLife, parseTownLife, relationsOf, stampGameDays, talkedOn, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type Kid, type LifeEvent, type PlayerProfile, type TownLife } from './life';
 import { anniversaryNote, considerTalkId, dayAfter, heartCap, homeAngerOf, kidTopicId } from './drama';
 import { ANNIVERSARY_WHEN } from './anniversary';
 import { dramaPackOf } from '../../data/romance/drama';
+import { townPlace } from '../../data/town';
 import { suitorOf } from '../../data/romance';
-import { addGiftCount } from './progress';
+import { addGiftCount, type TownProgress } from './progress';
 import { storyDay } from './storyClock';
 // the story's clock (game days) is installed before anything here reads a day
 import { onStoryDay } from './storyLedger';
+import { parseTownCity } from './city';
 import { untoldEpisode } from './episodes';
 import { ACT_GATES, BOUQUET, CONFESS_HEARTS, homeQuarrelStep, marriedLife, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
 import { BOND_LOW_FLAG, type PickMade } from './romanceBranch';
@@ -126,10 +128,23 @@ export function actsNow(): ReadonlySet<string> {
   return done;
 }
 
+/**
+ * What of their story a confession still waits for (RomanceFacts.untold): a town resident's episodes (./episodes), and
+ * for somebody of Westbay their first talk, `ct-<id>-1`. Presents can be given to anybody met in the street, so eight
+ * hearts came without one word heard from them (docs/town-economy-sim.md, finding 1). Read from the stored key, not
+ * through ./cityStore: that one brings Westbay's clues and jobs with it.
+ */
+function untoldOf(progress: TownProgress, placeId: string, hearts: number): number | null {
+  if (townPlace(placeId)) return untoldEpisode(progress, placeId, CONFESS_HEARTS);
+  if (hearts < CONFESS_HEARTS) return null;
+  return Object.hasOwn(parseTownCity(loadJSON<unknown>(KEYS.townCity, null)).heard, `ct-${placeId}-1`) ? null : 1;
+}
+
 export function townRomanceSteps(placeId: string, now: number = Date.now(), where: RomanceWhere = 'town'): RomanceStep[] {
   const progress = loadTownProgress();
   const life = loadTownLife();
-  return romanceSteps(life, placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), untold: untoldEpisode(progress, placeId, CONFESS_HEARTS), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId, homeOwned: ownsHome(progress.bought), acts: actsNow() }, now);
+  const hearts = friendHearts(progress, placeId, now);
+  return romanceSteps(life, placeId, { hearts, bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), untold: untoldOf(progress, placeId, hearts), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId, homeOwned: ownsHome(progress.bought), acts: actsNow() }, now);
 }
 
 export interface RomanceDone {
