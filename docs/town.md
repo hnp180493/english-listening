@@ -6089,3 +6089,16 @@ playing, and xu, titles and hearts stay a game score, never a measurement.
   `town-city` and `town-jobs`, nothing new is stored: what was heard before counts too, and no title is ever taken away.
   `townLevel(progress, westbay)`: whoever shows a title passes `westbayXp()`. The achievements still count the town only.
 - A task done or a title reached is said at the end of the scene, the job or the shift (`city/gainNotes.ts`).
+
+## 54. Somebody else on a date; the day after a bad one (2026-12-22)
+
+- **On the stage.** `LovePanel.begin` names a date's other speakers (`onScene` `guests`), and `romance/useAmbush.ts comeRound`
+  puts them there with the same `joinTalk` as the group scene and Max's, without its "rivals" look. `endListen` gives them their
+  day back. The host's place, camera and clothes are as before; the flat list draws nobody, as before.
+- **The town's map only.** In Westbay some speakers of a date are a voice on the radio or the phone (Rico on Tess's, Dina on
+  Rico's), and the lines do not say which. Nobody is placed there until they do.
+- **Older dates that gained somebody:** Emma's 10 (Ben), Zoe's 2, 3 and 9 (Max).
+- **A bad date** (docs/mood.md §5): that game day she steps back, will not chat, is not asked round, and the next step waits
+  ("… cần thời gian, mai gặp lại"); from the next one the make-up date or the next date opens.
+- **Seen:** two still pictures of Emma's date 10 on the software renderer (before: two people; after: Ben there too). Not seen by
+  anybody: the motion, how the camera frames them on a phone, Max on Zoe's dates, a bad date in the 3D town. No sound heard.
