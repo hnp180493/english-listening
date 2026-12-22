@@ -134,10 +134,10 @@ export function actsNow(): ReadonlySet<string> {
  * hearts came without one word heard from them (docs/town-economy-sim.md, finding 1). Read from the stored key, not
  * through ./cityStore: that one brings Westbay's clues and jobs with it.
  */
-function untoldOf(progress: TownProgress, placeId: string, hearts: number): number | null {
+function untoldOf(progress: TownProgress, placeId: string, hearts: number): number | 'first' | null {
   if (townPlace(placeId)) return untoldEpisode(progress, placeId, CONFESS_HEARTS);
   if (hearts < CONFESS_HEARTS) return null;
-  return Object.hasOwn(parseTownCity(loadJSON<unknown>(KEYS.townCity, null)).heard, `ct-${placeId}-1`) ? null : 1;
+  return Object.hasOwn(parseTownCity(loadJSON<unknown>(KEYS.townCity, null)).heard, `ct-${placeId}-1`) ? null : 'first';
 }
 
 export function townRomanceSteps(placeId: string, now: number = Date.now(), where: RomanceWhere = 'town'): RomanceStep[] {

@@ -174,7 +174,7 @@ describe('a confession in Westbay waits for their first talk (docs/town-economy-
     town.commitTown(friendship.addFriendPoints(p, 'claire', 850, DEVICE).progress, T);
     const confess = () => store.townRomanceSteps('claire', T, 'city').find((s) => s.kind === 'confess');
     expect(friendship.friendHearts(town.loadTownProgress(), 'claire')).toBe(8);
-    expect(confess()).toMatchObject({ ready: false, need: 'Nghe hết tập 1 của Claire trước đã' });
+    expect(confess()).toMatchObject({ ready: false, need: 'Nghe Claire nói chuyện lần đầu ở Westbay trước đã' });
     cityStore.finishCityScene(CITY_SCENES.find((s) => s.id === 'ct-claire-1')!, { right: 2, asked: 3 }, T);
     expect(confess()).toMatchObject({ ready: true });
   });
