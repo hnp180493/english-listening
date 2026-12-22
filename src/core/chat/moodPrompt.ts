@@ -119,13 +119,21 @@ const CROSS: ReadonlySet<MoodKind> = new Set(['angry', 'hurt', 'sulking', 'jealo
  */
 export function feelingReminder(f: Feeling | undefined, you: string, answer: boolean): string[] {
   if (!f || !answer || !(CROSS.has(f.mood) || f.mood === 'heartbroken')) return [];
-  // (what the town does that day: a hug is taken, the next date is open; docs/mood.md §5)
+  // strength 1 turns nobody away in town (a hug is taken, dates are open: docs/mood.md §5), and must not here
   if (f.cool) {
     return [
       '',
       'BEFORE YOU WRITE, REMEMBER HOW YOU FEEL:',
       `- You are a little cool with ${you}, because ${f.because}. The worst is over: you are a bit shorter than usual, not cold and not cruel.`,
       `- You do want to see ${you}. If they ask to meet, say yes; you want to talk it through face to face. Do not act as if nothing happened, and do not push them away.`,
+    ];
+  }
+  if (f.strength === 1 && CROSS.has(f.mood)) {
+    return [
+      '',
+      'BEFORE YOU WRITE, REMEMBER HOW YOU FEEL:',
+      `- You are a little ${WORD[f.mood]}, because ${f.because}. It shows a bit in this text, no more: you are not cold and not cruel.`,
+      `- It is small. You do not push ${you} away or keep your distance in town, and if they ask to meet you can say yes. Do not act as if nothing happened either.`,
     ];
   }
   return [

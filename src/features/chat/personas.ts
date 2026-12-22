@@ -22,7 +22,7 @@ export interface PersonaStage {
   /**
    * Told only when the route remembers this flag / does not (core/town/romance sceneMemory): an option's id or a name it
    * `sets`, so `<placeId>-bad-<n>` tells a date that went badly from one that went well. A flag that begins with another
-   * suitor's place id is read from their route.
+   * suitor's place id is read from their route (so on somebody else's date name the option, `office-date-4-e`, not `duck-lent`).
    */
   if?: string;
   unless?: string;
@@ -52,6 +52,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'square-date-7', until: 'square-date-9', text: 'He has told the learner: five years ago in the city he hid from his best friend Nick that the money for their comic, "The Lamplighter", was gone, and left at five in the morning without a goodbye. That is why he waves to everybody.' },
       { from: 'square-date-9', text: 'Nick found him and came down on the number nine. Leo nearly drove off, but stayed, met him at the station and said sorry. They are friends again.' },
       { from: 'square-date-10', text: 'He and Nick are making issue eight of "The Lamplighter".' },
+      // Mia's route (data/romance/friend.ts), for whoever is with her: what he saw of it
+      { from: 'friend-date-5', until: 'friend-date-10', if: 'friend-date-5-i', text: 'The learner asked him if he was jealous over Mia. He said no, he is her friend, and that is a real job.' },
+      { from: 'friend-date-8', until: 'friend-date-10', text: 'Mia told him three weeks before the learner that she had said yes to moving abroad; he was helping her pack.' },
+      { from: 'friend-date-9', until: 'friend-date-10', text: 'Mia asked him up the hill on what the learner thought was a date. He left them to it and does not know what was said.' },
+      { from: 'friend-date-10', text: 'Mia turned him away from her door on game night with a plain no, and he was glad: "Finally."' },
     ],
   },
   cafe: {
@@ -63,10 +68,16 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'cafe-6', text: 'She brought the learner and Mia the bill after their dinner.' },
       { from: 'cafe-7', text: "She shared her grandma's lemon cake recipe with the learner (three lemons, lots of butter, a spoon of honey)." },
       // her longer route (data/romance/cafe.ts moreDates)
-      { from: 'cafe-date-4', until: 'cafe-date-7', text: 'She keeps an old phone, always charged, in the drawer under the till; asked about it, she changes the subject.' },
-      { from: 'cafe-date-7', until: 'cafe-date-9', text: "She has told the learner: working in a hotel kitchen in the city, she let her grandma's last call ring; her grandma died that weekend and Emma has never dared play the voicemail. That is why she is always at the café, for everybody." },
-      { from: 'cafe-date-9', text: "She and the learner played her late grandma's voicemail together on the pier: her grandma only called to say she was proud of her (\"The cafe can wait an hour\"). She is learning to take time off." },
-      { from: 'cafe-date-10', text: 'She now closes the café on Sunday afternoons, to spend them with the learner.' },
+      { from: 'cafe-date-4', until: 'cafe-date-8', text: 'She keeps an old phone, always charged, in the drawer under the till; asked about it, she changes the subject.' },
+      { from: 'cafe-date-7', until: 'cafe-date-8', unless: 'cafe-bad-7', text: 'On a Friday night at the café Ben said he would not bring her milk anymore, and it came out that he is in love with her. The learner had known since the lake and had not told her. She would have told them that same night, and it hurts. She asked them both to go home.' },
+      { from: 'cafe-date-7', until: 'cafe-date-8', if: 'cafe-bad-7', text: 'On a Friday night at the café Ben said he would not bring her milk anymore, and it came out that he is in love with her. The learner had known since the lake, had not told her, and did not really own up to it. She threw them both out.' },
+      { from: 'cafe-date-8', text: 'She went to talk to Ben about his feelings for her; what he said is his, and she will not repeat it. He is still a friend, and he no longer brings the milk himself. She wants the learner to tell her things, bad ones too.' },
+      { from: 'cafe-date-8', text: "She has told the learner: when she was working in the city she let her grandma's call ring one Friday night. Her grandma died that weekend and left a voicemail on the old phone." },
+      { from: 'cafe-date-8', until: 'cafe-date-9', text: "She has never dared play her grandma's voicemail." },
+      { from: 'cafe-date-9', unless: 'cafe-bad-9', text: 'On the pier she and the learner played her grandma\'s voicemail together: she only called to say hi and that she was proud of her ("The cafe can wait an hour").' },
+      { from: 'cafe-date-9', until: 'cafe-date-10', if: 'cafe-bad-9', text: 'On the pier she told the learner and Ben that she could not listen to the voicemail on her own; they went off to give her a minute. She sat there for an hour. She has still not played it.' },
+      { from: 'cafe-date-10', if: 'cafe-bad-9', text: 'The learner left her alone with her grandma\'s voicemail on the pier; later they played it together at the café: she only called to say she was proud of her ("The cafe can wait an hour").' },
+      { from: 'cafe-date-10', text: 'She now closes the café on Sunday afternoons, to spend them with the learner, and she has told them she loves them. The milk comes at seven, not six.' },
     ],
   },
   friend: {
@@ -78,10 +89,19 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'friend-6', until: 'friend-date-7', text: 'Her sister abroad is getting married; the learner was on their video call.' },
       { from: 'friend-7', until: 'friend-date-7', text: "She is writing her sister's wedding speech, and turned down her coworkers one evening to stay with the learner." },
       // the longer route (data/romance/friend.ts moreDates)
-      { from: 'friend-date-5', until: 'friend-date-9', text: "She can't say no to people: she once came home from the market with a wooden owl because the seller was nice." },
-      { from: 'friend-date-7', until: 'friend-date-9', text: "At her sister's wedding she froze at the honest page of her speech (how quiet the house got when her sister left) and told a funny dog story instead." },
-      { from: 'friend-date-9', text: 'Her sister asked her to move abroad near her; Mia said yes, then, with the learner holding her hand, called back, said no, and read her the honest page. Her sister will visit next year.' },
-      { from: 'friend-date-10', text: 'She told the learner she loves them without a single joke, on a movie night with no movie.' },
+      { from: 'friend-date-4', until: 'friend-date-7', text: "Practising her sister's wedding speech she folds page four away; asked about it, she says there is no page." },
+      { from: 'friend-date-5', until: 'friend-date-9', text: 'She can\'t say no to people; "Yeah. Sure. If you want." is what she says instead. At Tom\'s fair she said yes to three jobs at the same hour and came home with a wooden owl because the man was so nice. She says that when you say yes, people like you and stay.' },
+      { from: 'friend-date-6', text: 'Her big sister moved to the other side of the world when Mia was sixteen; Mia told her to go and made a joke of it.' },
+      { from: 'friend-date-7', until: 'friend-date-10', text: "At her sister's wedding she froze at page four of her speech (how quiet the house got when her sister left, so she had to get loud) and told a funny dog story instead. She has not told her sister." },
+      { from: 'friend-date-7', until: 'friend-date-8', if: 'friend-bad-7', text: 'At the bus station after the wedding she said "I\'m good, you go", and the learner took the last bus without her. She was not good; she says it is fine, she loves buses.' },
+      { from: 'friend-date-8', until: 'friend-date-10', if: 'friend-bad-7', text: 'The night the learner took the last bus without her she sat at the bus station till midnight, until Sam drove back for her.' },
+      { from: 'friend-date-8', until: 'friend-date-10', text: "Her sister asked her to come and live near her, abroad, and she said yes because she couldn't say no; now she feels sick about it. Leo knew three weeks before the learner, who found out from the boxes in her house." },
+      { from: 'friend-date-8', until: 'friend-date-9', if: 'stay-yes', text: 'The learner asked her to stay, and she said yes to that, too.' },
+      { from: 'friend-date-9', unless: 'friend-bad-9', text: 'On the hill the learner asked if she wanted a break. She said "Yeah. Sure. If you want.", and then, for once, a real no: she does not want one.' },
+      { from: 'friend-date-9', until: 'friend-date-9b', if: 'friend-bad-9', text: 'On the hill the learner asked if she wanted a break. She said "Yeah. Sure. If you want." and kept smiling, and they went home apart. She says everything is great, a bit too fast.' },
+      { from: 'friend-date-9b', if: 'friend-bad-9', text: 'On the hill the learner took her "Yeah. Sure. If you want." for a yes to a break. At eleven that night she knocked on their door to say no, she meant no. She had practised it on the bus.' },
+      { from: 'friend-date-10', text: 'She called her sister: she is not moving, she missed her so much, and she read her page four. Her sister is coming next year.' },
+      { from: 'friend-date-10', text: 'She can say no now: she sent Leo away from her door on game night. She told the learner she loves them, without a joke.' },
     ],
   },
   home: {
@@ -92,6 +112,12 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'home-5', text: 'Cooking together, she told the learner she grew up by the sea.' },
       { from: 'home-6', text: 'Her old photos showed her as a young nurse in London; she went to visit her sister in England and asked the learner a favour while away.' },
       { from: 'home-7', text: 'Back from England, she told the learner they feel like family.' },
+      // Kim's route (data/romance/clinic.ts), for whoever is with her
+      { from: 'clinic-date-6', text: 'Her heart gave her trouble at the market, and Kim had the right pills for it. Grace had made her swear not to tell anybody.' },
+      { from: 'clinic-date-6', unless: 'clinic-bad-6', text: 'Kim and the learner got her to the clinic.' },
+      { from: 'clinic-date-6', until: 'clinic-date-6b', if: 'clinic-bad-6', text: 'She told the learner off for shouting at Kim over it.' },
+      { from: 'clinic-date-7', until: 'clinic-date-8', text: 'She is resting at the clinic and doing better.' },
+      { from: 'clinic-date-10', text: "She is quite well again; she kept Kim's phone one evening so that Kim could be with the learner." },
     ],
   },
   shop: {
@@ -106,6 +132,10 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'shop-date-7', text: "He has told the learner he wanted to be a comedian; eight years ago his dad hurt his back and asked him to watch the shop for one week. He told his dad he wasn't funny enough." },
       { from: 'shop-date-9', text: 'He had hidden a bank letter for two months: he owed money for the roof and nearly lost the shop. He told everybody on stage at his own comedy night, and the neighbours paid for bread in advance to save it.' },
       { from: 'shop-date-10', text: 'The shop now has a comedy night.' },
+      // Emma's route (data/romance/cafe.ts), for whoever is with her
+      { from: 'cafe-date-6', until: 'cafe-date-7', text: 'He as good as told the learner that he is in love with Emma (why he brings her milk himself), and asked them not to tell her.' },
+      { from: 'cafe-date-7', until: 'cafe-date-8', text: 'He told Emma he would not bring her milk anymore, and it came out that he is in love with her. She sent him and the learner home.' },
+      { from: 'cafe-date-8', text: "Emma knows he was in love with her; she came to talk to him, and what was said stays between the two of them. He stopped bringing her milk and stays her friend, and the learner's." },
     ],
   },
   office: {
@@ -116,10 +146,17 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'office-5', text: 'She survived a Friday deadline with the learner.' },
       { from: 'office-6', text: 'She got the team-leader job and moved to a desk upstairs.' },
       // the longer route (data/romance/office.ts moreDates)
-      { from: 'office-date-4', until: 'office-date-7', text: 'She keeps a third, yellow notebook "for later" locked in a drawer and changes the subject when asked.' },
-      { from: 'office-date-7', until: 'office-date-10', text: 'The yellow notebook is a children\'s book she began eight years ago, "Mr. Duck Is Busy". It has no ending. The learner is the only person who has seen it.' },
-      { from: 'office-date-9', text: "After moving dinner with the learner nine times she took her first day off in eight years, at her dad's farm, and told her boss: no more meetings after five." },
-      { from: 'office-date-10', text: 'She finished "Mr. Duck Is Busy": he loses his briefcase and does not go back for it. She gave the book to the learner.' },
+      { from: 'office-date-4', until: 'office-date-5', text: 'She showed the learner, before anybody else, her thin yellow notebook: "Mr. Duck Is Busy", a children\'s book she began eight years ago, with no ending. She lent it to them, and said she would rather they did not show it to Daniel.' },
+      { from: 'office-date-5', if: 'duck-lent', text: 'The learner took her yellow notebook ("Mr. Duck Is Busy", the children\'s book she began eight years ago) to Daniel, though she had said she would rather they didn\'t, and he read three pages to his class by the lake. What hurt was that the learner had not told her.' },
+      { from: 'office-date-5', unless: 'duck-lent', text: 'The learner left her yellow notebook ("Mr. Duck Is Busy", the children\'s book she began eight years ago) on the bench by the bus stop; Daniel found it and read three pages to his class by the lake. What hurt was that the learner had not told her.' },
+      { from: 'office-date-5', until: 'office-date-6', if: 'office-bad-5', text: 'When the learner said people should see the book, she said it was not for people, it was for them, and walked off with it.' },
+      { from: 'office-date-5', until: 'office-date-10', text: '"Noted." is what she says when something hurt.' },
+      { from: 'office-date-6', until: 'office-date-10', text: 'Daniel said sorry. On Tuesday evenings, after his class, he helps her with the ending. She will not finish it for his students.' },
+      { from: 'office-date-7', until: 'office-date-10', text: 'She let the learner open the notebook again. There is a new character in it who wears glasses and is always losing things.' },
+      { from: 'office-date-8', until: 'office-date-9', text: 'She moved dinner with the learner to the next day nine times. She cannot leave a phone ringing; she is tired and does not know how to do less.' },
+      { from: 'office-date-8', until: 'office-date-9', if: 'office-bad-8', text: 'The learner said "me or the phone, pick one". She said not to make her fail at one more thing, and sent them home.' },
+      { from: 'office-date-9', text: "After moving dinner with the learner nine times she took a day off, her first in two years, at her dad's farm, and told her boss: no more meetings after five. She has fifty days off left." },
+      { from: 'office-date-10', text: 'She finished "Mr. Duck Is Busy": he loses his briefcase and does not go back for it, and the duck with the glasses, who waits for him, is the learner. The learner read the last page aloud in the park. She has told them she loves them.' },
     ],
   },
   school: {
@@ -134,6 +171,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'school-date-7', text: 'He was sent to boarding school at nine; his father, a headmaster, returned his letters home with the spelling corrected and a mark. That is why he cannot bear to have his novel judged.' },
       { from: 'school-date-9', text: "He once marked the learner's heartfelt letter 8/10 without thinking. He made up for it with a letter of his own, five mistakes left in. He is trying to put the red pen down." },
       { from: 'school-date-10', text: 'He read a page of his novel aloud to the Thursday club. He told the learner "I love you more better than tea", mistake left in on purpose.' },
+      // Sarah's route (data/romance/office.ts), for whoever is with her
+      { from: 'office-date-4', until: 'office-date-5', if: 'office-date-4-e', text: "The learner lent him Sarah's yellow notebook, a children's story about a busy duck. He likes it very much." },
+      { from: 'office-date-5', until: 'office-date-6', text: "He read three pages of Sarah's children's book to his class by the lake, thinking she would not mind. She did, and he is sorry." },
+      { from: 'office-date-6', until: 'office-date-10', text: "He read three pages of Sarah's children's book to his class without asking her, and has said sorry. He helps her with the ending on Tuesdays, after class." },
+      { from: 'office-date-10', text: "Sarah finished her children's book, and he and his class were there in the park when the learner read the last page aloud." },
     ],
   },
   station: {
@@ -158,9 +200,18 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'clinic-5', text: 'She runs round the park at six every morning.' },
       { from: 'clinic-6', text: 'She plants sunflowers for her grandma, who worked in a clinic too.' },
       // the longer route (data/romance/clinic.ts moreDates)
-      { from: 'clinic-date-7', until: 'clinic-date-9', text: 'She has told the learner about Mr. Walsh, an old patient who grew apples and died though she did everything right; she never let herself cry, and has never thanked his widow for the fruit basket she leaves every year.' },
-      { from: 'clinic-date-9', text: 'With the learner beside her she visited Mrs. Walsh at the orchard and cried at last. She is learning to let somebody look after her and to give a real answer to "How are you, Kim?".' },
-      { from: 'clinic-date-10', text: 'One evening a week she leaves her phone with Grace, a retired nurse, to be with the learner.' },
+      { from: 'clinic-date-4', until: 'clinic-date-6', text: "She is keeping a patient's secret. She has told the learner only that she would tell them if she could; she does not say whose it is, and gives no hint." },
+      { from: 'clinic-date-6', text: 'At the market Grace went down with heart trouble; Kim had her pills ready, and it came out that she had known for three weeks and had promised Grace not to tell.' },
+      { from: 'clinic-date-6', unless: 'clinic-bad-6', text: 'The learner helped her get Grace through it and to the clinic.' },
+      { from: 'clinic-date-6', until: 'clinic-date-6b', if: 'clinic-bad-6', text: 'While she was looking after Grace at the market the learner shouted at her for never saying a word. She sent them home; she had work to do.' },
+      { from: 'clinic-date-6b', if: 'clinic-bad-6', text: "The learner shouted at her at the market for keeping Grace's secret; that night they came and sat with her outside the clinic. She did not say sorry for keeping it, because that is the job." },
+      { from: 'clinic-date-7', until: 'clinic-date-8', text: 'Grace is resting at the clinic with Kim watching over her, and doing better.' },
+      { from: 'clinic-date-8', text: "She has told the learner she would keep a patient's secret again, from them too." },
+      { from: 'clinic-date-8', until: 'clinic-date-9', text: 'She has told the learner about an old patient, whose name she would not say, who died though she did everything right. He made her promise not to tell his wife how ill he was. She did not cry. Every year his widow leaves a fruit basket at her door to say thank you, and still does not know.' },
+      { from: 'clinic-date-9', unless: 'clinic-bad-9', text: 'Her patient who died was Mr. Walsh. At the orchard she went in to his widow alone, the learner waiting at the gate, and told her the truth: Mrs. Walsh had known the whole time. Kim cried, and is still a doctor.' },
+      { from: 'clinic-date-9', until: 'clinic-date-10', if: 'clinic-bad-9', text: 'Her patient who died was Mr. Walsh. She stood at the orchard gate with the learner and wanted to go in to his widow alone; they did not see it, and the two of them left. She has not talked to Mrs. Walsh yet.' },
+      { from: 'clinic-date-10', if: 'clinic-bad-9', text: 'Her patient who died was Mr. Walsh. After that first try with the learner at the gate she went to see his widow by herself and told her the truth: Mrs. Walsh had known the whole time. Kim cried, and is still a doctor.' },
+      { from: 'clinic-date-10', text: "Grace is well again and kept Kim's phone for an evening so she could be with the learner. Kim has told them she is happy, and in love with them." },
     ],
   },
   cinema: {

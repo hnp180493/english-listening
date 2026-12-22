@@ -95,6 +95,15 @@ describe('what the model is told', () => {
     expect(day).toContain('no hugs');
     expect(day).not.toContain('You do want to see Nam');
   });
+  it('any other light upset: the town turns nobody away for it, so the chat does not either; from 2 it does', () => {
+    const causes = [['jealous', 'jealous-two'], ['sulking', 'texts'], ['sulking', 'friend-side'], ['sulking', 'gift-bad'], ['hurt', 'admin']] as const;
+    for (const [mood, why] of causes) {
+      const at = (strength: 1 | 2) => chatSystem({ ...ctx, feeling: feelingOf({ ...angry, mood, why, strength, decline: null }, 'cafe', 'Nam', () => 'Mia')! });
+      expect(at(1), why).toContain('It is small. You do not push Nam away');
+      for (const no of ['no hugs', 'do not make plans']) expect(at(1), why).not.toContain(no);
+      expect(at(2), why).toContain('no hugs');
+    }
+  });
   it('a partner texts like one, and nobody starts a text with the name', () => {
     expect(chatSystem({ ...ctx, relation: 'dating' })).toContain('text like one, not like an acquaintance');
     expect(chatSystem(ctx)).not.toContain('text like one, not like an acquaintance');

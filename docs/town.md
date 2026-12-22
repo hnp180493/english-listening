@@ -2572,24 +2572,27 @@ choice each, no branching, no new engine; each with an arc of their own (a low p
 proposal), outlined at the top of their file. A courtship already past its third date simply gets the fourth next; one
 already engaged or married is unchanged (its old dates are not asked for). No pictures (CG) for them.
 
-- **Emma** (`data/romance/cafe.ts`): why she never leaves the counter. Working in the city, she let her grandma's last
-  call ring and has never dared play the voicemail. Date 8: six days alone, "all you ever get is what's left"; date 9:
-  they play it on the pier (Grandma only called to say she was proud); date 10: the café closes on Sunday afternoons.
-  Turning her sign to CLOSED for her (date 8, option c) is remembered on dates 9 and 10. 91 new spoken lines.
-- **Kim** (`data/romance/clinic.ts`): nobody asks the doctor how she is. She never let herself cry for Mr. Walsh, a
-  patient she lost. Date 8: another patient dies and she shuts the learner out ("What can I do for you?"); date 9: she
-  takes the empty fruit basket back to his widow and cries at last; date 10: an evening with no phone and a real
-  answer to "How are you?" "Just cry" (date 8, option c) is remembered on date 9. 89 new spoken lines.
-- **Mia** (`data/romance/friend.ts`): the jokes, and the word she cannot say: no. At her sister's wedding she skips
-  the one honest page of her speech. Date 8: boxes in the hall, she has agreed to move abroad because she could not
-  refuse; date 9: her first "no", and page four read down the phone; date 10: a movie night with no movie and no
-  jokes. "Fine, go" (date 8, option c) is remembered on date 9. 87 new spoken lines.
+- **Emma, Kim, Mia, Sarah: rewritten the same day with drama** (docs/romance-branching.md §16: key lines, picks that are
+  remembered, dates that can end badly, somebody else there). What each is about now:
+- **Emma** (`data/romance/cafe.ts`): why she never leaves the counter, and Ben. He brings her milk himself at six; on date 6
+  he as good as tells the learner why and asks them to keep it; date 7: he stops the milk, it comes out that he loves her and
+  that the learner knew (`cafe-bad-7`: she throws both out); date 8: five in the morning at the farm for the milk, she tells of
+  her grandma's last call; date 9: "I can't listen to it on my own", on the pier (`cafe-bad-9`: left alone with it, and they
+  play it at the café on date 10); date 10: the café closes on Sunday afternoons.
+- **Kim** (`data/romance/clinic.ts`): a secret she may not tell. "I'd tell you if I could" (4), roses at nine at night (5);
+  date 6: Grace goes down with her heart at the market and Kim knows which pocket the pills are in (`clinic-bad-6`: shouting at
+  her; made up on the bench in 6b); date 7: the night watch; date 8: the patient she lost, no name; date 9: his widow, Mrs.
+  Walsh, whom Kim wants to see alone (`clinic-bad-9`: she goes by herself later); date 10: Grace, well, holds the phone.
+- **Mia** (`data/romance/friend.ts`): the word she cannot say: no. "Yeah. Sure. If you want." (4, 5); date 7: she froze at
+  page four at her sister's wedding, and "I'm good, you go" at the last bus (`friend-bad-7`); date 8: boxes, she has said yes to
+  moving abroad and Leo knew first; date 9: the hill, "Do you want a break?" (`friend-bad-9`: she comes to the learner's door
+  at eleven, 9b); date 10: she has told her sister she stays, and tells Leo no.
   The wedding is over by date 7, so `past: friend:sister-wedding` stops the street and Emma speaking of it as still to
   come, from the day the two are together (the same rule as Zoe and Max).
-- **Sarah** (`data/romance/office.ts`): everything true goes on tomorrow's list. Her yellow notebook is a children's
-  book, "Mr. Duck Is Busy", with no ending. Date 8: the learner finds their dinner moved to tomorrow nine times; date
-  9: her first day off in eight years, on the fence of her dad's farm; date 10: she has written the ending. "It's me
-  or the phone" (date 8, option c) is remembered on date 9. 86 new spoken lines.
+- **Sarah** (`data/romance/office.ts`): the yellow notebook, "Mr. Duck Is Busy", with no ending. Date 4: she lends it, "I'd
+  rather you didn't" show Daniel; it reaches him anyway (lent, or left on a bench) and on date 5 he has read it to his class
+  (`office-bad-5`); date 6: his apology, Tuesdays; date 7: the duck with glasses; date 8: dinner moved nine times (`office-bad-8`:
+  "me or the phone"); date 9: her first day off in two years, at her dad's farm; date 10: the ending, read aloud.
 - **Leo** (`data/romance/square.ts`): why he waves to everybody. Five years ago he left his best friend Nick, and the
   comic they made, at five in the morning without a goodbye. Date 8: Nick has found him, and Leo sits in his car with
   the engine on; date 9: he waits at the station and waves; date 10: one lantern, issue eight. "So go. That's what you

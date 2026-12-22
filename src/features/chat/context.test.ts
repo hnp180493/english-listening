@@ -9,7 +9,7 @@ import { addFriendPoints, HEART_POINTS } from '../../core/town/friendship';
 import { TOWN_PLACES } from '../../data/town';
 import { suitorOf } from '../../data/romance';
 import { badDateFlag, type RomanceScene } from '../../core/town/romanceTypes';
-import { routeFlags } from '../../core/town/romanceBranch';
+import { allChoices, routeFlags } from '../../core/town/romanceBranch';
 import { buildChatContext, reached, scenePlayed, sharedMoments, stageFacts } from './context';
 import { PERSONAS } from './personas';
 
@@ -50,6 +50,8 @@ describe('every resident: nothing from an episode not heard yet', () => {
         if (!s.from) continue;
         const others = stages.filter((x) => x !== s && x.from).map((x) => x.from as string);
         expect(persona(p.id, others.filter((id) => id !== s.from)), `${p.id} before ${s.from}`).not.toContain(s.text);
+        // (a fact on a flag needs the date played: the tests of the four routes below)
+        if (s.if) continue;
         expect(persona(p.id, [s.from]), `${p.id} after ${s.from}`).toContain(s.text);
       }
     }
@@ -183,6 +185,92 @@ describe('a fact that depends on how a date went', () => {
           const route = suitorOf(f.split('-')[0]) ?? suitorOf(who);
           expect(route && routeFlags(route).has(f), `${who}: ${f}`).toBe(true);
         }
+  });
+});
+
+describe('the four routes with drama: told as each date went', () => {
+  const COURT = ['date1', 'date2', 'date3'] as const;
+  /** The book of a route played up to `last` (a date's id ending), with these options picked. */
+  const upTo = (who: string, last: string, picks: readonly string[] = []) => {
+    let life = withProfile(emptyTownLife(), { gender: 'male', name: 'An', skin: '#f6d3b8', hair: 'short', hairColor: '#3b2a22' }, T0);
+    life = withStep(life, who, 'dating', T0);
+    COURT.forEach((s, i) => (life = withStep(life, who, s, T0 + (i + 1) * DAY)));
+    let n = 4;
+    for (const d of suitorOf(who)!.moreDates!) {
+      // (a make-up date only for whoever needs it)
+      if (d.if && !picks.some((p) => p.startsWith(`${who}-date-${d.id.match(/(\d+)b$/)![1]}-`))) continue;
+      life = withEvent(life, { kind: 'scene', who, at: T0 + n++ * DAY, o: d.id });
+      if (d.id === `${who}-date-${last}`) break;
+    }
+    // each pick under its own choice's key, as StoryChat keeps it
+    for (const d of suitorOf(who)!.moreDates!)
+      for (const { key, choice } of allChoices(d)) for (const o of choice.options) if (picks.includes(o.id)) life = withChoice(life, key, o.id, T0 + n * DAY).life;
+    return life;
+  };
+  const text = (whom: string, life: TownLife) => stageFacts(PERSONAS[whom].stages, emptyTownProgress(), life, whom).join('\n');
+
+  it('Emma: Ben, and the voicemail played on the pier, or only at the café after a bad date 9', () => {
+    expect(text('cafe', upTo('cafe', '6'))).not.toContain('in love');
+    expect(text('cafe', upTo('cafe', '7'))).toContain('asked them both to go home');
+    expect(text('cafe', upTo('cafe', '7', ['cafe-date-7-i']))).toContain('threw them both out');
+    expect(text('cafe', upTo('cafe', '9'))).toContain('On the pier she and the learner played');
+    const bad = ['cafe-date-9-f', 'cafe-date-9-f2'];
+    expect(text('cafe', upTo('cafe', '9', bad))).toContain('still not played it');
+    expect(text('cafe', upTo('cafe', '9', bad))).not.toContain('proud of her');
+    expect(text('cafe', upTo('cafe', '10', bad))).toContain('together at the café');
+    expect(text('cafe', upTo('cafe', '10', bad))).not.toContain('still not played');
+  });
+  it('Kim: no name for the secret or the patient before the learner has it', () => {
+    expect(text('clinic', upTo('clinic', '5'))).not.toContain('Grace');
+    expect(text('clinic', upTo('clinic', '8'))).toContain('whose name she would not say');
+    expect(text('clinic', upTo('clinic', '8'))).not.toContain('Walsh');
+    expect(text('clinic', upTo('clinic', '9'))).toContain('went in to his widow alone');
+    const bad = ['clinic-date-9-e', 'clinic-date-9-e2'];
+    expect(text('clinic', upTo('clinic', '9', bad))).toContain('not talked to Mrs. Walsh yet');
+    expect(text('clinic', upTo('clinic', '10', bad))).toContain('by herself');
+    const shouted = ['clinic-date-6-h', 'clinic-date-6-h2'];
+    expect(text('clinic', upTo('clinic', '6', shouted))).toContain('She sent them home');
+    expect(text('clinic', upTo('clinic', '6b', shouted))).toContain('outside the clinic');
+    expect(text('clinic', upTo('clinic', '6b', shouted))).not.toContain('She sent them home');
+  });
+  it('Mia: her no on the hill, or at the door that night; the call to her sister only on date 10', () => {
+    expect(text('friend', upTo('friend', '9'))).toContain('a real no');
+    expect(text('friend', upTo('friend', '9'))).not.toContain('not moving');
+    const bad = ['friend-date-9-i', 'friend-date-9-i2'];
+    expect(text('friend', upTo('friend', '9', bad))).not.toContain('real no');
+    expect(text('friend', upTo('friend', '9b', bad))).toContain('At eleven that night');
+    expect(text('friend', upTo('friend', '10', bad))).toContain('not moving');
+    const bus = ['friend-date-7-e', 'friend-date-7-e1'];
+    expect(text('friend', upTo('friend', '7', bus))).not.toContain('midnight');
+    expect(text('friend', upTo('friend', '8', bus))).toContain('till midnight');
+  });
+  it('Sarah: the notebook lent, or left on the bench; the phone', () => {
+    expect(text('office', upTo('office', '4', ['office-date-4-e']))).not.toContain('class');
+    expect(text('office', upTo('office', '5', ['office-date-4-e']))).toContain('to Daniel, though');
+    expect(text('office', upTo('office', '5'))).toContain('on the bench');
+    expect(text('office', upTo('office', '8', ['office-date-8-h']))).toContain('me or the phone');
+    expect(text('office', upTo('office', '9'))).toContain('first in two years');
+  });
+  it('the others know their own part, once the learner played it, and nothing before', () => {
+    const cases = [
+      ['shop', 'cafe', '6', 'as good as told'],
+      ['shop', 'cafe', '8', "stays her friend, and the learner's"],
+      ['home', 'clinic', '6', 'Her heart'],
+      ['home', 'clinic', '10', 'quite well again'],
+      ['square', 'friend', '8', 'three weeks before'],
+      ['square', 'friend', '10', 'Finally.'],
+      ['school', 'office', '5', 'by the lake'],
+      ['school', 'office', '10', 'last page aloud'],
+    ] as const;
+    for (const [whom, route, last, says] of cases) {
+      const dates = suitorOf(route)!.moreDates!.filter((d) => !d.if).map((d) => d.id.split('-').pop()!);
+      expect(text(whom, upTo(route, last)), `${whom} ${last}`).toContain(says);
+      const before = dates[dates.indexOf(last) - 1];
+      expect(text(whom, before ? upTo(route, before) : emptyTownLife()), `${whom} before ${last}`).not.toContain(says);
+    }
+    expect(text('school', upTo('office', '4'))).toBe('');
+    expect(text('school', upTo('office', '4', ['office-date-4-e']))).toContain('lent him');
+    expect(text('home', upTo('clinic', '6', ['clinic-date-6-h', 'clinic-date-6-h2']))).not.toContain('Kim and the learner got her');
   });
 });
 
