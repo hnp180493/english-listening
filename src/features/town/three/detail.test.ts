@@ -45,6 +45,10 @@ describe('how often a driver is posed', () => {
     expect(poseEvery(view, 20, 10)).toBe(3);
     expect(poseEvery(view, 40, 10)).toBe(OFF_EVERY);
   });
+  it('seldom beside the picture, however near the middle of the view', () => {
+    expect(poseEvery({ ...view, misses: (x) => x > 11 }, 12, 12)).toBe(OFF_EVERY);
+    expect(poseEvery({ ...view, misses: (x) => x > 11 }, 10, 12)).toBe(1);
+  });
   it('every frame in the whole picture where the level poses everybody every frame', () => {
     expect(poseEvery({ ...view, farEvery: 1 }, 29, 10)).toBe(1);
   });

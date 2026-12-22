@@ -1,6 +1,6 @@
 // Something another module drives in the 3D world each frame (engine3d.ts addExtra): Westbay's traffic, its lights and
 // the patrol car (three/scene/traffic.ts). It gets what it needs to draw and to be in the way, and nothing else.
-import type { Scene } from 'three';
+import type { Object3D, Scene } from 'three';
 import type { VehicleKind } from '../../../../data/townWorld';
 import type { TownSim } from '../../engine/sim';
 import type { Posing } from '../detail';
@@ -41,6 +41,8 @@ export interface StageExtraCtx {
 export interface StageExtra {
   /** Each frame of the open world: seconds gone by, and how dark it is (0 day … 1 night). */
   update: (dt: number, night: number) => void;
+  /** The people it draws (drivers): each one's root, so that those off the picture are left out of the frame. */
+  bodies?: (each: (root: Object3D) => void) => void;
   dispose: () => void;
   /** E pressed with nothing of the town in reach: true if this took it (a car to take). */
   use?: () => boolean;

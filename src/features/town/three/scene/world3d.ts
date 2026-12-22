@@ -752,6 +752,11 @@ export class TownScene {
     }
   }
 
+  /** Towards the light that casts shadows now, or null: nothing does. */
+  shadowsFrom(): Vec3 | null {
+    return this.sun.castShadow ? this.basis.dir : null;
+  }
+
   /** Day (0) to night (1): the light rig, the windows, the lamps, halos and fireflies. */
   setNight(k: number): void {
     this.night = k;

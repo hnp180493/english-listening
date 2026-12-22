@@ -5,7 +5,7 @@
 // core/town/police.ts with its blue and red lamps. Drawing only: what moves where is decided elsewhere
 // (features/town/streets/streetsWorld.ts).
 
-import { Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
+import { Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { carAngle, isSportsCar, SPORTS_COLOURS, SPORTS_V, type TrafficCar } from '../../../../core/town/traffic';
 import { lightAt, type Light, type RoadNet } from '../../../../core/town/streets';
 import { getTownUi } from '../../townUi';
@@ -434,6 +434,13 @@ export class TrafficLayer {
       this.parkDriver(this.patrolDriver);
       this.parkDriver(this.ambulanceDriver);
     }
+  }
+
+  /** Everybody at a wheel, or out of their car. */
+  bodies(each: (root: Object3D) => void): void {
+    for (const d of this.drivers) each(d.root);
+    each(this.patrolDriver.root);
+    each(this.ambulanceDriver.root);
   }
 
   dispose(): void {

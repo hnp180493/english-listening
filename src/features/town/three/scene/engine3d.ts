@@ -36,7 +36,8 @@ import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, t
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { setDressPace } from '../chars/dressPace';
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
-import { lighterMotion, motionFor, type PeopleLod } from '../detail';
+import { lighterMotion, motionFor, OFF_EVERY, type PeopleLod } from '../detail';
+import { InPicture } from './inPicture';
 import { weddingRoles } from '../chars/wedding';
 import { hasOutfit, type SceneOutfit } from '../chars/outfits';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
@@ -280,6 +281,8 @@ interface Person {
   /** Casts a shadow (the detail's shadowPeople nearest do), and when that was last put on its meshes (engine s). */
   cast?: boolean;
   castAt?: number;
+  /** Nothing of them was in the last picture, nor their shadow (scene/inPicture.ts). */
+  out?: boolean;
 }
 
 /** Walking starts above this pace and ends below WALK_OFF held for WALK_OFF_TIME (tiles/s, s). */
@@ -2022,7 +2025,7 @@ export class TownEngine3D {
       wearRide: (damage) => this.wearRide(damage),
       scuffRide: () => this.scuffRide(),
       inRoom: () => !!this.room,
-      posing: () => ({ x: this.target.x, y: this.target.z, reach: this.reach, fullD2: this.fullD2, farEvery: this.still ? 1 : this.motion.farEvery, springs: this.motion.springs }),
+      posing: () => ({ x: this.target.x, y: this.target.z, reach: this.reach, fullD2: this.fullD2, farEvery: this.still ? 1 : this.motion.farEvery, springs: this.motion.springs, misses: (x, y) => this.picture.misses(x, this.town.lift(x, y), y) }),
       hidePlayer: (on) => {
         this.playerAboard = on;
       },
@@ -3921,7 +3924,8 @@ export class TownEngine3D {
     // body still glides every frame (root above), only the limbs step less often, and their hair holds still
     const ex = p.rx - this.target.x;
     const ez = p.rz - this.target.z;
-    const full = this.still || a.kind === 'player' || !!pd || id === this.focus || id === this.speaking || ex * ex + ez * ez <= this.fullD2;
+    // (nobody in the picture, nor their shadow: a pose now and then keeps them going: scene/inPicture.ts)
+    const full = this.still || a.kind === 'player' || !!pd || id === this.focus || id === this.speaking || (!p.out && ex * ex + ez * ez <= this.fullD2);
     (p.ch as Partial<Character3DPlus>).springs = full && this.motion.springs;
     this.castFor(p, a.kind === 'player' || ex * ex + ez * ez <= this.shadowD2);
     if (full) {
@@ -3930,7 +3934,7 @@ export class TownEngine3D {
     } else {
       p.lag = (p.lag ?? 0) + dt;
       p.slot ??= this.people.size;
-      if ((this.frames + p.slot) % this.motion.farEvery === 0) {
+      if ((this.frames + p.slot) % (p.out ? OFF_EVERY : this.motion.farEvery) === 0) {
         p.ch.update(p.lag, pace);
         p.lag = 0;
       }
@@ -4487,7 +4491,7 @@ export class TownEngine3D {
       const at = (ch as Partial<Character3DPlus>).umbrella?.();
       if (at) u.add(at, id);
     };
-    for (const [id, p] of this.people) hold(id, p.ch);
+    for (const [id, p] of this.people) if (!p.out) hold(id, p.ch);
     for (const k of this.kids) hold(k.key, k.ch);
     u.end();
   }
@@ -4648,8 +4652,34 @@ export class TownEngine3D {
     setAvatarReach(this.reach);
     setAvatarView(this.reach);
     this.drawSky(sun);
+    this.leaveOut();
     this.renderer.render(this.town.scene, this.camera);
+    for (const o of this.leftOut) o.visible = true;
+    this.leftOut.length = 0;
     this.drawOverlay();
+  }
+
+  private readonly picture = new InPicture();
+  /** The bodies hidden for this one render. */
+  private readonly leftOut: Object3D[] = [];
+
+  /**
+   * People none of whom is in the picture, nor their shadow, are hidden while it is drawn: three would go through every
+   * bone and mesh of theirs to find it out (scene/inPicture.ts). Never the learner.
+   */
+  private leaveOut(): void {
+    this.camera.updateMatrixWorld();
+    this.picture.look(this.camera, this.town.shadowsFrom());
+    const out = (root: Object3D): boolean => {
+      if (!root.visible) return true;
+      const at = root.position;
+      if (!this.picture.misses(at.x, at.y, at.z)) return false;
+      root.visible = false;
+      this.leftOut.push(root);
+      return true;
+    };
+    for (const [id, p] of this.people) p.out = id !== 'player' && out(p.ch.root);
+    for (const x of this.extras) x.bodies?.(out);
   }
 
   private fadeInFront(): void {
