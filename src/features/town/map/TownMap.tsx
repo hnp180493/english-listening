@@ -9,7 +9,7 @@ import type { ActivitySpotId, ThingId } from '../../../data/townWorld';
 import { Portrait } from '../art';
 import { paletteFor, type TownTheme } from '../engine/palette';
 import type { MapSnapshot, StageState, TownStageHandle, TravelMode, TravelTarget } from '../engine/stage';
-import { drawMap, mapScene } from './drawMap';
+import { drawMap, mapSceneFor } from './drawMap';
 import { badgeLegend, cardFor, cardModes, mapBadges, residentLabel, sameTarget } from './mapCard';
 import { PLACE_ART } from './mapGeo';
 import { hitMap, hitShapes } from './mapHit';
@@ -125,7 +125,7 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
   const sites = state.sites;
   const decorations = state.decorations;
   const scene = useMemo(
-    () => mapScene({ built: new Set(built), sites: sites ? new Set(sites) : null, decorations: new Set(decorations) }, world),
+    () => mapSceneFor({ built, sites, decorations }, world),
     [built, sites, decorations, world],
   );
   const shapes = useMemo(() => hitShapes(world), [world]);

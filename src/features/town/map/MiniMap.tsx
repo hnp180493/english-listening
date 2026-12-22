@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { TOWN_WORLD, type TownWorld } from '../../../data/townWorld';
 import { paletteFor, type TownPalette, type TownTheme } from '../engine/palette';
 import type { MapSnapshot, StageState, TownStageHandle } from '../engine/stage';
-import { drawMap, mapScene, type MapScene } from './drawMap';
+import { drawMap, mapSceneFor, type MapScene } from './drawMap';
 import { homeMarkColors, MAP_ART, markerColor } from './mapArtData';
 import { HOME_BUILT, HOME_SITE } from '../../../data/townHomeSite';
 import { PLACE_ART } from './mapGeo';
@@ -49,7 +49,7 @@ export default function MiniMap({ stage, state, hint, theme, onOpen, world = TOW
   const sites = state.sites;
   const decorations = state.decorations;
   const scene = useMemo(
-    () => mapScene({ built: new Set(built), sites: sites ? new Set(sites) : null, decorations: new Set(decorations) }, world),
+    () => mapSceneFor({ built, sites, decorations }, world),
     [built, sites, decorations, world],
   );
   const sceneRef = useRef(scene);

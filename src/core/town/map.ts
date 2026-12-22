@@ -434,41 +434,65 @@ export function screenDistance(a: Tile, b: Tile): number {
 export function findPath(from: Tile, to: Tile, world: TownWorld = TOWN_WORLD, extra?: (t: Tile) => number): Tile[] {
   if (sameTile(from, to) || !walkable(from, world) || !walkable(to, world)) return [];
   const size = world.size;
-  const key = (t: Tile) => t.y * size + t.x;
-  const goal = key(to);
-  const cost = new Map<number, number>([[key(from), 0]]);
-  const cameFrom = new Map<number, number>();
-  const closed = new Set<number>();
+  const start = from.y * size + from.x;
+  const goal = to.y * size + to.x;
+  // (plain numbers per tile, kept from one search to the next: a walk across Westbay looks at thousands of tiles, and a
+  // talk's spot is chosen from several walks: docs/town.md §52)
+  const at = searchOf(size * size);
+  const run = ++at.run;
+  const { cost, cameFrom, seen, closed } = at;
+  cost[start] = 0;
+  seen[start] = run;
   // A binary heap ordered by (f, tile index): the same entry comes out first as a scan for the best one would give,
   // so the path between two tiles is always the same one (the town is 1,936 tiles: a scan got slow).
   const open = new OpenHeap();
-  open.push(key(from), screenDistance(from, to));
+  open.push(start, screenDistance(from, to));
   while (open.size > 0) {
     const cur = open.pop();
     if (cur === goal) {
       const path: Tile[] = [];
-      for (let k: number | undefined = cur; k !== undefined && k !== key(from); k = cameFrom.get(k)) {
+      for (let k = cur; k !== start; k = cameFrom[k]) {
         path.push({ x: k % size, y: Math.floor(k / size) });
       }
       return path.reverse();
     }
-    if (closed.has(cur)) continue;
-    closed.add(cur);
-    const at = { x: cur % size, y: Math.floor(cur / size) };
-    const g = cost.get(cur) ?? 0;
+    if (closed[cur] === run) continue;
+    closed[cur] = run;
+    const here = { x: cur % size, y: Math.floor(cur / size) };
+    const g = cost[cur];
     for (const d of NEIGHBOURS) {
-      if (!canStep(at, d, world)) continue;
-      const next = { x: at.x + d.x, y: at.y + d.y };
-      const nk = key(next);
-      if (closed.has(nk)) continue;
+      const nk = cur + d.y * size + d.x;
+      // (a tile done with first: most neighbours are; off the map's edge it is some other tile, and canStep says no)
+      const inside = here.x + d.x >= 0 && here.x + d.x < size;
+      if (inside && closed[nk] === run) continue;
+      if (!canStep(here, d, world)) continue;
+      const next = { x: here.x + d.x, y: here.y + d.y };
       const ng = g + stepCost(d) + (extra ? extra(next) : 0);
-      if (ng >= (cost.get(nk) ?? Infinity)) continue;
-      cost.set(nk, ng);
-      cameFrom.set(nk, cur);
+      if (seen[nk] === run && ng >= cost[nk]) continue;
+      seen[nk] = run;
+      cost[nk] = ng;
+      cameFrom[nk] = cur;
       open.push(nk, ng + screenDistance(next, to));
     }
   }
   return [];
+}
+
+interface Search {
+  /** The search these numbers belong to: an entry marked with an older one is as good as empty. */
+  run: number;
+  cost: Float64Array;
+  cameFrom: Int32Array;
+  seen: Uint32Array;
+  closed: Uint32Array;
+}
+
+let search: Search | null = null;
+
+/** Room for a search over `n` tiles (one at a time: nothing in a search starts another). */
+function searchOf(n: number): Search {
+  if (!search || search.cost.length < n || search.run > 4e9) search = { run: 0, cost: new Float64Array(n), cameFrom: new Int32Array(n), seen: new Uint32Array(n), closed: new Uint32Array(n) };
+  return search;
 }
 
 /** A min-heap of (f, k) pairs, smallest f first, then smallest k. */
@@ -485,8 +509,12 @@ class OpenHeap {
   }
 
   private swap(i: number, j: number): void {
-    [this.f[i], this.f[j]] = [this.f[j], this.f[i]];
-    [this.k[i], this.k[j]] = [this.k[j], this.k[i]];
+    const f = this.f[i];
+    this.f[i] = this.f[j];
+    this.f[j] = f;
+    const k = this.k[i];
+    this.k[i] = this.k[j];
+    this.k[j] = k;
   }
 
   push(k: number, f: number): void {
