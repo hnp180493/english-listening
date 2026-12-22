@@ -19,7 +19,7 @@ pages `src/features/listening`, `src/features/checkup`, `src/features/stats/Repo
 | `listening-timer` | **device-local** | the running "Bắt đầu nghe" stopwatch of this browser |
 | `listening-pending` | **device-local** | in-app video seconds below one minute (per day and video) |
 | `checkup-draft` | **device-local** | an unfinished checkup, so a reload resumes it (24 h) |
-| `real-listen` | **device-local** | Hôm nay's piece of real speech of the day, the ones before it, when YouGlish was opened and left (section 7) |
+| `real-listen` | **device-local** | Hôm nay's piece of real speech of the day, the ones before it, when YouGlish was opened, the app left and come back to (section 7) |
 | `device-id` | **device-local** | random id of this browser (its own bucket in the archive) |
 
 Device-local keys (`DEVICE_LOCAL_KEYS` in `core/storage.ts`) are never exported to a backup, never imported, never
@@ -320,7 +320,7 @@ rules and texts: `core/realListen.ts` (tested); the browser's copy: `features/ho
 
 **Sources (nothing is invented), best first.** (1) A line of the learner's own Video thật that has the sound change
 (the decoder says so), has at least 4 words and was never dictated or ticked, searched from where they left off; YouTube
-items before files (a file must be picked again); no YouTube item on `file://`, where it cannot play. (2) The two real
+items before files (a file must be picked again), at most 200 lines decoded per choice over all videos; no YouTube item on `file://`, where it cannot play. (2) The two real
 clips at the end of that sound change's lesson (`#/lessons?id=<p>&at=real` opens on them). (3) A YouGlish search for a
 typical phrase (`data/realPhrases.ts`, a test checks the decoder marks the sound change in each); it leaves the app and
 the row says so. Clips and phrases return only after all of them had their day.
@@ -346,3 +346,10 @@ offered. YouGlish cannot be observed: the app knows only how long it was out of 
 time, rounded down, as one tap ("Ghi 4 phút" / "Không ghi") and says it does not know how long was listened. Nothing is
 written without the tap. No offer under 1 minute (the suggestion stays), over 30 minutes, 3 hours after the return, or
 when the learner logged by hand or used the stopwatch meanwhile.
+
+The time runs from LEAVING the app (`leftAt`: the page hidden, or another window in front), not from the click: with
+Ctrl+click YouGlish opens behind the app and the practice goes on. A click into an embedded player blurs the window but
+is not leaving. Only the first absence after opening counts, and only if it starts within 30 minutes. `leftAt` and
+`backAt` are stored as they happen, and a return through a page load (a phone drops hidden tabs) is recorded when the app
+starts, before anything renders. `realListenStore.ts` is the only writer (`updateRealListen`, a function of the newest
+stored state), so a render never overwrites a return.

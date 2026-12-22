@@ -130,19 +130,21 @@ export interface RealListenInput {
 
 /** A line shorter than this is hardly a piece of speech ("Yeah.", "Oh my God"). */
 const MIN_LINE_WORDS = 4;
-/** Lines of one video looked at per choice (a long film: the rest waits for another day). */
-const MAX_LINES_SCANNED = 600;
+/** Lines decoded for one choice, over all videos together (it runs while Hôm nay opens): then the clips take over. */
+export const MAX_LINES_DECODED = 200;
 
 const isDictated = (it: RealMediaItem, unit: number) => it.progress.scores[unit] !== undefined || it.progress.done.includes(unit);
 
 /** The first line from where the learner left off that has `p`, was never dictated and was not suggested before. */
-function lineWith(it: RealMediaItem, p: Phenomenon, past: ReadonlySet<string>): number {
+function lineWith(it: RealMediaItem, p: Phenomenon, past: ReadonlySet<string>, budget: { lines: number }): number {
   const n = it.units.length;
-  for (let k = 0; k < Math.min(n, MAX_LINES_SCANNED); k++) {
+  for (let k = 0; k < n && budget.lines > 0; k++) {
     const i = (it.progress.unitIndex + k) % n;
     if (isDictated(it, i) || past.has(mediaKey(it.id, i))) continue;
     const text = it.units[i].text;
-    if (text.split(/\s+/).length >= MIN_LINE_WORDS && decode(text).annotations.some((a) => a.type === p)) return i;
+    if (text.split(/\s+/).length < MIN_LINE_WORDS) continue;
+    budget.lines -= 1;
+    if (decode(text).annotations.some((a) => a.type === p)) return i;
   }
   return -1;
 }
@@ -183,8 +185,9 @@ export function chooseRealListen(input: RealListenInput, now: number, past: read
     .filter((it) => it.units.length > 0 && (it.kind === 'file' || input.youtubeInApp))
     // a file has to be picked again from the disk first: after the videos that just play
     .sort((a, b) => Number(a.kind === 'file') - Number(b.kind === 'file') || (b.openedAt ?? b.createdAt) - (a.openedAt ?? a.createdAt));
+  const budget = { lines: MAX_LINES_DECODED };
   for (const it of items) {
-    const unit = lineWith(it, phenomenon, seen);
+    const unit = lineWith(it, phenomenon, seen, budget);
     if (unit >= 0) return { key: mediaKey(it.id, unit), source: 'media', phenomenon, why, mediaId: it.id, unit };
   }
 
@@ -206,8 +209,9 @@ const MAX_PAST = 40;
 export interface RealListenState {
   day: string; // local day `pick` belongs to
   pick: RealPick | null;
-  openedAt?: number; // the learner opened a piece OUTSIDE the app
-  backAt?: number; // … and came back to the app
+  openedAt?: number; // the learner opened a piece OUTSIDE the app (maybe in a tab behind this one: still here)
+  leftAt?: number; // … then left the app (first time after that)
+  backAt?: number; // … and came back to it
   done?: boolean; // the row goes back to the plain "Nghe tiếng Anh" until tomorrow
   past: PastPick[]; // oldest first, `pick` included
 }
@@ -239,20 +243,21 @@ export function sanitizeState(raw: unknown): RealListenState {
   const pick = sanitizePick(raw.pick);
   if (!pick || !isDay(raw.day)) return { ...EMPTY_STATE, past };
   const openedAt = time(raw.openedAt);
-  const backAt = openedAt ? time(raw.backAt) : undefined;
-  return { day: raw.day, pick, past, ...(openedAt ? { openedAt } : {}), ...(backAt ? { backAt } : {}), ...(raw.done === true ? { done: true } : {}) };
+  const leftAt = openedAt ? time(raw.leftAt) : undefined;
+  const backAt = leftAt ? time(raw.backAt) : undefined;
+  return { day: raw.day, pick, past, ...(openedAt ? { openedAt } : {}), ...(leftAt ? { leftAt } : {}), ...(backAt ? { backAt } : {}), ...(raw.done === true ? { done: true } : {}) };
 }
 
 /** Out there now, or just back: the state is kept past midnight until the minutes were offered. */
 function away(s: RealListenState, now: number): boolean {
   if (s.done || !s.openedAt) return false;
-  return s.backAt ? now - s.backAt < OFFER_TTL_MS && awayMinutes(s) > 0 : now - s.openedAt < MAX_AWAY_MS;
+  return s.backAt ? now - s.backAt < OFFER_TTL_MS && awayMinutes(s) > 0 : now - (s.leftAt ?? s.openedAt) < MAX_AWAY_MS;
 }
 
 /** Whole minutes between leaving and coming back; 0 when under one, or too long to say anything about. */
 function awayMinutes(s: RealListenState): number {
-  if (!s.openedAt || !s.backAt) return 0;
-  const ms = s.backAt - s.openedAt;
+  if (!s.leftAt || !s.backAt) return 0;
+  const ms = s.backAt - s.leftAt;
   return ms > MAX_AWAY_MS ? 0 : Math.max(0, Math.floor(ms / 60_000));
 }
 
@@ -277,13 +282,22 @@ export function stateFor(s: RealListenState, now: number, input: RealListenInput
 /** The learner tapped the piece. Inside the app that is all; YouGlish is a site the app cannot see. */
 export function opened(s: RealListenState, now: number): RealListenState {
   if (!s.pick) return s;
-  const { backAt: _back, ...rest } = s;
+  const { leftAt: _left, backAt: _back, ...rest } = s;
   return s.pick.source === 'youglish' ? { ...rest, openedAt: now } : { ...rest, done: true };
 }
 
-/** The learner is back in the app (the first return counts). */
+/**
+ * The learner left the app (the first time after opening the piece counts). Long after opening it, leaving says nothing
+ * about the piece any more.
+ */
+export function leftApp(s: RealListenState, now: number): RealListenState {
+  if (!s.openedAt || s.leftAt || s.done || now - s.openedAt >= MAX_AWAY_MS) return s;
+  return { ...s, leftAt: Math.max(now, s.openedAt) };
+}
+
+/** The learner is back in the app (the first return counts). Never seen leaving = no idea how long: nothing. */
 export function cameBack(s: RealListenState, now: number): RealListenState {
-  return s.openedAt && !s.backAt && !s.done ? { ...s, backAt: Math.max(now, s.openedAt) } : s;
+  return s.leftAt && !s.backAt && !s.done ? { ...s, backAt: Math.max(now, s.leftAt) } : s;
 }
 
 export const finished = (s: RealListenState): RealListenState => ({ ...s, done: true });
@@ -303,12 +317,12 @@ const PLAIN: RowMode = { kind: 'plain' };
 /** What Hôm nay's listening row shows. 'plain' = the usual "Nghe tiếng Anh" row. */
 export function rowMode(s: RealListenState, now: number, ctx: RowContext): RowMode {
   if (!s.pick || s.done || ctx.hasTimer) return PLAIN;
-  if (s.openedAt && s.backAt) {
+  if (s.leftAt && s.backAt) {
     // logged by hand in Nhật ký nghe meanwhile: never offer the same minutes twice
-    if (ctx.loggedAt.some((t) => t >= s.openedAt!)) return PLAIN;
+    if (ctx.loggedAt.some((t) => t >= s.leftAt!)) return PLAIN;
     const minutes = awayMinutes(s);
     if (minutes > 0) return now - s.backAt < OFFER_TTL_MS ? { kind: 'offer', pick: s.pick, minutes } : PLAIN;
-    if (s.backAt - s.openedAt > MAX_AWAY_MS) return PLAIN;
+    if (s.backAt - s.leftAt > MAX_AWAY_MS) return PLAIN;
   }
   if (ctx.goal <= 0 || ctx.minutesToday >= ctx.goal || s.day !== localDay(now)) return PLAIN;
   return { kind: 'suggest', pick: s.pick };

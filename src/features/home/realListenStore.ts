@@ -1,7 +1,10 @@
 // This browser's copy of Hôm nay's real-speech suggestion (core/realListen.ts), KEYS.realListen, device-local: which
 // piece today, the ones before it, and when the learner left for YouGlish and came back.
+//
+// Only this file writes it, and every change is a function of the state stored NOW (`updateRealListen`): what a page
+// rendered a moment ago never replaces something newer, such as the return the watcher below has just recorded.
 import { useSyncExternalStore } from 'react';
-import { cameBack, sanitizeState, type RealListenState } from '../../core/realListen';
+import { cameBack, leftApp, sanitizeState, type RealListenState } from '../../core/realListen';
 import { KEYS, loadJSON, saveJSON, STORAGE_PREFIX } from '../../core/storage';
 
 let session: RealListenState | null = null; // only while the last write failed (storage blocked or full)
@@ -28,43 +31,46 @@ export function getRealListen(): RealListenState {
   return cache;
 }
 
-export function saveRealListen(next: RealListenState): void {
-  if (next === getRealListen()) return;
+/** The only writer: `change` gets the newest state and returns it unchanged (the same object) for "nothing to write". */
+export function updateRealListen(change: (newest: RealListenState) => RealListenState): void {
+  const newest = getRealListen();
+  const next = change(newest);
+  if (next === newest) return;
   session = saveJSON(KEYS.realListen, next) ? null : next;
   listeners.forEach((fn) => fn());
 }
 
 /**
- * The return from a page opened in another tab. Only a real absence counts: this page hidden (or another window in
- * front), then back. Installed once, not per mount: the learner may come back while another page of the app is open.
+ * Leaving the app after YouGlish was opened, and the return. Both are stored as they happen: a phone may drop this tab
+ * while it is out of sight.
  */
-let left = false;
-function watchReturn(): void {
-  const leave = () => {
-    left = true;
-  };
+function watchAbsence(): void {
+  const leave = (at: number) => updateRealListen((s) => leftApp(s, at));
   const back = () => {
-    if (!left || document.visibilityState !== 'visible') return;
-    left = false;
-    saveRealListen(cameBack(getRealListen(), Date.now()));
+    if (document.visibilityState === 'visible') updateRealListen((s) => cameBack(s, Date.now()));
   };
-  document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? leave() : back()));
-  window.addEventListener('blur', leave);
+  document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? leave(Date.now()) : back()));
+  window.addEventListener('blur', () => {
+    // a click into a player embedded in the app (an iframe) blurs the window too, but the page keeps the focus
+    const at = Date.now();
+    setTimeout(() => {
+      if (!document.hasFocus()) leave(at);
+    }, 0);
+  });
   window.addEventListener('focus', back);
-  // the phone dropped this tab meanwhile and loads it again now: this is the return
-  saveRealListen(cameBack(getRealListen(), Date.now()));
+  // the tab was dropped meanwhile and loads again now: this is the return
+  back();
 }
 
-let watching = false;
-function subscribe(fn: () => void): () => void {
-  if (!watching) {
-    watching = true;
-    watchReturn();
-  }
+// When the app starts, whatever page it opens on, and before anything renders: a return seen only once Hôm nay is
+// shown would count the practice before that as time away.
+if (typeof window !== 'undefined' && typeof document !== 'undefined') watchAbsence();
+
+export function subscribeRealListen(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
 
 export function useRealListenState(): RealListenState {
-  return useSyncExternalStore(subscribe, getRealListen, getRealListen);
+  return useSyncExternalStore(subscribeRealListen, getRealListen, getRealListen);
 }

@@ -6,13 +6,13 @@ import { Icon } from '../../components/Icon';
 import { loadLessonProgress } from '../../core/lessons';
 import { addListeningEntry, listeningToday, useListeningEntries, useListeningTimer } from '../../core/listening';
 import { hrefFor } from '../../core/nav';
-import { finished, opened, realListenText, rowMode, stateFor, type RealListenInput } from '../../core/realListen';
+import { finished, opened, realListenText, rowMode, stateFor, type RealListenInput, type RealListenState } from '../../core/realListen';
 import { useSettings } from '../../core/settings';
 import { LESSONS } from '../../data/lessons';
 import { tl } from '../../i18n';
 import { getLibrary } from '../media/store';
 import { useLiveStats } from './hooks';
-import { saveRealListen, useRealListenState } from './realListenStore';
+import { updateRealListen, useRealListenState } from './realListenStore';
 import './realListen.css';
 
 const media = () => getLibrary().items;
@@ -24,11 +24,13 @@ export default function RealListenRow({ now, plain }: { now: number; plain: Reac
   const entries = useListeningEntries();
   const timer = useListeningTimer();
   const { listenGoal } = useSettings();
-  const state = useMemo(() => {
+  const { state, settle } = useMemo(() => {
     const input: RealListenInput = { attempts, lessons: LESSONS, lessonProgress: loadLessonProgress(), media, youtubeInApp: youtubeInApp() };
-    return stateFor(stored, now, input);
+    const state = stateFor(stored, now, input);
+    // the choice made here is kept, unless the stored state moved on since: then it is asked again
+    return { state, settle: (newest: RealListenState) => (newest === stored ? state : stateFor(newest, now, input)) };
   }, [stored, now, attempts]);
-  useEffect(() => saveRealListen(state), [state]);
+  useEffect(() => updateRealListen(settle), [settle]);
 
   // The buttons of the offer disappear with it: keep the keyboard's place on the row that comes back.
   const box = useRef<HTMLDivElement>(null);
@@ -53,10 +55,10 @@ export default function RealListenRow({ now, plain }: { now: number; plain: Reac
   if (mode.kind === 'offer') {
     const close = (minutes: number) => {
       if (minutes > 0) {
-        addListeningEntry({ minutes, source: 'youtube', title: `YouGlish: ${mode.pick.phrase ?? ''}`, url: text.href, startedAt: state.openedAt });
+        addListeningEntry({ minutes, source: 'youtube', title: `YouGlish: ${mode.pick.phrase ?? ''}`, url: text.href, startedAt: state.leftAt });
       }
       refocus.current = true;
-      saveRealListen(finished(state));
+      updateRealListen(finished);
     };
     return (
       <div ref={box} className="home-plan-item home-real-offer" role="group" aria-label="Ghi giờ nghe">
@@ -85,7 +87,7 @@ export default function RealListenRow({ now, plain }: { now: number; plain: Reac
         className="home-plan-item home-real-main"
         href={text.href}
         {...(text.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        onClick={() => saveRealListen(opened(state, Date.now()))}
+        onClick={() => updateRealListen((s) => opened(s, Date.now()))}
       >
         <span className="home-plan-lead" aria-hidden="true">
           <Icon icon={Headphones} size={18} />

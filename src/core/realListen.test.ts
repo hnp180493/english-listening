@@ -8,7 +8,9 @@ import {
   chooseRealListen,
   EMPTY_STATE,
   finished,
+  leftApp,
   MAX_AWAY_MS,
+  MAX_LINES_DECODED,
   MIN_SENTENCES,
   OFFER_TTL_MS,
   opened,
@@ -140,6 +142,18 @@ describe('the piece of the day', () => {
     expect(chooseRealListen({ ...weakElision, youtubeInApp: false, media: () => [video()] }, NOW)!.source).toBe('clip');
   });
 
+  it('looks through a limited number of lines, over all videos together; the kept choice looks through none', () => {
+    let read = 0;
+    const plain = { get text() { read += 1; return 'We are so happy in here'; } }; // no elision
+    const long = (id: string) => video({ id, units: Array.from({ length: 1000 }, () => plain) });
+    const library = { ...weakElision, media: () => [long('a'), long('b'), long('c'), video()] };
+    const s = stateFor(EMPTY_STATE, NOW, library);
+    expect(s.pick!.source).toBe('clip');
+    expect(read).toBe(MAX_LINES_DECODED);
+    expect(stateFor(s, NOW + MIN, library)).toBe(s);
+    expect(read).toBe(MAX_LINES_DECODED);
+  });
+
   it('no video: the real clips, then YouGlish phrases, nothing twice before all had their day', () => {
     let s: RealListenState = EMPTY_STATE;
     const keys: string[] = [];
@@ -226,6 +240,8 @@ describe('the day', () => {
 
 describe('after opening it', () => {
   const yg = (): RealListenState => ({ day: localDay(NOW), pick: { key: 'yg:last night', source: 'youglish', phenomenon: 'elision', why: 'missed', phrase: 'last night' }, past: [] });
+  /** Opened in a tab that came to the front: left the app at once. */
+  const gone = (t = NOW) => leftApp(opened(yg(), t), t);
   const ctx = (over: Partial<RowContext> = {}): RowContext => ({ goal: 30, minutesToday: 0, hasTimer: false, loggedAt: [], ...over });
 
   it('inside the app: done for today, never an offer (the player logs what it can measure)', () => {
@@ -235,7 +251,7 @@ describe('after opening it', () => {
   });
 
   it('YouGlish: offers whole minutes away, rounded down, once back', () => {
-    const out = opened(yg(), NOW);
+    const out = gone();
     expect(rowMode(out, NOW + 4 * MIN, ctx()).kind).toBe('suggest');
     const back = cameBack(out, NOW + 4 * MIN + 50_000);
     expect(cameBack(back, NOW + 20 * MIN)).toBe(back); // the first return counts
@@ -245,16 +261,30 @@ describe('after opening it', () => {
   });
 
   it('under a minute: the suggestion stays and can be opened again; too long away: no number is offered', () => {
-    const quick = cameBack(opened(yg(), NOW), NOW + 40_000);
+    const quick = cameBack(gone(), NOW + 40_000);
     expect(rowMode(quick, NOW + MIN, ctx()).kind).toBe('suggest');
     expect(opened(quick, NOW + 2 * MIN)).toMatchObject({ openedAt: NOW + 2 * MIN });
-    expect(opened(quick, NOW + 2 * MIN).backAt).toBeUndefined();
-    const long = cameBack(opened(yg(), NOW), NOW + MAX_AWAY_MS + 1);
+    expect(opened(quick, NOW + 2 * MIN)).not.toHaveProperty('leftAt');
+    expect(opened(quick, NOW + 2 * MIN)).not.toHaveProperty('backAt');
+    const long = cameBack(gone(), NOW + MAX_AWAY_MS + 1);
     expect(rowMode(long, long.backAt!, ctx()).kind).toBe('plain');
   });
 
+  it('opened in a tab behind the app: measured from leaving; never seen leaving, or only long after = no offer', () => {
+    const open = opened(yg(), NOW);
+    const back = cameBack(leftApp(open, NOW + 12 * MIN), NOW + 15 * MIN);
+    expect(rowMode(back, back.backAt!, ctx())).toMatchObject({ kind: 'offer', minutes: 3 });
+    // logged by hand before leaving: other minutes
+    expect(rowMode(back, back.backAt!, ctx({ loggedAt: [NOW + 5 * MIN] })).kind).toBe('offer');
+    expect(leftApp(back, NOW + 20 * MIN)).toBe(back); // the first time counts
+    expect(cameBack(open, NOW + 5 * MIN)).toBe(open);
+    expect(leftApp(open, NOW + MAX_AWAY_MS)).toBe(open);
+    expect(leftApp(yg(), NOW)).toMatchObject({ day: localDay(NOW) });
+    expect(leftApp(yg(), NOW)).not.toHaveProperty('leftAt');
+  });
+
   it('never offers minutes already logged or being timed', () => {
-    const back = cameBack(opened(yg(), NOW), NOW + 5 * MIN);
+    const back = cameBack(gone(), NOW + 5 * MIN);
     expect(rowMode(back, back.backAt!, ctx({ loggedAt: [NOW + 6 * MIN] })).kind).toBe('plain');
     expect(rowMode(back, back.backAt!, ctx({ loggedAt: [NOW - MIN] })).kind).toBe('offer');
     expect(rowMode(back, back.backAt!, ctx({ hasTimer: true })).kind).toBe('plain');
@@ -262,7 +292,7 @@ describe('after opening it', () => {
 
   it('left before midnight, back after it: the offer first, then the new day', () => {
     const late = at(2026, 12, 22, 23, 58);
-    const out = opened(yg(), late);
+    const out = gone(late);
     expect(stateFor(out, late + 4 * MIN, weakElision)).toBe(out);
     const back = cameBack(out, late + 4 * MIN);
     expect(stateFor(back, late + 5 * MIN, weakElision)).toBe(back);
@@ -282,7 +312,7 @@ describe('storage', () => {
   it('is device-local', () => expect(DEVICE_LOCAL_KEYS.has(KEYS.realListen)).toBe(true));
 
   it('round-trips a state and survives junk', () => {
-    const s = cameBack(opened({ ...stateFor(EMPTY_STATE, NOW, weakElision), pick: { key: 'yg:last night', source: 'youglish', phenomenon: 'elision', why: 'missed', phrase: 'last night' } }, NOW), NOW + MIN);
+    const s = cameBack(leftApp(opened({ ...stateFor(EMPTY_STATE, NOW, weakElision), pick: { key: 'yg:last night', source: 'youglish', phenomenon: 'elision', why: 'missed', phrase: 'last night' } }, NOW), NOW), NOW + MIN);
     expect(sanitizeState(JSON.parse(JSON.stringify(s)))).toEqual(s);
     for (const junk of [null, 3, [], 'x', {}, { day: 'x', pick: {} }, { day: '2026-12-22', pick: { key: 'a', source: 'media', phenomenon: 'elision', unit: -1 } }, { day: '2026-12-22', pick: { key: 'a', source: 'clip', phenomenon: 'nope', phrase: 'x' } }]) {
       expect(sanitizeState(junk).pick, JSON.stringify(junk)).toBeNull();
