@@ -176,8 +176,8 @@ copied as before.
   it; style remarks are not mistakes): a kind is "recurring" from `RECURRING_MIN` (3) messages.
   - Hôm nay: one row "Lỗi viết hay gặp: <kind>" in the plan card's extras (like the checkup row: behind "Xem thêm" while
     plan rows are hidden), linking to a lesson where the app has an honest one, else to Câu trong game.
-  - Báo cáo: "Viết khi nhắn tin", the kinds with their counts, the lesson links of recurring kinds, and the hedges
-    ("AI có thể sai"; under 10 messages: "xem như gợi ý, chưa phải kết luận").
+  - Báo cáo: the kinds with their counts and the lesson links of recurring kinds are part of "Nói và viết"
+    (docs/progress-report.md §8; until 2026-12-22 a card of their own, "Viết khi nhắn tin").
   - Lessons linked (`helpFor`), only where the link is true: articles, prepositions and missing words → Âm yếu
     (`weak-form`: a, the, of, to are said so lightly they slip out of writing too); tense → Nuốt âm (`elision`: -ed is
     swallowed in fast speech); spelling → the spelling course. Other kinds: the learner's own sentences on Câu trong game.

@@ -12,9 +12,11 @@ import { earTotals } from '../../core/town/gameEar';
 import { useGameEar } from '../../core/town/gameEarStore';
 import GameEarCard from './GameEarCard';
 import { buildTownEarReport } from '../../core/town/townEarReport';
-import WritingCard from './WritingCard';
+import ProducedCard from './ProducedCard';
+import { buildProducedReport, firstProducedDay, producedInsight } from '../../core/chat/producedReport';
+import { useSituations } from '../../core/chat/situationStore';
 import { writingInsight } from '../../core/chat/notes';
-import { useWritingNotes } from '../../core/chat/store';
+import { useProduced, useWritingNotes } from '../../core/chat/store';
 import { loadLessonProgress } from '../../core/lessons';
 import { addDays, daysBetween, formatDurationVi, useListeningEntries } from '../../core/listening';
 import { hrefFor, navigate, type RouteId } from '../../core/nav';
@@ -60,6 +62,8 @@ export default function ReportView({ period, stats, reviewStore, now }: ReportVi
   const history = useMemo(() => readAfter([stats, reviewStore], () => loadHistory(now)), [now, stats, reviewStore]);
   const gameEar = useGameEar();
   const writingNotes = useWritingNotes();
+  const produced = useProduced();
+  const situations = useSituations();
   const writing = useMemo(() => writingInsight(writingNotes, now), [writingNotes, now]);
   const lessons = useMemo(() => readAfter([stats], loadLessonProgress), [stats]);
   const onboardingDone = useMemo(() => parseOnboarding(loadJSON<unknown>(KEYS.onboarding, null)).done, []);
@@ -77,8 +81,9 @@ export default function ReportView({ period, stats, reviewStore, now }: ReportVi
         onboardingDone,
         now,
         period,
+        firstDay: firstProducedDay(produced),
       }),
-    [log, checkups, history, stats, reviewStore, lessons, settings.listenGoal, onboardingDone, now, period],
+    [log, checkups, history, stats, reviewStore, lessons, settings.listenGoal, onboardingDone, now, period, produced],
   );
 
   const due = report.checkups.due.kind;
@@ -96,8 +101,12 @@ export default function ReportView({ period, stats, reviewStore, now }: ReportVi
   const prevWindow = period === 'all' ? null : { from: addDays(fromDay, -(daysBetween(fromDay, toDay) + 1)), to: addDays(fromDay, -1) };
   const townEar = buildTownEarReport(gameEar, fromDay, toDay, prevWindow);
   if (ear.browser.n + ear.clip.n > 0 || !townEar.empty) cards.push({ key: 'game', node: <GameEarCard totals={ear} town={townEar} /> });
-  // what the AI noticed in the chats (core/chat/notes), apart from every listening number; only once there is a note
-  if (writing.notes > 0) cards.push({ key: 'writing', node: <WritingCard insight={writing} /> });
+  // what the learner said and texted (core/chat/producedReport), apart from every listening number; only once there is something
+  const speaking = buildProducedReport({ produced, notes: writingNotes, situations, from: fromDay, to: toDay, prev: prevWindow, buckets: report.weeks });
+  if (!speaking.empty || writing.notes > 0) cards.push({ key: 'produced', node: <ProducedCard report={speaking} insight={writing} unit={report.unit} /> });
+  const spoken = producedInsight(speaking, period === 'all' ? 'all' : fromDay);
+  const known = report.overview.empty === null;
+  const insights = [...(known ? report.insights : []), ...(spoken ? [spoken] : [])];
 
   return (
     <div className="stack-lg rep-view">
@@ -123,8 +132,8 @@ export default function ReportView({ period, stats, reviewStore, now }: ReportVi
         </section>
       )}
 
-      {report.overview.empty === null && report.insights.length > 0 && (
-        <Insights items={report.insights} footer={<AiCoach report={report} latest={latestCheckup(checkups)} checkups={checkups} />} />
+      {insights.length > 0 && (
+        <Insights items={insights} footer={known ? <AiCoach report={report} latest={latestCheckup(checkups)} checkups={checkups} /> : undefined} />
       )}
 
       {cards.length > 0 && (

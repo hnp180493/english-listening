@@ -15,14 +15,16 @@ import { aiStatus, isAiError } from '../../core/ai';
 import { closingOf } from '../../core/chat/reactions';
 import { hasError, noteById } from '../../core/chat/notes';
 import { CHAT_UNUSABLE, type SentTurn } from '../../core/chat/send';
+import { enoughProduced } from '../../core/chat/producedReport';
 import { askable } from '../../core/chat/returning';
 import { oldMistakeNow } from '../../core/chat/returningStore';
 import { finishSituation } from '../../core/chat/situationStore';
-import { dismissWritingNote, useWritingNotes } from '../../core/chat/store';
+import { dismissWritingNote, loadProduced, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX } from '../../core/chat/threads';
 import { heldTurns } from '../../core/chat/turns';
 import { listenOutcome } from '../../core/chat/voice';
 import { loadTownCity } from '../../core/town/cityStore';
+import { hrefFor } from '../../core/nav';
 import { plainFace } from '../../core/town/faceMood';
 import { loadTownLife } from '../../core/town/lifeStore';
 import { moodNow } from '../../core/town/moodStore';
@@ -78,7 +80,10 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
   const [asks] = useState(() => talkAsks(heldTurns()));
   const [goal] = useState(() => situation && situationRun(situation, finishSituation));
   /** The old mistake this conversation may bring back (docs/chat.md §19): one, until it has come up. */
-  const [chance] = useState(() => ({ old: oldMistakeNow(Date.now()) }));
+  const [chance] = useState(() => {
+    const at = Date.now();
+    return { at, old: oldMistakeNow(at) };
+  });
   const [owner] = useState<object>(() => ({}));
   const root = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -97,6 +102,8 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
   const review = talkReview(talk.noted, notes);
   const oldMet = talk.old && noteById(notes, talk.old.id);
   const oldError = oldMet && askable(oldMet);
+  // the report has something to say about it from here on (docs/progress-report.md §8)
+  const numbers = over && enoughProduced(loadProduced(), chance.at);
 
   const hush = useCallback(() => {
     run.current = null;
@@ -264,6 +271,11 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
           !allDone && !oldError && <p className="meta">Không còn câu nào để xem lại.</p>
         )}
         <div className="talk-end">
+          {numbers && (
+            <a className="btn btn-ghost" href={hrefFor('stats', { view: 'report' })}>
+              Xem Nói và viết
+            </a>
+          )}
           <button ref={doneRef} type="button" className="btn btn-primary" onClick={onClose}>
             Xong
           </button>

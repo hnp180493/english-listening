@@ -113,6 +113,7 @@ const chat: Record<string, string> = {
   'Lỗi cũ': 'Old mistake',
   'lần này AI thấy bạn dùng đúng rồi.': 'this time the AI thinks you got it right.',
   'lần này AI thấy bạn lại sai. Câu đó đã tới lúc luyện lại, trong Câu trong game.': 'this time the AI thinks you got it wrong again. That sentence is due for practice now, in Game lines.',
+  'Xem Nói và viết': 'See Speaking and writing',
 };
 
 export default chat;

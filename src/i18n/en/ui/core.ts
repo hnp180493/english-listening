@@ -268,6 +268,16 @@ const core: Record<string, string> = {
   'Nghe câu {} trong “{}”': 'Listen to line {0} of “{1}”',
   'Nghe người thật nói “{}”': 'Hear real people say “{0}”',
   'Nghe “{}” trên YouGlish': 'Hear “{0}” on YouGlish',
+  'Kỳ trước là {}% ({} lượt): kỳ này cao hơn.': 'The period before was {0}% ({1} {1|turn|turns}): this one is higher.',
+  'Kỳ trước là {}% ({} lượt): kỳ này thấp hơn.': 'The period before was {0}% ({1} {1|turn|turns}): this one is lower.',
+  'Kỳ trước là {}% ({} lượt): chưa khác rõ.': 'The period before was {0}% ({1} {1|turn|turns}): no clear difference.',
+  'Nhưng câu kỳ này dài hơn hẳn, dễ có lỗi hơn, nên khó so.': 'But your lines are much longer this time, with more room for errors, so it’s hard to compare.',
+  'Nhưng câu kỳ này ngắn hơn hẳn, ít chỗ để sai hơn, nên khó so.': 'But your lines are much shorter this time, with less room for errors, so it’s hard to compare.',
+  '{} bạn nói và nhắn {} lượt tiếng Anh; {}% số lượt được chấm không có lỗi nào AI thấy.': '{0} you’ve said and texted {1} {1|turn|turns} in English; the AI found no error in {2}% of the ones it checked.',
+  'Lỗi "{}" có vẻ giảm: {} → {} lỗi mỗi 100 lượt.': '“{0}” errors seem to be going down: {1} → {2} per 100 turns.',
+  'Lỗi "{}" có vẻ tăng: {} → {} lỗi mỗi 100 lượt.': '“{0}” errors seem to be going up: {1} → {2} per 100 turns.',
+  'Lỗi cũ gặp lại {} lần: {} lần dùng đúng, {} lần sai lại.': 'Old mistakes came up again {0} {0|time|times}: {1} used right, {2} wrong again.',
+  'AI nhận định, có thể sai.': 'These are the AI’s judgements and may be wrong.',
 };
 
 export default core;

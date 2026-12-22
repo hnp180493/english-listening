@@ -11,6 +11,7 @@
  *                                                      (none may come meanwhile); closed while the answer is still coming
  *   … --situation st-tess-1                            that "Tình huống" instead of talking freely (with whoever it belongs to):
  *                                                      the list, a hint, two steps, the rest, what was paid and stored
+ *   … --flags numbers                                enough turns counted yesterday: the talk ends with a link to the report
  *   … --flags old | again                              an error of last week comes back: the second line uses it rightly, or
  *                                                      gets it wrong again (its card is due then)
  */
@@ -80,7 +81,7 @@ const ai = { v: 1, providers: [{ id: 'm', kind: 'openai-compatible', label: 'Moc
 // due below, once the talk is open)
 const old = at - 60 * 86400000;
 const partner = { [P + 'town-life']: { version: 2, profile: null, court: { park: { dating: old } }, events: { [`dating-park-${old}`]: { kind: 'dating', who: 'park', at: old }, [`broke-up-park-${old + 86400000}`]: { kind: 'broke-up', who: 'park', at: old + 86400000, o: 'you' } }, kids: {}, choices: {}, talked: {}, seen: [] } };
-const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${WHO}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(back ? { [P + 'writing-notes']: { version: 1, notes: [{ id: 'old-1', at: Date.now() - 6 * 86400000, who: 'park', text: 'Last night I go to bed at two.', fixed: 'Last night I went to bed at two.', mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện tối qua thì dùng quá khứ.' }] }] } } : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
+const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${WHO}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(back ? { [P + 'writing-notes']: { version: 1, notes: [{ id: 'old-1', at: Date.now() - 6 * 86400000, who: 'park', text: 'Last night I go to bed at two.', fixed: 'Last night I went to bed at two.', mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện tối qua thì dùng quá khứ.' }] }] } } : {}), ...(flags.includes('numbers') ? { [P + 'chat-days']: { version: 1, devices: { 'd-aaaa0001': { [new Date(Date.now() - 86400000).toLocaleDateString('en-CA')]: { face: { n: 24, judged: 24, bad: 6, off: 0, words: 150 }, cats: { tense: 6 } } } } } } : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
 const INIT = `(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.clear(); const s = ${JSON.stringify(seed)}; for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }
  window.__said = []; const o = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { window.__said.push([u.text, u.voice && u.voice.name]); o(u); }; })()`;
 beGentle();
