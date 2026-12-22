@@ -1,19 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DictMode } from '../../core/dictation/modes';
-import type { ReviewCard } from '../../core/review/types';
 import { KEYS, STORAGE_PREFIX } from '../../core/storage';
 import { MINE_TOPIC } from './constants';
 import {
   hasFilterParams,
   linkedId,
-  loadProgressOr,
   paramsOf,
   resolveView,
-  reviewGradeFor,
-  reviewNoteVi,
   routeSignature,
   scrollBehavior,
-  statsOutcome,
   storageEventTouches,
   viewForSentence,
   viewFromParams,
@@ -66,52 +60,7 @@ describe('dictation URL contract', () => {
   });
 });
 
-describe('statsOutcome', () => {
-  it('does not record retries of the same sentence', () => {
-    expect(statsOutcome({ score: 1, hinted: false }, true).record).toBe(false);
-    expect(statsOutcome({ score: 0.5, hinted: false }, false)).toEqual({ record: true, correct: false });
-  });
-
-  it('a perfect answer made with the hint is not correct', () => {
-    expect(statsOutcome({ score: 1, hinted: true }, false)).toEqual({ record: true, correct: false });
-    expect(statsOutcome({ score: 1, hinted: false }, false)).toEqual({ record: true, correct: true });
-  });
-});
-
-describe('stored progress', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  const stubStorage = (data: Record<string, string>) => {
-    vi.stubGlobal('window', {
-      localStorage: { getItem: (k: string) => (k in data ? data[k] : null) },
-    });
-  };
-
-  it('reads the stored map fresh instead of the in-memory copy', () => {
-    const stored = { s1: { best: 1, attempts: 2, lastAt: 5 } };
-    stubStorage({ [STORAGE_PREFIX + KEYS.dictation]: JSON.stringify(stored) });
-    expect(loadProgressOr({ old: { best: 0.5, attempts: 1, lastAt: 1 } })).toEqual(stored);
-  });
-
-  it('a wiped store (key removed in another tab) reads as empty, not as the stale copy', () => {
-    stubStorage({});
-    expect(loadProgressOr({ old: { best: 0.5, attempts: 1, lastAt: 1 } })).toEqual({});
-  });
-
-  it('falls back to memory when storage cannot be read', () => {
-    vi.stubGlobal('window', {
-      localStorage: {
-        getItem: () => {
-          throw new Error('blocked');
-        },
-      },
-    });
-    const mem = { old: { best: 0.5, attempts: 1, lastAt: 1 } };
-    expect(loadProgressOr(mem)).toBe(mem);
-  });
-
+describe('storage events', () => {
   it('matches storage events for its key or a full clear', () => {
     expect(storageEventTouches(null, KEYS.dictation)).toBe(true);
     expect(storageEventTouches(STORAGE_PREFIX + KEYS.dictation, KEYS.dictation)).toBe(true);
@@ -200,62 +149,5 @@ describe('sentence links (#/dictation?id=…)', () => {
     expect(withFirst(['a', 'b', 'c'], 'b')).toEqual(['b', 'a', 'c']);
     expect(withFirst(['a', 'b'], 'x')).toEqual(['x', 'a', 'b']);
     expect(withFirst([], 'x')).toEqual(['x']);
-  });
-});
-
-describe('spaced-review grade of a check (reviewGradeFor)', () => {
-  const perfect = { hinted: false, total: 6, matched: 6, extra: 0, revealed: false };
-  const at = (mode: DictMode, prevAttempts = 0, retry = false) => ({ mode, retry, prevAttempts });
-
-  it('cloze never grades, a retry is practice only', () => {
-    expect(reviewGradeFor(perfect, at('cloze'))).toBeNull();
-    expect(reviewGradeFor(perfect, at('normal', 0, true))).toBeNull();
-    expect(reviewGradeFor(perfect, at('review', 3, true))).toBeNull();
-  });
-  it('a first-ever perfect answer is easy, a later one good', () => {
-    expect(reviewGradeFor(perfect, at('normal', 0))).toEqual({ grade: 'easy', ctx: 'practice' });
-    expect(reviewGradeFor(perfect, at('normal', 1))).toEqual({ grade: 'good', ctx: 'practice' });
-    expect(reviewGradeFor(perfect, at('custom', 0))).toEqual({ grade: 'easy', ctx: 'practice' });
-  });
-  it('"Ôn đến hạn" grades in review context and never as a first try', () => {
-    expect(reviewGradeFor(perfect, at('review', 0))).toEqual({ grade: 'good', ctx: 'review' });
-    expect(reviewGradeFor({ ...perfect, matched: 5 }, at('review', 2))).toEqual({ grade: 'hard', ctx: 'review' });
-  });
-  it('grades by error count: hint, one miss, extra words, reveal', () => {
-    expect(reviewGradeFor({ ...perfect, hinted: true }, at('normal'))?.grade).toBe('hard');
-    expect(reviewGradeFor({ ...perfect, matched: 5 }, at('normal'))?.grade).toBe('hard');
-    expect(reviewGradeFor({ ...perfect, extra: 1 }, at('normal'))?.grade).toBe('hard');
-    expect(reviewGradeFor({ ...perfect, matched: 4 }, at('normal'))?.grade).toBe('again');
-    expect(reviewGradeFor({ ...perfect, total: 3, matched: 2 }, at('normal'))?.grade).toBe('again');
-    expect(reviewGradeFor({ ...perfect, matched: 0, revealed: true }, at('normal', 4))?.grade).toBe('again');
-  });
-  it('a check without word counts is not graded', () => {
-    expect(reviewGradeFor({ hinted: false }, at('normal'))).toBeNull();
-  });
-});
-
-describe('spaced-review line under the exercise (reviewNoteVi)', () => {
-  const now = new Date(2026, 10, 6, 21, 0).getTime();
-  const card = (interval: number, due: number): ReviewCard => ({ id: 'dict:s1', due, interval, ease: 2.5, reps: 1, lapses: 0, last: now });
-
-  it('says when the sentence comes back', () => {
-    const tomorrow = new Date(2026, 10, 7, 21, 0).getTime();
-    expect(reviewNoteVi({ reason: 'enrolled', current: card(1, tomorrow) }, now)).toBe(
-      'Câu này sẽ quay lại trong Ôn tập ngày mai.',
-    );
-    const in4 = new Date(2026, 10, 10, 21, 0).getTime();
-    expect(reviewNoteVi({ reason: 'graded', current: card(4, in4) }, now)).toBe('Câu này sẽ quay lại trong Ôn tập sau 4 ngày.');
-    expect(reviewNoteVi({ reason: 'skipped-not-due', current: card(4, in4) }, now)).toContain('sau 4 ngày');
-    expect(reviewNoteVi({ reason: 'pulled-in', current: card(4, tomorrow) }, now)).toContain('ngày mai');
-    expect(reviewNoteVi({ reason: 'lapsed', current: card(0, now + 10 * 60_000) }, now)).toContain('sau 10 phút');
-  });
-  it('explains an answer not added because of the new-card budget', () => {
-    expect(reviewNoteVi({ reason: 'over-budget', current: null }, now)).toBe('Bạn đã nhớ câu này. Hôm nay Ôn tập đã đủ mục mới.');
-  });
-  it('says nothing when nothing is scheduled', () => {
-    expect(reviewNoteVi(null, now)).toBeNull();
-    expect(reviewNoteVi({ reason: 'not-enrolled', current: null }, now)).toBeNull();
-    expect(reviewNoteVi({ reason: 'suspended', current: card(4, now) }, now)).toBeNull();
-    expect(reviewNoteVi({ reason: 'graded', current: null }, now)).toBeNull();
   });
 });

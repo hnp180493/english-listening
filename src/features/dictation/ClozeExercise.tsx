@@ -81,7 +81,7 @@ export default function ClozeExercise({
     setNudge(false);
     setActiveAnn(g.missedAnnotationIds[0] ?? null);
     if (!isCoarsePointer()) inputsRef.current[lastFocusRef.current]?.focus({ preventScroll: true });
-    onChecked({ score: g.score, seen: g.seen, missed: g.missed, hinted: hintShown });
+    onChecked({ score: g.score, seen: g.seen, missed: g.missed, hinted: hintShown, revealed: reveal });
   };
 
   // Enter after the check is handled by useDictationKeys (window capture): focus may have left the blanks.

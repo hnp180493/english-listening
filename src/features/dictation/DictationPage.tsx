@@ -29,17 +29,16 @@ import {
   orderSentences,
   removeProgress,
   topicsOf,
-  updateProgress,
   type LevelFilter,
   type ProgressMap,
 } from '../../core/dictation/progress';
+import { loadProgress, loadProgressOr } from '../../core/dictation/progressStore';
 import { scrollBehavior } from '../../core/motion';
 import { hrefFor, navigate, useRoute } from '../../core/nav';
 import { PHENOMENON_INFO } from '../../core/phenomena';
-import { formatDueVi, makeCardId, nextAvailable, recordReview, resetCard, statesOfKind, useReview } from '../../core/review';
+import { formatDueVi, makeCardId, nextAvailable, resetCard, statesOfKind, useReview } from '../../core/review';
 import {
   carriedListens,
-  firstListenOutcome,
   forgetSentence,
   knownAtStart,
   NO_LISTENS,
@@ -50,7 +49,7 @@ import {
   totalListens,
   type ListenTally,
 } from '../../core/dictation/listens';
-import { recordAttempt } from '../../core/stats';
+import { recordTypedCheck } from '../../core/practice/outcome';
 import { KEYS, loadJSON, saveJSON } from '../../core/storage';
 import { recordTombstone } from '../../core/syncMarkers';
 import { lineProgress } from '../../core/town/progress';
@@ -69,14 +68,9 @@ import { annotationCount, detectedPhenomena, dictationAudio, hasCloze } from './
 import Exercise, { type CheckedInfo } from './Exercise';
 import {
   linkedId,
-  loadProgress,
-  loadProgressOr,
   paramsOf,
   resolveView,
-  reviewGradeFor,
-  reviewNoteVi,
   routeSignature,
-  statsOutcome,
   storageEventTouches,
   usesTopic as modeUsesTopic,
   viewForSentence,
@@ -486,52 +480,9 @@ export default function DictationPage() {
     if (!current) return;
     // the answer is on screen now: the plays so far are spent and the sentence is known for the rest of the session
     noteChecked(session.listenMemory, current.id);
-    // build on what is stored, not on the copy loaded at mount (another tab may have changed it)
-    const stored = loadProgressOr(progress);
-    // captured before the save below: a first-ever perfect answer grades `easy`
-    const prevAttempts = stored[current.id]?.attempts ?? 0;
-    // "Điền từ" is an easier on-ramp: it does not count as having dictated the sentence
-    if (mode !== 'cloze') {
-      const next = updateProgress(stored, current.id, info.score, Date.now(), info.hinted);
-      saveJSON(KEYS.dictation, next);
-      setProgress(next);
-    }
-    const outcome = statsOutcome(info, !!nav.retry);
-    if (outcome.record) {
-      try {
-        recordAttempt(
-          {
-            module: 'dictation',
-            itemId: current.id,
-            correct: outcome.correct,
-            seen: info.seen,
-            missed: info.missed,
-            ...(mode === 'cloze' || info.revealed ? { light: true } : {}),
-          },
-          {
-            // "nghe 1 lần là đúng" is measured on sentences never dictated before and not known (core/dictation/listens)
-            once: firstListenOutcome(info, { cloze: mode === 'cloze', retry: !!nav.retry, prevAttempts, known }),
-            // The report's trend takes only a FIRST full try of a sentence: "Điền từ" is much easier and a sentence
-            // dictated before is partly remembered (audit 2026-12-18, finding 12). The rest still counts for the day.
-            inReview: mode === 'cloze' || mode === 'review' || prevAttempts > 0,
-          },
-        );
-      } catch {
-        // stats are best-effort
-      }
-    }
-    // spaced review, once per answer: Exercise reports each check once, a retry is practice only, cloze never grades
-    try {
-      const plan = reviewGradeFor(info, { mode, retry: !!nav.retry, prevAttempts });
-      if (plan) {
-        const now = Date.now(); // one clock for the grade and the line ("lúc 21:30", not "sau 60 phút")
-        const r = recordReview(makeCardId('dict', current.id), plan.grade, { ctx: plan.ctx, enrol: true, now });
-        const text = reviewNoteVi(r, now);
-        setReviewNote(text ? { key: exerciseKey, text } : null);
-      }
-    } catch {
-      // review is best-effort: the practice itself is saved above
-    }
+    const out = recordTypedCheck({ at: 'dictation', id: current.id, mode, retry: !!nav.retry, known, memory: progress }, info);
+    if (out.progress) setProgress(out.progress);
+    if (out.review) setReviewNote(out.review.note ? { key: exerciseKey, text: out.review.note } : null);
     recordSessionCheck({
       id: current.id,
       score: info.score,

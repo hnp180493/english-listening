@@ -719,9 +719,10 @@ describe the state before this answer (`prevAttempts`) are captured before that 
 | "Câu trong game" check of a `talk` item (`DictItem ctx="practice"`) | `talk:<line id>` | `gradeDictation({ …, firstTry: false, kind: 'talk' })`, `ctx: 'practice'` | true | – |
 | Drill page grading | – | unchanged (drill store) | – | – |
 
-Dictation: `prevAttempts = loadProgressOr(progress)[id]?.attempts ?? 0`, read **before** `updateProgress`. The pure
-helper `reviewGradeFor(info, { mode, retry, prevAttempts })` → `{ grade, ctx } | null` lives in `pageModel.ts` and is
-tested there.
+The three typed rows (dictation, media, the cards of `DictItem`) are decided and written by `core/practice/outcome.ts`
+`recordTypedCheck` (2026-12-22, docs/progress-report.md §4): it reads the sentence's attempts **before** it saves the
+progress, grades, calls `recordReview` and returns the grade, the card and the note. Its table is tested there. The pages
+only report what happened.
 
 Outcome examples (practice context, budget available):
 - A first-time perfect sentence: `easy` → 4 days, then about 10, 25 days.
@@ -935,8 +936,8 @@ internal `kind: 'review'` stays.
 | `src/features/lessons/Quiz.tsx` | CORE (contract prep), then HOOKS-B | Optional `embedded?: boolean`: hides "Câu x/y", the progress bar and "Xem lại bài học". |
 | `src/features/review/ReviewPage.tsx` | CORE placeholder → UI | Placeholder renders header + empty state 1/3 from `useReview()`. |
 | `src/features/review/**` | UI | §6. |
-| `features/dictation/**`, `core/dictation/**` | HOOKS-A | §5 dictation rows, §7. `reviewGradeFor` in `pageModel.ts` + test. |
-| `features/media/**` | HOOKS-A | §5 media row in `PlayerView.onChecked` via `features/media/reviewPlan.ts` (`mediaReviewPlan(o, sessionOnly)` → `{ grade } \| null`, test). `CheckOutcome` gains `total`/`matched`/`extra`/`revealed`. `unit` param (§7). |
+| `features/dictation/**`, `core/dictation/**` | HOOKS-A | §5 dictation rows, §7. (The grade: now `core/practice/outcome.ts`.) |
+| `features/media/**` | HOOKS-A | §5 media row in `PlayerView.onChecked` via `core/practice/outcome.ts` (was `features/media/reviewPlan.ts`). `CheckOutcome` gains `total`/`matched`/`extra`/`revealed`. `unit` param (§7). |
 | `features/pairs/**` | HOOKS-B | §5 pairs row at round end via `features/pairs/reviewHook.ts` (`pairSetReviewCalls(summary, progressAfter, setItems)` → `{ id, grade, enrol }[]`, test). RoundResults `reviewNote`. §7 rename. |
 | `features/lessons/**` | HOOKS-B | §5 lesson row in `LessonView.finish`. `QuizResult` `reviewNote?: string` (§5). |
 | `features/shadowing/**` | HOOKS-B | §5 shadowing row via `features/shadowing/reviewHook.ts` (`shouldEnrolTake(source, attempt)`, test). `ShadowingPage.onSaved` reads the newest attempt of `source.itemId`; PracticePanel props unchanged. |
@@ -1057,9 +1058,8 @@ requeued; skip has no result; `remaining`/`originalDone`; summary uses the last 
 `resolve.test.ts` (each kind resolves; orphans → null; media sentence shape; `pairReviewQuestions` deterministic, 4
 distinct items, weak items first).
 
-**HOOKS-A**: `modes.test.ts` (`dueQueue`/`countDue`); `pageModel.test.ts` (`reviewGradeFor`: cloze → null, retry → null,
-`prevAttempts 0` + perfect → easy, `prevAttempts 1` + perfect → good, review mode ctx, revealed → again);
-`reviewPlan.test.ts` (media: perfect → null enrol-wise, one error → hard, retry → null, session-only → null).
+**HOOKS-A**: `modes.test.ts` (`dueQueue`/`countDue`); `core/practice/outcome.test.ts` (the grades
+of a dictation and a video check, once in `pageModel.test.ts` / `reviewPlan.test.ts`).
 
 **HOOKS-B**: `reviewHook.test.ts` for pairs (miss → enrol, all correct under 20 answers → no enrol, ≥ 20 → enrol, grade
 per set), lessons helper (0.7 enrol + good; 0.6 no enrol; existing card → `gradeLessonScore`), shadowing
@@ -1111,7 +1111,7 @@ modules at runtime, so they must never import `core/review` (barrel or any file,
 `core/dictation/modes.ts`, `core/dictation/progress.ts`, `core/lessons.ts`, `core/settings.ts` (only
 `core/review/constants`, a leaf), `features/pairs/game.ts`, `features/shadowing/store.ts`, `features/media/library.ts`,
 `features/drill/chunkData.ts`, `features/drill/drillStore.ts`, `data/pairIndex.ts`. Hook helpers go in new files
-(`features/pairs/reviewHook.ts`, `features/shadowing/reviewHook.ts`, `features/media/reviewPlan.ts`) or in
+(`features/pairs/reviewHook.ts`, `features/shadowing/reviewHook.ts`), in `core/practice/outcome.ts` or in
 `pageModel.ts`; pure helpers import specific files (`core/review/grading`, `core/review/ids`) rather than the barrel.
 Top-level constants in `core/review` must not be read during another module's initialisation.
 

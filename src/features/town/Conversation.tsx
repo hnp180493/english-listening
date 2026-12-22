@@ -16,7 +16,7 @@ import { judgeTyped, typedOutcome, type TypedJudge } from '../../core/town/typin
 import type { PlaceId } from '../../data/townWorld';
 import { NEXT_GUARD_MS } from '../dictation/constants';
 import { dictationAudio, safeDecode, type DictationAudio } from '../dictation/decodeCache';
-import { reviewNoteVi } from '../dictation/pageModel';
+import { reviewNoteVi } from '../../core/review/copy';
 import { Coin, Portrait, SoundBars, type PortraitMood } from './art';
 import { stepsOf, type FriendView } from '../../core/town/friendship';
 import FriendHearts from './friends/FriendHearts';

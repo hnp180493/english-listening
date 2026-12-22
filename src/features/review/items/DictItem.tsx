@@ -4,14 +4,11 @@
 import { useRef, useState } from 'react';
 import { Clapperboard, ExternalLink, MessageCircle } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
-import { updateProgress } from '../../../core/dictation/progress';
 import { hrefFor } from '../../../core/nav';
-import { dictationErrors, gradeDictation, recordReview, type ReviewContext } from '../../../core/review';
-import { recordAttempt } from '../../../core/stats';
-import { KEYS, saveJSON } from '../../../core/storage';
+import { recordTypedCheck } from '../../../core/practice/outcome';
+import type { ReviewContext } from '../../../core/review';
 import { tl } from '../../../i18n';
 import Exercise, { type CheckedInfo } from '../../dictation/Exercise';
-import { loadProgressOr } from '../../dictation/pageModel';
 import { talkVoice, type Resolved } from '../resolve';
 import type { ItemBaseProps } from './types';
 
@@ -41,43 +38,8 @@ export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSk
   const onChecked = (info: CheckedInfo) => {
     if (graded || doneRef.current) return; // a retry is practice only
     doneRef.current = true;
-    const counts = {
-      total: info.total ?? 0,
-      matched: info.matched ?? 0,
-      extra: info.extra ?? 0,
-    };
-    const grade = gradeDictation({
-      ...counts,
-      hinted: info.hinted,
-      revealed: !!info.revealed,
-      firstTry: false,
-      kind: item.kind,
-    });
-    const res = recordReview(item.id, grade, { ctx, enrol: true });
-    if (item.kind === 'dict') {
-      try {
-        const next = updateProgress(loadProgressOr({}), item.ref, info.score, Date.now(), info.hinted);
-        saveJSON(KEYS.dictation, next);
-      } catch {
-        // progress is best effort; the review grade is already saved
-      }
-    }
-    const correct = dictationErrors(counts) === 0 && !info.hinted && !info.revealed;
-    try {
-      recordAttempt(
-        {
-          module: item.kind === 'media' ? 'media' : 'dictation',
-          itemId: item.ref,
-          correct,
-          seen: info.seen,
-          missed: info.missed,
-        },
-        { inReview: true }, // a re-test of an item met before (Ôn tập or Câu trong game): not first-practice accuracy
-      );
-    } catch {
-      // stats are best effort
-    }
-    onGraded({ grade, correct, current: res.current });
+    const { correct, review } = recordTypedCheck({ at: 'card', kind: item.kind, ref: item.ref, ctx }, info);
+    onGraded({ grade: review.grade, correct, current: review.current });
   };
 
   return (

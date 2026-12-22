@@ -29,10 +29,8 @@ import type { ShortcutAction } from '../../core/shortcuts';
 import { decode } from '../../core/decoder';
 import { formatClock } from '../../core/media/transcript';
 import { hrefFor, navigate } from '../../core/nav';
-import { makeCardId, mediaRef, recordReview } from '../../core/review';
-import { firstListenOutcome } from '../../core/dictation/listens';
-import { recordAttempt } from '../../core/stats';
-import { reviewNoteVi } from '../dictation/pageModel';
+import { recordTypedCheck } from '../../core/practice/outcome';
+import { mediaRef } from '../../core/review';
 import DictationPanel, { type CheckOutcome } from './DictationPanel';
 import TranscriptList from './TranscriptList';
 import WatchPanel from './WatchPanel';
@@ -53,7 +51,6 @@ import {
   type PracticeMode,
 } from './library';
 import { lineIsFresh, lineTally, newListenSession, noteLinePlay, noteLineShown, type ListenSession } from './lineListens';
-import { mediaReviewPlan } from './reviewPlan';
 import { useListenAutoLog } from './listenAutoLog';
 import { dismissSaveWarning, isSessionOnly, rememberFile, rememberedFile, setPrefs, updateItem, useSaveFailed } from './store';
 import { tl } from '../../i18n';
@@ -326,32 +323,13 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
   const onChecked = (o: CheckOutcome) => {
     const i = indexRef.current;
     setRevealed(i);
+    const dictatedBefore = item.progress.scores[i] !== undefined; // read before this score is saved
     updateItem(item.id, (it) => recordScore(it, i, o.score));
-    // like the main dictation: retrying the same sentence is not a new attempt, and a
-    // perfect answer typed with the first-letter hint does not count as "correct"
-    if (!o.retry) {
-      try {
-        recordAttempt(
-          { module: 'media', itemId: `${item.id}:${i}`, correct: o.score === 1 && !o.hinted, seen: o.seen, missed: o.missed },
-          // "nghe 1 lần là đúng" with a real speaker: only a line met for the first time (lineListens.ts)
-          { once: firstListenOutcome(o, { cloze: false, retry: o.retry, prevAttempts: o.fresh ? 0 : 1 }) },
-        );
-      } catch {
-        // stats are best-effort (as in the main dictation)
-      }
-    }
-    // spaced review: imperfect lines enter Ôn tập (read aloud by TTS there); a retry is practice only
-    try {
-      const plan = mediaReviewPlan(o, isSessionOnly(item.id));
-      if (plan) {
-        const now = Date.now(); // one clock for the grade and the line
-        const r = recordReview(makeCardId('media', mediaRef(item.id, i)), plan.grade, { ctx: 'practice', enrol: plan.enrol, now });
-        const text = reviewNoteVi(r, now);
-        setReviewNote(text ? { index: i, text } : null);
-      }
-    } catch {
-      // review is best-effort: the practice itself is saved above
-    }
+    const out = recordTypedCheck(
+      { at: 'video', ref: mediaRef(item.id, i), retry: o.retry, dictatedBefore, fresh: o.fresh, sessionOnly: isSessionOnly(item.id) },
+      o,
+    );
+    if (out.review) setReviewNote(out.review.note ? { index: i, text: out.review.note } : null);
   };
 
   const toggleDone = () => {

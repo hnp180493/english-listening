@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllData, exportBackup, restoreBackup, validateBackup, type StorageLike } from '../backup';
 import { isDeviceLocalKey, KEYS, STORAGE_PREFIX } from '../storage';
 import { legacyQuickLines, placeLines } from '../../data/town';
-import { reviewNoteVi } from '../../features/dictation/pageModel';
+import { reviewNoteVi } from '../review/copy';
 import type { LineOutcome } from './types';
 
 // 2026-11-17 draws the three conversation tasks (talk, lines, first: core/town/daily)

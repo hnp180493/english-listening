@@ -134,6 +134,20 @@ sentence, pair, lesson, chunk and word cards) count for stats and phenomena but 
 sentence the learner already got right would make "practice accuracy" rise from memory; Ôn tập is measured by its
 retention instead.
 
+**Who decides (`core/practice/outcome.ts`, 2026-12-22).** For the typed answers (Chép chính tả, Video thật's dictation,
+the dictation cards of Ôn tập / Câu trong game) one module turns "what happened" into the records:
+`recordTypedCheck(place, check)`. A page never calls `recordAttempt` / `recordReview` for these itself.
+- *Correct* = no wrong or extra word, no hint, and "Chịu, xem đáp án" not used. The same everywhere.
+- *Archived* = a FIRST full try only: a sentence never dictated before (not "Điền từ", not "Ôn lại"), a video line with
+  no stored score, never a card. A video line played or shown before but not dictated IS archived; the stricter "fresh"
+  is the rule of `onceReal` alone. "Luyện lại từ đầu" clears a video's scores, so its lines count as first tries again.
+- *Light* (not a full try, `Attempt.light`) = "Điền từ", or "Chịu, xem đáp án" anywhere.
+- Order: read the progress → save it → schedule the review → stats; a step that fails never blocks the next.
+
+Numbers recorded before 2026-12-22 are not rewritten. Until then (1) a right answer checked with "Chịu, xem đáp án"
+counted as correct in Chép chính tả and Video thật, and (2) dictating a video line again on a later visit entered the
+archive. So Video thật's accuracy, and the headline with it, can move around that date from the rules, not the ear.
+
 **"Nghe 1 lần là đúng" (`DayAgg.once { n, ok }`, `core/dictation/listens.ts`).** Real speech is said once, so the
 archive also keeps how new dictation sentences went on the first listen. Measured (`n`) only for a whole-sentence
 check of a sentence never dictated before, played at least once; not for "Điền từ", a retry of the sentence on
@@ -286,7 +300,7 @@ The constants live in `core/progressReport.ts`; weakening one needs a reason wri
   thật). Phân biệt âm (2 options), Bài học (3–4), Cụm từ and Nói nhại (self-graded) and the town are rows of the table
   with their chance level / "tự chấm" (`moduleCaveat`), not part of the headline.
 - The archive takes a Chép chính tả check only when it is a FIRST full try of the sentence (not "Điền từ", not "Ôn đến
-  hạn", no earlier attempt): the others still count for the day and the phenomena (stats) but not the trend. A retake of
+  hạn", no earlier attempt), and since 2026-12-22 a Video thật line only when it has no stored score (§4): the others still count for the day and the phenomena (stats) but not the trend. A retake of
   a passed lesson and a Cụm từ card that already has a schedule are `inReview` too.
 - Town answers keep `town` in the attempts and the history (the card's own row) but never make an active day, a
   practice day or a goal attempt (streak, "x/goal lượt" and "ngày hoạt động" are learning only). Streak days written
