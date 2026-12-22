@@ -240,6 +240,118 @@
   color: var(--text-muted);
 }
 
+/* ── reactions (docs/chat.md §14): a chip on the lower corner of the bubble, a one-row picker over it ── */
+.chat-react {
+  position: absolute;
+  right: var(--space-1);
+  bottom: -14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-xs);
+  animation: chat-react-in var(--dur) var(--ease);
+}
+.chat-react.is-theirs {
+  right: auto;
+  left: var(--space-1);
+}
+.chat-react,
+.chat-react-pick button {
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: var(--fs-xs);
+  line-height: 1;
+}
+button.chat-react {
+  cursor: pointer;
+}
+button.chat-react::after {
+  /* a bigger target than the chip */
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.chat-react:focus-visible,
+.chat-react-pick button:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+@keyframes chat-react-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.chat-row.has-react,
+.chat-row:has(> .has-react) {
+  margin-bottom: var(--space-3);
+}
+.chat-bubble.is-pickable {
+  cursor: pointer;
+  /* (a long press opens the picker, not the phone's own text menu) */
+  -webkit-touch-callout: none;
+}
+.chat-react-open {
+  flex: none;
+  /* after the ▶: hidden, it leaves no hole between the bubble and that */
+  order: 1;
+  color: var(--text-muted);
+  opacity: 0;
+}
+.chat-row:hover > .chat-react-open,
+.chat-react-open:focus-visible,
+.chat-react-open.is-open {
+  opacity: 1;
+}
+@media (hover: none) {
+  /* a phone taps the bubble: the button stays for a screen reader and takes no room */
+  .chat-react-open {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.chat-react-pick {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 2;
+  display: flex;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1px var(--hairline), var(--shadow-lg);
+}
+.chat-react-pick.is-below {
+  top: calc(100% + var(--space-1));
+  bottom: auto;
+}
+.chat-react-pick button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-size: var(--fs-xl);
+  cursor: pointer;
+}
+.chat-react-pick button:hover {
+  background: var(--surface-2);
+}
+.chat-react-pick button[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
 /* the quiet review: a small dot on the bubble, never a red mark */
 .chat-dot {
   position: absolute;
@@ -519,6 +631,7 @@
 
 /* a reply with a photo (docs/chat.md §11): the bubble and the picture under it, together as wide as a bubble */
 .chat-them-body {
+  position: relative;
   display: grid;
   justify-items: start;
   gap: var(--space-1);

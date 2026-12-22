@@ -9,8 +9,9 @@ import { deviceId } from '../history';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
-import { CHAT_MAX_TOKENS, CHAT_SCHEMA, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReply, wornOut, type ChatContext } from './prompt';
+import { CHAT_MAX_TOKENS, CHAT_SCHEMA, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReaction, streamedReply, wornOut, type ChatContext } from './prompt';
 import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, loadWritingNotes, rememberTurn } from './store';
+import { closingOf, wordlessFor, type Reaction } from './reactions';
 import { rejectedFixes } from './reviewGuard';
 import { mendOf, type Mend } from '../town/moodEffects';
 import { splitReply } from './rhythm';
@@ -20,9 +21,14 @@ import type { ChatMsg, WritingNote } from './types';
 
 export interface SentTurn {
   me: ChatMsg;
-  /** Their reply; written as several texts: the last of them, which carries the face and the photo. */
-  them: ChatMsg;
-  /** Every text of the reply, in order (the last is `them`). */
+  /**
+   * Their reply; written as several texts: the last of them, which carries the face and the photo. Null: they answered with
+   * no text (`me.ended`): a reaction (`me.react`), or they only read it.
+   */
+  them: ChatMsg | null;
+  /** When the answer came. */
+  at: number;
+  /** Every text of the reply, in order (the last is `them`; none when there is no text). */
   parts: ChatMsg[];
   /** What the learner's words did to a quarrel there was (null: there was none an apology could end). The caller writes it down (core/town/moodStore noteSorry). */
   mend: Mend | null;
@@ -92,9 +98,10 @@ function writeCardBirths(now: number): number[] {
 /**
  * Send `text` to the person of `ctx`. Throws an AiError (no key, quota, network…: its Vietnamese message is shown)
  * or an Error(CHAT_UNUSABLE). Nothing is stored unless the reply is usable. `upset`: they are cross over something words can
- * mend (ctx.feeling.mend), how much and since when.
+ * mend (ctx.feeling.mend), how much and since when. `onReaction` / `onNoText`: as soon as the stream says so, before the
+ * review has come: the reaction on this message, and that no text follows it.
  */
-export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: { signal?: AbortSignal; now?: () => number; onReply?: (soFar: string) => void; upset?: { strength: number; since: number } } = {}): Promise<SentTurn> {
+export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: { signal?: AbortSignal; now?: () => number; onReply?: (soFar: string) => void; onReaction?: (r: Reaction) => void; onNoText?: () => void; upset?: { strength: number; since: number } } = {}): Promise<SentTurn> {
   const text = rawText.replace(/\s+/g, ' ').trim().slice(0, MESSAGE_MAX);
   if (!text) throw new Error(CHAT_UNUSABLE);
   const clock = opts.now ?? Date.now;
@@ -105,11 +112,15 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   // (the texts they sent before the learner's first message in the window: chatMessages leaves them out)
   const opened = openingTexts(window);
   const quiet = quietLine(window[window.length - 1]?.at, sentAt);
+  // whether they may answer this with no text at all, and whether it closes the talk (./reactions; docs/chat.md §14)
+  const wordless = wordlessFor(text, window, ctx.feeling);
   // what the learner dismissed before ("Bỏ lỗi này"): not suggested again (./reviewGuard)
   const rejected = rejectedFixes(loadWritingNotes());
-  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name) };
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name), window, ending: { wordless, closing: closingOf(text) } };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
+  let reacted = false;
+  let silent = false;
   const res = await aiStream(
     { system: chatSystem(withMemory), messages: chatMessages(window, text), json: { schema: CHAT_SCHEMA, name: 'chat_turn' }, maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
     (_piece, soFar) => {
@@ -118,14 +129,24 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
         shown = v;
         opts.onReply?.(v);
       }
+      if (reacted && silent) return;
+      const r = streamedReaction(soFar);
+      if (r.reaction && !reacted) {
+        reacted = true;
+        opts.onReaction?.(r.reaction);
+      }
+      if (r.empty && !silent && wordless !== 'no' && (r.reaction || wordless === 'read')) {
+        silent = true;
+        opts.onNoText?.();
+      }
     },
     // (a busy model that never starts answering moves to the lighter one after 20 s: core/ai busyFallback)
     { retries: 0, timeoutMs: 20_000 },
   );
   if (opts.signal?.aborted) throw new AiError('aborted', 'Đã hủy.');
-  const { reply, tail } = splitTurn(res.text);
+  const { reply, tail, reaction } = splitTurn(res.text);
   // a missing or broken review: the reply is kept, the review dropped quietly (never asked again)
-  const turn = sanitizeChatTurn({ ...(tail ?? {}), reply }, text, rejected);
+  const turn = sanitizeChatTurn({ ...(tail ?? {}), reaction, reply }, text, rejected, wordless);
   if (!turn) throw new Error(CHAT_UNUSABLE);
   // a photo described in the message instead of the JSON: the line becomes the photo (prompt.ts pullPhotoLine)
   if (ctx.photos && !turn.photo) {
@@ -133,14 +154,15 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
     if (pulled) Object.assign(turn, pulled);
   }
   const at = Math.max(clock(), sentAt + 1);
-  const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}) };
+  const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}), ...(turn.reply ? {} : { ended: turn.mood }), ...(turn.reaction ? { react: { r: turn.reaction, at } } : {}) };
   // a photo with the reply (./photos): the message says so here; the caller makes the picture (one more request)
   const photo = turn.photo && ctx.photos ? { desc: turn.photo, dev: deviceId() } : undefined;
   const texts = splitReply(turn.reply);
   const last = at + texts.length - 1;
   const parts: ChatMsg[] = texts.slice(0, -1).map((t, i) => ({ id: newMsgId(at + i), at: at + i, from: 'them', text: t }));
-  const them: ChatMsg = { id: newMsgId(last), at: last, from: 'them', text: texts[texts.length - 1], mood: turn.mood, ...(photo ? { photo } : {}) };
-  parts.push(them);
+  // (no text: nothing of theirs is stored, the learner's message says how it ended)
+  const them: ChatMsg | null = !texts.length ? null : { id: newMsgId(last), at: last, from: 'them', text: texts[texts.length - 1], mood: turn.mood, ...(photo ? { photo } : {}) };
+  if (them) parts.push(them);
   const mine = opts.upset ? [...threadOf(loadChatThreads(), ctx.who).msgs.filter((m) => m.from === 'me' && m.at > opts.upset!.since).map((m) => m.text), text] : [];
   const mend = opts.upset ? mendOf(turn.forgive, opts.upset.strength, mine) : null;
   appendMessages(ctx.who, [me, ...parts]);
@@ -158,5 +180,5 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
       enrolled = r.reason === 'enrolled';
     }
   }
-  return { me, them, parts, mend, note, enrolled };
+  return { me, them, at: them?.at ?? at, parts, mend, note, enrolled };
 }

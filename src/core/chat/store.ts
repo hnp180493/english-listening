@@ -4,7 +4,8 @@
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withNote } from './notes';
-import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages } from './threads';
+import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction } from './threads';
+import type { Reaction } from './reactions';
 import { emptyMemory, mergeChatMemory, parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
 import type { ChatMsg, ChatThreads, WritingNote, WritingNotes } from './types';
 
@@ -138,6 +139,13 @@ export function subscribeWritingNotes(fn: () => void): () => void {
 export function appendMessages(who: string, msgs: readonly ChatMsg[]): boolean {
   const before = threads.load();
   const next = withMessages(before, who, msgs);
+  return next === before ? false : threads.write(next);
+}
+
+/** The learner reacts to a person's message (again: takes it off). Only stored: never an AI request (./send tells the next one). */
+export function reactTo(who: string, id: string, r: Reaction | '', now: number = Date.now()): boolean {
+  const before = threads.load();
+  const next = withReaction(before, who, id, r, now);
   return next === before ? false : threads.write(next);
 }
 

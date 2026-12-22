@@ -24,13 +24,14 @@ const SERIOUS = 4;
 /** Two texts of theirs this close (ms) are one answer, sent in pieces (core/chat/send): the last one carries its face. */
 export const SAME_TURN_MS = 10;
 
-/** Their answers since `from`, oldest first: each answer's time and face. */
+/** Their answers since `from`, oldest first: each answer's time and face. A message they answered with no text (`ended`) counts: its face is the answer. */
 export function theirTurns(msgs: readonly ChatMsg[], from: number, now: number): { at: number; mood: FaceMood }[] {
-  const theirs = msgs.filter((m) => m.from === 'them' && m.at > from && m.at <= now);
+  const theirs = msgs.filter((m) => (m.from === 'them' || !!m.ended) && m.at > from && m.at <= now);
   const out: { at: number; mood: FaceMood }[] = [];
   theirs.forEach((m, i) => {
+    if (m.ended) return void out.push({ at: m.at, mood: m.ended });
     const next = theirs[i + 1];
-    if (next && !m.mood && next.at - m.at <= SAME_TURN_MS) return;
+    if (next && !next.ended && !m.mood && next.at - m.at <= SAME_TURN_MS) return;
     out.push({ at: m.at, mood: m.mood ?? 'neutral' });
   });
   return out;

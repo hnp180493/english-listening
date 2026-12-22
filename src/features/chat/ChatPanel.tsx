@@ -9,6 +9,7 @@ import { Icon } from '../../components/Icon';
 import { useAiStatus } from '../../core/ai';
 import { CATEGORY_LABEL } from '../../core/chat/notes';
 import { useChatThreads } from '../../core/chat/store';
+import { REACTION_EMOJI } from '../../core/chat/reactions';
 import { lastAt, threadOf } from '../../core/chat/threads';
 import type { MistakeCat } from '../../core/chat/types';
 import { useTownLife } from '../../core/town/lifeStore';
@@ -151,7 +152,7 @@ function ContactList({ people, now, onOpen, partners, active = null }: { people:
         return (
           <li key={who}>
             <button type="button" className={'chat-contact' + (unread > 0 ? ' is-unread' : '') + (active === who ? ' is-active' : '')} aria-current={active === who || undefined} onClick={() => onOpen(who)} aria-label={unread > 0 ? tl`${name}: ${unread} tin chưa đọc` : undefined}>
-              <Portrait placeId={who as PlaceId} name={name} size={40} mood={calmFace(mood, last?.from === 'them' ? last.mood : undefined)} />
+              <Portrait placeId={who as PlaceId} name={name} size={40} mood={calmFace(mood, last?.from === 'them' ? last.mood : last?.ended)} />
               <span className="chat-contact-text">
                 <span className="chat-contact-name">
                   {name}
@@ -165,7 +166,7 @@ function ContactList({ people, now, onOpen, partners, active = null }: { people:
                 </span>
                 {last ? (
                   <span className="chat-contact-last" lang="en">
-                    {last.from === 'me' ? `${tr('Bạn')}: ${last.text}` : last.text}
+                    {last.ended && last.react?.r ? tl`${name} đã thả ${REACTION_EMOJI[last.react.r]}` : last.from === 'me' ? `${tr('Bạn')}: ${last.text}` : last.text}
                   </span>
                 ) : (
                   <span className="chat-contact-last is-empty">Chưa nhắn tin</span>

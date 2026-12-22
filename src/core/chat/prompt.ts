@@ -1,6 +1,6 @@
 // One turn of "Nhắn tin" (docs/chat.md): the prompt that makes the model answer IN CHARACTER and, in the same answer,
-// review the learner's last message quietly: ONE JSON object in the provider's JSON mode (CHAT_SCHEMA), its "reply" first
-// (streamed and shown as it comes), then the mood, the review and the memory. One request per message the learner sends: no repair round, no retry (./send.ts). Pure: no fetch, no React, no key. Prompts are English for the model; the learner-facing `why` is in
+// review the learner's last message quietly: ONE JSON object in the provider's JSON mode (CHAT_SCHEMA): the reaction they put
+// on the message (one word, ./reactions), the "reply" (streamed and shown as it comes; empty when they answer with no text), then the mood, the review and the memory. One request per message the learner sends: no repair round, no retry (./send.ts). Pure: no fetch, no React, no key. Prompts are English for the model; the learner-facing `why` is in
 // the interface language of the moment (read when the prompt is built, never when the module loads).
 
 import type { ChatMessage, JsonObjectSchema } from '../ai';
@@ -11,6 +11,7 @@ import { MESSAGE_MAX, parseMistake } from './threads';
 import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { STORY_MAX } from './memory';
+import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, reactionLines, readReaction, type Reaction, type Wordless } from './reactions';
 import { isRejected, undoPersonSwaps, type RejectedFix } from './reviewGuard';
 import { CHAT_MOODS, MISTAKE_CATS, readMood, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
 
@@ -82,6 +83,10 @@ export interface ChatContext {
   photos?: boolean;
   /** Corrections the learner dismissed ("Bỏ lỗi này"), newest first (./reviewGuard rejectedFixes): never suggested again. */
   rejected?: readonly RejectedFix[];
+  /** The chat before the new message, for the reactions in it (./reactions reactionLines). */
+  window?: readonly ChatMsg[];
+  /** What the new message allows (./reactions): whether they may answer with no text, and whether it closes the talk. */
+  ending?: { wordless: Wordless; closing: 'bye' | 'ack' | null };
 }
 
 /** The person writes first (./partnerText): how long the learner has been quiet, and the last messages, oldest first. */
@@ -91,7 +96,10 @@ export interface FirstText {
 }
 
 export interface ChatTurn {
+  /** Their text; '' when they answered with no text (only where `wordless` allowed it). */
   reply: string;
+  /** The reaction they put on the learner's message. */
+  reaction: Reaction | null;
   mood: ChatMood;
   review: MessageReview;
   /** They send a photo with the reply: what it shows (one English line). */
@@ -180,6 +188,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     `- It is ${c.when} for both of you.`,
     c.quiet ? `- ${c.quiet}` : '',
     ...memoryLines(c, you),
+    ...reactionLines(c.window ?? [], you, !first),
     c.opened?.length && !first ? `- Before ${you}'s first message below, you had texted them: ${c.opened.map((t) => `"${clip(t, 200)}"`).join(' ')}` : '',
     ...feelingLines(c.feeling, you, !first),
     ...(c.thawed ? [`- Your own last texts above read cold or hurt. That is behind you now: it blew over with time. You are not upset with ${you} any more, you do not ask for space again and you do not restart the quarrel. Being a little sheepish about how you sounded is fine; then be yourself again.`] : []),
@@ -219,6 +228,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     ...feelingReminder(c.feeling, you, !first),
     ...(first ? firstLines(c, you, first) : turnLines(c, you, en)),
     ...wornLines(c, you),
+    ...(first ? [] : endingLines(c, you)),
   ];
   return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
 }
@@ -262,7 +272,13 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
   return [
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
-    `{"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only part they see; a new line starts a separate text message, at most 4), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
+    `{"reaction": ${REACTIONS.map((r) => `"${r}"`).join(', ')} or "none", "reply": your text message to ${you} (plain text: no quotes, no name, no label; the only words they see; a new line starts a separate text message, at most 4; "" when you answer with no text), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
+    '',
+    'REACTIONS AND ENDINGS (as in Messenger):',
+    `- "reaction" puts one emoji on ${you}'s last message: ${REACTIONS.map((r) => `${r} ${REACTION_EMOJI[r]}`).join(', ')}. Most messages get "none"; now and then, when something is really sweet, funny, surprising or sad, or a reaction says it all. It fits how you feel (no heart when you are cross). It comes with a text or instead of one. Never write a reaction, or about it, in "reply".`,
+    `- You do not need the last word. When ${you}'s message closes the talk (a goodbye, good night, a last "ok", "thanks" or "haha") and nothing is left to say, do what people do: a reaction and "reply": "". Or, if you still have something of your own to say, ONE short text, never two.`,
+    `- Never give a goodbye back in their own words: "back to work now, see you and Pip later" is not answered with "Okay, go back to work" or "See you and Pip later".`,
+    `- Always answer with words when ${you} asked something, needs an answer, apologised, told you something heavy or important, or starts a new talk.`,
     ...photoLines(c, you),
     '',
     'THE REVIEW ("review"; it never shows in your message):',
@@ -302,6 +318,21 @@ function reviewRules(you: string, en: boolean, rejected: readonly RejectedFix[] 
     '- Every "right" appears in "fixed". Do not invent mistakes. A short, correct message gets an empty list.',
     '- "mood": your face while you send your message.',
     ...(rejected.length ? [`- ${you} said these earlier corrections were wrong; never suggest them, or the same change, again: ${rejected.map((r) => `${JSON.stringify(r.wrong)} → ${JSON.stringify(r.right)}`).join('; ')}.`] : []),
+  ];
+}
+
+/** The very last lines: whether THIS message needs words, or closes the talk (said here because general rules get lost: wornOut). */
+function endingLines(c: ChatContext, you: string): string[] {
+  const e = c.ending;
+  if (!e) return [];
+  if (e.wordless === 'no') return ['', `THIS MESSAGE NEEDS WORDS: "reply" must not be empty this time.`];
+  const read = e.wordless === 'read' ? ` As upset as you are, you may also just leave it read ("reaction": "none", "reply": ""), when it asks nothing of you; not every time.` : '';
+  if (!e.closing) return read ? ['', `YOU MAY STAY SILENT:${read}`] : [];
+  return [
+    '',
+    e.closing === 'bye'
+      ? `${you.toUpperCase()} IS SAYING GOODBYE: let the talk end here. Best: a reaction and "reply": "". Only if there is something of your own left to say: one short text that repeats none of their words and does not start a new topic or ask a question.${read}`
+      : `THIS READS LIKE THE END OF A TALK (or of a topic): if nothing is left to say, a reaction and "reply": "" is enough. No text just to say something.${read}`,
   ];
 }
 
@@ -386,6 +417,8 @@ export function pullPhotoLine(reply: string): { reply: string; photo: string } |
 export const CHAT_SCHEMA: JsonObjectSchema = {
   type: 'object',
   properties: {
+    // (before the reply: they decide how to answer first, and the reaction is there before the text; Gemini refuses "" in an enum)
+    reaction: { type: 'string', enum: [...REACTIONS, 'none'] },
     reply: { type: 'string' },
     mood: { type: 'string', enum: [...CHAT_MOODS] },
     forgive: { type: 'string', enum: ['no', 'a little', 'yes'] },
@@ -422,7 +455,7 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
     },
     photo: { type: 'string' },
   },
-  required: ['reply', 'mood', 'forgive', 'review', 'memory', 'photo'],
+  required: ['reaction', 'reply', 'mood', 'forgive', 'review', 'memory', 'photo'],
 };
 
 /**
@@ -430,14 +463,18 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
  * answer (an older free-text one, or a server that ignored the JSON mode: visibleReply reads those).
  */
 export function jsonReplySoFar(soFar: string): string | null {
+  return jsonReply(soFar)?.text ?? null;
+}
+
+function jsonReply(soFar: string): { text: string; closed: boolean } | null {
   const t = soFar.replace(/^\s*```(?:json)?\s*/i, '');
   if (!t.startsWith('{')) return null;
   const key = /"reply"\s*:\s*"/.exec(t);
-  if (!key) return '';
+  if (!key) return { text: '', closed: false };
   let out = '';
   for (let i = key.index + key[0].length; i < t.length; i++) {
     const ch = t[i];
-    if (ch === '"') break;
+    if (ch === '"') return { text: out, closed: true };
     if (ch !== '\\') {
       out += ch;
       continue;
@@ -454,13 +491,21 @@ export function jsonReplySoFar(soFar: string): string | null {
       i += 1;
     }
   }
-  return out;
+  return { text: out, closed: false };
 }
 
-/** What can be shown of a stream so far, whatever its shape. */
+/** What can be shown of a stream so far, whatever its shape (never a reaction written into it, whole or half). */
 export function streamedReply(soFar: string): string {
   const j = jsonReplySoFar(soFar);
-  return j === null ? visibleReply(soFar) : cleanReply(j);
+  const text = j === null ? visibleReply(soFar) : cleanReply(hideHalfTag(j));
+  return emojiOnly(text) ? '' : text;
+}
+
+/** The reaction of a JSON answer as far as it has come, and whether its reply has ended empty (they answer with no text). */
+export function streamedReaction(soFar: string): { reaction: Reaction | null; empty: boolean } {
+  const j = jsonReply(soFar);
+  if (!j) return { reaction: null, empty: false };
+  return { reaction: readReaction(/"reaction"\s*:\s*"([^"]*)"/.exec(soFar)?.[1]), empty: j.closed && !j.text.trim() };
 }
 
 /** Where the message ends and the hidden review begins (the model is told to write it on a line of its own). */
@@ -482,20 +527,21 @@ export function visibleReply(soFar: string): string {
     }
     const json = s.search(JSON_START);
     if (json >= 0) s = s.slice(0, json);
+    s = hideHalfTag(s);
   }
   return cleanReply(s);
 }
 
 /** A JSON tail the model began without the mark (fenced or not). */
-const JSON_START = /\n\s*(?:```(?:json)?\s*)?\{\s*"(?:mood|review|memory)"/;
+const JSON_START = /\n\s*(?:```(?:json)?\s*)?\{\s*"(?:reaction|mood|forgive|review|memory)"/;
 
 /**
  * The message as a person would read it, whatever the model wrapped it in (every provider must land on the same
  * text): a code fence round it, a bolded or fenced mark's leftovers ("**", "```"), a label ("Reply:"), quotes round the
- * whole message.
+ * whole message, a reaction written into it (./reactions).
  */
 export function cleanReply(raw: string): string {
-  let s = raw.trim();
+  let s = pullReactionTag(raw.trim()).text;
   s = s.replace(/^```[a-z]*\s*/i, '').replace(/\s*```\s*$/, '');
   s = s.replace(/[\s*_`]+$/, '').replace(/^[\s*_]+(?=\S)/, (m) => (m.includes('*') || m.includes('_') ? '' : m));
   s = s.replace(/^(?:reply|message|text)\s*:\s*/i, '');
@@ -510,7 +556,14 @@ export function cleanReply(raw: string): string {
  * A whole streamed answer split into the message and the review's JSON (undefined when it is missing or broken: the
  * message is kept, the review dropped, nothing asked again). The JSON may come fenced, with words before or after it.
  */
-export function splitTurn(text: string): { reply: string; tail: Record<string, unknown> | undefined } {
+export function splitTurn(text: string): { reply: string; tail: Record<string, unknown> | undefined; reaction?: string } {
+  const { reply, tail } = splitParts(text);
+  // the reaction: its key (in a broken JSON too), else a tag the model wrote into the message
+  const reaction = typeof tail?.reaction === 'string' ? tail.reaction : (streamedReaction(text).reaction ?? pullReactionTag(jsonReplySoFar(text) ?? text.split(REVIEW_MARK)[0]).tag);
+  return { reply, tail, ...(reaction ? { reaction } : {}) };
+}
+
+function splitParts(text: string): { reply: string; tail: Record<string, unknown> | undefined } {
   const j = jsonReplySoFar(text);
   if (j !== null) {
     const o = parseJsonLoose(text);
@@ -546,7 +599,12 @@ export function splitTurn(text: string): { reply: string; tail: Record<string, u
  */
 export function chatMessages(window: readonly ChatMsg[], text: string): ChatMessage[] {
   const out: ChatMessage[] = [];
-  for (const m of [...window.map((w) => ({ role: w.from === 'me' ? ('user' as const) : ('assistant' as const), content: clip(w.text, 400) })), { role: 'user' as const, content: clip(text, MESSAGE_MAX) }]) {
+  // (a message answered with only a reaction: that emoji stands as their turn, so the next message is not read as part of it)
+  const said = window.flatMap((w) => [
+    { role: w.from === 'me' ? ('user' as const) : ('assistant' as const), content: clip(w.text, 400) },
+    ...(w.ended && w.react?.r ? [{ role: 'assistant' as const, content: REACTION_EMOJI[w.react.r] }] : []),
+  ]);
+  for (const m of [...said, { role: 'user' as const, content: clip(text, MESSAGE_MAX) }]) {
     if (!m.content) continue;
     if (!out.length && m.role === 'assistant') continue;
     const last = out[out.length - 1];
@@ -585,14 +643,24 @@ function occurs(fragment: string, text: string): boolean {
  * changes nothing, and a fix of the whole message. A mistake the fix does not make is dropped (owner 2026-12-19: "I will
  * come faster" came back fixed as itself with a "→ I'll come slower" that changed what they meant). A change of who they mean
  * ("my feet" → "your feet") is undone in the fix and in each mistake, and a correction the learner dismissed before
- * (`rejected`, a phrase of two words or more) is not shown again (./reviewGuard). Null when there is no usable reply.
+ * (`rejected`, a phrase of two words or more) is not shown again (./reviewGuard). Null when there is no usable reply: no
+ * text, and either the message needed one (`wordless` 'no', ./reactions wordlessFor), or nothing says they meant to give none (no
+ * reaction, and not cross enough to leave it read). A reaction nobody knows is shown as nothing.
  */
-export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly RejectedFix[] = []): ChatTurn | null {
+export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly RejectedFix[] = [], wordless: Wordless = 'no'): ChatTurn | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   // (its lines kept: each is a text of its own, ./rhythm splitReply)
-  const reply = typeof o.reply === 'string' ? splitReply(o.reply.slice(0, REPLY_MAX)).join('\n') : '';
-  if (!reply) return null;
+  let reply = typeof o.reply === 'string' ? splitReply(o.reply.slice(0, REPLY_MAX)).join('\n') : '';
+  let reaction = readReaction(o.reaction);
+  const named = typeof o.reaction === 'string' && !!o.reaction.trim() && o.reaction.trim().toLowerCase() !== 'none';
+  // a text that is only one of the six emoji is the reaction, written in the wrong place
+  const alone = wordless === 'no' ? null : emojiOnly(reply);
+  if (alone) {
+    reaction ??= alone;
+    reply = '';
+  }
+  if (!reply && (wordless === 'no' || (!named && !reaction && wordless !== 'read') || (typeof o.photo === 'string' && o.photo.trim()))) return null;
   const mood: ChatMood = readMood(o.mood);
   const said = typeof o.forgive === 'string' ? o.forgive.trim().toLowerCase() : '';
   const forgive = said === 'yes' || said === 'a little' ? said : 'no';
@@ -623,6 +691,6 @@ export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly 
   }
   // a rewrite with no mistake left to explain it is not shown (owner 2026-12-20: "what wrong" with nothing under it):
   // every card says what changed and why
-  if (!mistakes.length) return { reply, mood, forgive, review: { fixed: clip(text, 800), mistakes }, ...(photo ? { photo } : {}) };
-  return { reply, mood, forgive, review: { fixed, mistakes }, ...(photo ? { photo } : {}) };
+  if (!mistakes.length) return { reply, reaction, mood, forgive, review: { fixed: clip(text, 800), mistakes }, ...(photo ? { photo } : {}) };
+  return { reply, reaction, mood, forgive, review: { fixed, mistakes }, ...(photo ? { photo } : {}) };
 }

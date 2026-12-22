@@ -3,6 +3,7 @@
 // writing-notes) and of one AI turn (./prompt). Pure.
 
 import { FACE_MOODS, isFaceMood, type FaceMood } from '../town/faceMood';
+import type { MsgReaction } from './reactions';
 
 /** The faces a reply may carry: every face there is (one nobody drew falls back: features/town/portraitSheet), no new mood type. */
 export const CHAT_MOODS = FACE_MOODS;
@@ -78,6 +79,10 @@ export interface ChatMsg {
   review?: MessageReview;
   /** Their reply came with a photo (./photos): what it shows, and the browser that made it (the picture stays there). */
   photo?: ChatPhoto;
+  /** The reaction on it, by whoever did not write it (./reactions). */
+  react?: MsgReaction;
+  /** The learner's message: they answered it with no text (a reaction, or only read it); the face they had then. */
+  ended?: ChatMood;
 }
 
 export interface ChatThread {
