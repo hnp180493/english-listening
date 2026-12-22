@@ -131,6 +131,10 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'station-4', text: 'He helped the learner with an early flight.' },
       { from: 'station-5', text: 'The night the learner missed the last bus (ten fifteen), he walked them home in the rain under his umbrella.' },
       { from: 'station-6', text: 'He dreads phone calls, especially the one to his mom before visiting her; the learner was there when he made it.' },
+      // the longer route (data/romance/station.ts moreDates)
+      { from: 'station-date-6', text: 'As a boy his words got stuck in front of the class, so he learned to speak in three-word sentences. It is fine now, but he still counts.' },
+      { from: 'station-date-7', until: 'station-date-9', text: 'He has told the learner a secret: Chip was left on the last bus five years ago, and Sam hid the only notice behind the coffee machine because he wanted to keep him.' },
+      { from: 'station-date-9', text: "Chip's old owner, Mr. Bell, turned up. Sam gave Chip back, then went to say sorry and ask to see him; Mr. Bell let Chip stay with Sam. They visit him on Sundays." },
     ],
   },
   clinic: {

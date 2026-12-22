@@ -155,6 +155,15 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'station-date-1': district('park'),
   'station-date-2': place('station'),
   'station-date-3': PIER,
+  // Sam's: the lost and found cupboard, the beach on his day off, the pine forest, the pier, Chip's empty bed, Mr.
+  // Bell's gate past the fields, the park
+  'station-date-4': place('station'),
+  'station-date-5': district('beach'),
+  'station-date-6': district('forest'),
+  'station-date-7': PIER,
+  'station-date-8': place('station'),
+  'station-date-9': district('fields'),
+  'station-date-10': district('park'),
   'station-proposal': place('station'),
   'board-confess': place('board'),
   'board-date-1': FARM,
