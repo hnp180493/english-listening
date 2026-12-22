@@ -28,8 +28,8 @@ const drawable = (o: Object3D): boolean => {
 const bare = new WeakSet<Object3D>();
 
 /** Something was hung on a bare node (a hat, a cup): it and those above it are looked at again. */
-function hung(this: Object3D): void {
-  for (let o: Object3D | null = this; o; o = o.parent) {
+function hung(e: { target: Object3D }): void {
+  for (let o: Object3D | null = e.target; o; o = o.parent) {
     if (!bare.delete(o)) continue;
     o.visible = true;
   }

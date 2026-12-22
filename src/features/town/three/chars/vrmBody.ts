@@ -45,6 +45,7 @@ import { breathe } from './dressPace';
 import { readyScratches } from './scratch';
 import { boxAtRest, restSpheres } from './restBounds';
 import { hideBare, sleepBare } from './lean';
+import { toonUpkeep } from './toonUpkeep';
 import { vrmLoader } from './vrmLoader';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
 import { getTownUi } from '../../townUi';
@@ -813,6 +814,8 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   let pedal = 0;
   /** The spring bones were held last frame (ch.springs false). */
   let springsHeld = false;
+  const boundToons = new Set<unknown>((vrm.expressionManager?.expressions ?? []).flatMap((e) => e.binds.map((b) => (b as { material?: unknown }).material)));
+  const keepToon = toonUpkeep(vrm.materials ?? [], boundToons);
   const before = { rideHolds: ch.rideHolds, update: ch.update, headTop: ch.headTop, setNight: ch.setNight, setOutfit: ch.setOutfit, dispose: ch.dispose, setHat: ch.setHat, castLine: ch.castLine, umbrella: ch.umbrella, setWedding: ch.setWedding, setSceneOutfit: ch.setSceneOutfit };
   const update = ch.update.bind(ch);
   ch.update = (dt: number, speed: number) => {
@@ -1183,20 +1186,18 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     garments.update();
     weddingWear?.d.update(dt);
     outfitWear?.d.update(dt);
-    if (ch.springs === false) {
-      // (far away, or a light detail tier: everything but the spring bones; they settle from rest when they swing again,
-      // never from where the body has walked to meanwhile)
-      vrm.humanoid.update();
-      vrm.lookAt?.update(dt);
-      vrm.expressionManager?.update();
-      vrm.nodeConstraintManager?.update();
-      vrm.materials?.forEach((m) => (m as { update?: (d: number) => void }).update?.(dt));
-      springsHeld = true;
-    } else {
-      if (springsHeld) vrm.springBoneManager?.reset();
-      springsHeld = false;
-      vrm.update(dt);
-    }
+    // Far away, or on a light detail tier: everything but the spring bones; they settle from rest when they swing again,
+    // never from where the body has walked to meanwhile. (The lines below are `vrm.update`, in its order; the materials
+    // only when they change: ./toonUpkeep.ts)
+    const hairFree = ch.springs !== false;
+    if (hairFree && springsHeld) vrm.springBoneManager?.reset();
+    springsHeld = !hairFree;
+    vrm.humanoid.update();
+    vrm.lookAt?.update(dt);
+    vrm.expressionManager?.update();
+    vrm.nodeConstraintManager?.update();
+    if (hairFree) vrm.springBoneManager?.update(dt);
+    keepToon(dt);
   };
   ch.umbrella = () => (umbrellaOn ? umbrellaAt : null);
 
