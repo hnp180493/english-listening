@@ -7,7 +7,7 @@
 // Busy", a children's book begun eight years ago with no ending, and she shows it to the learner alone. It reaches Daniel
 // (misheard and lent: `duck-lent`; else forgotten on a bench), who kindly reads it to his class: date 5, the first low
 // point, "Noted." (`office-bad-5` when the second chance is thrown away too). Date 6 a date run like a meeting, Daniel's
-// apology and his Tuesdays (`tuesday`); date 7 the notebook held shut. Date 8 it is her turn: dinner moved nine times;
+// apology and his Tuesdays (`tuesday`); date 7 she hands him the notebook again, to open. Date 8 it is her turn: dinner moved nine times;
 // "it's me or the phone" (`office-bad-8`) ends the evening. Date 9, her dad's farm (he is only told
 // about, never heard): the page of debts. Date 10: the ending, read aloud because she asks, and "I love you. It's not on
 // any list". Daniel's old letters, his unread novel, the job she turned down in Westbay and the minutes of
@@ -183,8 +183,8 @@ export const SUITOR: Suitor = {
             },
             {
               id: 'office-date-4-f',
-              en: "Why not? It's really good!",
-              vi: 'Sao lại không? Hay thật mà!',
+              en: "Why not? He's really nice!",
+              vi: 'Sao lại không? Thầy ấy tốt lắm mà!',
               points: 0,
               heard: true,
               reply: [{ who: 'them', en: "Because it isn't finished. Please. Hello? Yes, this is Sarah.", vi: 'Vì nó chưa xong. Em xin anh đấy. A lô? Vâng, Sarah đây.', mood: 'serious' }],
@@ -197,7 +197,7 @@ export const SUITOR: Suitor = {
       id: 'office-date-5',
       title: 'Hẹn hò lần năm: lớp học ngoài hồ',
       scene: 'Bên hồ, sáu giờ kém hai mươi chiều. Hiếm lắm Sarah mới tan làm trước sáu giờ.',
-      // the first low point; the key line (8) turns on could've told / could tell. The way the second chance is thrown away
+      // the first low point; the key line (10) turns on could've told / could tell. The way the second chance is thrown away
       // (`office-bad-5`) stops the scene early; date 6 opens differently for it, and Daniel is the one who gets her to the table
       lines: [
         { who: 'narr', vi: 'Sarah đi chân trần trên cỏ, giày cầm tay. Lớp của thầy Daniel ngồi quanh bờ hồ, đang cười.', outfit: 'work', mood: 'happy' },
@@ -206,13 +206,15 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'school', en: "Mr. Duck! I do hope you don't mind. I read them the first three pages.", vi: 'Ông Vịt ấy! Mong là cô không phiền. Tôi đọc cho cả lớp nghe ba trang đầu.' },
         { who: 'other', as: 'school', en: 'Your young man was kind enough to lend it to me.', vi: 'Bạn trai cô tốt bụng cho tôi mượn đấy.', if: 'duck-lent' },
         { who: 'other', as: 'school', en: 'It was on the bench by the bus stop. I only opened it to find a name.', vi: 'Nó nằm trên ghế đá ở trạm xe. Tôi chỉ mở ra tìm tên thôi.', unless: 'duck-lent' },
-        { who: 'them', en: 'How nice.', vi: 'Hay quá.', mood: 'neutral' },
-        { who: 'narr', vi: 'Cô kéo bạn ra vài bước. Giọng cô nhỏ hơn cả tiếng vịt.' },
+        { who: 'them', en: "How nice. I believe I said I'd rather you didn't.", vi: 'Hay quá. Hình như em có nói là em mong anh đừng.', if: 'duck-lent', mood: 'neutral' },
+        { who: 'them', en: 'How nice.', vi: 'Hay quá.', unless: 'duck-lent', mood: 'neutral' },
+        { who: 'narr', vi: 'Hôm đó cô đã bảo đừng. Giờ bạn mới hiểu mình nghe nhầm. Cô kéo bạn ra vài bước, giọng nhỏ hơn cả tiếng vịt.', if: 'duck-lent' },
+        { who: 'narr', vi: 'Cô kéo bạn ra vài bước. Giọng cô nhỏ hơn cả tiếng vịt.', unless: 'duck-lent' },
         { who: 'them', en: "You could've told me. That's all. You could've told me.", vi: 'Đáng lẽ anh nói với em một tiếng. Thế thôi. Đáng lẽ anh phải nói với em.', mood: 'hurt' },
         { who: 'narr', vi: 'Cô cầm lại cuốn sổ, ngồi xuống xỏ giày, buộc dây hai lần. Sáu giờ kém mười. Cô quay về văn phòng.', mood: 'neutral' },
       ],
       choice: {
-        after: 6,
+        after: 7,
         q: 'Sarah không nhìn bạn. Mười một học viên thì có. Bạn nói gì?',
         options: [
           {
@@ -250,8 +252,8 @@ export const SUITOR: Suitor = {
       choices: [
         {
           id: 'told',
-          after: 8,
-          hear: [8],
+          after: 10,
+          hear: [10],
           q: 'Cô đứng đợi. Bạn đáp thế nào?',
           options: [
             {
@@ -321,16 +323,16 @@ export const SUITOR: Suitor = {
       scene: 'Sáu giờ tối ở văn phòng. Sarah mời bạn ngồi phía bên kia bàn, chỗ dành cho khách.',
       // the key line (7) turns on won't / want to
       lines: [
-        { who: 'them', en: "I wasn't gonna hold this meeting. Daniel asked me to. Twice.", vi: 'Em đã không định mở cuộc họp này. Thầy Daniel xin em. Hai lần.', if: 'office-bad-5', mood: 'serious', outfit: 'work' },
+        { who: 'them', en: 'Thank you for coming. Item one. Daniel asked me to do this. Twice.', vi: 'Cảm ơn anh đã tới. Mục một. Thầy Daniel xin em mở cuộc họp này. Hai lần.', if: 'office-bad-5', mood: 'serious', outfit: 'work' },
         { who: 'them', en: 'Thank you for coming. Item one. The duck.', vi: 'Cảm ơn anh đã tới. Mục một. Con vịt.', unless: 'office-bad-5', mood: 'serious', outfit: 'work' },
         { who: 'you', en: 'Is this a date or a meeting?', vi: 'Đây là hẹn hò hay là họp thế?' },
         { who: 'them', en: "It's in my calendar. It doesn't say which.", vi: 'Trong lịch của em có ghi. Mà không ghi rõ là cái nào.', mood: 'neutral' },
         { who: 'narr', vi: 'Có tiếng gõ cửa. Thầy Daniel đứng đó, ôm một xấp giấy.' },
         { who: 'other', as: 'school', en: "I owe you an apology, Sarah. And I'm afraid I've brought eleven more.", vi: 'Tôi nợ cô một lời xin lỗi, Sarah. Mà e là tôi mang theo mười một lời nữa.' },
         { who: 'other', as: 'school', en: 'They all ask the same thing. Does he ever get to the lake?', vi: 'Ai cũng hỏi đúng một câu. Rốt cuộc ông Vịt có tới được hồ không?' },
-        { who: 'them', en: "I won't finish it for them.", vi: 'Em sẽ không viết nốt nó vì họ đâu.', mood: 'serious' },
+        { who: 'them', en: "I won't finish it for them.", vi: 'Em sẽ không viết nốt nó cho họ đâu.', mood: 'serious' },
         { who: 'other', as: 'school', en: "Well, I'm free on Tuesdays, after class. I'm rather good at endings. Other people's, anyway.", vi: 'À, tối thứ Ba tan lớp là tôi rảnh. Tôi khá giỏi viết đoạn kết. Ít ra là kết cho người khác.' },
-        { who: 'them', en: 'Tuesdays are free.', vi: 'Thứ Ba thì tôi trống lịch.', mood: 'thinking' },
+        { who: 'them', en: 'My Tuesdays are free.', vi: 'Thứ Ba thì tôi trống lịch.', mood: 'thinking' },
       ],
       choice: {
         after: 7,
@@ -353,7 +355,7 @@ export const SUITOR: Suitor = {
             heard: false,
             reply: [
               { who: 'other', as: 'school', en: "I don't think that's what she said.", vi: 'Thầy không nghĩ cô ấy nói thế đâu.' },
-              { who: 'them', en: 'I will not finish it. Not for them.', vi: 'Em sẽ không viết nốt. Không phải vì họ.', mood: 'serious', careful: true },
+              { who: 'them', en: 'I will not finish it. Not for them.', vi: 'Em sẽ không viết nốt. Không phải cho họ.', mood: 'serious', careful: true },
             ],
           },
           {
@@ -392,10 +394,10 @@ export const SUITOR: Suitor = {
             },
             {
               id: 'office-date-6-i',
-              en: 'Can I give it back to you properly? The notebook?',
-              vi: 'Anh trả lại em cho đàng hoàng được không? Cuốn sổ ấy?',
+              en: "Can I hold it? I'd like to give it back properly.",
+              vi: 'Anh cầm cuốn sổ được không? Anh muốn trả lại em cho đàng hoàng.',
               points: 10,
-              reply: [{ who: 'them', en: 'You can hold it. Until the end of the meeting.', vi: 'Anh được cầm. Tới khi họp xong.', mood: 'serious' }],
+              reply: [{ who: 'them', en: 'Until the end of the meeting.', vi: 'Tới khi họp xong thôi đấy.', mood: 'serious' }],
             },
           ],
         },
@@ -405,7 +407,7 @@ export const SUITOR: Suitor = {
       id: 'office-date-7',
       title: 'Hẹn hò lần bảy: tối thứ Ba',
       scene: 'Chín giờ tối thứ Ba, hành lang trường học. Bạn tới đón Sarah.',
-      // the key line (6) turns on can't / can
+      // the key line (6) turns on can / can't: this time the careful answer is the miss
       lines: [
         { who: 'narr', vi: 'Qua cánh cửa lớp, bạn nghe Sarah cười. Lâu lắm rồi bạn mới nghe lại tiếng cười đó. Thầy Daniel bước ra trước.', outfit: 'work' },
         { who: 'other', as: 'school', en: "She's rather brilliant, you know.", vi: 'Cô ấy giỏi lắm đấy, em biết không.' },
@@ -413,7 +415,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'school', en: "I probably shouldn't have said that. I do keep doing this.", vi: 'Có lẽ thầy không nên kể chuyện đó. Thầy cứ thế mãi thôi.' },
         { who: 'them', en: "You could've come in, you know.", vi: 'Đáng lẽ anh cứ vào mà.', if: 'office-date-7-e', mood: 'gentle' },
         { who: 'you', en: "I didn't want to look. It's yours.", vi: 'Anh không muốn nhìn. Nó là của em.' },
-        { who: 'them', en: "Hold this while I get my coat. You can't open it.", vi: 'Cầm hộ em, em đi lấy áo khoác. Anh không được mở đâu.', mood: 'nervous' },
+        { who: 'them', en: "Hold this while I get my coat. You can open it.", vi: 'Cầm hộ em, em đi lấy áo khoác. Anh mở ra xem được đấy.', mood: 'nervous' },
         { who: 'them', en: "And don't walk off again. I can see the gate from that window.", vi: 'Và đừng có bỏ về nữa. Từ cửa sổ kia em nhìn thấy cổng trường đấy.', if: 'walked-off', mood: 'pout' },
         { who: 'them', en: "Walk me home? It's not in the calendar.", vi: 'Đưa em về nhé? Cái này không có trong lịch.', mood: 'gentle' },
       ],
@@ -459,30 +461,30 @@ export const SUITOR: Suitor = {
           q: 'Cô đặt cuốn sổ màu vàng vào tay bạn. Bạn làm gì?',
           options: [
             {
-              id: 'office-date-7-g',
-              act: 'quiet',
-              vi: 'Cầm bằng cả hai tay, để yên.',
+              id: 'office-date-7-j',
+              act: 'touch',
+              vi: 'Mở ra, lật từng trang thật khẽ.',
               points: 20,
               heard: true,
-              reply: [{ who: 'narr', vi: 'Sarah mặc áo khoác rất chậm. Cô nhìn bạn không mở nó.', mood: 'moved' }],
+              reply: [{ who: 'narr', vi: 'Sarah mặc áo khoác rất chậm. Cô nhìn bạn đọc, và không đòi lại.', mood: 'moved' }],
             },
             {
-              id: 'office-date-7-h',
-              en: "I won't. I'm not even breathing on it.",
-              vi: 'Anh không mở. Anh còn không dám thở vào nó.',
+              id: 'office-date-7-k',
+              en: 'Really? Okay. Wait. Are those my glasses?',
+              vi: 'Thật á? Rồi. Khoan. Kính của anh đây à?',
               points: 15,
               heard: true,
-              reply: [{ who: 'them', en: "You're holding it like a baby. Okay. You can breathe.", vi: 'Anh bế nó như bế em bé ấy. Rồi. Anh thở đi được rồi.', mood: 'laugh' }],
+              reply: [{ who: 'them', en: "They're somebody's glasses. Turn the page.", vi: 'Kính của ai đó thôi. Lật trang đi.', mood: 'tease' }],
             },
             {
-              id: 'office-date-7-i',
-              en: "Thanks! Let's see. Oh, he's got my glasses!",
-              vi: 'Cảm ơn em! Để xem nào. Ơ, nó đeo kính của anh!',
+              id: 'office-date-7-l',
+              en: "I won't. I'm not even breathing on it.",
+              vi: 'Anh không mở. Anh còn không dám thở vào nó.',
               points: -5,
               heard: false,
               reply: [
-                { who: 'them', en: 'No, no, no. Give it back.', vi: 'Không, không, không. Trả đây.', mood: 'surprised' },
-                { who: 'them', en: 'I said you cannot open it. Not yet.', vi: 'Em bảo là anh không được mở. Chưa được.', mood: 'pout', careful: true },
+                { who: 'them', en: 'I said you can open it. I want you to.', vi: 'Em bảo là anh mở được mà. Em muốn anh xem.', mood: 'gentle', careful: true },
+                { who: 'narr', vi: 'Cô tự tay mở trang đầu, rồi đặt cuốn sổ lại vào tay bạn.' },
               ],
             },
           ],
@@ -493,7 +495,7 @@ export const SUITOR: Suitor = {
       id: 'office-date-8',
       title: 'Hẹn hò lần tám: danh sách ngày mai',
       scene: 'Chín giờ tối ở văn phòng. Bữa tối hẹn lúc bảy giờ. Bạn mang hai hộp cơm lên tận bàn Sarah; cô đang nghe điện thoại, ra hiệu chờ thêm năm phút.',
-      // her turn to be at fault. The key line (4) turns on "can't not" / "can't"; "me or the phone" (c) stops the scene, and
+      // her turn to be at fault. The key line (4) turns on "can't not" / "can't"; "me or the phone" (h) stops the scene, and
       // date 9 opens on it
       lines: [
         { who: 'narr', vi: 'Trên bàn, cuốn sổ xanh để mở. Dòng cuối trang: "Ăn tối với anh ấy", gạch đi, "chuyển sang mai". Trang trước cũng thế. Trang trước nữa cũng thế.', outfit: 'work' },
@@ -504,7 +506,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Mười phút sau cô đặt máy xuống. Hai tay cô vẫn để nguyên trên đó.', mood: 'sad' },
         { who: 'them', en: "I'm so tired. I don't know how to do less. Nobody ever showed me.", vi: 'Em mệt quá. Em không biết làm ít đi là làm thế nào. Chưa ai chỉ em cả.', mood: 'sad' },
         { who: 'them', en: "Can we eat it cold? I don't wanna put it off again.", vi: 'Mình ăn nguội được không? Em không muốn dời lại nữa.', mood: 'gentle' },
-        { who: 'narr', vi: 'Sáng hôm sau, bàn của Sarah trống trơn, sạch bóng. Lần đầu tiên trong tám năm, cô nghỉ phép.' },
+        { who: 'narr', vi: 'Sáng hôm sau, bàn của Sarah trống trơn, sạch bóng. Lần đầu tiên trong hai năm, cô nghỉ một ngày.' },
       ],
       choice: {
         after: 5,
@@ -529,7 +531,7 @@ export const SUITOR: Suitor = {
             ],
           },
           {
-            id: 'office-date-8-c',
+            id: 'office-date-8-h',
             en: "It's me or the phone. Pick one.",
             vi: 'Anh hoặc cái điện thoại. Em chọn đi.',
             points: -10,
@@ -537,7 +539,7 @@ export const SUITOR: Suitor = {
             rejoin: 'end',
             reply: [
               { who: 'them', en: "Don't do that. Don't make me fail at one more thing.", vi: 'Đừng làm thế. Đừng bắt em làm hỏng thêm một chuyện nữa.', mood: 'hurt' },
-              { who: 'them', en: "Then I'll make it easy for you. Go home.", vi: 'Vậy để em làm cho dễ. Anh về đi.', mood: 'serious' },
+              { who: 'them', en: "You know what? I'll make it easy for you. Go home.", vi: 'Thôi thế này. Để em làm cho dễ. Anh về đi.', mood: 'serious' },
               { who: 'narr', vi: 'Bạn về. Hai hộp cơm ở lại trên bàn, cạnh cuốn sổ xanh.' },
             ],
           },
@@ -596,7 +598,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "If I stop being busy, what if there's nobody there? Just an empty desk.", vi: 'Lỡ hết bận rồi mà bên trong chẳng còn ai thì sao? Chỉ là một cái bàn trống.', mood: 'sad' },
         { who: 'you', en: "There's somebody there. She draws ducks.", vi: 'Có người ở đó mà. Cô ấy hay vẽ vịt.' },
         { who: 'narr', vi: 'Cô im lặng một lúc, rồi rút trong túi áo ra một tờ giấy kẻ hai cột. Cột của bạn: "Vịt, một." Cột của cô: "Bữa tối, chín."', mood: 'moved' },
-        { who: 'them', en: "I kept a page. Nine dinners, one duck. I think I owe you eight.", vi: 'Em có ghi sổ. Chín bữa tối, một con vịt. Chắc em còn nợ anh tám.', mood: 'nervous' },
+        { who: 'them', en: "I kept score. Nine dinners, one duck. I think I owe you eight.", vi: 'Em có ghi sổ. Chín bữa tối, một con vịt. Chắc em còn nợ anh tám.', mood: 'nervous' },
       ],
       choice: {
         after: 5,
@@ -663,7 +665,7 @@ export const SUITOR: Suitor = {
               points: 0,
               reply: [
                 { who: 'them', en: 'Noted.', vi: 'Đã ghi nhận.', mood: 'serious' },
-                { who: 'narr', vi: 'Rồi cô bật cười. Lâu nay chữ đó lạnh ngắt; giờ thì hết rồi.', mood: 'laugh' },
+                { who: 'narr', vi: 'Rồi cô bật cười.', mood: 'laugh' },
               ],
             },
           ],
