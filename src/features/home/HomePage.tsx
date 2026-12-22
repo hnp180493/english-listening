@@ -177,13 +177,18 @@ function TodayCard({
           })}
         </ol>
       )}
-      {note && <p className="meta home-plan-note">{note.detail}</p>}
+      {note && (
+        <a className="meta home-plan-note" href={hrefFor(note.route, note.params)}>
+          {note.detail}
+          <Icon icon={ChevronRight} size={16} />
+        </a>
+      )}
       {(hidden > 0 || done.length > 0) && (
         <div className="home-today-foot">
           {done.length > 0 && (
             <span className="meta home-plan-done">
               <Icon icon={Check} size={16} />
-              {open.length === 0 ? 'Đã xong mọi việc hôm nay' : tl`${done.length} việc đã xong`}
+              {open.length === 0 && !note ? 'Đã xong mọi việc hôm nay' : tl`${done.length} việc đã xong`}
             </span>
           )}
           {hidden > 0 && (
