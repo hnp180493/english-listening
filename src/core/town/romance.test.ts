@@ -192,8 +192,8 @@ describe('the scenes (data/romance)', () => {
       expect(s.dates.map((d) => d.id)).toEqual([1, 2, 3].map((n) => `${s.placeId}-date-${n}`));
       expect(s.dates.some((d) => !!d.choice), `${s.placeId}: a date with a choice`).toBe(true);
       expect((s.moreDates ?? []).map((d) => d.id)).toEqual((s.moreDates ?? []).map((_, i) => `${s.placeId}-date-${i + 4}`));
-      // a longer route has ten dates (docs/town.md §15)
-      if (s.moreDates) expect(s.moreDates.length, s.placeId).toBe(7);
+      // everybody in the town has ten dates (docs/town.md §15)
+      expect(s.moreDates?.length, s.placeId).toBe(7);
       expect((s.story ?? []).map((d) => d.id)).toEqual((s.story ?? []).map((_, i) => `${s.placeId}-story-${i + 1}`));
       if (s.baby) expect(s.baby.id).toBe(`${s.placeId}-baby`);
     }
@@ -328,6 +328,22 @@ describe("Emma's dates 4-10 (data/romance/cafe.ts)", () => {
     expect(told(nine, ['cafe-date-8-c'])).not.toContain("How did you know I'd be here?");
     expect(told(ten, [])).not.toContain('Then turn the sign.');
     expect(told(ten, ['cafe-date-8-c'])).toContain('Then turn the sign.');
+  });
+});
+
+describe("the others' longer routes (docs/town.md §15)", () => {
+  it.each(['clinic', 'friend', 'office', 'square', 'shop', 'station', 'board', 'school'])('%s: the hurtful answer on date 8 changes how date 9 opens', (id) => {
+    const [eight, nine] = SUITORS.find((s) => s.placeId === id)!.moreDates!.slice(4, 6);
+    const flag = `${id}-date-8-c`;
+    // the third answer is the one that costs points
+    expect(eight.choice?.options.find((o) => o.id === flag)?.points).toBeLessThan(0);
+    const hurt = nine.lines.find((l) => l.if === flag)!.en!;
+    const other = nine.lines.find((l) => l.unless === flag)!.en!;
+    const told = (flags: string[]) => remembered(nine, new Set(flags)).lines.map((l) => l.en ?? '');
+    expect(told([])).toContain(other);
+    expect(told([])).not.toContain(hurt);
+    expect(told([flag])).toContain(hurt);
+    expect(told([flag])).not.toContain(other);
   });
 });
 

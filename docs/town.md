@@ -2511,8 +2511,8 @@ Friendship points and the bouquet / ring stay in town-progress.
 |---|---|---|
 | Tỏ tình | 8 hearts and a bouquet (Tiệm quà, 30 xu; sold once you have a character) | +50 |
 | Hẹn hò lần 1–3 | one a day | +40 each |
-| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma, Kim, Mia, Sarah, Leo, Ben, Sam, Tom, Daniel): one a day, in order | its choice's points |
-| Cầu hôn | every date (3, or 10 on a longer route), 10 hearts, a ring (150 xu) | +60 |
+| Hẹn hò lần 4–10 | `moreDates` (everybody in the town since 2026-12-22): one a day, in order | its choice's points |
+| Cầu hôn | every date (10 in the town, 3 for a Westbay route without `moreDates`), 10 hearts, a ring (150 xu) | +60 |
 | Đám cưới | the next day | +60 |
 | Each day after | one exchange with the spouse; one play with each child | +10 / +5 |
 | Có em bé | 3 days after the wedding; another only once the youngest is 14 days old | +20 |
