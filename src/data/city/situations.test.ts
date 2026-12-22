@@ -3,16 +3,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TALKERS } from '../../features/chat/access';
 import { situationRun } from '../../features/chat/situationRun';
+import { doneNow } from '../../core/chat/task';
 import { situationById, SITUATIONS, situationsOf } from './situations';
 
 describe('the situations', () => {
-  it('five at everybody who can be talked with, on three levels, easy first', () => {
-    for (const who of TALKERS) {
+  it('five at each of the four who have them, on three levels, easy first; the others are talked with freely only', () => {
+    for (const who of ['tess', 'okafor', 'jun', 'gianna']) {
       const levels = situationsOf(who).map((s) => s.level);
       expect(levels, who).toHaveLength(5);
       expect(new Set(levels), who).toEqual(new Set([1, 2, 3]));
       expect([...levels].sort(), who).toEqual(levels);
     }
+    expect(SITUATIONS).toHaveLength(20);
     expect(SITUATIONS.every((s) => TALKERS.includes(s.who))).toBe(true);
   });
   it('ids are unique and well formed; two or three things to get done; short on a phone', () => {
@@ -94,5 +96,18 @@ describe('one go', () => {
     run.take(['price', 'close'], sent);
     run.take(['order'], run.task());
     expect(finish).toHaveBeenCalledWith('st-tess-1', 3, true);
+  });
+});
+
+describe('what the person has told', () => {
+  it('stays told for the whole go, however many messages ago it was', () => {
+    const s = SITUATIONS.find((x) => x.steps.some((y) => y.told))!;
+    const step = s.steps.find((x) => x.told)!;
+    const run = situationRun(s, () => 0);
+    const line = [{ id: step.id, words: 'which dishes are safe' }];
+    expect(doneNow(run.task(), line, 'So which dishes are safe?', 'Hello.')).not.toContain(step.id);
+    run.heard(`Well, there is ${step.told!.toUpperCase()} in it.`);
+    for (let i = 0; i < 40; i++) run.heard('Mm.');
+    expect(doneNow(run.task(), line, 'So which dishes are safe?', 'Hello.')).toContain(step.id);
   });
 });

@@ -8,6 +8,7 @@
 // shown as "AI thấy", and grades nothing.
 
 import type { JsonObjectSchema } from '../ai';
+import { tellsNobody } from './englishWords';
 import { liveNotes, plain } from './notes';
 import type { ChatMistake, MistakeCat, WritingNote, WritingNotes } from './types';
 
@@ -28,7 +29,7 @@ const DAY_MS = 86_400_000;
 export const RETURN_DAYS = 28;
 /** Used rightly this recently, it rests (unless its card is due). */
 export const REST_DAYS = 7;
-/** Longer fragments are not sent: they are a piece of a story, not of grammar. */
+/** A longer change is not sent: it is a piece of a story, not of grammar. */
 export const FRAGMENT_WORDS = 5;
 /** The person is told about it for this many answers; without a verdict on the message after the last of them, it is dropped. */
 export const HINTS_MAX = 2;
@@ -41,25 +42,67 @@ export const sameDay = (a: number, b: number) => new Date(a).toDateString() === 
 const wordsOf = (s: string): string[] => plain(s).split(' ').filter(Boolean);
 const list = (s: string): ReadonlySet<string> => new Set(s.split(' '));
 
-/** Capital letters that are no name. Any other capital in a fragment is taken for one. */
-const NOT_NAMES = list(
-  "i i'm i've i'll i'd he she it we they you this that these those there my his her its our their your the a an what where when why how who which do does did is are was were am has have had can could will would should must may might not don't yesterday today tomorrow last next every some any many much in on at to for from with of if but and or so because then after before monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december english vietnamese",
-);
-/** Whether a fragment names somebody (or something): then it stays with whoever it was said to. `names`: known ones, lowercase. */
-function namesSomebody(fragment: string, names: ReadonlySet<string>): boolean {
-  return (fragment.match(/[\p{L}\p{N}'’]+/gu) ?? []).some((w) => {
-    const p = plain(w).replace(/'s$/, '');
-    return names.has(p) || (/^\p{Lu}/u.test(w) && !NOT_NAMES.has(p) && !NOT_NAMES.has(plain(w)));
-  });
-}
-
 /** The first real error of a note that is of a kind that can come back (null: none). */
 export function askable(n: WritingNote): ChatMistake | null {
   return n.mistakes.find((m) => m.kind === 'error' && ASKABLE.has(m.cat) && plain(m.wrong) !== plain(m.right) && !!plain(m.right)) ?? null;
 }
 
-const sendable = (m: ChatMistake, names: ReadonlySet<string>): boolean => [m.wrong, m.right].every((f) => wordsOf(f).length <= FRAGMENT_WORDS && !namesSomebody(f, names));
-export const slip = (m: { wrong: string; right: string }) => `${plain(m.wrong)}→${plain(m.right)}`;
+interface Change {
+  /** The words that changed. */
+  from: readonly string[];
+  to: readonly string[];
+  /** The one word before and after them, when it is kept. */
+  left?: string;
+  right?: string;
+}
+/** What a correction changes, in plain words. */
+function changeOf(m: { wrong: string; right: string }): Change {
+  const w = wordsOf(m.wrong);
+  const r = wordsOf(m.right);
+  let a = 0;
+  while (a < w.length && a < r.length && w[a] === r[a]) a++;
+  let b = 0;
+  while (b < w.length - a && b < r.length - a && w[w.length - 1 - b] === r[r.length - 1 - b]) b++;
+  return { from: w.slice(a, w.length - b), to: r.slice(a, r.length - b), left: w[a - 1], right: b ? w[w.length - b] : undefined };
+}
+
+/** Words written as they are in a sentence, whatever stood at its start. */
+const CAPITALS = /^(i|i'm|i've|i'll|i'd|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|july|september|october|november|december|english|vietnamese)$/;
+
+/**
+ * What is sent of a correction: the words that changed and at most one on each side, all of them everyday words (./englishWords)
+ * that are nobody's name (`names`, and "Will" or "May" with a capital). A neighbour that is not is left out; a changed word that is
+ * not, or more than FRAGMENT_WORDS in all: null, nothing of it is sent.
+ */
+export function fragmentOf(m: ChatMistake, names: ReadonlySet<string>): { wrong: string; right: string } | null {
+  const raw = new Map([m.right, m.wrong].flatMap((s) => s.match(/[\p{L}\p{N}'’]+/gu) ?? []).map((w) => [plain(w), w]));
+  const ok = (w: string | undefined): w is string => !!w && tellsNobody(raw.get(w) ?? w) && !names.has(w.replace(/'s$/, ''));
+  const c = changeOf(m);
+  if (![...c.from, ...c.to].every(ok)) return null;
+  const show = (core: readonly string[]) => [...(ok(c.left) ? [c.left] : []), ...core, ...(ok(c.right) ? [c.right] : [])];
+  const [wrong, right] = [show(c.from), show(c.to)];
+  // (a small word with nothing beside it says nothing: "in" where it should be "on")
+  if (!wrong.length || !right.length || Math.max(wrong.length, right.length) > FRAGMENT_WORDS || (right.length < 2 && COMMON.has(right[0]))) return null;
+  const write = (ws: readonly string[]) => ws.map((w) => (CAPITALS.test(w) ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
+  return { wrong: write(wrong), right: write(right) };
+}
+
+const says = (ws: readonly string[]) => ws.some((w) => !COMMON.has(w));
+/** Words before a noun that say nothing about which one. */
+const DETERMINERS = list('a an the my your his her our their this that');
+/** The same slip: the same words changed to the same; when they are only small ones, beside a word they share ("in Monday"). */
+export function sameSlip(a: { wrong: string; right: string }, b: { wrong: string; right: string }): boolean {
+  const [x, y] = [changeOf(a), changeOf(b)];
+  if (x.from.join(' ') !== y.from.join(' ') || x.to.join(' ') !== y.to.join(' ')) return false;
+  if (says(x.from) || says(x.to)) return true;
+  return (!!x.left && x.left === y.left && !DETERMINERS.has(x.left)) || (!!x.right && x.right === y.right && !DETERMINERS.has(x.right));
+}
+/** Made again: the same slip, or the same corrected word missed in another way ("goed" → "went"), or the old wrong word in the same kind of error. Another slip of that kind is not it. */
+function missedAgain(o: OldMistake, m: ChatMistake): boolean {
+  if (sameSlip(m, o)) return true;
+  const [x, y] = [changeOf(o), changeOf(m)];
+  return (says(x.to) && x.to.join(' ') === y.to.join(' ')) || (says(x.from) && m.cat === o.cat && x.from.join(' ') === y.from.join(' '));
+}
 
 /**
  * The mistake that may come back in a conversation starting now. `due`: the notes whose Ôn tập card is due. `rested`: the notes whose
@@ -68,14 +111,16 @@ export const slip = (m: { wrong: string; right: string }) => `${plain(m.wrong)}�
  */
 export function pickOldMistake(notes: WritingNotes, due: ReadonlySet<string>, now: number, rnd: () => number = Math.random, rested: ReadonlySet<string> = new Set(), names: ReadonlySet<string> = new Set()): OldMistake | null {
   const all = liveNotes(notes);
-  const today = new Set(all.filter((n) => sameDay(n.at, now)).flatMap((n) => n.mistakes.filter((m) => m.kind === 'error').map(slip)));
+  const today = all.filter((n) => sameDay(n.at, now)).flatMap((n) => n.mistakes.filter((m) => m.kind === 'error'));
   const live = all.flatMap((n) => {
     const m = askable(n);
     const last = Math.max(n.at, ...(n.back ?? []).map((b) => b.at));
-    if (!m || n.at > now || sameDay(last, now) || rested.has(n.id) || today.has(slip(m)) || !sendable(m, names)) return [];
+    if (!m || n.at > now || sameDay(last, now) || rested.has(n.id) || today.some((t) => sameSlip(t, m))) return [];
+    const sent = fragmentOf(m, names);
+    if (!sent) return [];
     const rests = (n.back ?? []).some((b) => b.ok && now - b.at < REST_DAYS * DAY_MS);
     const isDue = due.has(n.id);
-    return isDue || (now - n.at < RETURN_DAYS * DAY_MS && !rests) ? [{ n, m, isDue }] : [];
+    return isDue || (now - n.at < RETURN_DAYS * DAY_MS && !rests) ? [{ n, m, sent, isDue }] : [];
   });
   // due first, then the kinds made most often, then the newest
   const often = new Map<MistakeCat, number>();
@@ -83,7 +128,7 @@ export function pickOldMistake(notes: WritingNotes, due: ReadonlySet<string>, no
   live.sort((a, b) => Number(b.isDue) - Number(a.isDue) || (often.get(b.m.cat) ?? 0) - (often.get(a.m.cat) ?? 0) || b.n.at - a.n.at || (a.n.id < b.n.id ? -1 : 1));
   const first = live.slice(0, DRAW).filter((x) => x.isDue === live[0].isDue);
   const x = first[Math.min(first.length - 1, Math.floor(rnd() * first.length))];
-  return x ? { id: x.n.id, wrong: x.m.wrong, right: x.m.right, cat: x.m.cat } : null;
+  return x ? { id: x.n.id, ...x.sent, cat: x.m.cat } : null;
 }
 
 /** One conversation's old mistake: which, and for how many answers the person has been told. */
@@ -140,15 +185,10 @@ const COMMON = list(
  * the whole corrected fragment when they are small words ("on Monday", not "on"). Null: nothing would prove it.
  */
 export function literalForm(o: { wrong: string; right: string }): readonly string[] | null {
-  const w = wordsOf(o.wrong);
+  const { to } = changeOf(o);
+  if (says(to)) return to;
   const r = wordsOf(o.right);
-  let a = 0;
-  while (a < w.length && a < r.length && w[a] === r[a]) a++;
-  let b = 0;
-  while (b < w.length - a && b < r.length - a && w[w.length - 1 - b] === r[r.length - 1 - b]) b++;
-  const core = r.slice(a, r.length - b);
-  if (core.some((x) => !COMMON.has(x))) return core;
-  return r.length > 1 && r.some((x) => !COMMON.has(x)) ? r : null;
+  return r.length > 1 && says(r) ? r : null;
 }
 
 type Span = readonly [number, number];
@@ -167,15 +207,14 @@ const meets = (a: Span, b: Span) => a[0] < b[1] && b[0] < a[1];
 export function oldVerdict(o: OldMistake, raw: unknown, text: string, mistakes: readonly ChatMistake[] | null, theirs: string): OldVerdict | null {
   if (!mistakes) return null;
   const errors = mistakes.filter((m) => m.kind === 'error');
-  // the very same slip, whatever "old" says
-  if (errors.some((m) => slip(m) === slip(o))) return 'wrong';
+  // that piece of English missed again, whatever "old" says; another slip of the same kind is not it
+  if (errors.some((m) => missedAgain(o, m))) return 'wrong';
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { result?: unknown; words?: unknown }) : {};
   const mine = wordsOf(text);
   const words = typeof r.words === 'string' ? wordsOf(r.words) : [];
   const at = spansOf(mine, words);
   if (!at.length) return null;
-  const onError = (s: Span, of = errors) => of.some((m) => spansOf(mine, wordsOf(m.wrong)).some((e) => meets(s, e)));
-  if (r.result === 'wrong') return at.some((s) => onError(s, errors.filter((m) => m.cat === o.cat))) ? 'wrong' : null;
+  const onError = (s: Span) => errors.some((m) => spansOf(mine, wordsOf(m.wrong)).some((e) => meets(s, e)));
   if (r.result !== 'right') return null;
   const before = wordsOf(theirs);
   const good = (part: readonly string[]) => spansOf(mine, part).some((s) => !onError(s)) && !spansOf(before, part).length;

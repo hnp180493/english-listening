@@ -40,6 +40,8 @@ const ClipPreview = lazy(() => import('./ClipPreview'));
 const QuatPreview = lazy(() => import('./QuatPreview'));
 /** Every line one speaker says (`…?who=lily`), off the clip inventory: built when opened. */
 const VoicePreview = lazy(() => import('./VoicePreview'));
+/** The clips that may be cut short, to be judged by ear (`…?nghi`). */
+const SuspectClips = lazy(() => import('./SuspectClips'));
 /** One person's state read from the stored data (`…?state=zoe`): why the game acts as it does; reading only. */
 const StateInspector = lazy(() => import('./StateInspector'));
 /** One person on a live stage to turn and zoom, dressed as the game dresses them (`…?model=grace`), in the deployed app too. */
@@ -420,6 +422,7 @@ export default function AdminPage() {
       <PreviewDetails title="Chuyện riêng (13 người)" auto={/[?&]gold/.test(window.location.hash)}><GoldPreview /></PreviewDetails>
       <PreviewDetails title="Rà trạng thái một người (quan hệ, tâm trạng, trí nhớ chat)" auto={/[?&]state=/.test(window.location.hash)}><StateInspector /></PreviewDetails>
       <PreviewDetails title="Giọng từng nhân vật" auto={/[?&]who=/.test(window.location.hash)}><VoicePreview /></PreviewDetails>
+      <PreviewDetails title="42 clip nghi bị cắt" auto={/[?&]nghi/.test(window.location.hash)}><SuspectClips /></PreviewDetails>
       <details className="how">
         <summary>Đọc toàn bộ lời thoại</summary>
         <ContentReview />

@@ -13,6 +13,8 @@ import { suitorScenes } from '../../core/town/romanceTypes';
 import { canChatWith, canTalkWith, firstSceneOf, talkPlace, TALKERS } from './access';
 import { buildChatContext, type HeardInCity } from './context';
 import { PERSONAS } from './personas';
+import { talkIdeas } from './talkIdeas';
+import { situationsOf } from '../../data/city/situations';
 import { liveMaxClock } from '../../core/town/maxClock';
 import { emptyMoodNotes } from '../../core/town/moodNotes';
 
@@ -43,9 +45,9 @@ describe('who can be talked with', () => {
     expect(canTalkWith('tess', {}, true)).toBe(false);
   });
 
-  it('four people a stranger has business with; nobody else has a place to talk at', () => {
+  it('the nine of a counter; nobody else has a place to talk at', () => {
     const all = heard(...CITY_PEOPLE.map((p) => firstSceneOf(p.id)));
-    expect(CITY_PEOPLE.filter((p) => canTalkWith(p.id, all, true)).map((p) => p.id).sort()).toEqual(['gianna', 'jun', 'okafor', 'tess']);
+    expect(CITY_PEOPLE.filter((p) => canTalkWith(p.id, all, true)).map((p) => p.id).sort()).toEqual(['bo', 'gianna', 'hal', 'jun', 'okafor', 'pete', 'poppy', 'tess', 'wren']);
     expect(canTalkWith('constructor', all, true)).toBe(false);
   });
 
@@ -56,23 +58,49 @@ describe('who can be talked with', () => {
     }
   });
 
+  it('everybody has errands of their own to open with, each once', () => {
+    const all = TALKERS.flatMap((who) => {
+      expect(talkIdeas(who).length, who).toBeGreaterThanOrEqual(3);
+      return talkIdeas(who);
+    });
+    expect(new Set(all).size).toBe(all.length);
+    expect(talkIdeas('constructor')).toEqual([]);
+  });
+
   it('does not open Nhắn tin', () => {
-    expect(canChatWith('tess', emptyTownProgress(), emptyTownLife(), NOW)).toBe(false);
+    for (const who of TALKERS) expect(canChatWith(who, emptyTownProgress(), emptyTownLife(), NOW), who).toBe(false);
   });
 });
 
-describe('the briefs of the others', () => {
-  it('name real scenes only, and tell nothing before its time', () => {
-    const ids = new Set([...CITY_SCENES.map((c) => c.id), ...CITY_SEASONS.flatMap((s) => s.chapters.map((c) => c.id)), ...CITY_JOBS.map((j) => j.id)]);
-    for (const who of ['okafor', 'jun', 'gianna']) {
-      const first = buildChatContext(who, emptyTownProgress(), emptyTownLife(), NOW, env(heard(firstSceneOf(who))), { medium: 'face', place: talkPlace(who) })!;
+describe('the briefs of the people of a counter', () => {
+  const others = TALKERS.filter((who) => who !== 'tess');
+  const known = [...CITY_SCENES.map((c) => c.id), ...CITY_SEASONS.flatMap((s) => s.chapters.map((c) => c.id)), ...CITY_JOBS.map((j) => j.id)];
+  const persona = (who: string, h: HeardInCity) => buildChatContext(who, emptyTownProgress(), emptyTownLife(), NOW, env(h), { medium: 'face', place: talkPlace(who) })!.persona;
+
+  it('follow Westbay scenes and jobs that exist, each stage is told at some point, and none before its time', () => {
+    const ids = new Set(known);
+    for (const who of others)
       for (const x of PERSONAS[who].stages ?? []) {
-        for (const id of [x.from, x.until]) if (id) expect(ids.has(id), id).toBe(true);
-        if (x.from) expect(first.persona).not.toContain(x.text);
+        for (const id of [x.from, x.until]) if (id) expect(ids.has(id), `${who} ${id}`).toBe(true);
+        const h = heard(...known.filter((id) => id !== x.until));
+        expect(persona(who, h), x.text).toContain(x.text);
+        if (x.from) expect(persona(who, heard(firstSceneOf(who))).includes(x.text), x.text).toBe(x.from === firstSceneOf(who));
       }
-      const all = buildChatContext(who, emptyTownProgress(), emptyTownLife(), NOW, env(heard(...ids)), { medium: 'face', place: talkPlace(who) })!;
-      for (const x of PERSONAS[who].stages ?? []) if (x.from && !x.until) expect(all.persona).toContain(x.text);
+  });
+
+  it('just met, a secret of the second scene is not told', () => {
+    const later: Record<string, string> = { okafor: 'Chip', jun: 'Forty-one people', gianna: 'lemon cake', pete: 'uniform', poppy: 'tea towel', hal: 'seasick', wren: 'ticket rolls', bo: 'never once sung' };
+    for (const who of others) {
+      expect(persona(who, heard(`ct-${who}-1`)), who).not.toContain(later[who]);
+      expect(persona(who, heard(`ct-${who}-1`, `ct-${who}-2`)), who).toContain(later[who]);
     }
+  });
+
+  it("Grace's scarf leaves Pete's hook once she has found it", () => {
+    expect(persona('pete', heard('ct-pete-1', 'ct-pete-2'))).toContain('He does not know whose it is');
+    const after = persona('pete', heard('ct-pete-1', 'ct-pete-2', 'cv-home-1'));
+    expect(after).toContain("was Grace's");
+    expect(after).not.toMatch(/does not know whose|uniform/);
   });
 });
 
@@ -82,6 +110,20 @@ describe("Mrs Okafor's bus", () => {
     expect(brief()).toContain('never once taken');
     expect(brief('job-okafor3')).not.toContain('never once taken');
     expect(brief('job-okafor3')).toContain('taken the number nine herself');
+  });
+  it("she keeps out of Rico's taxi until the party at the gatehouse", () => {
+    const brief = (...ids: string[]) => buildChatContext('okafor', emptyTownProgress(), emptyTownLife(), NOW, env(heard(firstSceneOf('okafor'), 'ct-okafor-2', ...ids)), { medium: 'face', place: talkPlace('okafor') })!.persona;
+    expect(brief()).toContain('will not ride');
+    expect(brief('cs-gatehouse-1')).not.toContain('will not ride');
+    expect(brief('cs-gatehouse-1')).toContain("ridden in Rico's taxi");
+  });
+  it('the fare, the ride, the stand and the last bus are said one way: in her brief and in her situations', () => {
+    const p = PERSONAS.okafor.persona;
+    for (const fact of ['a return is four eighty', 'forty minutes', 'stand four', 'ten fifteen']) expect(p).toContain(fact);
+    const all = situationsOf('okafor').map((s) => s.brief + s.twist).join(' ');
+    expect(all.match(/(\w+ \w+) return|return ticket to the town[^.]*?, (\w+ \w+)/g)?.join()).toMatch(/four eighty/);
+    expect(all).not.toMatch(/ten (o'clock|thirty)|last one/);
+    expect(all.match(/to the town[^.]*from stand (\w+)/g)?.every((x) => x.endsWith('four'))).toBe(true);
   });
   it('the job done is read from its own store', async () => {
     stubStorage();

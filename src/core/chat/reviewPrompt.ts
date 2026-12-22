@@ -186,14 +186,23 @@ export function sanitizeReview(raw: unknown, text: string, theirs = '', rejected
 }
 
 /**
- * Whether the answer really says something about the message, so that "no mistakes" means clean (./produced counts it then). A missing
- * list does not; nor a list whose entries are all broken or misquote the message; nor an empty one beside a rewrite that did
- * change something. A mistake left out because the learner dismissed it before, or because it changes nothing, is an answer.
+ * Whether the answer really says something about the message, so that "no mistakes" means clean (./produced counts it then). A
+ * missing list does not; nor one with an error in it that sanitizeReview had to drop (broken, misquoted, or not made by the
+ * fix) while no other error is left; nor a list of which nothing is left for such a reason; nor an empty one beside a rewrite
+ * that did change something. A mistake the learner dismissed before, or one that changes nothing, is an answer.
  */
-export function saysSomething(raw: unknown, text: string, kept: MessageReview): boolean {
+export function saysSomething(raw: unknown, text: string, kept: MessageReview, rejected: readonly RejectedFix[] = []): boolean {
   const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   if (!Array.isArray(r.mistakes)) return false;
-  if (kept.mistakes.length) return true;
-  if (r.mistakes.length) return r.mistakes.some((x) => occurs(parseMistake(x)?.wrong ?? '', text));
+  if (kept.mistakes.some((m) => m.kind === 'error')) return true;
+  const key = (m: ChatMistake) => `${plain(m.wrong)}→${plain(m.right)}`;
+  const there = new Set(kept.mistakes.map(key));
+  const lost = r.mistakes.map(parseMistake).filter((m) => {
+    if (!m || !m.wrong) return true;
+    const x = { ...m, right: undoPersonSwaps(m.right, m.wrong, text) };
+    return !there.has(key(x)) && plain(x.wrong) !== plain(x.right) && !isRejected(x, rejected);
+  });
+  if (lost.some((m) => !m || m.kind === 'error') || (lost.length && !kept.mistakes.length)) return false;
+  if (r.mistakes.length) return true;
   return typeof r.fixed !== 'string' || !r.fixed.trim() || plain(undoPersonSwaps(clip(r.fixed, 800), text)) === plain(text);
 }

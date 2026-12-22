@@ -9,7 +9,8 @@
 // by "Xóa lịch sử" (which resets `stats` alone), like progress-history and town-ear; dropped by "Xóa dữ liệu" and a restore. Not
 // filled back from the old threads: a message without a review there was either clean or never judged, and nothing tells which.
 
-import { hasError, plain } from './notes';
+import { wordsIn } from './englishWords';
+import { hasError } from './notes';
 import { MISTAKE_CATS, type ChatMistake, type MistakeCat } from './types';
 
 type Cats = Partial<Record<MistakeCat, number>>;
@@ -123,21 +124,6 @@ export function mergeProduced(a: ProducedStore, b: ProducedStore): ProducedStore
     devices[dev] = Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((day) => [day, join(x[day], y[day], max)]));
   }
   return parseProduced({ devices });
-}
-
-/** Common Vietnamese words typed without their marks that are no English word. */
-const VI_PLAIN = new Set('khong ko toi duoc nhe cua nhung vay biet minh nguoi muon thich roi lam gi oi nha voi hom nay'.split(' '));
-const VI_MARKS = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệịỉĩọỏốồổỗộớờởỡợụủũứừửữựỳỵỷỹàáèéìíòóùúýãõ]/;
-const isVietnamese = (w: string) => VI_MARKS.test(w) || VI_PLAIN.has(w);
-const latinWords = (text: string): string[] => plain(text).split(' ').filter((w) => /[a-z\u00c0-\u1ef9]/.test(w));
-
-/** The English words of a message (an emoji or a Vietnamese word is none). */
-export const wordsIn = (text: string): number => latinWords(text).filter((w) => !isVietnamese(w)).length;
-
-/** Whether a message is English enough to have a verdict: some English, and Vietnamese at most in part ("I love phở"). A guess by its letters. */
-export function speaksEnglish(text: string): boolean {
-  const all = latinWords(text).length;
-  return all > 0 && wordsIn(text) / all > 0.5;
 }
 
 function raised(s: ProducedStore, dev: string, day: string, by: ProducedDay): ProducedStore {

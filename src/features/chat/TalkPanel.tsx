@@ -37,6 +37,7 @@ import { tl, tr } from '../../i18n';
 import { AiErrorLine } from '../ai/AiAction';
 import { Portrait } from '../town/art';
 import { canTalkWith, talkPlace } from './access';
+import { talkIdeas } from './talkIdeas';
 import { buildChatContext, chatName } from './context';
 import { FixList, FixWords } from './FixView';
 import { situationRun } from './situationRun';
@@ -75,6 +76,9 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
   const name = chatName(who);
   const [talk, step] = useReducer(talkStep, TALK_START);
   const [draft, setDraft] = useState('');
+  /** Something to begin with, in free talk only: a situation has its own. */
+  const ideas = situation ? [] : talkIdeas(who);
+  const [idea, setIdea] = useState(() => Math.floor(Math.random() * Math.max(1, ideas.length)));
   const [over, setOver] = useState(false);
   const [playing, setPlaying] = useState(false);
   /** Playbacks in a row that made no sound (an online voice whose server did not answer): one is a hiccup, MISSES_MAX is no voice. */
@@ -193,6 +197,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
       },
       done: (r) => {
         const words = r.parts.map((m) => m.text).join(' ');
+        goal?.heard(words);
         chance.now = chanceAfter(chance.now, r.old);
         step({ type: 'done', words, shown: mute(), face: r.them?.mood ?? 'neutral' });
         if (!told.current) tell(words);
@@ -201,7 +206,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
         hush();
         step({ type: 'failed', ...(isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE }) });
       },
-        reviewed: (x, me) => step({ type: 'reviewed', note: x.note?.id ?? null, failed: x.failed, ...more(x, me) }),
+      reviewed: (x, me) => step({ type: 'reviewed', note: x.note?.id ?? null, failed: x.failed, ...more(x, me) }),
     });
     if (!went) return;
     step({ type: 'ask', text });
@@ -231,7 +236,13 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
     void say(talk.theirs);
     return true;
   };
+  // one key, one meaning: something to begin with (free talk: another idea, while nothing is said yet)
+  const opening = !situation && ideas.length > 1 && !talk.mine && !over;
   const tip = () => {
+    if (opening) {
+      setIdea((n) => (n + 1) % ideas.length);
+      return true;
+    }
     const next = over ? null : goal?.next();
     if (!next) return false;
     goal?.hint();
@@ -241,13 +252,24 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
   useShortcuts({ replay, hint: tip }, { root });
   const tipped = situation?.steps.find((x) => x.id === talk.tip);
   const allDone = !!situation && talk.steps.length === situation.steps.length;
-  const hintable = !!situation && !allDone && !over;
+  const hintable = opening || (!!situation && !allDone && !over);
   useEffect(() => {
     onHint?.(hintable);
     return () => onHint?.(false);
   }, [onHint, hintable]);
   /** Whether the line just said has been looked at (the ticks wait for it). */
-  const lookLine = !situation || allDone ? null : talk.looking ? 'AI đang xem câu bạn vừa nói…' : talk.missed ? 'AI chưa xem được câu vừa rồi, nên chưa đánh dấu gì. Nói lại ý đó là được.' : null;
+  const lookLine =
+    situation && !allDone
+      ? talk.looking
+        ? 'AI đang xem câu bạn vừa nói…'
+        : talk.missed
+          ? 'AI chưa xem được câu vừa rồi, nên chưa đánh dấu gì. Nói lại ý đó là được.'
+          : null
+      : talk.missed
+        ? 'AI chưa xem lại được câu vừa rồi, nên nếu có lỗi thì chưa hiện.'
+        : null;
+  /** The same, once the talk is over. */
+  const lookedBack = situation && !allDone && talk.looking ? lookLine : talk.unseen ? tl`${talk.unseen} câu AI chưa xem lại được, nên nếu có lỗi thì chưa hiện.` : null;
 
   if (over) {
     return (
@@ -270,9 +292,9 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
                   : 'lần này bạn lại sai.'}
           </p>
         )}
-        {lookLine && (
+        {lookedBack && (
           <p className="meta" role="status">
-            {lookLine}
+            {lookedBack}
           </p>
         )}
         {review.length > 0 ? (
@@ -294,7 +316,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
             </ul>
           </>
         ) : (
-          !allDone && !oldError && !lookLine && <p className="meta">Không còn câu nào để xem lại.</p>
+          !allDone && !oldError && !lookedBack && <p className="meta">Không còn câu nào để xem lại.</p>
         )}
         <div className="talk-end">
           {numbers && (
@@ -327,9 +349,14 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
               );
             })}
           </ul>
-          {lookLine && <p className="meta">{lookLine}</p>}
+          {lookLine && !allDone && <p className="meta">{lookLine}</p>}
           {allDone && <DoneNote xu={talk.won} />}
         </section>
+      )}
+      {lookLine && (!situation || allDone) && (
+        <p className="meta" role="status">
+          {lookLine}
+        </p>
       )}
       <div className="talk-now" aria-live="polite" aria-busy={busy}>
         {talk.mine && (
@@ -384,7 +411,14 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
             </div>
           </div>
         ) : (
-          <p className="talk-open">{situation ? situation.want : mic.can ? tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được. Gõ, hoặc bấm micro rồi nói; đọc lại rồi hãy gửi.` : tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được.`}</p>
+          <div className="talk-start">
+            <p className="talk-open">{situation ? situation.want : mic.can ? tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được. Gõ, hoặc bấm micro rồi nói; đọc lại rồi hãy gửi.` : tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được.`}</p>
+            {ideas.length > 0 && (
+              <p className="talk-idea" aria-live="polite">
+                <span className="talk-by">Thử xem:</span> <span>{ideas[idea]}</span>
+              </p>
+            )}
+          </div>
         )}
       </div>
 
@@ -445,11 +479,11 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
           </p>
         )}
       </form>
-      {situation && !allDone && (
+      {hintable && (
         <div className="talk-tip">
           <button type="button" className="btn btn-ghost btn-sm" onClick={tip} aria-keyshortcuts={hintKeys}>
             <Icon icon={Lightbulb} size={16} />
-            Gợi ý
+            {opening ? 'Gợi ý khác' : 'Gợi ý'}
           </button>
           {tipped && (
             <p aria-live="polite">

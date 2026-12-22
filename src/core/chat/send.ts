@@ -39,6 +39,9 @@ export interface SentTurn {
   old: boolean;
 }
 
+/** Not the time for an old mistake: cross at all, heartbroken, or as sad as after a divorce was filed or a home left. */
+const tooSore = (f: ChatContext['feeling']): boolean => !!f && (UPSET_MOODS.has(f.mood) || f.mood === 'heartbroken' || (f.mood === 'sad' && f.strength >= 3));
+
 /** What they said since the learner's last message. */
 function theirLast(window: readonly ChatMsg[]): string {
   const from = window.findLastIndex((m) => m.from === 'me');
@@ -119,8 +122,8 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const quiet = face ? null : quietLine(window[window.length - 1]?.at, sentAt);
   // whether they may answer this with no text at all, and whether it closes the talk (./reactions; docs/chat.md §14)
   const ending: Ending = { wordless: face ? 'no' : wordlessFor(text, window, ctx.feeling), closing: closingOf(text, window) };
-  // an old mistake is no matter for somebody who is cross, or for a goodbye (./returning)
-  const old = (ctx.feeling && UPSET_MOODS.has(ctx.feeling.mood)) || ending.closing ? undefined : ctx.old;
+  // an old mistake is no matter for somebody who is cross or badly hurt, or for a goodbye (./returning)
+  const old = tooSore(ctx.feeling) || ending.closing ? undefined : ctx.old;
   // whether this answer may come as sound (./voice; docs/chat.md §15): never a request of its own
   const mayVoice = !face && !!opts.voice && offerVoice(text, window, ctx.feeling, opts.rnd);
   // (voice messages off, or no voice on this device: the learner reads the words, so the model is not told they only heard them)

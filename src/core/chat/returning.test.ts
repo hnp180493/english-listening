@@ -1,5 +1,6 @@
 // Old mistakes come back (docs/chat.md §19): which one, what the prompt says, which verdict is believed, and what it does to
 // the note and its card. A fake key and a mocked fetch.
+import { fragmentOf } from './returning';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GEMINI_KEY, stubStorage } from '../ai/aiTestUtils';
 import { mockChat } from './chatTestUtils';
@@ -37,10 +38,21 @@ describe('which one comes back', () => {
     expect(pickOldMistake(all(note('n-1', 5)), new Set(['n-1']), NOW, first, new Set(['n-1']))).toBeNull();
     expect(pickOldMistake(all(note('n-1', 5), note('n-2', 0)), none, NOW, first)).toBeNull();
   });
-  it('only a short piece of grammar leaves the note: no long fragment, no name', () => {
+  it('only the changed words and one on each side leave the note, never a name or a word that is not an everyday one', () => {
     const names = new Set(['max', 'lily']);
     const of = (wrong: string, right: string) => pickOldMistake(all(note('n-1', 5, { wrong, right })), none, NOW, first, none, names);
-    for (const [w, r] of [['I kiss Max', 'I kissed Max'], ['i kiss max', 'i kissed max'], ["Lily's a doctor", "Lily's the doctor"], ['go to Hanoi', 'went to Hanoi'], ['I tell him that I love', 'I told him that I love him']]) expect(of(w, r), w).toBeNull();
+    const sent = (wrong: string, right: string) => fragmentOf({ ...went, wrong, right }, names);
+    for (const [w, r, a, b] of [
+      ['I kiss Max', 'I kissed Max', 'I kiss', 'I kissed'],
+      ['i meet linh', 'i met linh', 'I meet', 'I met'],
+      ['I meet Will', 'I met Will', 'I meet', 'I met'],
+      ['go to Hanoi', 'went to Hanoi', 'go to', 'went to'],
+      ['When my mother die in hospital', 'When my mother died in hospital', '', ''],
+      ['I tell him that I hate', 'I told him that I hate', 'I tell him', 'I told him'],
+    ]) expect(sent(w, r), w).toEqual(a ? { wrong: a, right: b } : null);
+    // the change is itself a name, a word nobody can stand behind, or too long; or a small word with nothing beside it
+    for (const [w, r] of [['linh', 'Linh'], ['meet lin', 'meet linh'], ['May', 'Will'], ['the max', 'max'], ['chlamydia', 'the chlamydia'], ['I tell him that I love', 'he said to me she was sick'], ['in Hanoi', 'at Hanoi']]) expect(sent(w, r), w).toBeNull();
+    expect(of('in May', 'on May')).toBeNull();
     expect(of('in Monday', 'on Monday')).toEqual({ id: 'n-1', wrong: 'in Monday', right: 'on Monday', cat: 'tense' });
   });
 });
@@ -111,7 +123,12 @@ describe('the verdict', () => {
     expect(literalForm({ wrong: 'in', right: 'on' })).toBeNull();
   });
   it('wrong: only what the review found too', () => {
-    expect(v({ result: 'wrong', words: 'see' }, 'Yesterday I see him.', [{ ...went, wrong: 'see', right: 'saw' }])).toBe('wrong');
+    // another slip of the same kind is not this one
+    expect(v({ result: 'wrong', words: 'see' }, 'Yesterday I see him.', [{ ...went, wrong: 'see', right: 'saw' }])).toBeNull();
+    expect(v({ result: 'wrong', words: 'in the table' }, 'It is in the table.', [{ ...went, wrong: 'in the table', right: 'on the table', cat: 'preposition' }], '', monday)).toBeNull();
+    // the same corrected form, missed in another way or with other words round it
+    expect(v({ result: 'wrong', words: 'goed' }, 'Yesterday I goed home.', [{ ...went, wrong: 'goed', right: 'went' }])).toBe('wrong');
+    expect(v({ result: 'no', words: '' }, 'We go there last week.', [{ ...went, wrong: 'We go there', right: 'We went there' }])).toBe('wrong');
     expect(v({ result: 'wrong', words: 'see' }, 'Yesterday I see him.')).toBeNull();
     // the same slip again, though "old" missed it
     expect(v({ result: 'no', words: '' }, 'Yesterday I go home.', [went])).toBe('wrong');
@@ -266,15 +283,51 @@ describe('a message', () => {
     expect(writeCardBirths(NOW).filter((t) => t > NOW - DAY)).toHaveLength(WRITE_ENROL_PER_DAY);
     expect(mayEnrol(note('n-2', 0), writeCardBirths(NOW), NOW)).toBe(false);
   });
-  it('nothing about it in a goodbye, nor with somebody who is cross', async () => {
+  it('two reviews that land in the other order: a mistake among them brings the card round again either way', async () => {
+    const run = async (late: boolean) => {
+      stubStorage();
+      const { review, card, marks } = await setup();
+      const open: (() => void)[] = [];
+      const bodies = [AGAIN, { fixed: 'I went to the beach.', mistakes: [], ...RIGHT }];
+      let k = 0;
+      mockChat(() => answer({ reaction: 'none', reply: 'Nice!', mood: 'happy', forgive: 'no', memory: { notes: [], summary: '', story: '' }, photo: '' }), () => {
+        const o = bodies[k++];
+        return new Promise<Response>((r) => open.push(() => r(answer(o))));
+      });
+      const { sendChatMessage } = await import('./send');
+      const { heldTurns } = await import('./turns');
+      const turns = heldTurns();
+      const one = await sendChatMessage(ctx, 'Yesterday I go home.', { now: () => NOW, turns });
+      const two = await sendChatMessage(ctx, 'I went to the beach.', { now: () => NOW + 60_000, turns });
+      await vi.waitFor(() => expect(open).toHaveLength(2));
+      const both = [one, two];
+      for (const i of late ? [1, 0] : [0, 1]) {
+        open[i]();
+        await both[i].reviewed;
+      }
+      return { marks: marks()?.map((b) => b.ok), grades: card().lapses ?? 0, due: card().due <= NOW + DAY, seen: review.readReviewStore(NOW).cards['write:n-1'].lastGrade };
+    };
+    const [asSaid, late] = [await run(false), await run(true)];
+    // (a right use after a wrong one the same day is no sign; the wrong one still counts when its review is the late one)
+    expect(asSaid.marks).toEqual([false]);
+    expect(late.marks).toEqual([false, true]);
+    // either way the sentence comes round again
+    expect([asSaid, late].map(({ grades, due, seen }) => ({ grades, due, seen }))).toEqual(Array(2).fill({ grades: 0, due: true, seen: 'again' }));
+  });
+  it('nothing about it in a goodbye, nor with somebody who is cross or badly hurt', async () => {
     const { marks, say } = await setup();
     const bye = await say('Bye, see you tomorrow!', { old: { result: 'right', words: 'see you' } });
     const cross = await say('I went to the beach.', RIGHT, { feeling: { mood: 'jealous', strength: 1, why: null, reason: '', fix: null } as unknown as ChatContext['feeling'] });
-    for (const { r, x, calls } of [bye, cross]) {
+    const feel = (mood: string, strength: number) => ({ feeling: { mood, strength, because: 'b', temper: 'soft', mend: false } as ChatContext['feeling'] });
+    const hurt = [];
+    for (const [mood, n] of [['heartbroken', 3], ['heartbroken', 2], ['sad', 3], ['angry', 1], ['hurt', 1], ['sulking', 1]] as const) hurt.push(await say('I went to the beach.', RIGHT, feel(mood, n)));
+    for (const { r, x, calls } of [bye, cross, ...hurt]) {
       expect(JSON.stringify([calls.turns[0].body, calls.reviews[0].body])).not.toMatch(/QUIET THING|ALSO \(/);
       expect([r.old, x.old]).toEqual([false, undefined]);
     }
     expect(marks()).toBeUndefined();
+    // a little sad is no reason
+    expect((await say('I went to the beach.', RIGHT, feel('sad', 1))).r.old).toBe(true);
   });
 });
 

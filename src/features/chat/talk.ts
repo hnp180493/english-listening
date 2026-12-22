@@ -29,12 +29,14 @@ export interface TalkState {
   /** Reviews on their way (a line is looked at after it was answered), and whether the newest that came failed. */
   looking: number;
   missed: boolean;
+  /** How many lines of this talk could not be looked at. */
+  unseen: number;
 }
 
 /** `me`: the line it came up in (its note, when it was wrong again, has the same id). */
 export type OldMet = NonNullable<Reviewed['old']> & { me: string };
 
-export const TALK_START: TalkState = { phase: 'ready', mine: '', theirs: '', face: 'neutral', shown: false, error: null, noted: [], steps: [], tip: null, won: null, old: null, looking: 0, missed: false };
+export const TALK_START: TalkState = { phase: 'ready', mine: '', theirs: '', face: 'neutral', shown: false, error: null, noted: [], steps: [], tip: null, won: null, old: null, looking: 0, missed: false, unseen: 0 };
 
 export type TalkEvent =
   | { type: 'ask'; text: string }
@@ -76,7 +78,7 @@ export function talkStep(s: TalkState, e: TalkEvent): TalkState {
       // nothing of a failed turn was kept: their half of it goes too, and the learner may send the line again
       return s.phase === 'ready' ? s : { ...s, phase: 'ready', theirs: '', shown: false, error: { message: e.message, ...(e.code ? { code: e.code } : {}) } };
     case 'reviewed':
-      return { ...withSteps(s, e.steps), old: e.old ?? s.old, looking: Math.max(0, s.looking - 1), missed: !!e.failed, noted: e.note ? [...s.noted, e.note] : s.noted };
+      return { ...withSteps(s, e.steps), old: e.old ?? s.old, looking: Math.max(0, s.looking - 1), missed: !!e.failed, unseen: s.unseen + (e.failed ? 1 : 0), noted: e.note ? [...s.noted, e.note] : s.noted };
     case 'show':
       return s.theirs ? { ...s, shown: true } : s;
     case 'tip':

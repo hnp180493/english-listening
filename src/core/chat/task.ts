@@ -22,6 +22,8 @@ export interface TalkTask {
   steps: readonly TaskStep[];
   /** The ids done before this message. */
   done: readonly string[];
+  /** The `told` words the person has said since the talk began (their turns before the last 24 are not sent any more). */
+  told?: readonly string[];
 }
 
 /** The section of the person's prompt. */
@@ -56,22 +58,34 @@ export function doneSchema(steps: TalkTask['steps']): JsonObjectSchema['properti
   return { type: 'array', items: { type: 'object', properties: { id: { type: 'string', enum: steps.map((s) => s.id) }, words: { type: 'string' } }, required: ['id', 'words'] } };
 }
 
-/** Words that get nothing done by themselves: a greeting, a yes, a thank you. */
-const EMPTY_WORDS = new Set("hi hello hey good morning afternoon evening yes yeah yep yup no nope ok okay sure right alright fine great please thanks thank you well oh um uh hmm so and a the i i'm it it's is that that's this".split(' '));
+/** Words that get nothing done by themselves: a greeting, a yes, a thank you, the small words of any sentence. */
+const EMPTY_WORDS = new Set(
+  "hi hello hey bye good morning afternoon evening night yes yeah yep yup no nope not ok okay sure right alright fine great nice please thanks thank well oh um uh hmm so and but or a an the i me my mine you your he she we they him her us them i'm it it's its is am are was were be do does did don't can could will would to of for from in on at with that that's this there how what who why meet meeting today now here too very much just really love".split(' '),
+);
+/** Two words that ask something real together, though "how" alone is half a greeting. */
+const HOW = /\bhow (much|many|long|far|often|soon)\b/g;
+/** A real question may have one word of its own ("is it spicy", "where is it"): the way it opens is the other one. */
+const ASKS = /^(is|are|was|does|do|did|can i|could i|may i|which|where|when|what) (?!you\b)/;
+/** The words that say something of their own. */
+const contentOf = (s: string): number => {
+  const p = plain(s);
+  return (p.match(HOW) ?? []).length * 2 + p.replace(HOW, ' ').split(' ').filter((w) => w && !EMPTY_WORDS.has(w)).length + (ASKS.test(p) ? 1 : 0);
+};
 
-/** Whether these words are in the message and say something of their own. */
+/** Whether these words (or the pieces of them, "a small one … to take away") are all in the message and say something: two words of content at least. */
 export function saysIt(words: unknown, text: string): boolean {
-  const w = typeof words === 'string' ? plain(words) : '';
-  return !!w && ` ${plain(text)} `.includes(` ${w} `) && w.split(' ').some((x) => !EMPTY_WORDS.has(x));
+  const parts = typeof words === 'string' ? words.split(/…|\.{3}/).map(plain).filter(Boolean) : [];
+  const mine = ` ${plain(text)} `;
+  return parts.length > 0 && parts.every((p) => mine.includes(` ${p} `)) && contentOf(parts.join(' ')) >= 2;
 }
 
 /**
  * The things this message got done, of those still open. The model is not trusted alone (the last tick pays xu): each needs
- * the learner's own words, really in `text` (the message reviewed) and more than a greeting or a yes. `theirs`: all the
- * person has said in this talk, their answer to it included.
+ * the learner's own words, really in `text` (the message reviewed) and more than a greeting or a yes. `theirs`: what the
+ * person has said lately, their answer to it included.
  */
 export function doneNow(t: TalkTask, raw: unknown, text: string, theirs: string): string[] {
   const said = (Array.isArray(raw) ? raw : []).filter((x): x is { id: unknown; words: unknown } => !!x && typeof x === 'object');
   const heard = theirs.toLowerCase();
-  return t.steps.filter((s) => !t.done.includes(s.id) && (!s.told || heard.includes(s.told)) && said.some((x) => x.id === s.id && saysIt(x.words, text))).map((s) => s.id);
+  return t.steps.filter((s) => !t.done.includes(s.id) && (!s.told || t.told?.includes(s.told) || heard.includes(s.told)) && said.some((x) => x.id === s.id && saysIt(x.words, text))).map((s) => s.id);
 }

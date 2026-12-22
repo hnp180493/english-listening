@@ -16,7 +16,9 @@ import {
   listProviderModels,
   maskKey,
   removeProvider,
+  reviewProviderId,
   setDefaultProvider,
+  setReviewProvider,
   NO_TEXT_PROVIDER,
   testProvider,
   updateAiConfig,
@@ -719,6 +721,8 @@ export default function AiSection() {
   const providers = status.providers;
   const has = providers.length > 0;
   const textChoices = providers.filter((p) => p.usable);
+  // two entries of one kind (two Azure deployments) carry the same name: the model tells them apart
+  const nameIn = (p: (typeof providers)[number], all: typeof providers) => (all.some((x) => x.id !== p.id && x.label === p.label) ? `${tr(p.label)} · ${p.model}` : p.label);
   const ttsChoices = providers.filter((p) => p.capabilities.tts && p.enabled);
 
   const start = (kind: ProviderKind, id?: string) => {
@@ -845,10 +849,28 @@ export default function AiSection() {
               >
                 {textChoices.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.label}
+                    {nameIn(p, textChoices)}
                   </option>
                 ))}
                 <option value={NO_TEXT_PROVIDER}>Không dùng</option>
+              </select>
+            </div>
+          )}
+          {status.text && textChoices.length > 1 && (
+            <div className="set-row">
+              <span className="set-row-text">
+                <label className="set-label" htmlFor={`${uid}-dreview`}>
+                  Dùng để soi lỗi câu bạn viết
+                </label>
+                <span className="set-hint">Trong Nhắn tin và nói chuyện ở Westbay. Hay sót lỗi thì chọn model mạnh hơn ở đây.</span>
+              </span>
+              <select id={`${uid}-dreview`} className="select set-ai-default" value={reviewProviderId() ?? ''} onChange={(e) => setReviewProvider(e.target.value || undefined)}>
+                <option value="">Như trên</option>
+                {textChoices.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {nameIn(p, textChoices)}
+                  </option>
+                ))}
               </select>
             </div>
           )}

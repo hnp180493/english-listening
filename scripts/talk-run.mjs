@@ -6,6 +6,7 @@
  *
  *   npm run dev                                        (in another terminal)
  *   node scripts/talk-run.mjs <out folder> --w 375 --h 812 --lang en --scheme dark --tag phone
+ *   … --who pete                                     somebody else to talk with (features/chat/access.ts TALK_PLACES)
  *   … --url http://127.0.0.1:5173                      the dev server
  *   … --flags flat,noai,partner,early                  the list without 3D; no AI set up; an ex whose own text is due
  *                                                      (none may come meanwhile); closed while the answer is still coming
@@ -40,8 +41,9 @@ const early = flags.includes('early');
 const again = flags.includes('again');
 const back = again || flags.includes('old');
 const situation = opt('situation', '');
-const WHO = situation ? situation.split('-')[1] : 'tess';
-const NAME = { tess: 'Tess', okafor: 'Mrs Okafor', jun: 'Jun', gianna: 'Gianna' }[WHO];
+// (a situation belongs to somebody)
+const who = situation ? situation.split('-')[1] : opt('who', 'tess');
+const NAME = who === 'okafor' ? 'Mrs Okafor' : who[0].toUpperCase() + who.slice(1);
 const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
 if (!exe) throw new Error('no Edge / Chrome');
 const profile = mkdtempSync(join(tmpdir(), 'nna-talk-'));
@@ -92,7 +94,7 @@ const ai = { v: 1, providers: [{ id: 'm', kind: 'openai-compatible', label: 'Moc
 // due below, once the talk is open)
 const old = at - 60 * 86400000;
 const partner = { [P + 'town-life']: { version: 2, profile: null, court: { park: { dating: old } }, events: { [`dating-park-${old}`]: { kind: 'dating', who: 'park', at: old }, [`broke-up-park-${old + 86400000}`]: { kind: 'broke-up', who: 'park', at: old + 86400000, o: 'you' } }, kids: {}, choices: {}, talked: {}, seen: [] } };
-const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${WHO}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(back ? { [P + 'writing-notes']: { version: 1, notes: [{ id: 'old-1', at: Date.now() - 6 * 86400000, who: 'park', text: 'Last night I go to bed at two.', fixed: 'Last night I went to bed at two.', mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện tối qua thì dùng quá khứ.' }] }] } } : {}), ...(flags.includes('numbers') ? { [P + 'chat-days']: { version: 1, devices: { 'd-aaaa0001': { [new Date(Date.now() - 86400000).toLocaleDateString('en-CA')]: { face: { n: 24, judged: 24, bad: 6, words: 150, cats: { tense: 6 } } } } } } } : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
+const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${who}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(back ? { [P + 'writing-notes']: { version: 1, notes: [{ id: 'old-1', at: Date.now() - 6 * 86400000, who: 'park', text: 'Last night I go to bed at two.', fixed: 'Last night I went to bed at two.', mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện tối qua thì dùng quá khứ.' }] }] } } : {}), ...(flags.includes('numbers') ? { [P + 'chat-days']: { version: 1, devices: { 'd-aaaa0001': { [new Date(Date.now() - 86400000).toLocaleDateString('en-CA')]: { face: { n: 24, judged: 24, bad: 6, words: 150, cats: { tense: 6 } } } } } } } : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
 const INIT = `(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.clear(); const s = ${JSON.stringify(seed)}; for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }
  window.__said = []; const o = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { window.__said.push([u.text, u.voice && u.voice.name]); o(u); }; })()`;
 beGentle();
@@ -122,7 +124,7 @@ try {
   await send('Page.reload'); await sleep(1500);
   const start = Date.now();
   // (beside them, on the side with the fewest people: whoever stands nearer takes the button)
-  const beside = () => run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('${WHO}'); if (!r) return 'none'; const near = (x, y) => Math.min(9, ...[...s.residents].filter(([id]) => id !== '${WHO}').map(([, o]) => Math.hypot(o.x - x, o.y - y))); const spots = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: r.x + a, y: r.y + b })).filter((p) => walkable({ x: Math.floor(p.x), y: Math.floor(p.y) }, s.world)).sort((a, b) => near(b.x, b.y) - near(a.x, a.y)); s.placePlayer(spots[0] ?? { x: r.x, y: r.y }, Math.PI); return [r.x, r.y]; })()`);
+  const beside = () => run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('${who}'); if (!r) return 'none'; const near = (x, y) => Math.min(9, ...[...s.residents].filter(([id]) => id !== '${who}').map(([, o]) => Math.hypot(o.x - x, o.y - y))); const spots = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: r.x + a, y: r.y + b })).filter((p) => walkable({ x: Math.floor(p.x), y: Math.floor(p.y) }, s.world)).sort((a, b) => near(b.x, b.y) - near(a.x, a.y)); s.placePlayer(spots[0] ?? { x: r.x, y: r.y }, Math.PI); return [r.x, r.y]; })()`);
   let besideThem = async () => {};
   if (!flat) {
     await until(`!!window.__town3d && !!document.querySelector('.town-hud') && !document.querySelector('.town-loading')`, 60000, 'town up');
@@ -144,7 +146,7 @@ try {
   await run(`(${situation ? `[...document.querySelectorAll('.talk-door .list-row')][${+situation.split('-')[2] - 1}]` : `document.querySelector('.talk-free .btn-primary')`}).click()`);
   await until(`!!document.querySelector('.talk .chat-field')`, 5000, 'talk');
   await sleep(500); await shot('2b-vao-chuyen');
-  if (situation) { await key('/', 'Slash', 2); await sleep(400); await shot('2c-goi-y'); }
+  await key('/', 'Slash', 2); await sleep(400); await shot('2c-goi-y');
   const due = () => run(`(async () => { const c = await import('/src/core/town/gameClock.ts'), p = await import('/src/core/chat/partnerText.ts'); p.setPartnerNext('park', c.gameNow() - 1); return p.loadPartnerSchedule(); })()`);
   if (flags.includes('partner')) {
     await due();
@@ -168,7 +170,7 @@ try {
   const hidden = await run(`!document.querySelector('.talk').innerText.includes('flat white')`);
   await shot('4-nghe-an-chu');
   await until(`document.querySelector('.talk-now').getAttribute('aria-busy') === 'false'`, 15000, 'turn 1 over');
-  await sleep(6500); if (situation) await shot('4b-da-soi');
+  await sleep(6500); if (situation || flags.includes('missed')) await shot('4b-da-soi');
   const before = await run('window.__said.length');
   await key(' ', 'Space', 2); await sleep(800);
   const after = await run('window.__said.length');

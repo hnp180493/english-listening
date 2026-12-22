@@ -4,14 +4,14 @@
 // WRITE_ENROL_PER_DAY a day). It fails quietly: the chat goes on, and the caller is told (`failed`), so nobody says "no
 // mistakes" about a message nobody looked at.
 
-import { aiStream } from '../ai';
+import { aiStream, reviewProviderId } from '../ai';
 import { parseJsonLoose } from '../ai/schema';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
 import { rejectedFixes } from './reviewGuard';
 import { REVIEW_MAX_TOKENS, reviewMessages, reviewSchema, reviewSystem, sanitizeReview, saysSomething, worthReviewing, type ReviewAsk } from './reviewPrompt';
-import { speaksEnglish } from './produced';
+import { speaksEnglish } from './englishWords';
 import { oldVerdict, sameDay, type OldVerdict } from './returning';
 import { settleOldMistake } from './returningStore';
 import { addWritingNote, countVerdict, loadWritingNotes } from './store';
@@ -51,9 +51,10 @@ export function writeCardBirths(now: number): number[] {
 
 /**
  * Reviews `me`, a message of the learner's to `who` that is kept already. One request, no retry, on the same path as the
- * reply (streamed: what a provider or a deployment took for the reply it takes here). Never rejects. The same request judges what
- * else there is to judge about the message: what it got done (`ask.task`) and the old mistake (`ask.old`). `justSaid`: what the
- * person said right before it.
+ * reply (streamed: what a provider or a deployment took for the reply it takes here), by the provider chosen for it in Cài đặt →
+ * Trợ lý AI when there is one (a small quick model can play the person while a better one checks). Never rejects. The same
+ * request judges what else there is to judge about the message: what it got done (`ask.task`) and the old mistake (`ask.old`), so
+ * these come from that provider too. `justSaid`: what the person said right before it.
  */
 export async function reviewMessage(who: string, me: ChatMsg, ask: Omit<ReviewAsk, 'text' | 'rejected'>, turns: TurnStore, clock: () => number = Date.now, justSaid = ''): Promise<Reviewed> {
   if (!worthReviewing(me.text)) return { note: null, enrolled: false };
@@ -61,10 +62,11 @@ export async function reviewMessage(who: string, me: ChatMsg, ask: Omit<ReviewAs
     // what the learner dismissed before ("Bỏ lỗi này"): not suggested again (./reviewGuard)
     const rejected = rejectedFixes(loadWritingNotes());
     const full: ReviewAsk = { ...ask, text: me.text, rejected };
+    const provider = reviewProviderId();
     const res = await aiStream(
       { system: reviewSystem(full), messages: reviewMessages(full), json: { schema: reviewSchema(full), name: 'chat_review' }, maxTokens: REVIEW_MAX_TOKENS, reasoning: 'off', temperature: 0 },
       () => {},
-      { retries: 0, timeoutMs: 20_000 },
+      { retries: 0, timeoutMs: 20_000, ...(provider ? { provider } : {}) },
     );
     const theirs = [...ask.before].reverse().find((m) => m.from === 'them')?.text;
     const raw = parseJsonLoose(res.text);
@@ -72,10 +74,10 @@ export async function reviewMessage(who: string, me: ChatMsg, ask: Omit<ReviewAs
     if (!review) return { note: null, enrolled: false, failed: true };
     const at = Math.max(clock(), me.at + 1);
     const json = raw as Record<string, unknown>;
-    const done: Pick<Reviewed, 'done'> = ask.task ? { done: doneNow(ask.task, json.done, me.text, [...ask.before.filter((m) => m.from === 'them').map((m) => m.text), ask.reply ?? ''].join(' ')) } : {};
+    const done: Pick<Reviewed, 'done'> = ask.task && speaksEnglish(me.text) ? { done: doneNow(ask.task, json.done, me.text, [...ask.before.filter((m) => m.from === 'them').map((m) => m.text), ask.reply ?? ''].join(' ')) } : {};
     // a message with no English in it, or an answer that says nothing about it: no verdict, never "clean" (./produced)
     const english = speaksEnglish(me.text);
-    const looked = saysSomething(raw, me.text, review);
+    const looked = saysSomething(raw, me.text, review, rejected);
     const day = english && looked ? countVerdict(ask.face ? 'face' : 'text', review.mistakes, me.at) : undefined;
     let note: WritingNote | null = null;
     let enrolled = false;
@@ -91,8 +93,8 @@ export async function reviewMessage(who: string, me: ChatMsg, ask: Omit<ReviewAs
     // (after the new mistake, which has the first claim on the day's cards)
     const verdict = ask.old ? oldVerdict(ask.old, json.old, me.text, looked ? review.mistakes : null, justSaid) : null;
     const settled = ask.old && verdict ? settleOldMistake(ask.old.id, verdict, !!ask.face, me.at) : null;
-    // (nothing at all came of an answer that says nothing about the message: it was not looked at)
-    const missed = english && !looked && !note && !done.done?.length ? { failed: true as const } : {};
+    // (an answer that says nothing about the message, or lost an error on the way, though a suggestion be left: it was not looked at)
+    const missed = english && !looked && !done.done?.length ? { failed: true as const } : {};
     return { note, enrolled, ...missed, ...done, ...(ask.old && verdict && settled ? { old: { id: ask.old.id, verdict, back: settled.back } } : {}) };
   } catch {
     return { note: null, enrolled: false, failed: true };

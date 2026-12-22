@@ -35,7 +35,9 @@ describe('a tick', () => {
     for (const t of ['Hi', 'Hi Tess', 'yes', 'Yes, please!', 'ok thank you', "That's right"]) expect(doneNow(open, all(t.replace(' Tess', '')), t, ''), t).toEqual([]);
     expect(doneNow(open, all('How much is it'), 'How much is it?', '')).toEqual(['order', 'price']);
     expect(doneNow(open, all('a small latte'), 'How much is it?', '')).toEqual([]);
-    expect(saysIt('small', 'A small one, please')).toBe(true);
+    // small words, or one word, say nothing; a quote in pieces is as good as its pieces
+    for (const [q, t] of [['to', 'I want to go'], ['how are you', 'Hi, how are you?'], ['nice to meet you', 'Nice to meet you'], ['for my', 'It is for my mom'], ['small', 'A small one, please'], ['Are you fine today', 'Are you fine today?'], ['a small … to fly', 'A small one to take away'], ['…', 'A small one']]) expect(saysIt(q, t), q).toBe(false);
+    for (const [q, t] of [['a small one … to take away', 'Hi, a small one, please, to take away'], ['small one...take away', 'a small one to take away'], ['is it spicy', 'Is it spicy?'], ['how much', 'how much is it'], ['when do you close', 'When do you close?'], ['Where is it', 'Where is it?']]) expect(saysIt(q, t), q).toBe(true);
   });
   it('an unknown id, one done already, or a broken list ticks nothing', () => {
     expect(doneNow(task, [{ id: 'fly', words: 'how much' }, { id: 'order', words: 'how much' }], 'how much is it', '')).toEqual([]);
@@ -45,6 +47,8 @@ describe('a tick', () => {
     const safe: TalkTask = { ...task, done: [], steps: [{ id: 'safe', en: 'x', told: 'anchov' }] };
     const raw = [{ id: 'safe', words: 'which dishes are safe' }];
     expect(doneNow(safe, raw, 'Which dishes are safe?', 'The lasagne is lovely.')).toEqual([]);
+    // said long before the messages that are still sent
+    expect(doneNow({ ...safe, told: ['anchov'] }, raw, 'Which dishes are safe?', '')).toEqual(['safe']);
     expect(doneNow(safe, raw, 'Which dishes are safe?', 'Not that one: Anchovies in the sauce.')).toEqual(['safe']);
   });
 });

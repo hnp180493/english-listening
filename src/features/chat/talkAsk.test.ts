@@ -139,6 +139,43 @@ describe('a situation', () => {
   });
 });
 
+describe('a situation, with what it pays', () => {
+  const review = (o: object) => new Response(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(o) }] }, finishReason: 'STOP' }] })}\r\n\r\n`, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  const go = async (text: string, words: string) => {
+    const m = await load();
+    const { situationById } = await import('../../data/city/situations');
+    const { situationRun } = await import('./situationRun');
+    const { finishSituation, loadSituations } = await import('../../core/chat/situationStore');
+    const { loadTownProgress } = await import('../../core/town/store');
+    const { balance } = await import('../../core/town/economy');
+    const s = situationById('st-tess-1')!;
+    const run = situationRun(s, finishSituation);
+    const slowly = slow();
+    mockChat(() => slowly.answer(), () => review({ fixed: text, mistakes: [], done: s.steps.map((x) => ({ id: x.id, words })) }));
+    const before = balance(loadTownProgress());
+    const paid: (number | null)[] = [];
+    const task = run.task();
+    const h = { ...hears(), reviewed: vi.fn((r: { done?: readonly string[] }) => void (r.done && paid.push(run.take(r.done, task).xu))) };
+    m.asks.ask({ ...face, task }, text, { ...m.calm }, h);
+    slowly.begin();
+    await settle();
+    m.asks.letGo();
+    slowly.finish();
+    await vi.waitFor(() => expect(h.reviewed).toHaveBeenCalledTimes(1));
+    return { paid, got: balance(loadTownProgress()) - before, done: Object.keys(loadSituations().done), steps: s.steps.length };
+  };
+  it('the panel closed before the review came: written down and paid once all the same', async () => {
+    const { paid, got, done } = await go('A small latte to take away, how much is it and when do you close', 'small latte');
+    expect(paid).toHaveLength(1);
+    expect(got).toBe(paid[0]);
+    expect(got).toBeGreaterThan(0);
+    expect(done).toEqual(['st-tess-1']);
+  });
+  it('a line that is not English ticks nothing and pays nothing', async () => {
+    expect(await go('cho toi mot ly latte nho mang di', 'latte nho mang di')).toMatchObject({ got: 0, done: [] });
+  });
+});
+
 describe('the voice of a talk', () => {
   it("is the browser's: the paid voice is never asked", async () => {
     const { speakTalk } = await import('./talkVoice');
