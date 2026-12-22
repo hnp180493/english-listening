@@ -31,7 +31,7 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'friend-date-1': place('cinema'),
   'friend-date-2': district('woods'),
   'friend-date-3': place('station'),
-  // Mia's: her sofa, the market on the plaza, the pier the night before the wedding, the last bus home, the boxes,
+  // Mia's: her sofa, Tom's fair on the plaza, the pier the night before the wedding, the last bus home, the boxes,
   // her windy hill, a movie night with no movie
   'friend-date-4': place('friend'),
   'friend-date-5': PLAZA,
@@ -39,6 +39,8 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'friend-date-7': place('station'),
   'friend-date-8': place('friend'),
   'friend-date-9': district('woods'),
+  // she knocks at the learner's door: the lane where the house stands (a lot until bought, so a part of town, nothing to wait for)
+  'friend-date-9b': district('homes'),
   'friend-date-10': place('friend'),
   'friend-proposal': place('friend'),
   'office-confess': place('office'),
