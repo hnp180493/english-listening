@@ -536,6 +536,21 @@ Ghost buttons inside a `.panel` or `.callout` hover to `--surface` automatically
 
 `.stack` / `.stack-sm` / `.stack-lg` (column gaps 16/8/24), `.row` (wrapping row, gap 8), `.row-between`, `.toolbar`, `.muted`, `.subtle`, `.meta`, `.eyebrow`, `.section-title`, `.prose` (max text width), `.tabular` (tabular numbers), `.nowrap-seg` (one unbreakable meta segment), `.sr-only`, `.page-browse` / `.page-focus`.
 
+### The result of a checked answer (2026-12-22)
+
+One wrong sentence used to be a 3,000px column on a phone. The order now, in dictation and Điền từ (`SpokenWhy`,
+`ResultActions`), and the one to copy elsewhere:
+
+1. what you typed against what was said (legend: only the marks on screen), the meaning;
+2. the sentence as it is said, with **one** explanation under it: the arrows step through the missed spots, a tap on any
+   coloured chunk opens that one. Never a list of every rule in the sentence, never the same mistake told twice;
+3. AI / follow-ups, quiet;
+4. replay · retry · **Câu tiếp**: on phones this row stays above the tab bar (`--dict-actions-bottom`), so the next
+   sentence is always one tap away.
+
+Notices (a backlog, where cards came from, where a recording goes) are a `.meta` line or sit **under** the work, never a
+`.callout` above it, and never stay on screen during a session. A fact is not a row with a chevron.
+
 ### Other shared components
 
 - `PlayButton`: `variant="primary" | "soft" | "ghost"` (or legacy `primary`), `size="sm" | "md"`, `mode` (`'connected' | 'careful'`, picks the AI voice style), `icon` (rest icon, default filled Play), `ariaLabel`. Use `soft` for the usual "Nghe", `primary` only when listening IS the main action of the view. For a sentence the app shows decoded, use `ListenPair` (below) instead of a PlayButton + turtle.
