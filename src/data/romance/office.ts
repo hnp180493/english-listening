@@ -3,13 +3,15 @@
 // it off and on again", the coffee she owed, the team-leader interview after eight years, her dozens of notebooks, the
 // Friday deadline, spicy noodles at the desk, the plant on her new desk upstairs. After her yes she says "em" and he
 // says "anh".
-// Dates 4-10 (2026-12-22, written by a model): tomorrow's list. A third, yellow notebook ("for later"); a date with a printed
-// schedule, rained out; chickens at five and a dad she has promised "next month" for two years; the yellow notebook is
-// "Mr. Duck Is Busy", a children's book begun eight years ago with no ending ("if I stop being busy, what if there's nobody
-// there?"). Date 8, the low point: the learner finds their dinner moved to tomorrow nine times in the blue notebook; "it's
-// me or the phone" costs points; she takes her first day off in eight years. Date 9: she is on the fence at her dad's farm,
-// doing nothing. Date 10: the ending, and "I love you. It's not on any list". The job she turned down in Westbay and the
-// minutes of data/gold/office.ts are not mentioned.
+// Dates 4-10 (drama, 2026-12-22, written by a model; docs/drafts/dates-drama-office.md): the yellow notebook is "Mr. Duck Is
+// Busy", a children's book begun eight years ago with no ending, and she shows it to the learner alone. It reaches Daniel
+// (misheard and lent: `duck-lent`; else forgotten on a bench), who kindly reads it to his class: date 5, the first low
+// point, "Noted." (`office-bad-5` when the second chance is thrown away too). Date 6 a date run like a meeting, Daniel's
+// apology and his Tuesdays (`tuesday`); date 7 the notebook held shut. Date 8 it is her turn: dinner moved nine times;
+// "it's me or the phone" (`office-bad-8`) ends the evening. Date 9, her dad's farm (he is only told
+// about, never heard): the page of debts. Date 10: the ending, read aloud because she asks, and "I love you. It's not on
+// any list". Daniel's old letters, his unread novel, the job she turned down in Westbay and the minutes of
+// data/gold/office.ts are not mentioned.
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -111,17 +113,22 @@ export const SUITOR: Suitor = {
       id: 'office-date-4',
       title: 'Hẹn hò lần bốn: cuốn sổ màu vàng',
       scene: 'Hơn sáu giờ tối, văn phòng đã về hết. Bữa trưa thứ Năm của hai người vừa mới bắt đầu, trên bàn làm việc của Sarah.',
+      // the key line (7) turns on didn't / did; heard as a yes, the notebook goes to Daniel (`duck-lent`) and she never
+      // knows it was misheard until date 5; heard right, it is left on a bench, and Daniel finds it
       lines: [
         { who: 'them', en: "Okay. Lunch. I know it's dark outside. It still counts.", vi: 'Rồi. Ăn trưa thôi. Em biết ngoài trời tối rồi. Vẫn tính là bữa trưa nhé.', mood: 'flustered', outfit: 'work' },
-        { who: 'you', en: "How long is today's list?", vi: 'Danh sách hôm nay dài cỡ nào?' },
-        { who: 'them', en: "Two pages. I did one and a half. That's a really good day.", vi: 'Hai trang. Em làm được một trang rưỡi. Thế là ngon lắm rồi.', mood: 'proud' },
-        { who: 'narr', vi: 'Sarah với lấy cái nĩa. Từ dưới chồng sổ xanh sổ đỏ, một cuốn sổ mỏng màu vàng rơi ra. Cô chụp lấy, nhét ngay vào ngăn kéo.' },
         { who: 'them', en: "You know what's funny? I've never once finished a list.", vi: 'Buồn cười lắm nhé. Em chưa bao giờ làm hết một danh sách nào.', mood: 'wistful' },
-        { who: 'you', en: 'So what happens to the rest of it?', vi: 'Thế phần còn lại thì sao?' },
-        { who: 'them', en: "It goes on tomorrow's list. It always goes on tomorrow's list.", vi: 'Chuyển sang danh sách ngày mai. Lúc nào cũng chuyển sang ngày mai.', mood: 'neutral' },
+        { who: 'narr', vi: 'Sarah với lấy cái nĩa. Từ dưới chồng sổ xanh sổ đỏ, một cuốn sổ mỏng màu vàng rơi ra. Cô chụp lấy, nhét ngay vào ngăn kéo.' },
+        { who: 'them', en: "Okay. Fine. It's a kids' book. 'Mr. Duck Is Busy.' There's no ending, though.", vi: 'Thôi được rồi. Đấy là sách thiếu nhi. "Ông Vịt Bận Rộn". Mà nó chưa có đoạn kết.', mood: 'flustered' },
+        { who: 'them', en: "I started it eight years ago. You're the first person who's seen it.", vi: 'Em bắt đầu viết từ tám năm trước. Anh là người đầu tiên được xem đấy.', mood: 'nervous' },
+        { who: 'them', en: "Oh no. That's head office. Here, take it home. Read it.", vi: 'Thôi chết. Trụ sở chính gọi. Đây, anh cầm về mà đọc.', mood: 'worried' },
+        { who: 'you', en: "Can I show it to Daniel? He's a teacher. He'd love it.", vi: 'Anh cho thầy Daniel xem được không? Thầy ấy là giáo viên. Thầy ấy sẽ thích lắm.' },
+        { who: 'them', en: "I'd rather you didn't.", vi: 'Em mong là anh đừng.', mood: 'nervous' },
+        { who: 'narr', vi: 'Tối đó, trước giờ vào lớp, bạn đặt cuốn sổ màu vàng lên bàn thầy Daniel. Thầy mở ngay trang đầu, và mỉm cười.', if: 'duck-lent' },
+        { who: 'narr', vi: 'Tối đó bạn ngồi đọc ở trạm xe, cười một mình. Xe tới, bạn vội chạy lên. Về tới nhà bạn mới nhớ: cuốn sổ còn nằm trên ghế đá.', unless: 'duck-lent' },
       ],
       choice: {
-        after: 3,
+        after: 2,
         q: 'Màu xanh là công việc, màu đỏ là hoảng loạn. Còn màu vàng? Bạn nói gì?',
         options: [
           {
@@ -147,150 +154,361 @@ export const SUITOR: Suitor = {
           },
         ],
       },
+      choices: [
+        {
+          id: 'daniel',
+          after: 7,
+          hear: [7],
+          q: 'Điện thoại vẫn reo. Sarah vừa trả lời vừa với tay nhấc máy. Bạn nói gì?',
+          options: [
+            {
+              id: 'office-date-4-d',
+              en: "I won't. It's safe with me.",
+              vi: 'Anh không đưa đâu. Nó ở chỗ anh là yên tâm.',
+              points: 15,
+              heard: true,
+              reply: [{ who: 'them', en: 'Thank you. Hello? Yes, this is Sarah.', vi: 'Cảm ơn anh. A lô? Vâng, Sarah đây ạ.', mood: 'gentle' }],
+            },
+            {
+              id: 'office-date-4-e',
+              en: "Great. I'll take it over tonight.",
+              vi: 'Hay quá. Tối nay anh mang qua luôn.',
+              points: -5,
+              heard: false,
+              sets: ['duck-lent'],
+              reply: [
+                { who: 'narr', vi: 'Sarah đã quay lưng, điện thoại áp vào tai. Cô không nghe thấy bạn.' },
+                { who: 'them', en: "Hello? Yes, I'm still here. Of course I'm still here.", vi: 'A lô? Vâng, tôi vẫn ở đây. Tất nhiên là tôi vẫn ở đây.', mood: 'neutral' },
+              ],
+            },
+            {
+              id: 'office-date-4-f',
+              en: "Why not? It's really good!",
+              vi: 'Sao lại không? Hay thật mà!',
+              points: 0,
+              heard: true,
+              reply: [{ who: 'them', en: "Because it isn't finished. Please. Hello? Yes, this is Sarah.", vi: 'Vì nó chưa xong. Em xin anh đấy. A lô? Vâng, Sarah đây.', mood: 'serious' }],
+            },
+          ],
+        },
+      ],
     },
     {
       id: 'office-date-5',
-      title: 'Hẹn hò lần năm: vui vẻ từ hai đến bốn giờ',
-      scene: 'Hai giờ chiều Chủ nhật dưới chân đồi. Sarah cầm một tờ giấy in sẵn: lịch trình buổi hẹn.',
+      title: 'Hẹn hò lần năm: lớp học ngoài hồ',
+      scene: 'Bên hồ, sáu giờ kém hai mươi chiều. Hiếm lắm Sarah mới tan làm trước sáu giờ.',
+      // the first low point; the key line (8) turns on could've told / could tell. The way the second chance is thrown away
+      // (`office-bad-5`) stops the scene early; date 6 opens differently for it, and Daniel is the one who gets her to the table
       lines: [
-        { who: 'them', en: "Two o'clock, walk. Two thirty, view. Three, picnic. Three forty, fun.", vi: 'Hai giờ, đi dạo. Hai rưỡi, ngắm cảnh. Ba giờ, picnic. Ba giờ bốn mươi, vui vẻ.', mood: 'proud' },
-        { who: 'you', en: 'You scheduled the fun?', vi: 'Em xếp lịch cho cả phần vui vẻ á?' },
-        { who: 'them', en: "Twenty minutes of it. I didn't want to rush it.", vi: 'Hẳn hai mươi phút. Em không muốn làm vội.', mood: 'happy' },
-        { who: 'narr', vi: 'Hai giờ mười, trời đổ mưa như trút. Tờ lịch trình nát ra trong tay Sarah.' },
-        { who: 'them', en: 'No, no, no. It said ten percent! Ten!', vi: 'Không, không, không. Dự báo có mười phần trăm thôi mà! Mười!', mood: 'surprised' },
-        { who: 'narr', vi: 'Hai người chạy ào xuống đồi, giẫm vào mọi vũng nước. Sarah cười đến không thở nổi.' },
-        { who: 'them', en: "I haven't done that since I was nine.", vi: 'Từ hồi chín tuổi tới giờ em mới lại làm thế.', mood: 'happy' },
-        { who: 'them', en: "Don't put it in the notes. Just remember it with me.", vi: 'Đừng ghi lại nhé. Mình cùng nhớ thôi.', mood: 'gentle' },
-      ],
-      choice: {
-        after: 4,
-        q: 'Hai người đứng nép dưới một gốc cây, ướt sũng. Bạn nói gì?',
-        options: [
-          {
-            id: 'office-date-5-a',
-            en: "What time is it? I think it's time for the fun part.",
-            vi: 'Mấy giờ rồi em? Anh nghĩ tới giờ vui vẻ rồi đấy.',
-            points: 20,
-            reply: [{ who: 'them', en: "You're an hour and a half early. Okay. Okay, let's go!", vi: 'Anh đến sớm một tiếng rưỡi. Thôi được. Được rồi, đi nào!', mood: 'laugh' }],
-          },
-          {
-            id: 'office-date-5-b',
-            en: 'Here, take my jacket.',
-            vi: 'Đây, khoác áo của anh đi.',
-            points: 15,
-            reply: [{ who: 'them', en: "Now you're wet too. That wasn't on the schedule either.", vi: 'Giờ anh cũng ướt luôn. Cái này cũng không có trong lịch.', mood: 'love' }],
-          },
-          {
-            id: 'office-date-5-c',
-            en: 'Maybe next time, check two weather apps.',
-            vi: 'Lần sau em xem hai cái dự báo cho chắc.',
-            points: 0,
-            reply: [{ who: 'them', en: 'I checked three. I made a chart.', vi: 'Em xem ba cái rồi. Em còn lập cả bảng.', mood: 'pout' }],
-          },
-        ],
-      },
-    },
-    {
-      id: 'office-date-6',
-      title: 'Hẹn hò lần sáu: năm giờ sáng, cho gà ăn',
-      scene: 'Năm giờ sáng ở nông trại. Người ta nhờ Sarah trông đàn gà một hôm, và cô rủ bạn theo.',
-      lines: [
-        { who: 'them', en: "Not like that! Throw it low. They're not going to bite you.", vi: 'Không phải thế! Rải thấp thôi. Chúng có cắn anh đâu.', mood: 'laugh' },
-        { who: 'you', en: "That one's looking at me like I owe it money.", vi: 'Con kia nhìn anh như thể anh nợ tiền nó vậy.' },
-        { who: 'them', en: "That's the manager. Every farm has one.", vi: 'Đấy là trưởng nhóm. Nông trại nào cũng có một con.', mood: 'tease' },
-        { who: 'narr', vi: 'Sarah xắn tay áo, đi ủng, tóc dính rơm. Bạn chưa từng thấy cô chậm rãi như vậy.' },
-        { who: 'them', en: "My dad calls every Sunday. He always asks when I'm coming home.", vi: 'Chủ nhật nào bố cũng gọi. Lúc nào bố cũng hỏi bao giờ em về.', mood: 'wistful' },
-        { who: 'them', en: "I say next month. I've been saying next month for two years.", vi: 'Em bảo tháng sau. Em nói tháng sau suốt hai năm nay rồi.', mood: 'sad' },
-        { who: 'them', en: 'He taught me to get up at five. He never taught me to stop.', vi: 'Bố dạy em dậy lúc năm giờ. Bố chưa bao giờ dạy em cách dừng lại.', mood: 'gentle' },
-        { who: 'narr', vi: 'Mặt trời lên. Sarah ngồi xuống bậc cửa chuồng gà, và ngồi yên đúng bảy phút. Bạn có đếm.' },
-      ],
-      choice: {
-        after: 5,
-        q: 'Sarah nhìn xuống nắm thóc trong tay. Bạn nói gì?',
-        options: [
-          {
-            id: 'office-date-6-a',
-            en: 'Does he know you miss him?',
-            vi: 'Bố có biết em nhớ bố không?',
-            points: 20,
-            reply: [{ who: 'them', en: "I don't know. We mostly talk about the weather.", vi: 'Em không biết. Hai bố con toàn nói chuyện thời tiết.', mood: 'sad' }],
-          },
-          {
-            id: 'office-date-6-b',
-            en: "I'd love to meet him one day.",
-            vi: 'Anh cũng muốn gặp bố em một lần.',
-            points: 15,
-            reply: [{ who: 'them', en: "He'd make you carry things. That's how he says hello.", vi: 'Bố sẽ bắt anh khuân đồ cho xem. Bố chào hỏi kiểu đó đấy.', mood: 'happy' }],
-          },
-          {
-            id: 'office-date-6-c',
-            en: "Two years? That's awful, Sarah.",
-            vi: 'Hai năm á? Tệ quá, Sarah.',
-            points: 0,
-            reply: [{ who: 'them', en: "I know how long it is. I've got a calendar.", vi: 'Em biết là bao lâu mà. Em có lịch chứ.', mood: 'hurt' }],
-          },
-        ],
-      },
-    },
-    {
-      id: 'office-date-7',
-      title: 'Hẹn hò lần bảy: ông Vịt bận rộn',
-      scene: 'Chiều muộn trên cầu câu. Sarah đặt cuốn sổ màu vàng lên đùi bạn, rồi rụt tay lại rất nhanh.',
-      lines: [
-        { who: 'them', en: "Okay. You can look. Don't say anything until the end.", vi: 'Rồi. Anh xem được rồi đấy. Xem hết rồi hẵng nói nhé.', mood: 'nervous' },
-        { who: 'narr', vi: 'Từng trang vẽ một chú vịt thắt cà vạt, xách cặp, chạy hết cuộc họp này tới cuộc họp khác.' },
-        { who: 'you', en: '"Mr. Duck Is Busy." Sarah, you wrote a book?', vi: '"Ông Vịt Bận Rộn". Sarah, em viết sách à?' },
-        { who: 'them', en: "A kids' book. Eight years ago. There's no ending, though.", vi: 'Sách thiếu nhi. Tám năm trước. Mà nó chưa có đoạn kết.', mood: 'flustered' },
-        { who: 'them', en: "He's so busy he doesn't notice the lake's freezing over.", vi: 'Ông ấy bận đến mức không nhận ra mặt hồ đang đóng băng.', mood: 'wistful' },
-        { who: 'them', en: 'Then I got the job here, and it went on the later list.', vi: 'Rồi em nhận việc ở đây, và nó bị xếp vào danh sách "để sau".', mood: 'sad' },
-        { who: 'them', en: "If I stop being busy, what if there's nobody there? Just an empty desk.", vi: 'Lỡ hết bận rồi mà bên trong chẳng còn ai thì sao? Chỉ là một cái bàn trống.', mood: 'sad' },
-        { who: 'them', en: "You're the first person who's seen it. Give it back before I panic.", vi: 'Anh là người đầu tiên được xem đấy. Trả em trước khi em hoảng.', mood: 'gentle' },
+        { who: 'narr', vi: 'Sarah đi chân trần trên cỏ, giày cầm tay. Lớp của thầy Daniel ngồi quanh bờ hồ, đang cười.', outfit: 'work', mood: 'happy' },
+        { who: 'other', as: 'school', en: 'Sarah! What luck. We were just talking about you.', vi: 'Sarah! May quá. Chúng tôi vừa nhắc tới cô.' },
+        { who: 'them', en: 'About me? What did I do?', vi: 'Về tôi á? Tôi làm gì cơ?', mood: 'laugh' },
+        { who: 'other', as: 'school', en: "Mr. Duck! I do hope you don't mind. I read them the first three pages.", vi: 'Ông Vịt ấy! Mong là cô không phiền. Tôi đọc cho cả lớp nghe ba trang đầu.' },
+        { who: 'other', as: 'school', en: 'Your young man was kind enough to lend it to me.', vi: 'Bạn trai cô tốt bụng cho tôi mượn đấy.', if: 'duck-lent' },
+        { who: 'other', as: 'school', en: 'It was on the bench by the bus stop. I only opened it to find a name.', vi: 'Nó nằm trên ghế đá ở trạm xe. Tôi chỉ mở ra tìm tên thôi.', unless: 'duck-lent' },
+        { who: 'them', en: 'How nice.', vi: 'Hay quá.', mood: 'neutral' },
+        { who: 'narr', vi: 'Cô kéo bạn ra vài bước. Giọng cô nhỏ hơn cả tiếng vịt.' },
+        { who: 'them', en: "You could've told me. That's all. You could've told me.", vi: 'Đáng lẽ anh nói với em một tiếng. Thế thôi. Đáng lẽ anh phải nói với em.', mood: 'hurt' },
+        { who: 'narr', vi: 'Cô cầm lại cuốn sổ, ngồi xuống xỏ giày, buộc dây hai lần. Sáu giờ kém mười. Cô quay về văn phòng.', mood: 'neutral' },
       ],
       choice: {
         after: 6,
-        q: 'Sarah nói rất nhanh, mắt nhìn xuống nước. Bạn nói gì?',
+        q: 'Sarah không nhìn bạn. Mười một học viên thì có. Bạn nói gì?',
         options: [
           {
-            id: 'office-date-7-a',
-            en: "There's somebody there. She draws ducks.",
-            vi: 'Có người ở đó mà. Cô ấy hay vẽ vịt.',
-            points: 20,
-            reply: [{ who: 'them', en: 'You always notice the ducks.', vi: 'Lúc nào anh cũng để ý mấy con vịt.', mood: 'moved' }],
+            id: 'office-date-5-d',
+            en: "That's my fault, Sarah. Not his.",
+            vi: 'Lỗi của anh, Sarah. Không phải của thầy ấy.',
+            points: 10,
+            reply: [
+              { who: 'them', en: 'Yes. I know whose it is.', vi: 'Vâng. Em biết là lỗi của ai.', mood: 'serious' },
+              { who: 'other', as: 'school', en: 'Oh. Oh dear. Have I done something?', vi: 'Ồ. Thôi chết. Tôi làm gì sai à?' },
+            ],
           },
           {
-            id: 'office-date-7-b',
-            en: 'How do you want it to end?',
-            vi: 'Em muốn nó kết thúc thế nào?',
-            points: 15,
-            reply: [{ who: 'them', en: "I don't know. That's why it's been in a drawer for eight years.", vi: 'Em không biết. Vì thế nó mới nằm trong ngăn kéo tám năm.', mood: 'thinking' }],
+            id: 'office-date-5-e',
+            en: "They loved it, though! Didn't they?",
+            vi: 'Nhưng mọi người thích mà! Đúng không?',
+            points: -5,
+            reply: [
+              { who: 'other', as: 'school', en: "They did, actually. They'd like to know how it ends.", vi: 'Thích thật đấy. Họ muốn biết truyện kết thế nào.' },
+              { who: 'them', en: 'So would I.', vi: 'Tôi cũng muốn biết.', mood: 'sad' },
+            ],
           },
           {
-            id: 'office-date-7-c',
-            en: 'You should sell it. You could make some money.',
-            vi: 'Em đem bán đi. Kiếm được tiền đấy.',
-            points: 0,
-            reply: [{ who: 'them', en: "It's not a project. Not everything's a project.", vi: 'Nó không phải dự án. Đâu phải cái gì cũng là dự án.', mood: 'sad' }],
+            id: 'office-date-5-f',
+            en: "Daniel, you should've asked her.",
+            vi: 'Thầy Daniel, đáng ra thầy phải hỏi cô ấy.',
+            points: -10,
+            reply: [
+              { who: 'other', as: 'school', en: "You're quite right. I thought she knew.", vi: 'Em nói đúng. Thầy tưởng cô ấy biết rồi.' },
+              { who: 'them', en: "No. She didn't.", vi: 'Không. Cô ấy không biết.', mood: 'hurt' },
+            ],
           },
         ],
       },
+      choices: [
+        {
+          id: 'told',
+          after: 8,
+          hear: [8],
+          q: 'Cô đứng đợi. Bạn đáp thế nào?',
+          options: [
+            {
+              id: 'office-date-5-g',
+              en: "I should've. I didn't. I'm sorry.",
+              vi: 'Đáng lẽ phải nói. Anh đã không nói. Anh xin lỗi.',
+              points: 20,
+              heard: true,
+              reply: [
+                { who: 'them', en: 'Noted.', vi: 'Đã ghi nhận.', mood: 'serious' },
+                { who: 'them', en: 'Daniel? Could I have my notebook, please?', vi: 'Thầy Daniel? Cho tôi xin lại cuốn sổ được không?', mood: 'neutral' },
+                { who: 'other', as: 'school', en: "Of course. It's very good, you know.", vi: 'Tất nhiên rồi. Truyện hay lắm, cô biết không.' },
+              ],
+            },
+            {
+              id: 'office-date-5-h',
+              en: "Okay, I'll tell you now. They really want to hear the rest.",
+              vi: 'Ừ, vậy giờ anh nói nhé. Mọi người muốn nghe nốt lắm.',
+              points: -5,
+              heard: false,
+              reply: [
+                { who: 'other', as: 'school', en: 'I think, perhaps, not.', vi: 'Thầy nghĩ, có lẽ, thôi vậy.' },
+                { who: 'them', en: 'You could have told me. Before. Not now.', vi: 'Đáng lẽ anh nói với em. Từ trước kia. Không phải bây giờ.', mood: 'hurt', careful: true },
+              ],
+              then: {
+                id: 'again',
+                after: 1,
+                q: 'Sarah nói lại, chậm hơn. Giờ bạn nói gì?',
+                options: [
+                  {
+                    id: 'office-date-5-h1',
+                    en: "Before. Yeah. I'm sorry, Sarah.",
+                    vi: 'Từ trước. Ừ. Anh xin lỗi, Sarah.',
+                    points: 10,
+                    reply: [{ who: 'them', en: 'Thank you. Noted.', vi: 'Cảm ơn anh. Đã ghi nhận.', mood: 'serious' }],
+                  },
+                  {
+                    id: 'office-date-5-h2',
+                    en: "But it's so good! People should see it!",
+                    vi: 'Nhưng nó hay thế cơ mà! Mọi người nên được xem chứ!',
+                    points: -10,
+                    sets: ['office-bad-5'],
+                    rejoin: 'end',
+                    reply: [
+                      { who: 'them', en: "It wasn't for people. It was for you.", vi: 'Nó đâu phải cho mọi người. Nó là cho anh.', mood: 'hurt' },
+                      { who: 'them', en: "Excuse me. I've got a call.", vi: 'Xin phép. Tôi có điện thoại.', mood: 'neutral' },
+                      { who: 'narr', vi: 'Không có chuông nào reo cả. Cô cầm lấy cuốn sổ rồi đi chân trần về phía văn phòng.' },
+                    ],
+                  },
+                ],
+              },
+            },
+            {
+              id: 'office-date-5-i',
+              en: 'Are you angry?',
+              vi: 'Em giận à?',
+              points: -5,
+              reply: [{ who: 'them', en: "I'm not angry. I'm just remembering it very clearly.", vi: 'Em không giận. Em chỉ đang nhớ thật kỹ thôi.', mood: 'serious' }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'office-date-6',
+      title: 'Hẹn hò lần sáu: biên bản họp',
+      scene: 'Sáu giờ tối ở văn phòng. Sarah mời bạn ngồi phía bên kia bàn, chỗ dành cho khách.',
+      // the key line (7) turns on won't / want to
+      lines: [
+        { who: 'them', en: "I wasn't gonna hold this meeting. Daniel asked me to. Twice.", vi: 'Em đã không định mở cuộc họp này. Thầy Daniel xin em. Hai lần.', if: 'office-bad-5', mood: 'serious', outfit: 'work' },
+        { who: 'them', en: 'Thank you for coming. Item one. The duck.', vi: 'Cảm ơn anh đã tới. Mục một. Con vịt.', unless: 'office-bad-5', mood: 'serious', outfit: 'work' },
+        { who: 'you', en: 'Is this a date or a meeting?', vi: 'Đây là hẹn hò hay là họp thế?' },
+        { who: 'them', en: "It's in my calendar. It doesn't say which.", vi: 'Trong lịch của em có ghi. Mà không ghi rõ là cái nào.', mood: 'neutral' },
+        { who: 'narr', vi: 'Có tiếng gõ cửa. Thầy Daniel đứng đó, ôm một xấp giấy.' },
+        { who: 'other', as: 'school', en: "I owe you an apology, Sarah. And I'm afraid I've brought eleven more.", vi: 'Tôi nợ cô một lời xin lỗi, Sarah. Mà e là tôi mang theo mười một lời nữa.' },
+        { who: 'other', as: 'school', en: 'They all ask the same thing. Does he ever get to the lake?', vi: 'Ai cũng hỏi đúng một câu. Rốt cuộc ông Vịt có tới được hồ không?' },
+        { who: 'them', en: "I won't finish it for them.", vi: 'Em sẽ không viết nốt nó vì họ đâu.', mood: 'serious' },
+        { who: 'other', as: 'school', en: "Well, I'm free on Tuesdays, after class. I'm rather good at endings. Other people's, anyway.", vi: 'À, tối thứ Ba tan lớp là tôi rảnh. Tôi khá giỏi viết đoạn kết. Ít ra là kết cho người khác.' },
+        { who: 'them', en: 'Tuesdays are free.', vi: 'Thứ Ba thì tôi trống lịch.', mood: 'thinking' },
+      ],
+      choice: {
+        after: 7,
+        hear: [7],
+        q: 'Sarah đọc hết mười một tờ giấy, rồi xếp lại cho ngay ngắn. Bạn nói gì?',
+        options: [
+          {
+            id: 'office-date-6-d',
+            en: "Then don't. Who's it for?",
+            vi: 'Vậy thì đừng. Thế nó là cho ai?',
+            points: 20,
+            heard: true,
+            reply: [{ who: 'them', en: "I don't know. That's item two.", vi: 'Em không biết. Đó là mục hai.', mood: 'thinking' }],
+          },
+          {
+            id: 'office-date-6-e',
+            en: "That's great! They'll love it.",
+            vi: 'Tuyệt quá! Họ sẽ thích lắm.',
+            points: -5,
+            heard: false,
+            reply: [
+              { who: 'other', as: 'school', en: "I don't think that's what she said.", vi: 'Thầy không nghĩ cô ấy nói thế đâu.' },
+              { who: 'them', en: 'I will not finish it. Not for them.', vi: 'Em sẽ không viết nốt. Không phải vì họ.', mood: 'serious', careful: true },
+            ],
+          },
+          {
+            id: 'office-date-6-f',
+            en: "That's fair. It's your duck.",
+            vi: 'Cũng phải. Vịt của em mà.',
+            points: 15,
+            heard: true,
+            reply: [{ who: 'them', en: "It is my duck. Please put that in the notes.", vi: 'Đúng là vịt của em. Anh ghi câu đó vào biên bản đi.', mood: 'proud' }],
+          },
+        ],
+      },
+      choices: [
+        {
+          id: 'tuesday',
+          after: 9,
+          q: 'Bạn chưa bao giờ nghe Sarah nói mình trống lịch. Bạn nói gì?',
+          options: [
+            {
+              id: 'office-date-6-g',
+              en: 'You told me Tuesdays were full.',
+              vi: 'Em bảo anh thứ Ba kín lịch mà.',
+              points: -5,
+              sets: ['tuesday'],
+              reply: [{ who: 'them', en: "They were. I'm moving some meetings.", vi: 'Đúng là kín. Em đang dời mấy cuộc họp đi.', mood: 'neutral' }],
+            },
+            {
+              id: 'office-date-6-h',
+              en: 'Good. You should go.',
+              vi: 'Tốt. Em nên đi.',
+              points: 15,
+              reply: [
+                { who: 'them', en: 'Noted. Thank you.', vi: 'Đã ghi nhận. Cảm ơn anh.', mood: 'gentle' },
+                { who: 'narr', vi: 'Cô chìa tay ra. Bạn bắt tay cô. Bắt tay thật.' },
+              ],
+            },
+            {
+              id: 'office-date-6-i',
+              en: 'Can I give it back to you properly? The notebook?',
+              vi: 'Anh trả lại em cho đàng hoàng được không? Cuốn sổ ấy?',
+              points: 10,
+              reply: [{ who: 'them', en: 'You can hold it. Until the end of the meeting.', vi: 'Anh được cầm. Tới khi họp xong.', mood: 'serious' }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'office-date-7',
+      title: 'Hẹn hò lần bảy: tối thứ Ba',
+      scene: 'Chín giờ tối thứ Ba, hành lang trường học. Bạn tới đón Sarah.',
+      // the key line (6) turns on can't / can
+      lines: [
+        { who: 'narr', vi: 'Qua cánh cửa lớp, bạn nghe Sarah cười. Lâu lắm rồi bạn mới nghe lại tiếng cười đó. Thầy Daniel bước ra trước.', outfit: 'work' },
+        { who: 'other', as: 'school', en: "She's rather brilliant, you know.", vi: 'Cô ấy giỏi lắm đấy, em biết không.' },
+        { who: 'other', as: 'school', en: "There's a new character. He wears glasses. He's always losing things.", vi: 'Có một nhân vật mới. Đeo kính. Lúc nào cũng làm mất đồ.' },
+        { who: 'other', as: 'school', en: "I probably shouldn't have said that. I do keep doing this.", vi: 'Có lẽ thầy không nên kể chuyện đó. Thầy cứ thế mãi thôi.' },
+        { who: 'them', en: "You could've come in, you know.", vi: 'Đáng lẽ anh cứ vào mà.', if: 'office-date-7-e', mood: 'gentle' },
+        { who: 'you', en: "I didn't want to look. It's yours.", vi: 'Anh không muốn nhìn. Nó là của em.' },
+        { who: 'them', en: "Hold this while I get my coat. You can't open it.", vi: 'Cầm hộ em, em đi lấy áo khoác. Anh không được mở đâu.', mood: 'nervous' },
+        { who: 'them', en: "And don't walk off again. I can see the gate from that window.", vi: 'Và đừng có bỏ về nữa. Từ cửa sổ kia em nhìn thấy cổng trường đấy.', if: 'walked-off', mood: 'pout' },
+        { who: 'them', en: "Walk me home? It's not in the calendar.", vi: 'Đưa em về nhé? Cái này không có trong lịch.', mood: 'gentle' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Trong lớp, Sarah vẫn cúi trên cuốn sổ màu vàng. Bạn làm gì?',
+        options: [
+          {
+            id: 'office-date-7-d',
+            en: 'Knock knock. Can I come in?',
+            vi: 'Cốc cốc. Anh vào được không?',
+            points: 0,
+            reply: [{ who: 'them', en: "You're already in. Why are you covering your eyes?", vi: 'Anh vào rồi còn gì. Sao anh lại bịt mắt?', mood: 'confused' }],
+          },
+          {
+            id: 'office-date-7-e',
+            act: 'stay',
+            vi: 'Ngồi xuống băng ghế ngoài hành lang, đợi.',
+            points: 10,
+            reply: [
+              { who: 'other', as: 'school', en: "Have my tea. There's honey in it. It helps.", vi: 'Uống trà của thầy đi. Có mật ong đấy. Đỡ lắm.' },
+              { who: 'narr', vi: 'Tách trà nguội dần. Hai mươi phút sau, Sarah mở cửa.' },
+            ],
+          },
+          {
+            id: 'office-date-7-f',
+            act: 'leave',
+            vi: 'Đi về, không nói gì.',
+            points: -10,
+            sets: ['walked-off'],
+            reply: [
+              { who: 'narr', vi: 'Bạn ra tới cổng thì nghe tiếng chân chạy. Sarah đã thấy bạn từ cửa sổ lớp.' },
+              { who: 'them', en: 'You came all this way, and you were just gonna leave?', vi: 'Anh tới tận đây, rồi cứ thế mà về à?', mood: 'hurt' },
+            ],
+          },
+        ],
+      },
+      choices: [
+        {
+          id: 'shut',
+          after: 6,
+          hear: [6],
+          q: 'Cô đặt cuốn sổ màu vàng vào tay bạn. Bạn làm gì?',
+          options: [
+            {
+              id: 'office-date-7-g',
+              act: 'quiet',
+              vi: 'Cầm bằng cả hai tay, để yên.',
+              points: 20,
+              heard: true,
+              reply: [{ who: 'narr', vi: 'Sarah mặc áo khoác rất chậm. Cô nhìn bạn không mở nó.', mood: 'moved' }],
+            },
+            {
+              id: 'office-date-7-h',
+              en: "I won't. I'm not even breathing on it.",
+              vi: 'Anh không mở. Anh còn không dám thở vào nó.',
+              points: 15,
+              heard: true,
+              reply: [{ who: 'them', en: "You're holding it like a baby. Okay. You can breathe.", vi: 'Anh bế nó như bế em bé ấy. Rồi. Anh thở đi được rồi.', mood: 'laugh' }],
+            },
+            {
+              id: 'office-date-7-i',
+              en: "Thanks! Let's see. Oh, he's got my glasses!",
+              vi: 'Cảm ơn em! Để xem nào. Ơ, nó đeo kính của anh!',
+              points: -5,
+              heard: false,
+              reply: [
+                { who: 'them', en: 'No, no, no. Give it back.', vi: 'Không, không, không. Trả đây.', mood: 'surprised' },
+                { who: 'them', en: 'I said you cannot open it. Not yet.', vi: 'Em bảo là anh không được mở. Chưa được.', mood: 'pout', careful: true },
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       id: 'office-date-8',
       title: 'Hẹn hò lần tám: danh sách ngày mai',
-      scene: 'Chín giờ tối ở văn phòng. Bữa tối hẹn lúc bảy giờ. Sarah đang nghe điện thoại, ra hiệu cho bạn chờ thêm năm phút.',
+      scene: 'Chín giờ tối ở văn phòng. Bữa tối hẹn lúc bảy giờ. Bạn mang hai hộp cơm lên tận bàn Sarah; cô đang nghe điện thoại, ra hiệu chờ thêm năm phút.',
+      // her turn to be at fault. The key line (4) turns on "can't not" / "can't"; "me or the phone" (c) stops the scene, and
+      // date 9 opens on it
       lines: [
-        { who: 'narr', vi: 'Trên bàn, cuốn sổ xanh để mở. Dòng cuối trang: "Ăn tối với anh ấy", gạch đi, "chuyển sang mai". Trang trước cũng thế. Trang trước nữa cũng thế.' },
+        { who: 'narr', vi: 'Trên bàn, cuốn sổ xanh để mở. Dòng cuối trang: "Ăn tối với anh ấy", gạch đi, "chuyển sang mai". Trang trước cũng thế. Trang trước nữa cũng thế.', outfit: 'work' },
         { who: 'you', en: 'Nine times, Sarah. You moved me nine times.', vi: 'Chín lần, Sarah. Em dời anh chín lần.' },
-        { who: 'them', en: "That's not... I was going to... It's just how I write things down.", vi: 'Không phải... Em định... Chỉ là em quen ghi thế thôi.', mood: 'sad', outfit: 'work' },
-        { who: 'them', en: 'Oh no. I put you on the list. You were never supposed to be there.', vi: 'Trời ơi. Em ghi anh vào danh sách. Đáng lẽ anh không bao giờ được nằm trong đó.', mood: 'cry' },
-        { who: 'narr', vi: 'Sarah tắt máy. Hai tay cô run đến mức làm rơi cả bút.' },
+        { who: 'them', en: "That's not... Oh no. I put you on the list. You were never supposed to be there.", vi: 'Không phải... Trời ơi. Em ghi anh vào danh sách. Đáng lẽ anh không bao giờ được nằm trong đó.', mood: 'cry' },
+        { who: 'narr', vi: 'Điện thoại vừa đặt xuống lại reo. Sarah nhìn nó, rồi nhìn bạn.' },
+        { who: 'them', en: "I can't not answer it.", vi: 'Em không thể không nghe máy được.', mood: 'scared' },
+        { who: 'narr', vi: 'Mười phút sau cô đặt máy xuống. Hai tay cô vẫn để nguyên trên đó.', mood: 'sad' },
         { who: 'them', en: "I'm so tired. I don't know how to do less. Nobody ever showed me.", vi: 'Em mệt quá. Em không biết làm ít đi là làm thế nào. Chưa ai chỉ em cả.', mood: 'sad' },
-        { who: 'them', en: "Go and eat something. Please. Don't wait for me tonight.", vi: 'Anh đi ăn gì đi. Em xin anh. Tối nay đừng chờ em.', mood: 'sad' },
+        { who: 'them', en: "Can we eat it cold? I don't wanna put it off again.", vi: 'Mình ăn nguội được không? Em không muốn dời lại nữa.', mood: 'gentle' },
         { who: 'narr', vi: 'Sáng hôm sau, bàn của Sarah trống trơn, sạch bóng. Lần đầu tiên trong tám năm, cô nghỉ phép.' },
       ],
       choice: {
-        after: 3,
-        q: 'Điện thoại của Sarah lại reo. Cô nhìn bạn, rồi nhìn điện thoại. Bạn nói gì?',
+        after: 5,
+        q: 'Sarah đứng im, chưa dám ngồi xuống. Bạn nói gì?',
         options: [
           {
             id: 'office-date-8-a',
@@ -300,77 +518,173 @@ export const SUITOR: Suitor = {
             reply: [{ who: 'them', en: "I'm right here. And I miss me too.", vi: 'Em ở ngay đây mà. Em cũng nhớ chính em nữa.', mood: 'cry' }],
           },
           {
-            id: 'office-date-8-b',
-            en: 'When was the last time you slept, Sarah?',
-            vi: 'Lần cuối em ngủ là lúc nào, Sarah?',
+            id: 'office-date-8-d',
+            act: 'joke',
+            en: 'Thank you for coming. Item one. Nine dinners.',
+            vi: 'Cảm ơn em đã tới. Mục một. Chín bữa tối.',
             points: 15,
-            reply: [{ who: 'them', en: "It's on the list. I'm not even joking.", vi: 'Có ghi trong danh sách đấy. Em không đùa đâu.', mood: 'sad' }],
+            reply: [
+              { who: 'narr', vi: 'Cô bật cười, rồi vội lấy tay bụm miệng.', mood: 'laugh' },
+              { who: 'them', en: 'Is that what I sound like?', vi: 'Em nói chuyện nghe như thế à?', mood: 'flustered' },
+            ],
           },
           {
             id: 'office-date-8-c',
             en: "It's me or the phone. Pick one.",
             vi: 'Anh hoặc cái điện thoại. Em chọn đi.',
             points: -10,
-            reply: [{ who: 'them', en: "Don't do that. Don't make me fail at one more thing.", vi: 'Đừng làm thế. Đừng bắt em làm hỏng thêm một chuyện nữa.', mood: 'hurt' }],
+            sets: ['office-bad-8'],
+            rejoin: 'end',
+            reply: [
+              { who: 'them', en: "Don't do that. Don't make me fail at one more thing.", vi: 'Đừng làm thế. Đừng bắt em làm hỏng thêm một chuyện nữa.', mood: 'hurt' },
+              { who: 'them', en: "Then I'll make it easy for you. Go home.", vi: 'Vậy để em làm cho dễ. Anh về đi.', mood: 'serious' },
+              { who: 'narr', vi: 'Bạn về. Hai hộp cơm ở lại trên bàn, cạnh cuốn sổ xanh.' },
+            ],
           },
         ],
       },
+      choices: [
+        {
+          id: 'phone',
+          after: 4,
+          hear: [4],
+          q: 'Chuông reo tới hồi thứ ba. Bạn nói gì?',
+          options: [
+            {
+              id: 'office-date-8-e',
+              en: 'I know. Go on, pick it up.',
+              vi: 'Anh biết. Em nghe đi.',
+              points: 10,
+              heard: true,
+              reply: [{ who: 'them', en: "Hello? Yes. No, it's not too late. It's never too late.", vi: 'A lô? Vâng. Không, chưa muộn đâu ạ. Chẳng bao giờ muộn cả.', mood: 'neutral' }],
+            },
+            {
+              id: 'office-date-8-f',
+              en: "Then answer it. I'll find us some forks.",
+              vi: 'Vậy em nghe đi. Anh đi kiếm nĩa cho hai đứa.',
+              points: 15,
+              heard: true,
+              reply: [{ who: 'them', en: "Hello? No, nobody's here. I mean, somebody is. Somebody's here.", vi: 'A lô? Không, ở đây có ai đâu. À, có chứ. Có một người.', mood: 'flustered' }],
+            },
+            {
+              id: 'office-date-8-g',
+              en: "Thank you. Just let it ring. Let's eat.",
+              vi: 'Cảm ơn em. Cứ để nó reo. Mình ăn thôi.',
+              points: -5,
+              heard: false,
+              reply: [
+                { who: 'them', en: "No, I can't not answer it. I have to.", vi: 'Không, em không thể không nghe máy. Em phải nghe.', mood: 'sad', careful: true },
+                { who: 'them', en: 'Hello? Yes, this is Sarah.', vi: 'A lô? Vâng, tôi là Sarah.', mood: 'neutral' },
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       id: 'office-date-9',
       title: 'Hẹn hò lần chín: tháng sau là hôm nay',
-      scene: 'Cuối con đường chạy qua cánh đồng là nông trại của bố Sarah. Cô ngồi trên hàng rào, đi ủng, không đồng hồ.',
+      scene: 'Cuối con đường chạy qua cánh đồng là nông trại của bố Sarah. Cô ngồi trên hàng rào, đi ủng, không đồng hồ. Dưới ao có đúng một con vịt.',
+      // the key line (5) turns on fifty / fifteen
       lines: [
-        { who: 'them', en: 'You said pick one. I left the phone in a drawer. Back in town.', vi: 'Anh bảo em chọn đi. Em để điện thoại trong ngăn kéo rồi. Ở tận thị trấn.', if: 'office-date-8-c', mood: 'sad', outfit: 'everyday' },
-        { who: 'them', en: "You came all this way? I didn't even send you the address.", vi: 'Anh đến tận đây á? Em còn chưa gửi địa chỉ cho anh.', unless: 'office-date-8-c', mood: 'surprised', outfit: 'everyday' },
+        { who: 'them', en: 'You said pick one. I left the phone in a drawer. Back in town.', vi: 'Anh bảo em chọn đi. Em để điện thoại trong ngăn kéo rồi. Ở tận thị trấn.', if: 'office-bad-8', mood: 'sad', outfit: 'everyday' },
+        { who: 'them', en: "You came all this way? I didn't even send you the address.", vi: 'Anh đến tận đây á? Em còn chưa gửi địa chỉ cho anh.', unless: 'office-bad-8', mood: 'surprised', outfit: 'everyday' },
         { who: 'you', en: 'Your dad called the office. He asked me to bring gloves.', vi: 'Bố em gọi tới văn phòng. Bố dặn anh mang găng tay theo.' },
-        { who: 'them', en: "That means he likes you. He's got you down for the tomatoes.", vi: 'Thế là bố quý anh đấy. Bố xếp anh vào việc hái cà chua rồi.', mood: 'laugh' },
-        { who: 'narr', vi: 'Bố Sarah đi ngang qua, chỉ con vịt dưới ao: "Hồi bé nó ngồi xem vịt cả buổi. Tôi có bao giờ bảo nó dậy đâu."' },
-        { who: 'them', en: 'I used to just sit there. For hours. I forgot I could do that.', vi: 'Hồi đó em cứ ngồi thế thôi. Hàng tiếng liền. Em quên mất là mình làm được.', mood: 'cry' },
+        { who: 'them', en: "I've been saying next month for two years. Today I just got on the bus.", vi: 'Em cứ hẹn bố tháng sau, suốt hai năm trời. Hôm nay em cứ thế lên xe thôi.', mood: 'wistful' },
         { who: 'them', en: 'I called my boss. No more meetings after five. He said, "Fine."', vi: 'Em gọi cho sếp rồi. Sau năm giờ là không họp hành gì nữa. Sếp bảo: "Được".', mood: 'relieved' },
-        { who: 'them', en: 'Eight years. All I had to do was ask.', vi: 'Tám năm trời. Hóa ra chỉ cần hỏi một câu.', mood: 'tease' },
+        { who: 'them', en: "All I had to do was ask. Oh, and I've got fifty days off.", vi: 'Hóa ra chỉ cần hỏi một câu. À, mà em còn năm mươi ngày nghỉ nữa.', mood: 'relieved' },
+        { who: 'them', en: "If I stop being busy, what if there's nobody there? Just an empty desk.", vi: 'Lỡ hết bận rồi mà bên trong chẳng còn ai thì sao? Chỉ là một cái bàn trống.', mood: 'sad' },
+        { who: 'you', en: "There's somebody there. She draws ducks.", vi: 'Có người ở đó mà. Cô ấy hay vẽ vịt.' },
+        { who: 'narr', vi: 'Cô im lặng một lúc, rồi rút trong túi áo ra một tờ giấy kẻ hai cột. Cột của bạn: "Vịt, một." Cột của cô: "Bữa tối, chín."', mood: 'moved' },
+        { who: 'them', en: "I kept a page. Nine dinners, one duck. I think I owe you eight.", vi: 'Em có ghi sổ. Chín bữa tối, một con vịt. Chắc em còn nợ anh tám.', mood: 'nervous' },
       ],
       choice: {
         after: 5,
-        q: 'Sarah nhìn con vịt trôi trên ao. Bạn nói gì?',
+        hear: [5],
+        q: 'Sarah nhìn xuống ao, chân đung đưa. Bạn nói gì?',
         options: [
           {
-            id: 'office-date-9-a',
-            en: "Move over. I'll sit with you.",
-            vi: 'Ngồi xích qua đi. Anh ngồi với em.',
+            id: 'office-date-9-d',
+            en: "Fifty? Move over, then. I'm sitting down.",
+            vi: 'Năm mươi á? Vậy ngồi xích qua. Anh ngồi đây luôn.',
             points: 20,
+            heard: true,
             reply: [{ who: 'them', en: "We don't have to talk. We can just look at the duck.", vi: 'Mình không cần nói gì đâu. Cứ ngồi ngắm con vịt thôi.', mood: 'love' }],
           },
           {
-            id: 'office-date-9-b',
-            en: "What's on your list today?",
-            vi: 'Hôm nay danh sách của em có gì?',
-            points: 15,
-            reply: [{ who: 'them', en: 'One thing. "Sit down." I\'ve already crossed it off.', vi: 'Đúng một việc. "Ngồi xuống". Em gạch đi rồi.', mood: 'proud' }],
+            id: 'office-date-9-e',
+            en: "Fifty? That's nearly two months!",
+            vi: 'Năm mươi á? Gần hai tháng còn gì!',
+            points: 10,
+            heard: true,
+            reply: [{ who: 'them', en: "I know. I don't have a list for that.", vi: 'Em biết. Em làm gì có danh sách cho chừng ấy ngày.', mood: 'worried' }],
           },
           {
-            id: 'office-date-9-c',
-            en: 'So when are you coming back to work?',
-            vi: 'Thế bao giờ em đi làm lại?',
-            points: 0,
-            reply: [{ who: 'them', en: "Next month. I'm kidding. Monday. Ask me on Monday.", vi: 'Tháng sau. Em đùa đấy. Thứ Hai. Thứ Hai hẵng hỏi em.', mood: 'pout' }],
+            id: 'office-date-9-f',
+            en: "Two weeks! Great. Let's plan every day.",
+            vi: 'Hai tuần! Tuyệt. Mình lên kế hoạch từng ngày đi.',
+            points: -5,
+            heard: false,
+            reply: [
+              { who: 'them', en: 'Not fifteen. Fifty. Five, zero.', vi: 'Không phải mười lăm. Năm mươi. Năm, không.', mood: 'tease', careful: true },
+              { who: 'them', en: 'And no plans. That was the whole idea.', vi: 'Mà không kế hoạch gì hết. Ý em là thế đấy.', mood: 'pout' },
+            ],
           },
         ],
       },
+      choices: [
+        {
+          id: 'page',
+          after: 9,
+          q: 'Cô chìa tờ giấy cho bạn. Bạn làm gì?',
+          options: [
+            {
+              id: 'office-date-9-g',
+              act: 'touch',
+              vi: 'Xé đôi tờ giấy.',
+              points: 20,
+              reply: [
+                { who: 'them', en: 'That was my only copy.', vi: 'Em có mỗi bản đó thôi đấy.', mood: 'surprised' },
+                { who: 'you', en: 'I know.', vi: 'Anh biết.' },
+                { who: 'narr', vi: 'Sarah xé phần của mình làm đôi nữa, rất ngay ngắn, theo đúng nếp gấp.', mood: 'laugh' },
+              ],
+            },
+            {
+              id: 'office-date-9-h',
+              en: "I'll take them one at a time.",
+              vi: 'Anh nhận từng bữa một.',
+              points: 15,
+              reply: [{ who: 'them', en: "Then the first one's tonight. My dad's cooking. I'm sorry.", vi: 'Vậy bữa đầu là tối nay. Bố em nấu. Em xin lỗi trước.', mood: 'laugh' }],
+            },
+            {
+              id: 'office-date-9-i',
+              en: 'Nine. The duck was an accident.',
+              vi: 'Chín chứ. Vụ con vịt là lỡ thôi mà.',
+              points: 0,
+              reply: [
+                { who: 'them', en: 'Noted.', vi: 'Đã ghi nhận.', mood: 'serious' },
+                { who: 'narr', vi: 'Rồi cô bật cười. Lâu nay chữ đó lạnh ngắt; giờ thì hết rồi.', mood: 'laugh' },
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       id: 'office-date-10',
       title: 'Hẹn hò lần mười: trang cuối',
-      scene: 'Chiều Chủ nhật trên ghế đá công viên. Bên hồ có một đàn vịt. Sarah không mang sổ xanh, cũng không mang sổ đỏ.',
+      scene: 'Chiều Chủ nhật trên ghế đá công viên. Sarah chỉ mang theo cuốn sổ màu vàng. Xa xa, lớp của thầy Daniel ngồi trên cỏ, ai cũng cố không nhìn sang.',
       lines: [
         { who: 'them', en: 'I finished it. The ending. It took me one afternoon.', vi: 'Em viết xong rồi. Đoạn kết ấy. Mất đúng một buổi chiều.', mood: 'excited' },
-        { who: 'you', en: 'After eight years? How does it end?', vi: 'Sau tám năm á? Kết thế nào?' },
+        { who: 'other', as: 'school', en: 'They were wondering. No pressure at all. I was wondering, mostly.', vi: 'Cả lớp đang thắc mắc. Không ép gì đâu nhé. Chủ yếu là tôi thắc mắc.' },
+        { who: 'them', en: "You read it. Out loud. I'm asking you to.", vi: 'Anh đọc đi. Đọc to lên. Là em nhờ anh đấy.', mood: 'gentle' },
         { who: 'narr', vi: 'Trang cuối: hồ đóng băng, ông Vịt ngã oạch, cặp văng đi mất. Một chú vịt đeo kính chìa cánh ra đỡ ông dậy.' },
-        { who: 'them', en: "He loses his briefcase. And he doesn't go back for it.", vi: 'Ông ấy làm mất cái cặp. Và ông không quay lại lấy.', mood: 'gentle' },
-        { who: 'you', en: "Who's the duck with the glasses?", vi: 'Con vịt đeo kính là ai thế?' },
-        { who: 'them', en: "He's the one who kept waiting for Mr. Duck. He's you.", vi: 'Là người cứ chờ ông Vịt mãi. Là anh đấy.', mood: 'love' },
+        { who: 'you', en: '"He loses his briefcase. And he doesn\'t go back for it."', vi: '"Ông ấy làm mất cái cặp. Và ông không quay lại lấy."' },
+        { who: 'them', en: 'The one with the glasses kept waiting for him. That\'s you.', vi: 'Chú vịt đeo kính cứ chờ ông ấy mãi. Là anh đấy.', mood: 'love' },
         { who: 'them', en: "I love you. It's not on any list. I just wanted to say it.", vi: 'Em yêu anh. Câu này không có trong danh sách nào cả. Em chỉ muốn nói thôi.', mood: 'love' },
-        { who: 'them', en: "Now sit here with me. We've got nothing to do until dark.", vi: 'Giờ ngồi đây với em. Tới tối mình chẳng có việc gì cả.', mood: 'gentle' },
+        { who: 'other', as: 'school', en: "Oh. That's rather good. Right, everyone, let's go and look at some ducks.", vi: 'Ồ. Hay đấy chứ. Nào, cả lớp, mình đi ngắm vịt thôi.' },
+        { who: 'them', en: "Tuesdays are full again, by the way. It just says 'you.'", vi: 'À, thứ Ba của em lại kín rồi. Chỉ ghi mỗi chữ "anh".', if: 'tuesday', mood: 'tease' },
+        { who: 'them', en: "Now sit here with me. We've got nothing to do until dark.", vi: 'Giờ ngồi đây với em. Tới tối mình chẳng có việc gì cả.', unless: 'tuesday', mood: 'gentle' },
       ],
       choice: {
         after: 6,
@@ -395,7 +709,10 @@ export const SUITOR: Suitor = {
             en: 'Is there a sequel?',
             vi: 'Có phần hai không em?',
             points: 15,
-            reply: [{ who: 'them', en: "There might be. He's got a lot of free time now.", vi: 'Có thể lắm. Giờ ông ấy rảnh nhiều mà.', mood: 'tease' }],
+            reply: [
+              { who: 'them', en: "There might be. He's got a lot of free time now.", vi: 'Có thể lắm. Giờ ông ấy rảnh nhiều mà.', mood: 'tease' },
+              { who: 'other', as: 'school', en: 'Oh, I do hope so.', vi: 'Ồ, tôi mong lắm đấy.' },
+            ],
           },
         ],
       },
