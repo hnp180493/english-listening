@@ -140,6 +140,25 @@ export function miniView(player: Pt, yaw: number, rimPx: number, radius: number)
   return { cx: player.x, cy: player.y, scale: rimPx / radius, yaw, tilt: 1 };
 }
 
+/**
+ * The minimap's streets and houses are drawn once on a patch this many times its size, round where the player was, and
+ * cut out of it as they walk (drawn whole for each picture they were a tenth of the town's frame: docs/town.md §52).
+ */
+export const PATCH_TIMES = 2.5;
+
+/**
+ * Where on the patch (device px, whole ones: a cut between two pixels would blur) the minimap of `player` begins; null
+ * when it would reach over the patch's edge, or the patch is another size: draw a new one round them.
+ */
+export function patchCut(patch: { view: MapView; side: number }, player: Pt, scale: number, miniPx: number, dpr: number): Pt | null {
+  if (patch.view.scale !== scale) return null;
+  const at = toBox(patch.view, { w: patch.side, h: patch.side }, player.x, player.y);
+  const x = Math.round((at.x - miniPx / 2) * dpr);
+  const y = Math.round((at.y - miniPx / 2) * dpr);
+  const room = Math.floor((patch.side - miniPx) * dpr);
+  return x >= 0 && y >= 0 && x <= room && y <= room ? { x, y } : null;
+}
+
 /** The distance between two points of the grid, in tile edges. */
 export function gridDistance(a: Pt, b: Pt): number {
   return Math.hypot(a.x - b.x, a.y - b.y);

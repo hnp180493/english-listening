@@ -38,6 +38,7 @@ function offscreen(): WebGLRenderer | null {
     r.outputColorSpace = SRGBColorSpace;
     r.setClearColor(0x000000, 0);
     r.setPixelRatio(1);
+    r.debug.checkShaderErrors = import.meta.env.DEV;
     // a lost context (the stage took the GPU's last one, a driver reset): the next picture makes a new renderer
     cv.addEventListener('webglcontextlost', () => {
       if (renderer === r) renderer = null;

@@ -10,8 +10,9 @@
 //
 // The wedding's clothes are ./vrmWedding.ts (skinned to the body, not hung on one bone).
 
-import { BufferGeometry, CanvasTexture, Color, NearestFilter, RepeatWrapping, SRGBColorSpace, DoubleSide, Float32BufferAttribute, FrontSide, Group, Matrix4, Mesh, CatmullRomCurve3, CylinderGeometry, Quaternion, TubeGeometry, Vector3, type Material, type Object3D, type Texture } from 'three';
+import { BufferGeometry, Color, NearestFilter, RepeatWrapping, SRGBColorSpace, DoubleSide, Float32BufferAttribute, FrontSide, Group, Matrix4, Mesh, CatmullRomCurve3, CylinderGeometry, Quaternion, Texture, TubeGeometry, Vector3, type Material, type Object3D } from 'three';
 import { MToonMaterial, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
+import { drawable, scratch } from './scratch';
 
 export type Garment =
   | { kind: 'apron'; color: string; /** A second colour: vertical stripes of it and `color` (Hal's blue and white). */ stripe?: string }
@@ -83,16 +84,16 @@ export function cutoutOf(mesh: Mesh): Texture | null {
   const map = mat?.map;
   const img = map?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
   if (!map || !img || typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = Math.min(1024, img.width);
-  c.height = Math.min(1024, img.height);
-  const g = c.getContext('2d');
-  if (!g || !c.width || !c.height) return null;
-  g.drawImage(img, 0, 0, c.width, c.height);
+  const w = Math.min(1024, img.width);
+  const h = Math.min(1024, img.height);
+  const g = w && h ? scratch(w, h) : null;
+  if (!g) return null;
+  g.drawImage(drawable(img), 0, 0, w, h);
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = '#fff';
-  g.fillRect(0, 0, c.width, c.height);
-  const t = new CanvasTexture(c);
+  g.fillRect(0, 0, w, h);
+  const t = new Texture(g.getImageData(0, 0, w, h));
+  t.needsUpdate = true;
   t.flipY = map.flipY;
   t.wrapS = map.wrapS;
   t.wrapT = map.wrapT;
@@ -102,16 +103,13 @@ export function cutoutOf(mesh: Mesh): Texture | null {
 
 /** A reader of a picture's pixels (r, g, b, a: 0–255) at (u, v), glTF's way up; null without a canvas. */
 function pixels(map: Texture | null | undefined): ((u: number, v: number) => [number, number, number, number]) | null {
-  const img = map?.image as CanvasImageSource | undefined;
+  const img = map?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
   if (!img || typeof document === 'undefined') return null;
   try {
     const S = 512;
-    const c = document.createElement('canvas');
-    c.width = S;
-    c.height = S;
-    const g = c.getContext('2d', { willReadFrequently: true });
+    const g = scratch(S, S);
     if (!g) return null;
-    g.drawImage(img, 0, 0, S, S);
+    g.drawImage(drawable(img), 0, 0, S, S);
     const d = g.getImageData(0, 0, S, S).data;
     const at = (t: number): number => Math.min(S - 1, Math.floor((t - Math.floor(t)) * S));
     return (u, v) => {
@@ -445,23 +443,21 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
       return null;
     }
     // (stripes: a picture of two bands repeated across the body, its u from the vertex's x, before the geometry is moved to the bone)
-    let stripes: CanvasTexture | null = null;
+    let stripes: Texture | null = null;
     if (stripe && typeof document !== 'undefined') {
       const pos = geo.getAttribute('position');
       const uv = new Float32Array(pos.count * 2);
       const band = b.tall * 0.034;
       for (let i = 0; i < pos.count; i++) uv.set([pos.getX(i) / (2 * band) + 500, 0.5], i * 2);
       geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-      const cv = document.createElement('canvas');
-      cv.width = 2;
-      cv.height = 1;
-      const x = cv.getContext('2d');
+      const x = scratch(2, 1);
       if (x) {
         x.fillStyle = color;
         x.fillRect(0, 0, 1, 1);
         x.fillStyle = stripe;
         x.fillRect(1, 0, 1, 1);
-        stripes = new CanvasTexture(cv);
+        stripes = new Texture(x.getImageData(0, 0, 2, 1));
+        stripes.needsUpdate = true;
         stripes.wrapS = RepeatWrapping;
         stripes.magFilter = NearestFilter;
         stripes.minFilter = NearestFilter;

@@ -1726,6 +1726,15 @@ export function projectColliders(ids: readonly string[] | undefined): Collider[]
   return out;
 }
 
+/** The tiles ("x,y") whose centre is nearer than `near` to any of these people. */
+export function crowdedTiles(people: readonly Pt2[], near: number): Set<string> {
+  const out = new Set<string>();
+  for (const o of people)
+    for (let y = Math.floor(o.y - near - 0.5); y <= Math.ceil(o.y + near); y++)
+      for (let x = Math.floor(o.x - near - 0.5); x <= Math.ceil(o.x + near); x++) if (Math.hypot(o.x - x - 0.5, o.y - y - 0.5) < near) out.add(`${x},${y}`);
+  return out;
+}
+
 export class TownSim {
   /** The town as it stands now (core/town/colliders.ts walkWorld: what is built and bought blocks the way). */
   world: TownWorld;
@@ -1868,7 +1877,8 @@ export class TownSim {
    * the same tile (owner 2026-12-01: "đứng một đống… chồng chéo overlap").
    */
   private storyStandTile(r: Resident): Tile {
-    return this.waitStands().get(r.place.id) ?? (r.lodger ? this.lodgerStand(r) : { ...r.place.door });
+    const waits = this.waitStands().get(r.place.id);
+    return waits ? { ...waits } : (r.lodger ? this.lodgerStand(r) : { ...r.place.door });
   }
 
   /**
@@ -1879,6 +1889,15 @@ export class TownSim {
    * answer every frame (nothing here looks at where anybody stands now), so nobody hops from spot to spot.
    */
   private waitStands(): Map<string, Tile> {
+    // (worked out once a step: each of those waiting asks, every step)
+    if (this.waits && this.waits.at === this.time && this.waits.markers === this.markers && this.waits.meet === this.meet && this.waits.world === this.world && this.waits.n === this.residents.size) return this.waits.stands;
+    const stands = this.findWaitStands();
+    this.waits = { at: this.time, markers: this.markers, meet: this.meet, world: this.world, n: this.residents.size, stands };
+    return stands;
+  }
+  private waits: { at: number; markers: unknown; meet: unknown; world: unknown; n: number; stands: Map<string, Tile> } | null = null;
+
+  private findWaitStands(): Map<string, Tile> {
     const out = new Map<string, Tile>();
     const used = new Set<string>();
     const key = (t: Tile) => `${t.x},${t.y}`;
@@ -3371,7 +3390,9 @@ export class TownSim {
   private playerPath(target: Tile, people: readonly Pt2[] = this.peopleExcept(this.player)): Tile[] {
     const p = this.player;
     const from = this.from();
-    const path = findPath(from, target, this.world, (t) => (people.some((o) => Math.hypot(o.x - t.x - 0.5, o.y - t.y - 0.5) < PERSONAL) ? DETOUR : 0));
+    // (the tiles people stand at, marked once: asked of everybody for every step tried, a click across Westbay cost 0.1 s)
+    const taken = crowdedTiles(people, PERSONAL);
+    const path = findPath(from, target, this.world, (t) => (taken.has(`${t.x},${t.y}`) ? DETOUR : 0));
     // standing by a post on a closed tile: first onto the open tile the walk starts from
     if (path.length > 0 && !sameTile(from, p.tile)) path.unshift(from);
     return path.length > 0 ? smoothPath(p.x, p.y, path, this.world, people) : [];

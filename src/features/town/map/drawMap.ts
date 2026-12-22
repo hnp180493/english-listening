@@ -270,7 +270,10 @@ export function drawMap(ctx: CanvasRenderingContext2D, scene: MapScene, v: MapVi
     ctx.fillStyle = ink(C.waterDeep);
     ctx.fillRect(-reach, -reach, size + reach * 2, size + reach * 2);
     const k = scene.coast.step + 0.05;
+    // (a minimap: the cells it shows, not the whole range)
+    const far = opts.mini ? opts.mini.rim / v.scale + 2 : Infinity;
     for (const c of scene.coast.cells) {
+      if (Math.abs(c.x - v.cx) > far || Math.abs(c.y - v.cy) > far) continue;
       ctx.fillStyle = ink(c.c);
       ctx.fillRect(c.x - 0.03, c.y - 0.03, k, k);
     }

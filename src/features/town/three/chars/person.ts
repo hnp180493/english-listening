@@ -13,6 +13,7 @@ import { castLook, hashString, hasExtra, isCastId } from './looks';
 import { materials, setNightTint } from './materials';
 import { makeProp, type PropId, type PropRig } from './props';
 import type { SceneOutfit } from './outfits';
+import { restWhileHidden } from './restBounds';
 import { CLASSIC_COLOURS, classicWeddingPieces, type WeddingRole } from './wedding';
 import { talkFaceOf } from '../../engine/talkFace';
 
@@ -169,6 +170,9 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
   const root = new Group();
   root.name = `character-${id}`;
   root.add(pivot);
+  // (somebody off the stage, and the code body under an avatar)
+  restWhileHidden(root);
+  restWhileHidden(pivot);
 
   const anim = new Animator({ seed: hashString(id), scale, tiles: TILE_SCALE * scale, mood: opts.mood });
   if (opts.seat !== undefined) anim.seat = opts.seat / tiles;

@@ -3,6 +3,7 @@
 import type { Scene } from 'three';
 import type { VehicleKind } from '../../../../data/townWorld';
 import type { TownSim } from '../../engine/sim';
+import type { Posing } from '../detail';
 import type { TownScene } from './world3d';
 
 export interface StageExtraCtx {
@@ -19,6 +20,8 @@ export interface StageExtraCtx {
   /** The car ridden takes this much damage: it slows; at 0 the engine dies and the learner steps out. Null: not a car, or on foot. */
   scuffRide?: () => void;
   wearRide?: (damage: number) => { durability: number; wrecked: boolean } | null;
+  /** Who is posed how often (../detail.ts poseEvery): the view's middle, how far people are drawn, the level's share. */
+  posing?: () => Posing;
   /** The player is in a room (the world is not drawn). */
   inRoom: () => boolean;
   /** Hide the walker while they are inside the ambulance (the ride draws the van, not a body through its side). */

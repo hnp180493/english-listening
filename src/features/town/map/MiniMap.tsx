@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { TOWN_WORLD, type TownWorld } from '../../../data/townWorld';
-import { paletteFor, type TownTheme } from '../engine/palette';
+import { paletteFor, type TownPalette, type TownTheme } from '../engine/palette';
 import type { MapSnapshot, StageState, TownStageHandle } from '../engine/stage';
-import { drawMap, mapScene } from './drawMap';
+import { drawMap, mapScene, type MapScene } from './drawMap';
 import { homeMarkColors, MAP_ART, markerColor } from './mapArtData';
 import { HOME_BUILT, HOME_SITE } from '../../../data/townHomeSite';
 import { PLACE_ART } from './mapGeo';
-import { arrowRotation, MAP_YAW0, miniView, toBox } from './mapView';
+import { arrowRotation, MAP_YAW0, miniView, PATCH_TIMES, patchCut, toBox, type MapView } from './mapView';
 import './map.css';
 
 /** The minimap's size (CSS px; map.css .town-map-mini) and how many tile edges from the player to its rim. */
@@ -72,13 +72,16 @@ export default function MiniMap({ stage, state, hint, theme, onOpen, world = TOW
     const c = canvasRef.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
+    // the streets and houses round the player, drawn once and cut from as they walk (mapView.ts patchCut)
+    const patch = document.createElement('canvas').getContext('2d');
+    const side = Math.round(MINI_PX * PATCH_TIMES);
+    let drawn: { view: MapView; side: number; scene: MapScene; pal: TownPalette; dpr: number } | null = null;
     const loop = { id: 0, last: null as MapSnapshot | null, at: -Infinity };
     const tick = (now: number) => {
       loop.id = requestAnimationFrame(tick);
       // not on the screen (a phone, a talk, a panel: display none): nothing to draw
       if (c.offsetParent === null) return;
-      // the whole map is drawn again for each change: while the player walks, MINI_EVERY_MS apart (a walk changed it
-      // every frame, and its redraw was the town's largest maker of garbage after the avatars: docs/town.md §38)
+      // while the player walks, MINI_EVERY_MS apart (a walk changes it every frame: docs/town.md §38)
       if (!dirty.current && now - loop.at < MINI_EVERY_MS) return;
       const s = stage.current?.mapSnapshot();
       if (!s || s.away) return;
@@ -93,7 +96,22 @@ export default function MiniMap({ stage, state, hint, theme, onOpen, world = TOW
       const rim = MINI_PX / 2;
       const v = miniView(s.player, MAP_YAW0, rim, MINI_RADIUS);
       const p = palRef.current;
-      drawMap(ctx, sceneRef.current, v, box, dpr, p, { mini: { rim } });
+      const scene = sceneRef.current;
+      let cut = drawn && drawn.scene === scene && drawn.pal === p && drawn.dpr === dpr ? patchCut(drawn, s.player, v.scale, MINI_PX, dpr) : null;
+      if (patch && !cut) {
+        const view = { ...v };
+        const wide = Math.round(side * dpr);
+        if (patch.canvas.width !== wide) patch.canvas.width = patch.canvas.height = wide;
+        // (to the patch's corners)
+        drawMap(patch, scene, view, { w: side, h: side }, dpr, p, { mini: { rim: side * Math.SQRT1_2 } });
+        drawn = { view, side, scene, pal: p, dpr };
+        cut = patchCut(drawn, s.player, v.scale, MINI_PX, dpr);
+      }
+      if (patch && cut) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(patch.canvas, cut.x, cut.y, px, px, 0, 0, px, px);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      } else drawMap(ctx, scene, v, box, dpr, p, { mini: { rim } });
       // the way to the quest followed, like a satnav's (owner, 2026-11-26: "minimap cũng cần highlight đoạn đường đi"),
       // inside the round; its end on the rim when it is further than the map shows
       if (s.guide && s.guide.length > 1) {

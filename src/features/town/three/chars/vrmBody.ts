@@ -20,8 +20,8 @@
 
 import { AnimationMixer, Box3, BoxGeometry, Color, CylinderGeometry, Euler, Group, MathUtils, Mesh, MeshStandardMaterial, Quaternion, SkinnedMesh, SphereGeometry, TorusGeometry, Vector3, type AnimationAction, type AnimationClip, type BufferGeometry, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
 import { BODY, C, J, LEG_REACH, type EyeState, type MouthState } from './anim';
 import { HEAD } from './body';
 import { hatGeometry } from './hats';
@@ -41,6 +41,10 @@ import { dressWedding } from './vrmWedding';
 import { dressOutfit } from './vrmOutfits';
 import type { SceneOutfit } from './outfits';
 import type { WeddingRole } from './wedding';
+import { breathe } from './dressPace';
+import { readyScratches } from './scratch';
+import { boxAtRest, restSpheres } from './restBounds';
+import { vrmLoader } from './vrmLoader';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
 import { getTownUi } from '../../townUi';
 import { MOOD_EYES_MOUTH, MOOD_VRM } from './feelFace';
@@ -96,37 +100,17 @@ function clipRigFor(src: GLTF, key: string, scene: Object3D, proxy: Object3D, pe
 }
 
 /**
- * An avatar's box at rest, by its file and build (`boxKey`): measured once. Box3.setFromObject skins every vertex of
- * every skinned mesh on the main thread (three's SkinnedMesh.computeBoundingBox), tens of milliseconds an avatar, and
- * people are dressed again and again as they come near (vrmPeople MAX): the top allocation of a walk (docs/town.md §38).
+ * An avatar's box at rest, by its file and build (`boxKey`): measured once (./restBounds.ts), and people are dressed
+ * again and again as they come near (vrmPeople MAX): docs/town.md §38.
  */
 const boxes = new Map<string, Box3>();
 function restBox(scene: Object3D, key: string): Box3 {
   let b = boxes.get(key);
   if (!b) {
-    b = new Box3().setFromObject(scene);
+    b = boxAtRest(scene);
     boxes.set(key, b);
   }
   return b.clone();
-}
-
-/**
- * Each skinned mesh's sphere from its geometry at rest (with room for a pose). Three would otherwise skin every vertex
- * to find it the first time the mesh is drawn (SkinnedMesh.computeBoundingSphere, for sorting: avatars are never
- * frustum-culled here), on the main thread, at the moment the avatar appears.
- */
-function restSpheres(scene: Object3D): void {
-  scene.traverse((o) => {
-    const m = o as SkinnedMesh;
-    if (!m.isSkinnedMesh || m.boundingSphere) return;
-    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-    const g = m.geometry.boundingSphere;
-    if (!g) return;
-    // (at rest the skinned positions are the geometry's own)
-    const sphere = g.clone();
-    sphere.radius *= 1.5;
-    m.boundingSphere = sphere;
-  });
 }
 
 /** The share of the code body's leg swing a VRM takes (its legs are about three times as long for the same pace). */
@@ -426,8 +410,9 @@ export interface Worn {
  * (the code-built body simply stays).
  */
 export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<VrmWear> = {}, gone: () => boolean = () => false): Promise<Worn | null> {
-  const loader = new GLTFLoader();
-  loader.register((parser) => new VRMLoaderPlugin(parser));
+  // (the first one is the learner's own, behind the loading card)
+  readyScratches();
+  const loader = vrmLoader();
   // (the clips come with the first avatar, beside it; a file that does not load leaves the code's motion)
   const clipsAt = getTownUi().motion === 'code' ? null : loadClips(import.meta.env.BASE_URL + 'anim/people.glb').catch(() => null);
   const gltf = await loader.loadAsync(url);
@@ -439,11 +424,22 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     VRMUtils.deepDispose(gltf.scene);
     return null;
   }
+  // The work on the file, a step a frame (./dressPace.ts); true: they left meanwhile, and the file is let go.
+  // (Nothing of `ch` is touched before the last step, so somebody who leaves half way is left as they were.)
+  const left = async (): Promise<boolean> => {
+    await breathe();
+    if (!gone()) return false;
+    VRMUtils.deepDispose(gltf.scene);
+    return true;
+  };
+  if (await left()) return null;
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
+  if (await left()) return null;
   VRMUtils.combineSkeletons(gltf.scene);
   VRMUtils.rotateVRM0(vrm);
   const old = vrm.meta.metaVersion === '0';
   slim(vrm.scene);
+  if (await left()) return null;
   const face = opts.face;
   const elder = face?.age === 'old';
   const tops = opts.tint ? paint(vrm.scene, opts.tint, elder) : [];
@@ -451,7 +447,10 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   // an older face, stubble: drawn on a copy of the face's texture (./vrmAge.ts; data/townVrm.ts VrmFace)
   if (face && (face.age || face.beard === 'stubble' || face.stubble)) ageFace(vrm.scene, face, seedOf(url), !!(opts.bald || opts.crop));
   // an older body and face: the eyes, the nose, the cheeks and the belly moved on the avatar's own vertices
-  if (face?.age) ageBody(vrm.scene, (face.age === 'old' ? 1 : 0.6) * (face.weight ?? 1));
+  if (face?.age) {
+    if (await left()) return null;
+    ageBody(vrm.scene, (face.age === 'old' ? 1 : 0.6) * (face.weight ?? 1));
+  }
   if (opts.bald || opts.crop)
     vrm.scene.traverse((o) => {
       const m = o as Mesh;
@@ -485,11 +484,12 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   // (the box at rest is the same for every avatar of this file and build: measured once, restBox)
   const boxKey = `${url}|${kidKind ?? ''}|${opts.head ?? 1}`;
   const headK = kidKind ? kidBuild(vrm, KID_BUILD[kidKind], boxKey) : 1;
-  restSpheres(vrm.scene);
-
+  if (await left()) return null;
   // sizes, in the VRM's own units (before the holder's scale)
   vrm.scene.updateMatrixWorld(true);
   const box = restBox(vrm.scene, boxKey);
+  restSpheres(vrm.scene, box);
+  if (await left()) return null;
   const tall = Math.max(0.01, box.max.y - box.min.y);
   const yOf = (name: VRMHumanBoneName): number => bone(name)?.getWorldPosition(_v).y ?? 0;
   const hipsRest = hips ? hips.position.clone() : new Vector3();

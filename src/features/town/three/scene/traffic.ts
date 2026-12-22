@@ -11,6 +11,7 @@ import { lightAt, type Light, type RoadNet } from '../../../../core/town/streets
 import { getTownUi } from '../../townUi';
 import { createCharacter, passerLook, type Character3DPlus } from '../characters';
 import { dressWhenNear, parkAvatar, standInWhileBare, undressNow } from '../chars/vrmPeople';
+import { poseEvery } from '../detail';
 import { assignDrivers } from './driverSeats';
 import { Merge, shapes } from './merge';
 import type { StageExtraCtx } from './stageExtra';
@@ -77,6 +78,8 @@ export class TrafficLayer {
   private readonly punching = new WeakSet<Character3DPlus>();
   /** Drivers taking a punch: the flinch started once, like the punch. */
   private readonly hitting = new WeakSet<Character3DPlus>();
+  /** How each driver was last posed: the time and the frames since, which way, in which light, in which body. */
+  private readonly posed = new WeakMap<Character3DPlus, { lag: number; frames: number; heading: number; night: number; body: Character3DPlus['update'] }>();
   private lastPhase = '';
   private t = 0;
   private readonly m = new Matrix4();
@@ -248,14 +251,35 @@ export class TrafficLayer {
     ch.setSeatHeight(seat.h);
     ch.ride = kind;
     ch.setAction('sit');
-    ch.setNight(night);
     const anime = getTownUi().people === 'anime';
     if (anime) {
       const p = this.ctx.sim.player;
       // (penalise distance so walkers keep the avatar budget; near cars still dress)
       dressWhenNear(ch, (px - p.x) * DRIVER_FAR, (py - p.y) * DRIVER_FAR);
     } else undressNow(ch);
-    ch.update(dt, 0);
+    this.pose(ch, px, py, heading, dt, night);
+  }
+
+  /**
+   * The driver's own pose: the ones near the middle of the view every frame, as the people on foot; the others less
+   * often, the time kept (../detail.ts poseEvery). Every driver of the city was posed every frame, hair and all, the
+   * ones streets away too: a tenth of Westbay's frame (docs/town.md §52). They sit still, so the seat (the root, set
+   * each frame) is what is seen of it; a turn, a change of body or of light is posed at once.
+   */
+  private pose(ch: Character3DPlus, x: number, y: number, heading: number, dt: number, night: number): void {
+    const view = this.ctx.posing?.();
+    const every = view ? poseEvery(view, x, y) : 1;
+    ch.springs = every === 1 && (view?.springs ?? true);
+    const was = this.posed.get(ch);
+    if (was?.night !== night || was.body !== ch.update) ch.setNight(night);
+    if (was && was.body === ch.update && was.heading === heading && was.frames + 1 < every) {
+      was.lag += dt;
+      was.frames++;
+      was.night = night;
+      return;
+    }
+    ch.update(dt + (was?.lag ?? 0), 0);
+    this.posed.set(ch, { lag: 0, frames: 0, heading, night, body: ch.update });
   }
 
   /** The driver out of the car: on foot, walking to the learner, then the punches. */
@@ -283,11 +307,15 @@ export class TrafficLayer {
       const p = this.ctx.sim.player;
       dressWhenNear(ch, (rage.x - p.x) * DRIVER_FAR, (rage.y - p.y) * DRIVER_FAR);
     } else undressNow(ch);
+    // (on foot: posed every frame, and in the car again from new)
+    this.posed.delete(ch);
+    ch.springs = undefined;
     ch.update(dt, rage.walking ? 2.3 : 0);
   }
 
   /** Hide a driver that is not in a car this frame (their avatar kept for the next drive, first to go if needed). */
   private parkDriver(ch: Character3DPlus): void {
+    this.posed.delete(ch);
     ch.root.visible = false;
     ch.ride = null;
     parkAvatar(ch);

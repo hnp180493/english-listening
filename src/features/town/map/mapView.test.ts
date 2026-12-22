@@ -11,6 +11,8 @@ import {
   miniView,
   openView,
   panBy,
+  PATCH_TIMES,
+  patchCut,
   scaleLimits,
   toBox,
   toGrid,
@@ -194,5 +196,32 @@ describe('fitting, zooming and dragging', () => {
     close(c.y, 66);
     const rim = toBox(m, { w: 132, h: 132 }, 12.5 + 11, 30.2);
     close(Math.hypot(rim.x - 66, rim.y - 66), 66, 1e-6);
+  });
+});
+
+describe("the minimap's patch", () => {
+  const mini = 132;
+  const scale = 6;
+  const side = mini * PATCH_TIMES;
+  const patch = { view: { cx: 20, cy: 30, scale, yaw: MAP_YAW0, tilt: 1 }, side };
+
+  it('is cut in its middle for the player it was drawn round', () => {
+    const half = Math.round((side - mini) / 2 * 2);
+    expect(patchCut(patch, { x: 20, y: 30 }, scale, mini, 2)).toEqual({ x: half, y: half });
+  });
+
+  it('puts every point where a map drawn whole would, to half a pixel', () => {
+    for (const player of [{ x: 23.3, y: 28.1 }, { x: 16.7, y: 34.2 }]) {
+      const cut = patchCut(patch, player, scale, mini, 1)!;
+      const whole = toBox(miniView(player, MAP_YAW0, mini / 2, 11), { w: mini, h: mini }, 25, 31);
+      const on = toBox(patch.view, { w: side, h: side }, 25, 31);
+      expect(Math.abs(on.x - cut.x - whole.x)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(on.y - cut.y - whole.y)).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it('is drawn again past its edge, and at another scale', () => {
+    expect(patchCut(patch, { x: 50, y: 30 }, scale, mini, 1)).toBeNull();
+    expect(patchCut(patch, { x: 20, y: 30 }, 7, mini, 1)).toBeNull();
   });
 });
