@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { farLawn } from './farCity';
 import { FIELD_COLOURS, fieldAt } from './fields';
 import { buildFarCity, type FarCity } from './farCity3d';
-import { buildClouds, type Clouds } from './clouds';
+import { cloudSteps, type Clouds } from './clouds';
 import type { Materials } from './materials';
 import { C } from './palette3d';
 import { POND_BED, WATER_LEVEL } from './terrain';
@@ -497,7 +497,7 @@ export function* backdropSteps(world: TownWorld, mats: Materials): Generator<voi
 
   // ── the clouds the camera can see: on the range and over the sea at the far corners ──
   yield;
-  const clouds = buildClouds(S, heightAt);
+  const clouds = yield* cloudSteps(S, heightAt);
   group.add(clouds.mesh);
 
   return {
