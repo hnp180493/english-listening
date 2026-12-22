@@ -5297,7 +5297,7 @@ Owner: the town "lâu lâu lag". This was measured first, then fixed, then tied 
 **The walk** (`scripts/town-perf.mjs`; `node scripts/town-perf.mjs --build --label <name>`, about 5 minutes):
 - **The build.** It builds the app with `VITE_TOWN_PROBE=1` into `dist-probe/`. That flag opens `window.__town3d` and
   `?r=soft` in a built app, as they are in dev; a normal build has neither.
-- **The run.** It serves the build with `vite preview` and opens headless Edge over CDP, with admin on. Then it walks
+- **The run.** It serves the build itself and opens headless Edge over CDP, with admin on. Then it walks
   60 s through the town and 60 s through Westbay:
   - idle;
   - walking to a far resident;
@@ -6029,7 +6029,7 @@ so two walks an hour apart do not compare.
 The people's own share did not go down (town 3.1 to 3.1, Westbay 4.8 to 5.6: other crowds, rain). The 431 ms left in the
 town is one frame of drawing, most likely a shader's first use.
 
-**Left:** umbrellas in rain (the arm reaching, about 1.5 s of a 45 s walk), room building while the page is idle
+**Left** (most of it done in the second round below)**:** umbrellas in rain (the arm reaching, about 1.5 s of a 45 s walk), room building while the page is idle
 (`warmRooms`, 100-200 ms once a room), the first use of a material whose shader was not made ahead (some 20 a walk), the
 bone matrices of the avatars in view. **Not known without a real graphics card:** GPU time, the frame rate the owner sees,
 how long a shader's first use takes there. Nobody has watched the motion: drivers far out, people coming into view.
@@ -6038,3 +6038,63 @@ The walk's script: `--cpu` lists the worst hitches with what ran in them; a buil
 (`--fresh` copies it again); `extras` is Westbay's traffic. A new file in `three/chars` that imports three-vrm or the glTF
 loader must be named in vite.config.ts's `vrm` group, or the built town does not open ("reading 'hips'": it happened again
 here, and only a built app shows it).
+
+### The second round (2026-12-22, evening)
+
+Owner: still a hitch now and then in the town, Westbay worse. Found with `--cpu` profiles of both walks (a phone's core
+does about a third of this work a second, so 4 ms here is what it feels), and fixed one cause a commit:
+
+- **People off the picture were still whole people**: every node's matrix worked out, every mesh asked about, their hands,
+  hair and eyes posed. `scene/inPicture.ts` asks once a frame whose sphere the camera (or their shadow the picture) can
+  see; the others are left out of the frame and posed once in `OFF_EVERY` frames, the time kept. Drivers too.
+- **Three passes over an avatar's bones that nothing is drawn from** (chars/lean.ts): some two hundred nodes a body, only a
+  handful with a mesh under them. The bare ones are hidden from the renderer (what is hung there later shows), and the
+  second, "normalized" rig is passed over while a picture is drawn (`whileDrawing`); who asks for a bone still gets it.
+- **A hand on an umbrella or on reins** (chars/handGrip.ts): the closed fingers are worked out once, then only the arm's own
+  matrices, not the whole body's, eight times a frame. The same hold to 3e-15 over 4,000 random ones, a third of the time.
+- **The avatars' toon materials** copied every value and asked for every upload each frame; now when one changes
+  (chars/toonUpkeep.ts).
+- **Far walks** (core/town/map.ts `findPath`): plain numbers a tile instead of maps and sets, the same way tile for tile.
+- **The map's parts laid out again** (60-140 ms) each time the page handed over new lists that said the same
+  (map/drawMap.ts `mapSceneFor`), the minimap's patch drawn again with them.
+- **Opening a talk** (140 ms): every line's choices were drawn twice, the first time only to know which line is typed.
+- **Programs compiled at the wheel** (200 ms): the traffic's cars and lamps, a worn car's dents and smoke, the birds and the
+  umbrellas are in `precompile` now. One material on single meshes and on instances made three look its program up again
+  at every change: `mats.stdMany` / `stdTinted` are the twins for instances. **A new InstancedMesh takes `stdMany`.**
+- **The sea, the mountains and the clouds** (170 ms just after the town shows): made 5 ms a frame (`backdropSteps`). **The
+  café**, the first room made ahead (140 ms at the same moment), is made behind the loading card.
+- **Westbay's cars** asked of everybody in the city, for every car, whether they held it: now only of who is in front.
+
+None of it depends on "Đồ họa": every level gains, and what "Tự động" picks on a phone did not change.
+
+**Before and after** (three walks of 45 s each, old and new in turn on a quiet machine, the average of the three; ms of
+main-thread CPU):
+
+| | town before | after | Westbay before | after |
+|---|---|---|---|---|
+| a frame, average | 8.5 | 6.6 | 18.5 | 14.0 |
+| a frame, 95th percentile | 30.8 | 24.6 | 37.8 | 32.8 |
+| frames over 33 ms | 67 | 23 | 148 | 59 |
+| long tasks (> 50 ms) | 13 | 8 | 22 | 13 |
+| of them > 100 ms, the three walks | 3, 2, 1 | 2, 3, 0 | 2, 2, 3 | 0, 0, 2 |
+| longest task of the three | 265 | 222 | 157 | 144 |
+| time in long tasks | 0.97 s | 0.65 s | 1.56 s | 0.87 s |
+| garbage collected | 276 ms | 179 ms | 293 ms | 305 ms |
+| the people | 2.2 | 1.0 | 3.2 | 1.9 |
+| handing over the draw calls | 4.9 | 4.5 | 10.7 | 8.6 |
+| Westbay's traffic and drivers | | | 2.3 | 1.7 |
+
+(The "before" is smaller than the table above's "after": that one was measured on a busier machine. Only numbers of one
+table compare.) Long tasks over 100 ms are few and vary from walk to walk: read the counts, not their average. In the town
+what is left of them comes at the step into a room, behind the dark, but for the café: two of the three "after" walks were
+taken before it moved behind the loading card.
+
+**The same picture, proved.** Both builds with the clock held until all was loaded, then run frame by frame from one seed:
+the town and Westbay by day, at night and in rain with umbrellas, and Westbay at 390 px, came out with the same number of
+draw calls or fewer and the same picture (differences of a few single pixels, as between two runs of the old build). Next
+to moving cars the learner stands a hair elsewhere from run to run, so there the pictures were compared by eye: the same.
+Not seen: motion, a phone, a real graphics card.
+
+**Left:** the first draw of the people in a room (100-220 ms, while the picture is dark: textures and programs of
+avatars nobody has met yet); the draw calls themselves (Westbay some 120-180 a frame, an avatar is 15-20 of them), which
+is most of what a frame costs now; the seats and drivers of Westbay's cars (1.7 ms).
