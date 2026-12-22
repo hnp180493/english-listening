@@ -248,7 +248,7 @@ const coldGift: DramaScene = {
   lines: [
     L('cg', 1, 'them', 'Your post is on the table.', 'Thư của anh trên bàn.'),
     L('cg', 2, 'them', 'Dinner at seven. Pasta.', 'Bảy giờ ăn tối. Mì Ý.'),
-    L('cg', 3, 'them', "I've got dozens of notebooks. I bought every one myself.", 'Em có cả chục cuốn sổ. Cuốn nào cũng tự em mua.'),
+    L('cg', 3, 'them', "I've got dozens of notebooks. I bought every one myself.", 'Em có mấy chục cuốn sổ. Cuốn nào cũng tự em mua.'),
     L('cg', 4, 'them', "Anyway. I've got emails.", 'Thôi. Em còn email.'),
   ],
   blocks: [{ kind: 'spot', lines: [id('cg', 1), id('cg', 2), id('cg', 3), id('cg', 4)], at: id('cg', 3), hit: 'cold-why' }],
@@ -334,7 +334,7 @@ const apologyOuting: DramaScene = {
   scene: 'Tối. Sarah ngồi ở bậc cửa, cuốn sổ trên đầu gối.',
   lines: [
     L('ao', 1, 'them', "If it's sorry, I want the details. For what?", 'Nếu là xin lỗi thì em muốn chi tiết. Vì chuyện gì?'),
-    L('ao', 2, 'them', 'For going up with somebody else, after four times asking you.', 'Vì lên đó với người khác, sau bốn lần em rủ anh.'),
+    L('ao', 2, 'them', 'For going up with somebody else, after I asked you four times.', 'Vì lên đó với người khác, sau bốn lần em rủ anh.'),
     L('ao', 3, 'them', "Monday, then. The early bus up. Don't be late.", 'Vậy thứ Hai. Chuyến xe sớm lên đó. Đừng trễ.'),
     L('ao', 4, 'them', "Mm. Roughly. I'll take it.", 'Ừm. Đại khái thế. Em nhận.'),
   ],
@@ -676,7 +676,7 @@ const consider3 = consider(
   ["Tomorrow morning it's all signed. The last item on the agenda.", 'Sáng mai là ký xong hết. Mục cuối cùng trong chương trình.'],
   ['Is there any other business?', 'Còn việc gì khác không?'],
   ["Yes. Don't sign it. Please stay.", 'Có. Đừng ký. Ở lại đi em.'],
-  ['No. Let it be signed. We tried.', 'Không. Cứ để ký. Mình đã cố rồi.'],
+  ['No. Let it go through. We tried.', 'Không. Cứ để nó có hiệu lực. Mình đã cố rồi.'],
   ["Then the meeting is over. And we're not.", 'Vậy cuộc họp kết thúc. Còn hai đứa mình thì chưa.'],
   ['We did. Look after yourself.', 'Ừ, mình đã cố. Anh giữ gìn sức khỏe nhé.'],
 );

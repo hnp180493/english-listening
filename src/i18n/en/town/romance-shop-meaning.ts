@@ -108,7 +108,7 @@ const romanceShopMeaning: Record<string, string> = {
   'Trước mặt mòng biển thật á? Thế thì thô lỗ quá.': 'I can\'t joke about them while they\'re listening!',
   'Xuống đi anh, người ta đang nhìn kìa.': 'Stop it, you\'re attracting attention.',
   'Diễn thì phải có người nhìn chứ. Nhưng thôi. Anh xuống đây.': 'Being watched is the whole idea! Never mind, I\'ll stop.',
-  'Ben bước xuống khỏi cái thùng, nhưng mắt vẫn nhìn ra chỗ vừa đứng.': 'Ben steps down from the crate, but his eyes go back to where he was standing.',
+  'Ben định bước xuống khỏi cái thùng, rồi lại đứng yên, mắt nhìn ra biển.': 'Ben goes to step down from the crate, then stays where he is, looking out to sea.',
   'Em biết âm thanh hay nhất đời là gì không? Một giây trước khi người ta cười.': 'There\'s a tiny silence just as people get the joke, and I love nothing more.',
   'Mà thôi! Ăn kem. Anh mời. Con trộm kia thì đừng hòng.': 'Enough of that! I\'m buying us something cold, and that bird gets nothing.',
   'Mười bảy hộp. Chẳng ai thèm mua. Hôm nay cuối cùng cũng tới lượt chúng nó.': 'My customers ignored all this fruit for years, but this is its big day.',

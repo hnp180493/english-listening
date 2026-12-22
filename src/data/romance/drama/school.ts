@@ -681,8 +681,8 @@ const consider3 = consider(
   'Ngày cuối. Mai giấy tờ có hiệu lực. Daniel đang xóa bảng trong lớp học vắng.',
   ["Tomorrow it's all signed. Funny, the board looks very empty.", 'Mai là ký xong hết. Lạ thật, cái bảng trông trống trải quá.'],
   ["Is there anything you'd like to write on it?", 'Em có muốn viết gì lên đó không?'],
-  ["Don't let them sign it. Will you stay? Question mark and all.", 'Đừng để họ ký. Anh ở lại nhé? Có cả dấu hỏi đàng hoàng.'],
-  ['No. Let it be signed. We tried.', 'Không. Cứ để ký đi. Mình đã cố rồi.'],
+  ["Don't let it go through. Will you stay? Question mark and all.", 'Đừng để nó có hiệu lực. Anh ở lại nhé? Có cả dấu hỏi đàng hoàng.'],
+  ['No. Let it go through. We tried.', 'Không. Cứ để nó có hiệu lực. Mình đã cố rồi.'],
   ["Full marks. I was hoping you'd say that.", 'Điểm tuyệt đối. Anh đã mong em nói vậy.'],
   ['We did. Look after yourself.', 'Ừ, mình đã cố. Em giữ gìn nhé.'],
 );

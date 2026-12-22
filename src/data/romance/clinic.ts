@@ -298,7 +298,7 @@ export const SUITOR: Suitor = {
             en: "You don't have to be the doctor right now.",
             vi: 'Lúc này em không cần phải làm bác sĩ đâu.',
             points: 20,
-            reply: [{ who: 'them', en: "I don't know how to be anything else tonight.", vi: 'Tối nay em không biết phải làm gì khác nữa.', mood: 'cry' }],
+            reply: [{ who: 'them', en: "I don't know how to be anything else tonight.", vi: 'Tối nay em chẳng biết làm gì khác ngoài làm bác sĩ.', mood: 'cry' }],
           },
           {
             id: 'clinic-date-8-b',

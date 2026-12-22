@@ -29,7 +29,7 @@ const romanceSquareMeaning: Record<string, string> = {
   'Ha! Được, cô hướng dẫn viên. Mình bắt đầu từ đâu?': 'Ha! All right, Miss Guide. Where do we begin?',
   'Ê, câu đó của anh mà! Hóa ra em nghe kỹ thế.': 'Hey, that\'s what I always say! So you really do listen.',
   'Còn đằng kia là phòng khám. Rất dễ tìm.': 'And that building over there is the clinic. Very simple to spot.',
-  'Rất dễ tìm. Nói bởi cô gái lạc đường ngay tuần đầu.': 'Very simple to spot. Coming from the girl who got lost in her very first week.',
+  'Rất dễ tìm. Nói bởi cô gái lạc đường ngay ngày đầu.': 'Very simple to spot. Coming from the girl who got lost on her very first day.',
   'Đi hết một vòng thị trấn, hai người trải khăn ngồi ăn trưa trong công viên.': 'After a full circuit of the town, the two of you spread out a blanket and have lunch in the park.',
   'Em biết không, mẹ anh mà gặp em chắc quý lắm.': 'You know, my mother would be fond of you.',
   'Vậy hôm nào mình về thăm mẹ nhé. Mang theo hoa hướng dương.': 'Then let\'s go see her one of these days. With sunflowers.',

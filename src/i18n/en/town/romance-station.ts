@@ -91,7 +91,7 @@ const romanceStation: Record<string, string> = {
   'Xin lỗi Sam': 'Apologising to Sam',
   'Tối ở trạm xe, chuyến cuối vừa chạy. Sam đang khóa quầy vé.': 'Evening at the bus stop, the final bus just gone. Sam is locking up the ticket booth.',
   'Xin lỗi chỉ là một chữ. Anh cần thêm vài chữ nữa.': 'Saying sorry is a single word. I want a few extra ones.',
-  'Anh đợi cả tiếng trong gió lạnh. Là chuyện đó đấy.': 'I stood for an hour in the freezing wind. That\'s what this is about.',
+  'Anh đợi cả tiếng trong gió lạnh. Anh buồn là vì chuyện đó đấy.': 'I stood for an hour in the freezing wind. That\'s what upset me.',
   'Được rồi. Anh chỉ cần có vậy. Che chung ô về nhà nhé?': 'Okay. That\'s all I wanted. Shall we go home under one umbrella?',
   'Cũng gần đúng. Đi thôi, đằng nào chuyến cuối cũng chạy rồi.': 'That\'s about right. Let\'s go, the last bus has left regardless.',
   'Sam có vẻ ghen': 'Sam seems jealous',

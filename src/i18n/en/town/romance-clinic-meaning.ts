@@ -141,7 +141,7 @@ const romanceClinicMeaning: Record<string, string> = {
   'Em ổn. Em còn phải viết hồ sơ, rồi bảy giờ sáng lại vào ca.': 'Nothing\'s wrong with me. There\'s paperwork, and the next shift is soon.',
   'Kim viết một dòng, gạch đi, rồi lại viết đúng dòng đó.': 'Kim writes a line, crosses it out, then writes the very same line again.',
   'Lúc này em không cần phải làm bác sĩ đâu.': 'You can take that white coat off with me.',
-  'Tối nay em không biết phải làm gì khác nữa.': 'Right now it\'s the only role I can manage.',
+  'Tối nay em chẳng biết làm gì khác ngoài làm bác sĩ.': 'Right now it\'s the only role I can manage.',
   'Anh ngồi đây thôi. Em không cần nói gì đâu.': 'Let me keep you company in silence.',
   'Vâng. Cái ghế cạnh cửa sổ ngồi êm hơn đấy.': 'All right. Pick the seat with the view, it\'s softer.',
   'Thôi nào Kim. Khóc đi. Khóc xong là đỡ.': 'Let the tears out, that\'s all you need.',

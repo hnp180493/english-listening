@@ -140,7 +140,7 @@ const romanceAnniversary: Record<string, string> = {
   'Hôm kỷ niệm của mình, anh ngồi đó lúc chín rưỡi. Một mình.': 'On our special day I was at our table at nine thirty. By myself.',
   'Hôm kỷ niệm của mình, anh đàn bài của hai đứa trước quán Gianna.': 'On our special day I played the song that\'s ours in front of Gianna\'s.',
   'Hôm kỷ niệm của mình, anh rời phòng thu sớm. Rốt cuộc chẳng để làm gì.': 'On our special day I finished work early. And it was all for nothing.',
-  'Hôm kỷ niệm của mình, anh nói trên sóng rồi. Hai lần.': 'On our special day I mentioned it on the radio. Two times.',
+  'Hôm đó là kỷ niệm của mình. Anh nói trên sóng rồi. Hai lần.': 'That was our special day. I mentioned it on the radio. Two times.',
   'Hôm kỷ niệm của mình, em đóng xe cà phê. Anh chẳng tới.': 'On our special day I shut the coffee stand. You didn\'t turn up.',
   'Hôm kỷ niệm của mình, em giữ bàn cả tiếng đồng hồ.': 'On our special day I held on to our table for a whole hour.',
   'Hôm kỷ niệm của mình em lại ở văn phòng muộn. Vì anh quên.': 'On our special day I worked late at the office once more. Because it slipped your mind.',

@@ -40,7 +40,7 @@ export const DANIEL_BREAKUP: BreakupPack = {
         { who: 'you', en: 'I\'ve thought about it a lot. I\'m sorry.', vi: 'Em đã nghĩ rất nhiều rồi. Em xin lỗi.' },
       ],
       low: [
-        { who: 'them', en: 'Yes. I\'m afraid we have.', vi: 'Ừ. Anh e là đúng vậy.' },
+        { who: 'them', en: 'Yes. I\'m afraid we do.', vi: 'Ừ. Anh e là đúng vậy.' },
         { who: 'them', en: 'I said things I regret. I was unkind.', vi: 'Anh đã nói những điều anh hối hận. Anh đã không tử tế.' },
         { who: 'them', en: 'Perhaps some quiet would do us both good.', vi: 'Có lẽ yên lặng một thời gian sẽ tốt cho cả hai.' },
       ],

@@ -255,7 +255,7 @@ const S8_C_THEN: ChatOption[] = [
   {
     id: 'cinema-max-8-ct',
     en: "Zoe. There's someone else. I should've told you.",
-    vi: 'Zoe. Còn có người khác. Lẽ ra tôi phải nói với em.',
+    vi: 'Zoe. Còn có người khác. Lẽ ra anh phải nói với em.',
     points: 10,
     reply: PAYS(),
     rejoin: 'end',
@@ -426,7 +426,7 @@ export const MAX_LOBBY: RomanceScene = {
     zoe("Max? We're open. Buy a ticket or—", 'Max? Rạp đang mở. Mua vé hoặc—', 'surprised'),
     max("He's seeing someone else. {other}. Same time as you.", 'Cậu ta đang hẹn hò với người khác. {other}. Cùng lúc với em.'),
     narr('Cả sảnh im lặng. Có người làm rơi hộp bỏng ngô.'),
-    max('Gave him till ten. I gave him.', 'Anh cho cậu ta tới mười giờ. Anh đã cho.'),
+    max('Gave him till ten. I gave him that.', 'Anh cho cậu ta tới mười giờ. Anh đã cho.'),
     zoe("In front of everyone? You couldn't wait till I closed?", 'Trước mặt mọi người? Anh không đợi được tới lúc em đóng cửa sao?', 'angry'),
     max("He didn't wait to tell you. Why should I?", 'Cậu ta có đợi để nói với em đâu. Sao anh phải đợi?'),
     zoe('Get out, Max.', 'Ra ngoài đi, Max.', 'serious'),
@@ -469,7 +469,7 @@ export const MAX_AGAIN_2: RomanceScene = {
         en: "It's over with {other}. It should've been before you.",
         vi: 'Xong với {other} rồi. Lẽ ra phải xong từ trước em.',
         points: 15,
-        reply: [zoe("Good. That's the least.", 'Tốt. Thế là tối thiểu.', 'serious')],
+        reply: [zoe("Good. That's the least you could do.", 'Tốt. Thế là tối thiểu.', 'serious')],
       },
       {
         id: 'cinema-again-2-b',

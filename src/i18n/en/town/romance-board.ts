@@ -174,7 +174,7 @@ const romanceBoard: Record<string, string> = {
   'Tom dùng hết năm cuốn sổ': 'Tom filled up five notebooks',
   'Nhận là dạo này mình lơ đãng, lỗi ở mình': 'Admit you\'ve been distracted lately and that it\'s your fault',
   'Hỏi có phải mình quên hẹn': 'Ask whether you forgot an appointment',
-  'Hôm sau. Bạn về nhà, Tom đang rửa hai cái đĩa.': 'The next day. You get home and Tom is washing two plates.',
+  'Hôm sau. Bạn vừa ngủ dậy, Tom đang rửa hai cái đĩa.': 'The next day. You have just got up, and Tom is washing two plates.',
   'Anh tưới cây của em rồi. Chắc giờ nó chết mất. Xin lỗi.': 'I watered your plant. It\'s probably done for now. Sorry.',
   'Anh lại làm bữa sáng cho hai người. Ừm. Anh ăn cả hai phần.': 'I cooked breakfast for two again. Um. I finished off both servings.',
   'Thôi. Đi dán thông báo. Gặp em sau.': 'Well. Off to post the notices. See you later.',

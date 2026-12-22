@@ -103,7 +103,7 @@ const romanceMaxDrama: Record<string, string> = {
   'Cậu không tới thì tôi nói. To. Cả hàng người xếp vé nghe.': 'You\'re not there, I tell her. Out loud. Everyone in the queue.',
   'Max quay đi, không nhìn lại.': 'Max turns away and does not look back.',
   'Để tôi nói trực tiếp. Tối mai.': 'Let me tell her face to face. Tomorrow night.',
-  'Zoe. Còn có người khác. Lẽ ra tôi phải nói với em.': 'Zoe. There\'s someone else. I should\'ve told you.',
+  'Zoe. Còn có người khác. Lẽ ra anh phải nói với em.': 'Zoe. There\'s someone else. I should\'ve told you.',
   'Anh ấy đánh anh, Zoe. Nhìn mặt anh này.': 'He hit me, Zoe. Look at my face.',
   'Hỏi cậu ta về {other}.': 'Ask him about {other}.',
   'Anh nói dối. Với anh ấy. Với cô ấy. Với em. Từ đầu tới giờ.': 'You lied. To him. To her. To me. All along.',

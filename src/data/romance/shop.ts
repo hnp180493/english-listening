@@ -158,8 +158,8 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "Wow. I've had bad reviews before, but that was my lunch.", vi: 'Trời. Anh từng bị chê rồi, nhưng đó là bữa trưa của anh mà.', mood: 'laugh' },
         { who: 'you', en: "Ben, you're really good at this.", vi: 'Ben, anh có khiếu thật đấy.' },
         { who: 'them', en: "You have to say that. I'm holding the ice cream money.", vi: 'Em phải nói thế thôi. Tiền mua kem anh đang cầm mà.', mood: 'tease' },
-        { who: 'narr', vi: 'Ben bước xuống khỏi cái thùng, nhưng mắt vẫn nhìn ra chỗ vừa đứng.' },
-        { who: 'them', en: 'You know the best sound in the world? One second before they laugh.', vi: 'Em biết âm thanh hay nhất đời là gì không? Một giây trước khi người ta cười.', mood: 'wistful' },
+        { who: 'narr', vi: 'Ben định bước xuống khỏi cái thùng, rồi lại đứng yên, mắt nhìn ra biển.' },
+        { who: 'them', en: 'You know the best sound in the world? That one second before they laugh.', vi: 'Em biết âm thanh hay nhất đời là gì không? Một giây trước khi người ta cười.', mood: 'wistful' },
         { who: 'them', en: "Anyway! Ice cream. My treat. The thief isn't getting any.", vi: 'Mà thôi! Ăn kem. Anh mời. Con trộm kia thì đừng hòng.', mood: 'happy' },
       ],
       choice: {

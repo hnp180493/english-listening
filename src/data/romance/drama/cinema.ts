@@ -579,7 +579,7 @@ const separation: DramaScene = {
   lines: [
     L('sp', 1, 'them', 'I think we need an intermission. Not the end. A pause.', 'Em nghĩ mình cần một quãng nghỉ giữa phim. Không phải kết thúc. Chỉ tạm dừng.'),
     L('sp', 2, 'them', "I'll sleep in the little room behind the projector for a while.", 'Em sẽ ngủ ở căn phòng nhỏ sau máy chiếu một thời gian.'),
-    L('sp', 3, 'them', "I've been the one who leaves before. I don't want to be the one left.", 'Em từng là người bỏ đi. Em không muốn thành người bị bỏ lại.'),
+    L('sp', 3, 'them', "I've been the one who left before. I don't want to be the one left.", 'Em từng là người bỏ đi. Em không muốn thành người bị bỏ lại.'),
   ],
   blocks: [
     { kind: 'say', lines: [id('sp', 1), id('sp', 2), id('sp', 3)] },
