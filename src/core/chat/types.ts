@@ -112,6 +112,8 @@ export interface WritingNote {
   text: string;
   fixed: string;
   mistakes: ChatMistake[];
+  /** Said face to face (docs/chat.md §16), not texted. */
+  said?: true;
   /** "AI sai, bỏ lỗi này": dismissed at (a tombstone kept in the record, so a merge never brings it back). */
   gone?: number;
 }

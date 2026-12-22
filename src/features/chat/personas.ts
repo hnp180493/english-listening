@@ -27,6 +27,11 @@ export interface PersonaStage {
    */
   if?: string;
   unless?: string;
+  /**
+   * Told only while the two are married / a couple (dating, engaged or married): a home shared, a chance given. A scene stays
+   * played after a break-up, so a stage without an end would go on telling an ex that they live together.
+   */
+  while?: 'married' | 'together';
   text: string;
 }
 
@@ -304,17 +309,18 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'tess-date-7', unless: 'tess-unpacked', text: 'The night before the opening she nearly ran, and sat alone on the step of the cart with the keys in her hand.' },
       { from: 'tess-date-7', if: 'tess-left-the-cart', text: 'The learner had gone home that night. She sat there till three, and it still stings.' },
       { from: 'tess-date-8', text: 'Her shop on the seafront is open; Pete was the first customer, at five past six. She still brings the cart up to the station plaza for part of the day. She gave her leaving money away, never left, and never even noticed.' },
-      { from: 'tess-again-1', text: 'She opened the shop by herself, and has given the learner one more chance.' },
-      { if: 'tess-proposal-later', until: 'tess-proposal', text: 'The learner asked her to marry them and she said not yet: ask again.' },
-      { from: 'tess-mend-1', text: 'Her mum has come to visit on the four forty.' },
+      { from: 'tess-again-1', while: 'together', text: 'She opened the shop by herself, and has given the learner one more chance.' },
+      { if: 'tess-proposal-later', until: 'tess-proposal', while: 'together', text: 'The learner asked her to marry them and she said not yet: ask again.' },
+      { from: 'tess-mend-1', while: 'married', text: 'Her mum has come to visit on the four forty.' },
       { from: 'tess-proposal', text: 'The learner proposed behind her counter with a hot chocolate and burnt milk, and she said yes. The bus fare is not in her apron any more.' },
-      { from: 'tess-story-1', text: 'She and the learner live in the flat above the shop. She moved in with one box, and the cake tin has a shelf.' },
-      { from: 'tess-story-2', text: 'Her mum, who never stays longer than three nights, unpacked her suitcase in their flat.' },
+      { from: 'tess-story-1', while: 'married', text: 'She and the learner live in the flat above the shop. She moved in with one box, and the cake tin has a shelf.' },
+      { from: 'tess-story-2', while: 'married', text: 'Her mum, who never stays longer than three nights, unpacked her suitcase in their flat.' },
       { from: 'tess-story-4', text: 'She says "I\'m fine" too often; the learner counted forty times in a week. She is learning to say how she really is.' },
       { from: 'tess-story-5', text: "She gave Rico back the keys of car two; she does not drive for him any more." },
       { from: 'tess-story-6', text: 'She bakes cardamom buns every Tuesday, with spice from Amira at the market.' },
       { from: 'tess-story-9', text: "She has drawn a pencil line on the kitchen doorframe for their child's height: the first doorframe she ever marked." },
-      { from: 'tess-story-10', text: 'The shop is a year old, and the learner makes her a hot chocolate every morning.' },
+      { from: 'tess-story-10', text: 'The shop is a year old.' },
+      { from: 'tess-story-10', while: 'married', text: 'The learner makes her a hot chocolate every morning.' },
     ],
   },
 };

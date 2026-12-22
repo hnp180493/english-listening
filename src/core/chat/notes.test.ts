@@ -98,3 +98,16 @@ describe('changed words', () => {
     expect(changedWords('you want come with me', to).map((p) => p.text).join('')).toBe(to);
   });
 });
+
+describe('a line said face to face', () => {
+  it('is marked, and the mark survives storage and a copy without it', () => {
+    const n = noteFrom({ id: 'said-1', at: T0, text: 'I go to park', review: { fixed: 'I went to the park.', mistakes: [err('tense')] } }, 'tess', true)!;
+    expect(n.said).toBe(true);
+    const { said: _said, ...bare } = n;
+    const a = parseNotes({ notes: [n] });
+    const b = parseNotes({ notes: [{ ...bare, gone: T0 + 5 }] });
+    expect(a.notes[0].said).toBe(true);
+    expect(mergeWritingNotes(a, b)).toEqual(mergeWritingNotes(b, a));
+    expect(mergeWritingNotes(a, b).notes[0]).toEqual({ ...n, gone: T0 + 5 });
+  });
+});

@@ -50,6 +50,8 @@ export interface MoodCause {
   decline?: DeclineWhy;
   /** The face of it, when the texts gave one. */
   face?: FaceMood;
+  /** 'texts': the last of it was said face to face, not texted (docs/chat.md §16). */
+  said?: true;
 }
 
 export interface PersonMood extends Omit<MoodCause, 'why' | 'decline' | 'face'> {
@@ -267,7 +269,7 @@ function causesOf(i: MoodInput): MoodCause[] {
     // (their own words show how they are: an angry face is anger, whoever they are)
     const f = anger.face;
     const mood: MoodKind = s === 1 ? 'sulking' : f === 'angry' ? 'angry' : f === 'hurt' || f === 'cry' || f === 'sad' ? 'hurt' : wronged(who, s);
-    out.push({ mood, strength: s, why: 'texts', since: anger.since, until: anger.at + TEXT_UPSET_MS, fix: 'sorry', face: f, ...(s >= 2 ? { decline: 'texts' as const } : {}) });
+    out.push({ mood, strength: s, why: 'texts', since: anger.since, until: anger.at + TEXT_UPSET_MS, fix: 'sorry', face: f, ...(anger.said ? { said: true as const } : {}), ...(s >= 2 ? { decline: 'texts' as const } : {}) });
   }
 
   // ── jealous while only dating (married life has its own scene for it)

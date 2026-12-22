@@ -100,7 +100,7 @@ describe('sendChatMessage face to face', () => {
     expect(r.me.react).toBeUndefined();
     expect(m.store.loadChatThreads().threads).toEqual({});
     expect(m.store.loadChatMemory().people.tess.notes.map((n) => n.text)).toEqual(['drinks coffee every morning']);
-    expect(m.store.loadWritingNotes().notes.map((n) => [n.who, n.fixed])).toEqual([['tess', 'I want to drink coffee.']]);
+    expect(m.store.loadWritingNotes().notes.map((n) => [n.who, n.fixed, n.said])).toEqual([['tess', 'I want to drink coffee.', true]]);
     expect(Object.keys(m.review.readReviewStore().cards)).toEqual([`write:${r.me.id}`]);
     await m.sendChatMessage(face, 'Yes please', { turns });
     expect(calls).toHaveLength(2);
@@ -137,7 +137,16 @@ describe('sendChatMessage face to face', () => {
     expect(mood.loadMoodNotes().notes).toEqual({});
     mood.noteTalk('tess', 'angry', now - 4);
     expect(textAnger(m.store.loadChatThreads(), 'tess', now, mood.loadMoodNotes()).strength).toBe(2);
-    expect(mood.moodNow('tess', now).why).toBe('texts');
+    const m1 = mood.moodNow('tess', now);
+    expect(m1).toMatchObject({ why: 'texts', said: true });
+    // it was said, not written: neither the prompt nor the town's words speak of texts
+    const { feelingOf } = await import('./moodPrompt');
+    const { moodReason } = await import('../../features/town/moodText');
+    const { MAKE_UP, SAID_SET } = await import('../../data/townMakeUp');
+    expect(feelingOf(m1, 'tess', 'Nam', () => '', 'text', 'at your cart')!.because).toBe('of what Nam said to you at your cart');
+    expect(feelingOf({ ...m1, said: undefined }, 'tess', 'Nam', () => '')!.because).toBe('of what Nam wrote to you in this chat');
+    expect(moodReason(m1, now)).toBe('mấy câu bạn vừa nói');
+    for (const o of MAKE_UP.texts[SAID_SET]) expect(`${o.text} ${o.vi}`).not.toMatch(/text|tin nhắn|nhắn/i);
     // …and a warm one after it ends it, as in Nhắn tin
     mood.noteTalk('tess', 'happy', now - 2);
     expect(textAnger(m.store.loadChatThreads(), 'tess', now, mood.loadMoodNotes()).strength).toBe(0);

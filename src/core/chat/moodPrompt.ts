@@ -57,10 +57,16 @@ const BECAUSE: Readonly<Record<MoodWhy, string>> = {
   admin: 'of something that happened between you two',
 };
 
+/** What the texts, or a talk face to face, did: `here` how the two meet now, `place` where they talk face to face. */
+function overWords(m: PersonMood, here: 'text' | 'face', place: string): string {
+  if (m.said) return `of what {you} said to you ${place || 'face to face'}`;
+  return here === 'face' ? 'of what {you} wrote to you in a text' : BECAUSE.texts;
+}
+
 /** The feeling for the prompt (null: calm). `nameOf` gives the third person's name. */
-export function feelingOf(m: PersonMood, who: string, you: string, nameOf: (who: string) => string, face = false): Feeling | null {
+export function feelingOf(m: PersonMood, who: string, you: string, nameOf: (who: string) => string, here: 'text' | 'face' = 'text', place = ''): Feeling | null {
   if (!m.why || !m.strength) return null;
-  const because = (face && m.why === 'texts' ? 'of what {you} said to you' : BECAUSE[m.why])
+  const because = (m.why === 'texts' ? overWords(m, here, place) : BECAUSE[m.why])
     .replaceAll('{you}', you)
     .replaceAll('{other}', (m.other && nameOf(m.other)) || 'somebody else')
     .replaceAll('{days}', String(m.days ?? 'some'));

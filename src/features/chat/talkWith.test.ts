@@ -92,6 +92,39 @@ describe("Tess's brief", () => {
     expect(five).not.toContain('saving up');
   });
 
+  it('a home shared is told only while they are married: not to an ex, face to face or by text, nor once they date again', () => {
+    const h = heard('ct-tess-1', 'ct-tess-2');
+    const day = (n: number) => T0 + n * DAY;
+    let life = withStep(played('tess-date-1', 'tess-date-2', 'tess-date-3'), 'tess', 'engaged', day(20));
+    life = withStep(life, 'tess', 'married', day(21));
+    for (const [i, o] of ['tess-story-1', 'tess-story-2', 'tess-story-10', 'tess-again-1', 'tess-mend-1'].entries()) life = withEvent(life, { at: day(22 + i), kind: 'scene', who: 'tess', o });
+    const home = ['live in the flat', 'their flat', 'every morning.', 'one more chance', 'has come to visit'];
+    const wed = tess(h, life);
+    expect(wed.relation).toBe('married');
+    for (const x of home) expect(wed.persona, x).toContain(x);
+    const apart = withEvent(life, { at: day(40), kind: 'filed', who: 'tess', o: 'you' });
+    for (const face of [true, false]) {
+      const ex = tess(h, apart, face);
+      expect(ex.relation).toBe('ex');
+      expect(ex.standing).toContain('NOT together any more');
+      for (const x of home) expect(ex.persona, x).not.toContain(x);
+      expect(ex.persona).toContain('The shop is a year old.');
+    }
+    const again = tess(h, withEvent(apart, { at: day(60), kind: 'dating', who: 'tess' }));
+    expect(again.relation).toBe('dating');
+    expect(again.persona).not.toContain('live in the flat');
+    expect(again.persona).toContain('one more chance');
+  });
+
+  it("the texting prompt of somebody with a brief is the same with the medium 'text' and with none", () => {
+    for (const who of ['park', 'square', 'friend', 'tess', 'rico']) {
+      const ctx = buildChatContext(who, emptyTownProgress(), emptyTownLife(), NOW, env({}))!;
+      expect(ctx, who).not.toHaveProperty('medium');
+      expect(chatSystem({ ...ctx, medium: 'text' }), who).toBe(chatSystem(ctx));
+      expect(chatSystem(ctx), who).toContain('HOW YOU TEXT:');
+    }
+  });
+
   it('every stage is told at some point of the story, none of them at the start', () => {
     const fresh = tess(heard('ct-tess-1')).persona;
     for (const s of PERSONAS.tess.stages ?? []) if (s.from || s.if) expect(fresh, s.text).not.toContain(s.text);

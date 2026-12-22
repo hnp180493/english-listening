@@ -42,8 +42,25 @@ export function dueByMood(s: ReturnType<typeof loadPartnerSchedule>, who: string
 /** One run at a time on this page (the runner's tick and Nhắn tin's opening never write the same text twice). */
 let running = false;
 
+/** Talks face to face going on (docs/chat.md §16), and when the last one with each person ended: only this page knows of them. */
+let talksOpen = 0;
+const talkEnded = new Map<string, number>();
+
+/** A talk face to face with `who` begins: nobody texts by themselves until the returned function says it is over. */
+export function faceTalk(who: string): () => void {
+  let on = true;
+  talksOpen++;
+  return () => {
+    if (!on) return;
+    on = false;
+    talksOpen--;
+    talkEnded.set(who, Date.now());
+  };
+}
+
 /** Whether some partner's own text is due now (no request: the schedule against this browser's game clock). */
 export function partnerTextsDue(life: TownLife, now: number): boolean {
+  if (talksOpen) return false;
   const game = gameNow(now);
   const s = loadPartnerSchedule();
   return texters(life, now).some(({ who, ex }) => {
@@ -60,6 +77,8 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
   try {
     const game = gameNow(now);
     for (const { who, ex } of texters(life, now)) {
+      // (the learner is talking with somebody face to face: every text waits)
+      if (talksOpen) break;
       const s = loadPartnerSchedule();
       const t = threadState(who);
       const fix = partnerScheduleFix(s, who, ex, game, Math.random, t.texted);
@@ -70,7 +89,7 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
       if (!dueByMood(s, who, game, now)) continue;
       // a conversation a moment ago (here or on another machine): the text WAITS until it is over (a few minutes), it is
       // not dropped; her replies count as conversation too, so it never comes on top of a chat that just ended
-      if (threadBusy(t.last, Date.now())) continue;
+      if (threadBusy(t.last, Date.now()) || threadBusy({ them: talkEnded.get(who) }, Date.now())) continue;
       // their own last text is still unanswered: no second one on top (it stays due and comes after the learner writes)
       if (t.waits) continue;
       // moved on first: one due message, one request, even if the page asks again at once

@@ -19,6 +19,7 @@ import { residentArc } from '../../data/stories';
 import { suitorOf } from '../../data/romance';
 import { suitorScenes, type RomanceScene } from '../../core/town/romanceTypes';
 import { TOWN_PLACES, townPlace } from '../../data/town';
+import { talkPlace } from './access';
 import { PERSONAS, type PersonaStage } from './personas';
 import { breakupNote, lastBreakup } from '../../core/town/breakup';
 import { liveMaxClock } from '../../core/town/maxClock';
@@ -205,8 +206,10 @@ export function sharedMoments(life: TownLife, who: string): string[] {
   return told.map(text);
 }
 
-/** The facts that hold now (./personas stages): each stage whose `from` was reached and whose `until` was not, its `if` / `unless` flags as the route remembers. */
-export function stageFacts(stages: readonly PersonaStage[] | undefined, progress: TownProgress, life: TownLife, who: string, heard: HeardInCity = {}): string[] {
+/** The facts that hold now (./personas stages): each stage whose `from` was reached and whose `until` was not, its `if` / `unless` flags as the route remembers, its `while` as the two are now. */
+export function stageFacts(stages: readonly PersonaStage[] | undefined, progress: TownProgress, life: TownLife, who: string, heard: HeardInCity = {}, now: number = Date.now()): string[] {
+  const relation = relationOf(unionWith(life, who, now));
+  const holds = (s: PersonaStage) => !s.while || relation === 'married' || (s.while === 'together' && (relation === 'dating' || relation === 'engaged'));
   const at = (id: string) => reached(progress, life, who, id, heard);
   const memories = new Map<string, ReadonlySet<string>>();
   const has = (flag: string) => {
@@ -214,7 +217,7 @@ export function stageFacts(stages: readonly PersonaStage[] | undefined, progress
     if (!memories.has(of)) memories.set(of, sceneMemory(life, of, Date.now()).flags);
     return memories.get(of)!.has(flag);
   };
-  return (stages ?? []).filter((s) => (!s.from || at(s.from)) && (!s.until || !at(s.until)) && (!s.if || has(s.if)) && (!s.unless || !has(s.unless))).map((s) => s.text);
+  return (stages ?? []).filter((s) => (!s.from || at(s.from)) && (!s.until || !at(s.until)) && (!s.if || has(s.if)) && (!s.unless || !has(s.unless)) && holds(s)).map((s) => s.text);
 }
 
 /** Everyone else in the town and Westbay, "Name (place or job)" (Vietnamese notes, as the persona's ties are). */
@@ -324,7 +327,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const brief = PERSONAS[who];
   const base = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie} Friendly, natural${meeting ? '' : ', texts casually'}.` : `${name}, a resident of the town.`);
   // only what the learner has reached (./personas stages: episodes heard, route scenes played): a sentence each
-  const stages = stageFacts(brief?.stages, progress, life, who, env ? env.heard : loadTownCity().heard);
+  const stages = stageFacts(brief?.stages, progress, life, who, env ? env.heard : loadTownCity().heard, now);
   const persona = [base, ...(brief?.texts && !meeting ? [brief.texts] : []), ...stages].join(' ');
   const union = unionWith(life, who, now);
   const relation = relationOf(union);
@@ -342,7 +345,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const breakup = breakupNote(rec, !!rec && threadOf(threads, who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
   // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
   const mood = personMood({ who, now, life, married: marriedLife(life, now), threads, notes: env?.notes ?? loadMoodNotes(), hearts, progress });
-  const feeling = feelingOf(mood, who, life.profile?.name || 'the learner', chatName);
+  const feeling = feelingOf(mood, who, life.profile?.name || 'the learner', chatName, meeting?.medium, talkPlace(who));
   // the quarrel in the texts expired or the mood moved on, but the thread still ends cold: say the thaw (core/chat/upset)
   const fm = feeling?.mood;
   const thawed = (!fm || fm === 'missing' || fm === 'worried' || fm === 'sorry') && coldTrail(threadOf(threads, who).msgs, now);

@@ -106,7 +106,7 @@ function writeCardBirths(now: number): number[] {
  * something here can speak; whether this answer may be one is decided before the request (./voice offerVoice). Then nothing of
  * it goes to `onReply` until the stream has said it is a text; `onVoice` when it has said it is a voice message.
  * `turns`: where the talk is kept (./turns; the thread unless given). Face to face (ctx.medium, ./face) the answer is always
- * words, one line with nothing in it that cannot be said; `onSaid` gives it whole as soon as the stream has closed it, before
+ * words, one line with nothing in it that cannot be said; `onReply` comes once, when its first words have; `onSaid` gives it whole as soon as the stream has closed it, before
  * the review has come, so it can be spoken at once.
  */
 export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: { signal?: AbortSignal; now?: () => number; onReply?: (soFar: string) => void; onReaction?: (r: Reaction) => void; onNoText?: () => void; onVoice?: () => void; voice?: boolean; rnd?: () => number; upset?: { strength: number; since: number }; turns?: TurnStore; onSaid?: (words: string) => void } = {}): Promise<SentTurn> {
@@ -141,6 +141,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
     { system: chatSystem(withMemory), messages: chatMessages(window, text), json: { schema: chatSchema(mayVoice), name: 'chat_turn' }, maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
     (_piece, soFar) => {
       if (face) {
+        if (!shown && (shown = streamedReply(soFar))) opts.onReply?.(shown);
         const whole = said ? null : closedReply(soFar);
         const words = whole ? faceWords(whole) : '';
         if (words) {
@@ -209,7 +210,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
     const { ops, summary, story } = parseMemoryOps(tail.memory, refs);
     if (ops.length || summary || story) rememberTurn(ctx.who, ops, summary, at, (k) => newMsgId(at + k), story);
   }
-  const note = noteFrom(me, ctx.who);
+  const note = noteFrom(me, ctx.who, face);
   let enrolled = false;
   if (note) {
     addWritingNote(note);

@@ -55,3 +55,27 @@ describe('a due text and a busy thread', () => {
     expect(state.schedule.lily).toBeGreaterThan(state.now);
   });
 });
+
+describe('while the learner talks with somebody face to face (docs/chat.md §16)', () => {
+  it('nobody texts, whoever the talk is with; the due time stays, and the text comes once it is over', async () => {
+    const { faceTalk, partnerTextsDue, sendDuePartnerTexts } = await import('./partnerTexts');
+    const over = faceTalk('tess');
+    const due = state.schedule.lily;
+    expect(partnerTextsDue({} as never, state.now)).toBe(false);
+    expect(await sendDuePartnerTexts({} as never, {} as never, state.now)).toHaveLength(0);
+    expect(state.written).toBe(0);
+    expect(state.schedule.lily).toBe(due);
+    over();
+    over();
+    expect(await sendDuePartnerTexts({} as never, {} as never, state.now)).toHaveLength(1);
+  });
+
+  it('the one just talked with waits as after a chat', async () => {
+    const { faceTalk, sendDuePartnerTexts } = await import('./partnerTexts');
+    faceTalk('lily')();
+    state.now += 1000;
+    expect(await sendDuePartnerTexts({} as never, {} as never, state.now)).toHaveLength(0);
+    state.now += 10 * MIN;
+    expect(await sendDuePartnerTexts({} as never, {} as never, state.now)).toHaveLength(1);
+  });
+});
