@@ -47,12 +47,12 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'office-date-1': district('park'),
   'office-date-2': PIER,
   'office-date-3': district('fields'),
-  // Sarah's: lunch at her desk, the hill in the rain, the farm at five, the pier, the office at nine at night, her
-  // dad's farm past the fields, the ducks in the park
+  // Sarah's: lunch at her desk, Daniel's class by the lake, the meeting, the school on a Tuesday, the office at nine at night,
+  // her dad's farm past the fields, the ducks in the park
   'office-date-4': place('office'),
-  'office-date-5': district('woods'),
-  'office-date-6': FARM,
-  'office-date-7': PIER,
+  'office-date-5': district('lake'),
+  'office-date-6': place('office'),
+  'office-date-7': place('school'),
   'office-date-8': place('office'),
   'office-date-9': district('fields'),
   'office-date-10': district('park'),
