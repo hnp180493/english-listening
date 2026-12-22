@@ -134,7 +134,7 @@ import './city.css';
 const CityScenePanel = lazy(() => import('./CityScenePanel'));
 const CityPeople = lazy(() => import('./CityPeople'));
 const CityToday = lazy(() => import('./CityToday'));
-/** Talking freely with somebody of Westbay (docs/chat.md §17). */
+/** Talking freely with somebody of Westbay (docs/chat.md §16). */
 const TalkPanel = lazy(() => import('../../chat/TalkPanel'));
 const CityEventPanel = lazy(() => import('./CityEventPanel'));
 const ShiftPanel = lazy(() => import('./ShiftPanel'));
@@ -387,7 +387,7 @@ export default function CityPage() {
     [sheet, here, scenes],
   );
 
-  // talking freely, face to face (docs/chat.md §17): in front of their own place, as a scene is
+  // talking freely, face to face (docs/chat.md §16): in front of their own place, as a scene is
   const talkPanel = useRef<TalkPanelHandle>(null);
   const startTalk = useCallback(
     (id: string) => {

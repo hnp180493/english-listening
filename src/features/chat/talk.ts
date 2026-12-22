@@ -1,4 +1,4 @@
-// The pure part of the panel "Nói chuyện với …" (./TalkPanel, docs/chat.md §17): what stands on it at each moment of a
+// The pure part of the panel "Nói chuyện với …" (./TalkPanel, docs/chat.md §16): what stands on it at each moment of a
 // turn, and what "Xem lại" shows when it closes. The panel holds the last exchange only: no list of messages.
 
 import type { AiErrorCode } from '../../core/ai';

@@ -1,4 +1,4 @@
-// Where the turns of a talk are kept (docs/chat.md §17). Nhắn tin keeps them in the synced thread (chat-threads); a talk face
+// Where the turns of a talk are kept (docs/chat.md §16). Nhắn tin keeps them in the synced thread (chat-threads); a talk face
 // to face keeps them in memory only: they are the context of the next line while the panel is open and gone when it
 // closes. What the person remembers, the writing notes and their cards are written the same way for both (./send).
 

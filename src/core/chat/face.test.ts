@@ -1,4 +1,4 @@
-// Talking face to face (docs/chat.md §17): the engine of Nhắn tin with another medium and another place to keep the turns.
+// Talking face to face (docs/chat.md §16): the engine of Nhắn tin with another medium and another place to keep the turns.
 // The prompt loses every rule of texting and keeps the rest; the messages are stored nowhere, the memory, the note and the
 // card are. A fake key and a mocked fetch.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

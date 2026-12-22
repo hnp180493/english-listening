@@ -39,7 +39,7 @@ export function hearsNow(): Hears {
   return hearsFrom({ silent, ai: !!aiVoiceProvider(), supported: speechSynthesisSupported(), english: getEnglishVoices().length, waited });
 }
 
-/** The same of the browser's own voices only, for lines the paid AI voice must never say (./TalkPanel, docs/chat.md §17). */
+/** The same of the browser's own voices only, for lines the paid AI voice must never say (./TalkPanel, docs/chat.md §16). */
 let browserSilent = false;
 export function markBrowserSilent(): void {
   browserSilent = true;

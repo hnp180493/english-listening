@@ -1,6 +1,6 @@
 // KEYS.townMood ("town-mood", synced): the few things a mood needs that nothing else records (docs/mood.md §1): an apology
 // made outside the scenes of married life (a text, the card in the street), how a present was taken, the face of an answer
-// given face to face (docs/chat.md §17: that talk itself is stored nowhere), and the admin sandbox's "set". Everything else a mood comes from is read where it already is (./mood). Pure: parse, merge, add.
+// given face to face (docs/chat.md §16: that talk itself is stored nowhere), and the admin sandbox's "set". Everything else a mood comes from is read where it already is (./mood). Pure: parse, merge, add.
 //
 // Merge: a union by id (the id is made of the content, so one note written on two machines is one), the newest
 // MAX_NOTES by time then id: commutative, idempotent, associative.

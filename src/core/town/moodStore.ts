@@ -62,7 +62,7 @@ export function noteGift(who: string, taste: string, now: number = Date.now()): 
   notes.write(withMoodNote(notes.load(), { kind: 'gift', who, at: now, o: taste }));
 }
 
-/** An answer given face to face (docs/chat.md §17): its face, when it hurt or while they are still cross (core/chat/upset). */
+/** An answer given face to face (docs/chat.md §16): its face, when it hurt or while they are still cross (core/chat/upset). */
 export function noteTalk(who: string, face: FaceMood, now: number = Date.now()): void {
   if (!talkMatters(face, textAnger(loadChatThreads(), who, now, notes.load()))) return;
   notes.write(withMoodNote(notes.load(), { kind: 'talk', who, at: now, o: face }));

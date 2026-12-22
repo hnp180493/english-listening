@@ -1,4 +1,4 @@
-// Talking face to face (docs/chat.md §17): the same engine as Nhắn tin with another medium. Here the words of the prompt that
+// Talking face to face (docs/chat.md §16): the same engine as Nhắn tin with another medium. Here the words of the prompt that
 // differ when the two stand in front of each other, and what may be said out loud of an answer. Pure.
 
 import { saidWords } from './voice';

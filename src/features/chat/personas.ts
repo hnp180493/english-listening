@@ -1,7 +1,7 @@
 // Who each resident is when they text (docs/chat.md): a short English brief for the model, drawn from their canon
 // (data/townStories.ts, data/stories/<place>.ts, data/romance/<place>.ts, docs/town.md, docs/city.md; Lily's route from
 // data/romance/park.ts). Not content the learner hears: the model's notes. A Westbay person without a brief here (all
-// but Tess, whom the learner can also talk with face to face, docs/chat.md §17) gets one built by context.ts from
+// but Tess, whom the learner can also talk with face to face, docs/chat.md §16) gets one built by context.ts from
 // data/city people's role and tie.
 //
 // Owner, 2026-12-06: a character knows only what the learner has reached ("không lẽ mày nạp hết context mà người học

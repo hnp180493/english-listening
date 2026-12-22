@@ -1,4 +1,4 @@
-// "Nói chuyện với Tess" (docs/chat.md §17): talking freely, face to face, with somebody of Westbay. The engine is Nhắn
+// "Nói chuyện với Tess" (docs/chat.md §16): talking freely, face to face, with somebody of Westbay. The engine is Nhắn
 // tin's (core/chat/send, medium 'face'): each "Gửi" is ONE AI request, nothing is sent by itself. The answer is heard first,
 // its words shown on a tap. The turns live in this panel only; what stays is what the person remembers and the notes.
 //
@@ -39,6 +39,8 @@ import { browserHearsNow, markBrowserSilent, useBrowserHears } from './voiceOn';
 import './chat.css';
 import './talk.css';
 
+const MISSES_MAX = 2;
+
 export interface TalkPanelHandle {
   /** The sheet's X and Esc: ends the talk; true when the panel stays open for "Xem lại". */
   leave: () => boolean;
@@ -60,6 +62,9 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
   const [draft, setDraft] = useState('');
   const [over, setOver] = useState(false);
   const [playing, setPlaying] = useState(false);
+  /** Playbacks in a row that made no sound (an online voice whose server did not answer): one is a hiccup, MISSES_MAX is no voice. */
+  const [misses, setMisses] = useState(0);
+  const missed = useRef(0);
   const [turns] = useState(heldTurns);
   const [owner] = useState<object>(() => ({}));
   const root = useRef<HTMLDivElement>(null);
@@ -110,10 +115,13 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
       run.current = null;
       setPlaying(false);
       onSpeaking(null);
+      if (out === 'heard') missed.current = 0;
       if (out === 'silent') {
-        markBrowserSilent();
+        missed.current += 1;
+        if (missed.current >= MISSES_MAX) markBrowserSilent();
         step({ type: 'show' });
       }
+      setMisses(missed.current);
     },
     [who, owner, onSpeaking, cancelMic],
   );
@@ -220,7 +228,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
             <ul className="talk-review">
               {review.map((n) => (
                 <li key={n.id} className="chat-fix">
-                  <p className="talk-review-mine" lang="en" data-vi>
+                  <p className="talk-review-mine" lang="en">
                     {n.text}
                   </p>
                   <FixWords text={n.text} fixed={n.fixed} />
@@ -251,7 +259,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
         {talk.mine && (
           <p className="talk-mine">
             <span className="talk-by">Bạn</span>
-            <span lang="en" data-vi>
+            <span lang="en">
               {talk.mine}
             </span>
           </p>
@@ -295,7 +303,11 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
                   </button>
                 )}
               </div>
-              {hears === 'no' && <p className="meta">Trình duyệt này không đọc được tiếng Anh, nên hiện chữ luôn.</p>}
+              {hears === 'no' ? (
+                <p className="meta">Trình duyệt này không đọc được tiếng Anh, nên hiện chữ luôn.</p>
+              ) : (
+                misses > 0 && !playing && <p className="meta">Câu này không phát ra tiếng, nên hiện chữ. Bấm Nghe lại để thử lần nữa.</p>
+              )}
             </div>
           </div>
         ) : (
@@ -317,7 +329,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
           rows={1}
           maxLength={MESSAGE_MAX}
           value={draft}
-          placeholder={tr('Nói gì đó bằng tiếng Anh…')}
+          placeholder={tr('Bằng tiếng Anh…')}
           aria-label={tl`Câu bạn nói với ${name}`}
           autoCapitalize="sentences"
           onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}

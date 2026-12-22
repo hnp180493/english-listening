@@ -310,7 +310,7 @@ export interface ContextEnv {
   heard?: HeardInCity;
 }
 
-/** How the learner and the person meet: by text (the default), or face to face at a place (docs/chat.md §17). */
+/** How the learner and the person meet: by text (the default), or face to face at a place (docs/chat.md §16). */
 export interface Meeting {
   medium: 'face';
   place: string;

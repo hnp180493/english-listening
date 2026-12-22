@@ -43,7 +43,7 @@ export function chatPeople(progress: TownProgress, life: TownLife, now: number):
 }
 
 /**
- * Where somebody can be talked with freely, face to face (docs/chat.md §17), as the model hears it. One line here, one
+ * Where somebody can be talked with freely, face to face (docs/chat.md §16), as the model hears it. One line here, one
  * brief in ./personas: that is all a new person needs.
  */
 const TALK_PLACES: Readonly<Record<string, string>> = {

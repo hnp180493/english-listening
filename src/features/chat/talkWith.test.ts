@@ -1,4 +1,4 @@
-// Talking face to face in Westbay (docs/chat.md §17): who can be talked with, and what Tess may know by then.
+// Talking face to face in Westbay (docs/chat.md §16): who can be talked with, and what Tess may know by then.
 import { describe, expect, it } from 'vitest';
 import { emptyTownLife, withEvent, withStep, type TownLife } from '../../core/town/life';
 import { emptyTownProgress } from '../../core/town/progress';
