@@ -122,7 +122,7 @@ const chat: Record<string, string> = {
   'AI thấy lần này bạn dùng đúng kiểu này, bằng từ khác.': 'this time the AI saw you use the same kind of thing correctly, in other words.',
   'lần này bạn lại sai. Câu đó sẽ quay lại trong Câu trong game.': 'this time you got it wrong again. That sentence will come back in Game lines.',
   'lần này bạn lại sai.': 'this time you got it wrong again.',
-  'Mỗi lần gửi, AI đọc xem câu bạn nói đã làm được việc nào rồi đánh dấu. Nó chấm việc hiểu được hay không, không chấm ngữ pháp; câu chỉ có một từ thì không chấm. Xong lần đầu được xu, làm lại thì không.': 'Each time you send, the AI reads what your line got done and ticks it off. It checks whether you can be understood, not your grammar; a line of only one word isn’t checked. The first time you finish pays xu, doing it again doesn’t.',
+  'Mỗi lần gửi, AI đọc xem câu bạn nói đã làm được việc nào rồi đánh dấu. Nó chấm việc hiểu được hay không, không chấm ngữ pháp; câu chỉ có một từ thì không chấm. Xong lần đầu được xu, làm lại thì không.': 'Each time you send, the AI reads what your line got done and ticks it off. It checks whether you can be understood, not your grammar; a line of only one word isn’t checked. The first time you finish pays coins, doing it again doesn’t.',
 };
 
 export default chat;

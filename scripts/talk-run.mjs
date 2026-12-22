@@ -168,7 +168,7 @@ try {
   const hidden = await run(`!document.querySelector('.talk').innerText.includes('flat white')`);
   await shot('4-nghe-an-chu');
   await until(`document.querySelector('.talk-now').getAttribute('aria-busy') === 'false'`, 15000, 'turn 1 over');
-  await sleep(6500);
+  await sleep(6500); if (situation) await shot('4b-da-soi');
   const before = await run('window.__said.length');
   await key(' ', 'Space', 2); await sleep(800);
   const after = await run('window.__said.length');
@@ -177,6 +177,7 @@ try {
   await until(`!!document.querySelector('.talk-theirs') && document.querySelector('.talk-now').getAttribute('aria-busy') === 'false'`, 15000, 'answer 2');
   await run(`[...document.querySelectorAll('.talk button')].find((b) => /Hiện chữ|Show text/.test(b.textContent))?.click()`);
   await sleep(500); await shot('5-hien-chu');
+  if (situation) { await sleep(4000); await shot('5b-xong'); }
   const facts = await run(`(() => { const d = document.documentElement; return { hscroll: d.scrollWidth > d.clientWidth, primaries: [...document.querySelectorAll('.btn-primary')].filter((b) => b.offsetParent).length, small: [...document.querySelectorAll('.talk *')].filter((e) => e.childElementCount === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.className) }; })()`);
   const dialog = await run(`document.querySelector('[role=dialog]').getAttribute('aria-label')`);
   // (Esc from the empty box closes the talk)
