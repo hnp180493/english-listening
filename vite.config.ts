@@ -202,6 +202,8 @@ const webBuild: UserConfig['build'] = {
           { name: 'town-people', test: /src[/\\]features[/\\]town[/\\]three[/\\](chars[/\\]|offscreen\.ts)/, priority: 1 },        // the English dictionaries (src/i18n/en, docs/i18n.md): one chunk per bundle, loaded only in English mode
           { name: 'en-ui', test: /src[/\\]i18n[/\\]en[/\\]ui/ },
           { name: 'en-content', test: /src[/\\]i18n[/\\]en[/\\]content/ },
+          // the lessons' and courses' own texts: with the town's places in it the content chunk had grown to 620 kB
+          { name: 'en-courses', test: /src[/\\]i18n[/\\]en[/\\]content[/\\](course-[a-z]+|lessons|chunks|sentences|pairs|benchmark|benchmarkPool|realClips)\.ts/, priority: 1 },
           { name: 'en-town', test: /src[/\\]i18n[/\\]en[/\\]town/ },
           // the meanings of the English lines (docs/i18n.md §4): too big for one chunk, split by kind; the city's load with Westbay
           { name: 'en-town-arcs', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]arc-[a-z]+-meaning/, priority: 1 },
