@@ -80,7 +80,9 @@ gpt-4o-mini the one answer that also played the person came back with `mistakes:
 kept, `reviewMessage` asks with a prompt that has only that job (`core/chat/reviewPrompt.ts reviewSystem`), temperature 0, and the last
 `REVIEW_BEFORE` (6) messages only to understand by; no persona, no memory. `fixed` comes before `mistakes` in the shape,
 so the model writes the message out put right before it says what was wrong. The answer's prompt lost the review's rules, so
-the tokens grow little; the REQUESTS double, which is what a free key counts. Same provider and model as the answer. What follows from it:
+the tokens grow little; the REQUESTS double, which is what a free key counts. By default the same provider and model as the answer; with two or more
+providers, Cài đặt → Trợ lý AI → "Dùng để soi lỗi câu bạn viết" sends only the review to another (`AiConfig.reviewProvider`, `reviewProviderId`: gone, off or
+without a key = the text provider again). Two deployments of one Azure are two entries. What follows from it:
 
 - nothing waits for it: the box is open again as soon as the answer is there, and the dot appears on the message when the
   review lands (`threads.ts withReview`; the merge keeps the review from whichever copy has it, so a machine that got the
@@ -589,8 +591,12 @@ engine as Nhắn tin, with two seams:
   the last 24 as context, gone when the panel closes. Written as from a text: `chat-memory`, `writing-notes`, the `write:` cards.
 
 **Who** (`features/chat/access.ts canTalkWith`): a text AI is set up, the person has a place in `TALK_PLACES`, and their first scene
-(`ct-<id>-1`) was heard to the end. Hearts do not matter, and `canChatWith` is unchanged. A second person is a line in `TALK_PLACES`
-and a brief in `personas.ts`. Tess's brief follows her two scenes and her route (`reached` now also knows the Westbay scenes
+(`ct-<id>-1`) was heard to the end. Hearts do not matter, and `canChatWith` is unchanged. One more person is a line in `TALK_PLACES`,
+a brief in `personas.ts` and a few errands in `talkIdeas.ts`. Since 2026-12-22 (owner: "ok làm hết đi") seven people of a counter, each with
+one everyday errand their brief says how to go through, one question at a time: Tess (coffee), Mrs Okafor (tickets, the way), Pete (something
+lost), Poppy (an order, a wrong delivery), Hal (fish, a bargain), Wren (a film, seats), Bo (a room). "Thử xem: …" on the opening panel shows one
+errand in Vietnamese, the round arrow another: only words to start from, not told to the model, not checked, nothing scored. Prices and films are the
+model's inventions. Their stages follow the Westbay scenes heard only (they cannot be courted). Tess's brief follows her two scenes and her route (`reached` now also knows the Westbay scenes
 heard); she has it when she texts too. A stage about a shared home is told only `while: 'married'` (a scene stays played after a
 break-up, so an ex would hear it for ever). Without an AI nothing of this shows anywhere.
 
@@ -621,4 +627,4 @@ and so do the prompt, the town's reason, the words of making up (`townMakeUp.ts 
 
 **Not tried:** a real model (does she keep to one or two sentences, how long until she speaks), the mic with a Vietnamese accent,
 a real phone (iOS may refuse a voice that starts after the wait), how it sounds. Checked only with a local fake AI in headless
-Edge: `node scripts/talk-run.mjs <folder>` (pictures; `--flags early,partner,flat,noai`).
+Edge: `node scripts/talk-run.mjs <folder>` (pictures; `--who pete`, `--flags early,partner,flat,noai`).

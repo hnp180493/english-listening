@@ -7,7 +7,7 @@
 // falls back to the AI voice when there is no browser voice).
 
 import { useCallback, useEffect, useImperativeHandle, useReducer, useRef, useState, type Ref } from 'react';
-import { Eye, Mic, SendHorizontal, Square } from 'lucide-react';
+import { Eye, Mic, RefreshCw, SendHorizontal, Square } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
@@ -30,6 +30,7 @@ import { tl, tr } from '../../i18n';
 import { AiErrorLine } from '../ai/AiAction';
 import { Portrait } from '../town/art';
 import { canTalkWith, talkPlace } from './access';
+import { talkIdeas } from './talkIdeas';
 import { buildChatContext, chatName } from './context';
 import { FixList, FixWords } from './FixView';
 import { useSpeakIn } from './speakIn';
@@ -61,6 +62,8 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
   const name = chatName(who);
   const [talk, step] = useReducer(talkStep, TALK_START);
   const [draft, setDraft] = useState('');
+  const ideas = talkIdeas(who);
+  const [idea, setIdea] = useState(() => Math.floor(Math.random() * Math.max(1, ideas.length)));
   const [over, setOver] = useState(false);
   const [playing, setPlaying] = useState(false);
   /** Playbacks in a row that made no sound (an online voice whose server did not answer): one is a hiccup, MISSES_MAX is no voice. */
@@ -286,7 +289,19 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
             </div>
           </div>
         ) : (
-          <p className="talk-open">{mic.can ? tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được. Gõ, hoặc bấm micro rồi nói; đọc lại rồi hãy gửi.` : tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được.`}</p>
+          <div className="talk-start">
+            <p className="talk-open">{mic.can ? tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được. Gõ, hoặc bấm micro rồi nói; đọc lại rồi hãy gửi.` : tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được.`}</p>
+            {ideas.length > 0 && (
+              <div className="talk-idea">
+                <p>
+                  <span className="talk-by">Thử xem:</span> <span>{ideas[idea]}</span>
+                </p>
+                <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setIdea((n) => (n + 1) % ideas.length)} aria-label="Gợi ý khác" title="Gợi ý khác">
+                  <Icon icon={RefreshCw} size={16} />
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
 

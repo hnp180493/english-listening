@@ -438,6 +438,14 @@ const admin: Record<string, string> = {
   'đã đính hôn': 'engaged',
   'đã kết hôn': 'married',
   'ở riêng': 'living apart',
+  '42 clip nghi bị cắt': '42 clips that may be cut short',
+  'Các clip này dài hoặc ngắn bất thường so với số chữ, nên có thể bị cắt cụt hoặc dính câu khác. Nghe từng cái và so với chữ: đủ và đúng lời thì bấm Đúng, thiếu hoặc sai lời thì bấm Clip hỏng. Bấm xong tự phát câu kế.': 'These clips are unusually long or short for their words, so they may be cut short or hold part of another line. Listen to each and compare it with the text: all the words, and the right ones, press Right; words missing or wrong, press Bad clip. The next one then plays by itself.',
+  'Đã nghe {}/{}, hỏng {}': '{0}/{1} heard, {2} bad',
+  'Chép danh sách hỏng': 'Copy the bad ones',
+  'ngắn bất thường': 'unusually short',
+  'dài bất thường': 'unusually long',
+  'Clip hỏng': 'Bad clip',
+  'Không tải được clip này.': 'This clip could not be loaded.',
 };
 
 export default admin;

@@ -674,3 +674,9 @@ Owner: "mỗi nhân vật là khác nhau, câu nào generate rồi thì cứ đ�
 ### A pack that stops mid-sound (2026-12-18)
 
 `--cut-packs` refuses the LAST line of a pack whose final 10 ms is still loud (`packEndsAbruptly`: louder than −34 dB under the pack's peak): Gemini ended the reply in the middle of a sound, so the last word has no tail. With `--per-line` the other lines of the pack are still kept. Measured on the 2,156 packs in `.audio-gen/packs`: only 3 stop like that (Despina-9 of 12-09, Zephyr-1 of 12-09, Achernar-7 of 12-11), none among the 592 clips of 008695f8. The 42 "suspects" of that run (chars/second above 20 or below 8) are fast or slow lines, not cuts: Whisper hears every word of all 42 (a few respellings aside: "gonna", "getting").
+
+## The 42 clips that may be cut short (2026-12-22)
+
+The 592 clips of commit `008695f8` were cut out of packs; 42 are too short or too long for their words, and the owner heard one stop short.
+`#/duyet-k7q2m9x4?nghi` plays each one's own file with "Đúng" / "Clip hỏng" and copies the keys of the bad ones, for
+`npm run audio:generate -- --mode sequential --keys <keys>` (one request each). Nobody has judged them yet. A clip of the right length with wrong words is not in the list.

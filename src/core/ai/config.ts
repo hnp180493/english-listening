@@ -118,6 +118,8 @@ export function sanitizeAiConfig(raw: unknown): AiConfig {
   if (dt && (ids.has(dt) || dt === NO_TEXT_PROVIDER)) out.defaultTextProvider = dt;
   const dtts = str(r.defaultTtsProvider, 64);
   if (dtts && ids.has(dtts)) out.defaultTtsProvider = dtts;
+  const rv = str(r.reviewProvider, 64);
+  if (rv && ids.has(rv)) out.reviewProvider = rv;
   const cap = r.dailyRequestCap;
   if (typeof cap === 'number' && Number.isFinite(cap) && cap >= 1) out.dailyRequestCap = Math.min(100000, Math.floor(cap));
   if (r.keyStore === 'session') out.keyStore = 'session';
@@ -261,6 +263,11 @@ export function removeProvider(id: string): AiConfig {
 
 export function setDefaultProvider(purpose: 'text' | 'tts', id: string | undefined): AiConfig {
   return updateAiConfig((c) => (purpose === 'text' ? { ...c, defaultTextProvider: id } : { ...c, defaultTtsProvider: id }));
+}
+
+/** Who looks over the learner's English (undefined: the text provider does). */
+export function setReviewProvider(id: string | undefined): AiConfig {
+  return updateAiConfig((c) => ({ ...c, reviewProvider: id }));
 }
 
 export function getProvider(id: string): ProviderConfig | undefined {

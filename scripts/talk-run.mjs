@@ -6,6 +6,7 @@
  *
  *   npm run dev                                        (in another terminal)
  *   node scripts/talk-run.mjs <out folder> --w 375 --h 812 --lang en --scheme dark --tag phone
+ *   … --who pete                                     somebody else to talk with (features/chat/access.ts TALK_PLACES)
  *   … --url http://127.0.0.1:5173                      the dev server
  *   … --flags flat,noai,partner,early                  the list without 3D; no AI set up; an ex whose own text is due
  *                                                      (none may come meanwhile); closed while the answer is still coming
@@ -26,6 +27,7 @@ const OUT = args[0];
 if (!OUT || OUT.startsWith('--')) throw new Error('node scripts/talk-run.mjs <out folder> …');
 const W = +opt('w', 1600);
 const H = +opt('h', 900);
+const who = opt('who', 'tess');
 const lang = opt('lang', 'vi');
 const scheme = opt('scheme', 'light');
 const tag = opt('tag', 'talk');
@@ -74,7 +76,7 @@ const ai = { v: 1, providers: [{ id: 'm', kind: 'openai-compatible', label: 'Moc
 // due below, once the talk is open)
 const old = at - 60 * 86400000;
 const partner = { [P + 'town-life']: { version: 2, profile: null, court: { park: { dating: old } }, events: { [`dating-park-${old}`]: { kind: 'dating', who: 'park', at: old }, [`broke-up-park-${old + 86400000}`]: { kind: 'broke-up', who: 'park', at: old + 86400000, o: 'you' } }, kids: {}, choices: {}, talked: {}, seen: [] } };
-const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, 'ct-tess-1': h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
+const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${who}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
 const INIT = `(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.clear(); const s = ${JSON.stringify(seed)}; for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }
  window.__said = []; const o = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { window.__said.push([u.text, u.voice && u.voice.name]); o(u); }; })()`;
 beGentle();
@@ -104,11 +106,11 @@ try {
   await send('Page.reload'); await sleep(1500);
   const start = Date.now();
   // (beside Tess, on the side with the fewest people: whoever stands nearer takes the button)
-  const beside = () => run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('tess'); if (!r) return 'none'; const near = (x, y) => Math.min(9, ...[...s.residents].filter(([id]) => id !== 'tess').map(([, o]) => Math.hypot(o.x - x, o.y - y))); const spots = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: r.x + a, y: r.y + b })).filter((p) => walkable({ x: Math.floor(p.x), y: Math.floor(p.y) }, s.world)).sort((a, b) => near(b.x, b.y) - near(a.x, a.y)); s.placePlayer(spots[0] ?? { x: r.x, y: r.y }, Math.PI); return [r.x, r.y]; })()`);
+  const beside = () => run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('${who}'); if (!r) return 'none'; const near = (x, y) => Math.min(9, ...[...s.residents].filter(([id]) => id !== '${who}').map(([, o]) => Math.hypot(o.x - x, o.y - y))); const spots = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: r.x + a, y: r.y + b })).filter((p) => walkable({ x: Math.floor(p.x), y: Math.floor(p.y) }, s.world)).sort((a, b) => near(b.x, b.y) - near(a.x, a.y)); s.placePlayer(spots[0] ?? { x: r.x, y: r.y }, Math.PI); return [r.x, r.y]; })()`);
   if (!flat) {
     await until(`!!window.__town3d && !!document.querySelector('.town-hud') && !document.querySelector('.town-loading')`, 60000, 'town up');
     await sleep(4000);
-    console.log('tess at', await beside());
+    console.log(who, 'at', await beside());
     await run(`[...document.querySelectorAll('.town-stage button[aria-label]')].find((b) => /Đóng gợi ý|Dismiss|Bỏ qua/.test(b.getAttribute('aria-label')))?.click()`);
   } else await until(`!!document.querySelector('.city-flat-list')`, 40000, 'flat list');
   const btn = `[...document.querySelectorAll('button')].find((b) => /Nói chuyện tự do với|Talk freely with/.test(b.getAttribute('aria-label') || b.textContent))`;

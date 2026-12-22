@@ -6,11 +6,13 @@ import { emptyThreads } from '../../core/chat/threads';
 import { chatSystem } from '../../core/chat/prompt';
 import { CITY_PEOPLE } from '../../core/town/cityPeople';
 import { CITY_CHATS } from '../../data/city/chats';
+import { CITY_VISITS_SCENES } from '../../data/city/visits';
 import { suitorOf } from '../../data/romance';
 import { suitorScenes } from '../../core/town/romanceTypes';
 import { canChatWith, canTalkWith, firstSceneOf, talkPlace, TALKERS } from './access';
 import { buildChatContext, type HeardInCity } from './context';
 import { PERSONAS } from './personas';
+import { talkIdeas } from './talkIdeas';
 import { liveMaxClock } from '../../core/town/maxClock';
 import { emptyMoodNotes } from '../../core/town/moodNotes';
 
@@ -41,9 +43,9 @@ describe('who can be talked with', () => {
     expect(canTalkWith('tess', {}, true)).toBe(false);
   });
 
-  it('nobody else yet: they have no place to talk at', () => {
+  it('those of a counter with an everyday errand, and nobody without a place to talk at', () => {
     const all = heard(...CITY_PEOPLE.map((p) => firstSceneOf(p.id)));
-    expect(CITY_PEOPLE.filter((p) => canTalkWith(p.id, all, true)).map((p) => p.id)).toEqual(['tess']);
+    expect(CITY_PEOPLE.filter((p) => canTalkWith(p.id, all, true)).map((p) => p.id)).toEqual(['okafor', 'pete', 'tess', 'poppy', 'hal', 'wren', 'bo']);
     expect(canTalkWith('constructor', all, true)).toBe(false);
   });
 
@@ -54,8 +56,48 @@ describe('who can be talked with', () => {
     }
   });
 
+  it('everybody has errands of their own to open with, each once', () => {
+    const all = TALKERS.flatMap((who) => {
+      expect(talkIdeas(who).length, who).toBeGreaterThanOrEqual(3);
+      return talkIdeas(who);
+    });
+    expect(new Set(all).size).toBe(all.length);
+    expect(talkIdeas('constructor')).toEqual([]);
+  });
+
   it('does not open Nhắn tin', () => {
-    expect(canChatWith('tess', emptyTownProgress(), emptyTownLife(), NOW)).toBe(false);
+    for (const who of TALKERS) expect(canChatWith(who, emptyTownProgress(), emptyTownLife(), NOW), who).toBe(false);
+  });
+});
+
+describe('the briefs of the people of a counter', () => {
+  const others = TALKERS.filter((who) => who !== 'tess');
+  const persona = (who: string, h: HeardInCity) => buildChatContext(who, emptyTownProgress(), emptyTownLife(), NOW, env(h), { medium: 'face', place: talkPlace(who) })!.persona;
+
+  it('follow Westbay scenes that exist, and each stage is told at some point', () => {
+    const scenes = [...CITY_CHATS, ...CITY_VISITS_SCENES];
+    const ids = new Set(scenes.map((s) => s.id));
+    for (const who of others)
+      for (const x of PERSONAS[who].stages ?? []) {
+        for (const id of [x.from, x.until]) if (id) expect(ids.has(id), `${who} ${id}`).toBe(true);
+        const h = heard(...scenes.map((s) => s.id).filter((id) => id !== x.until));
+        expect(persona(who, h), x.text).toContain(x.text);
+      }
+  });
+
+  it('just met, a secret of the second scene is not told', () => {
+    const later: Record<string, string> = { okafor: 'Chip', pete: 'uniform', poppy: 'tea towel', hal: 'seasick', wren: 'ticket rolls', bo: 'never once sung' };
+    for (const who of others) {
+      expect(persona(who, heard(`ct-${who}-1`)), who).not.toContain(later[who]);
+      expect(persona(who, heard(`ct-${who}-1`, `ct-${who}-2`)), who).toContain(later[who]);
+    }
+  });
+
+  it("Grace's scarf leaves Pete's hook once she has found it", () => {
+    expect(persona('pete', heard('ct-pete-1', 'ct-pete-2'))).toContain('He does not know whose it is');
+    const after = persona('pete', heard('ct-pete-1', 'ct-pete-2', 'cv-home-1'));
+    expect(after).toContain("was Grace's");
+    expect(after).not.toMatch(/does not know whose|uniform/);
   });
 });
 
