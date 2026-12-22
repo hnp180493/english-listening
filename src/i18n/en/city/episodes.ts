@@ -13,7 +13,7 @@ const episodes: Record<string, string> = {
   'ớt bột xông khói': 'smoked paprika',
   'thì là Ai Cập': 'cumin',
   'quế': 'cinnamon',
-  'Amira đây. Hôm nay sạp của cháu bán được {qty} hũ {goods}, {price} một hũ.': 'This is Amira. My stall sold {qty} jars of {goods} today, at {price} a jar.',
+  'Amira đây. Hôm nay sạp của bạn bán được {qty} hũ {goods}, {price} một hũ.': 'This is Amira. Your stall sold {qty} jars of {goods} today, at {price} a jar.',
   'Theo đây. Hôm nay một xe: {car}, biển số {plate}. {repair} {bill} đô.': 'This is Theo. One car in today: {car}, plate {plate}. {repair} {bill} dollars.',
   'Kit ở phòng thu đây. Tối nay tên hãng lên sóng trong chương trình {show}, lúc {time}. Marcus tự đọc.': 'Kit at the studio. Tonight the label\'s name goes out on {show}, at {time}. Marcus reads it himself.',
   'Giờ phát sóng này của Bay FM có sự giúp sức của hãng xe Rico, ở trạm gác cũ trên Pier Road. Gọi máy số hai, ngày cũng như đêm.': 'This stretch of Bay FM is brought to you with the support of Rico\'s taxi firm, at the old guardhouse on Pier Road. Call line two, any time of day or night.',

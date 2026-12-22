@@ -141,7 +141,7 @@ export const CITY_SEASON_MAIN: CitySeason = {
         { who: 'shop', text: "Dad just rang. He paid that Heritage Fund yesterday.", vi: "Bố tôi vừa gọi. Hôm qua ông đã nộp tiền cho cái Quỹ Bảo tồn đó." },
         { who: 'you', text: "Oh no. Sam, did you know about this fund?", vi: "Trời ơi. Sam, anh có biết vụ cái quỹ này không?" },
         { who: 'station', text: "Rico texted me about that fund. Three words. It's a scam.", vi: "Rico nhắn tôi về cái quỹ đó. Ba chữ thôi. Lừa đảo đấy." },
-        { who: 'shop', text: "Five hundred dollars. From the stall money he's saved since spring.", vi: "Năm trăm đô. Từ tiền bán sạp ông dành dụm từ mùa xuân." },
+        { who: 'shop', text: "Five hundred dollars. From the stall money he's saved since spring.", vi: "Năm trăm đô. Từ tiền bán hàng ở sạp ông dành dụm từ mùa xuân." },
         { who: 'shop', text: "He didn't even ask me first. He never tells me anything.", vi: "Ông còn chẳng hỏi tôi trước. Chuyện gì ông cũng giấu tôi." },
         { who: 'station', text: "He's not the only one. Half the market paid, Rico says.", vi: "Không chỉ mình ông ấy. Rico bảo nửa khu chợ đã nộp." },
         { who: 'shop', text: "Then we warn the other half. Today, before Friday.", vi: "Thế thì ta báo cho nửa còn lại. Ngay hôm nay, trước thứ Sáu." },

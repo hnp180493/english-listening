@@ -122,7 +122,7 @@ export const OFFICER_QUESTIONS: readonly (ScanTemplate & { answer: number })[] =
 /** What the learner may mean (Vietnamese), and the English line they say. */
 export const OFFICER_INTENTS: readonly ScanTemplate[] = [
   { text: 'Yes. Sorry, that was me.', vi: 'Nhận là mình sai' },
-  { text: 'It is a borrowed one. Rico lets me use it.', vi: 'Nói xe này của ai' },
+  { text: "It's borrowed. Rico lets me use it.", vi: 'Nói xe này của ai' },
   { text: 'To the harbour. I work for Rico.', vi: 'Nói mình đang đi đâu' },
 ];
 export const OFFICER_RIGHT: ScanTemplate = { text: 'Thank you for a straight answer. A smaller fine, then.', vi: 'Cảm ơn bạn trả lời thẳng. Vậy phạt nhẹ thôi.' };
