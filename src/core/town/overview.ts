@@ -3,7 +3,7 @@
 
 import { placeLines, TOWN_DECORATIONS, TOWN_PLACES } from '../../data/town';
 import { dailyTasks, playedToday, townStreak, type TownTaskView } from './daily';
-import { isBuilt, levelFor, placeHearts, placeLit, placeMarker, rawBalance, storyTotals, xpOf, type PlaceMarker, type TownLevel } from './economy';
+import { isBuilt, placeHearts, placeLit, placeMarker, rawBalance, townLevel, type PlaceMarker, type TownLevel } from './economy';
 import type { EpisodeBlock } from './episodeBlock';
 import { episodeWaitingForFriend, episodeWaitingForHome, nextEpisode, type EpisodeMode } from './episodes';
 import { friendView, type FriendView } from './friendship';
@@ -101,8 +101,8 @@ export interface TownOverview {
   canBuySomething: boolean;
 }
 
-/** Everything the game shell shows, from one stored value. `device` = this browser (core/history deviceId). */
-export function townOverview(progress: TownProgress, now: number, device: string): TownOverview {
+/** Everything the game shell shows, from one stored value. `device` = this browser (core/history deviceId), `westbay` = ./westbayXp. */
+export function townOverview(progress: TownProgress, now: number, device: string, westbay = 0): TownOverview {
   const raw = rawBalance(progress);
   const totals: TownStats = { total: 0, understood: 0, first: 0 };
   const places = TOWN_PLACES.map((place): PlaceView => {
@@ -137,7 +137,7 @@ export function townOverview(progress: TownProgress, now: number, device: string
   return {
     balance: Math.max(0, raw),
     earned: earnedTotal(progress),
-    level: levelFor(xpOf(totals) + xpOf(storyTotals(progress))),
+    level: townLevel(progress, westbay),
     streak: townStreak(progress, now),
     playedToday: playedToday(progress, now),
     tasks: dailyTasks(progress, townDay(now), device),

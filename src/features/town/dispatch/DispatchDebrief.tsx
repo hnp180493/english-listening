@@ -15,6 +15,7 @@ import { dispatchCall } from '../../../data/city/dispatch';
 import { placeVi } from '../../../data/city/dispatch/names';
 import { safeDecode } from '../../dictation/decodeCache';
 import { Coin } from '../art';
+import { gainNotes } from '../city/gainNotes';
 import '../scenes/scenes.css';
 import { hush, sayCaller, sayDriver } from './dispatchVoice';
 import { DRIVER_NAME, type DispatchRun, type LoggedLine } from './useDispatchShift';
@@ -93,6 +94,11 @@ export default function DispatchDebrief({ run, onAgain, onClose }: DispatchDebri
           <li>{tl`Nghe nhầm chỗ: ${sum.wrong}`}</li>
           <li>{tl`Bayline lấy mất: ${sum.stolen}`}</li>
         </ul>
+        {gainNotes(end).map((n) => (
+          <p key={n} className="town-build-hint">
+            {n}
+          </p>
+        ))}
         <p className="town-build-hint">
           {end.capped ? 'Hôm nay đã đủ hai ca có xu. ' : ''}
           {end.enrolled > 0 ? tl`${end.enrolled} cuộc gọi nghe nhầm đã vào mục Câu trong game.` : ''}

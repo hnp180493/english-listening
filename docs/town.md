@@ -183,6 +183,7 @@ purchases; nothing is ever un-bought or refunded.
 - **xp** = 3 per line understood on the first listen + 2 per line understood only with replays; a line of an episode
   is 2 (never a first listen, §2). Playing never lowers it. (Once, on 2026-11-21, it went down for lines of episodes
   that older builds had recorded as first listens: they count 2 now, so a title can come a little later than it did.)
+  Since 2026-12-22 what was heard in Westbay adds to it (§53).
 - **Titles** (`TOWN_LEVELS`): 0 Khách lạ · 15 Người quen · 40 Hàng xóm · 80 Cư dân · 150 Người của thị trấn ·
   300 Thị trưởng. `TownLevel` = `{ index, title, xp, nextAt | null, nextTitle | null, progress 0..1 }`.
 - **lit** (0..1) of a place = the share of its lines understood: its windows light up with it.
@@ -2509,7 +2510,7 @@ Friendship points and the bouquet / ring stay in town-progress.
 
 | Step | Needs | Friendship |
 |---|---|---|
-| Tỏ tình | 8 hearts and a bouquet (Tiệm quà, 30 xu; sold once you have a character) | +50 |
+| Tỏ tình | 8 hearts and a bouquet (Tiệm quà, 30 xu; sold once you have a character); their episodes open by then heard, in Westbay their first talk (§53) | +50 |
 | Hẹn hò lần 1–3 | one a day | +40 each |
 | Hẹn hò lần 4–10 | `moreDates` (everybody in the town since 2026-12-22): one a day, in order | its choice's points |
 | Cầu hôn | every date (10 in the town, 3 for a Westbay route without `moreDates`), 10 hearts, a ring (150 xu) | +60 |
@@ -3275,8 +3276,8 @@ city's terminal plaza. Its panel is a ride (`data/scenes/rides.ts`, a "cảnh ng
 station). `?listen=thing:bus` opens it.
 
 **Rules and data** (`core/town/city.ts`, `cityStore.ts`; synced key `town-city`, merger `mergeCity`): per scene when
-it was first heard, the most questions right, how often, when last; the first arrival. Pay: 2 xu a question right the
-first time (an episode up to 6), 1 on a re-listen that is due, nothing before it is due (and that listen does not move
+it was first heard, the most questions right, how often, when last; the first arrival. Pay: 4 xu a question right the
+first time (an episode up to 12), 2 on a re-listen that is due (2 and 1 until 2026-12-22, §53), nothing before it is due (and that listen does not move
 the next one); +10 friendship in the TOWN with each town resident who speaks in a scene heard for the first time (the
 two places feed each other). Xu and friendship go to `town-progress`. Xu are a game score, never a measure.
 
@@ -3347,7 +3348,7 @@ anybody (a test forbids he / she / wife / son…), their name and face come at r
 Gemini voice, as in the courtship's scenes (§15): each partner line has a clip in the voice of every resident who can
 be courted (11), each child's line in both children's voices (441 clips; `core/town/cityAudio.ts outingVoice`, the
 inventory's `cityOutings`). Until the owner had asked "vẫn đảm bảo rule người cũ giọng gemini, người mới thì giọng
-trình duyệt đúng không?", they were read by the browser: that broke the rule and was fixed the same day. Once a day each: +15 friendship with the partner, 2 xu a question right the first
+trình duyệt đúng không?", they were read by the browser: that broke the rule and was fixed the same day. Once a day each: +15 friendship with the partner, 4 xu a question right the first
 time (`cityStore.finishOuting`, the day's `heard` list of town-progress). A second button beside the host: "Hẹn hò ở
 đây" / "Cả nhà ghé đây".
 
@@ -6038,3 +6039,53 @@ The walk's script: `--cpu` lists the worst hitches with what ran in them; a buil
 (`--fresh` copies it again); `extras` is Westbay's traffic. A new file in `three/chars` that imports three-vrm or the glTF
 loader must be named in vite.config.ts's `vrm` group, or the built town does not open ("reading 'hips'": it happened again
 here, and only a built app shows it).
+
+## 53. The town played by a simulator (2026-12-22)
+
+Every number of the game was a guess and nobody has played it through, so a made-up learner plays it: `node
+scripts/town-sim.mjs` (27 learners, 30 days each; `--only`, `--full`, `--trace <run>`, `--days`, `--seeds`, `--json`).
+What it found, with the numbers before and after each change: **docs/town-economy-sim.md**. A simulation is not a person
+playing, and xu, titles and hearts stay a game score, never a measurement.
+
+- **`src/core/town/sim/world.ts`**: a browser that is not there (its own `localStorage`, a clock that is moved by hand),
+  opened before the game's modules load. Nothing of a real learner is read or written.
+- **`src/core/town/sim/player.ts`** (`simulate(profile, seed, days, …)`): one session a day, thing after thing, through the
+  real stores and the real content (talks, episodes, presents, courtship, shop, café, cases, bus, Westbay's scenes,
+  chapters, shifts, jobs, dispatch, assets). The game clock runs as the app runs it: held while the app is shut, half speed
+  in the town's talks, a game day about every quarter of an hour. The same seed plays the same game.
+- **What is a guess**, all of it about the person: a line is understood with the profile's chance (a little less a speech
+  level up), the minutes a thing takes (those of `economyModel.ts` where it has them), what they do and buy next.
+- **Rules that live only in React** are copied there and marked `COMPONENT:` (the end of a job, who is up in Westbay …).
+  Change one of those components and the copy must follow.
+- `economyModel.ts` (§31) stays: it works out expected values in a millisecond; this one plays, so it also sees waits, story
+  order and what opens what.
+- **`economy.sim.test.ts`** plays 13 days (six of courting, five of jobs, two of them again) and pins a few wide bounds.
+
+**Targets tuned toward** (a judgement, not something the owner set; 30 minutes a day, 75 % understood):
+
+| Target | Now |
+|---|---|
+| The first date within the first week, never on the first evening | day 4 to 8 (day 7 at 15 minutes with Emma) |
+| Not married within the first week | day 11 at the earliest |
+| The ten lots of the town in 5 to 12 days | 5 to 9 |
+| Something to buy for two months | nobody bought the last thing in 60 days |
+| New listening in Westbay pays at least half of a chat in the town | 2.3–2.7 xu a minute, a chat 3.3 (it was 1.2–1.4) |
+| Nobody is courted without having been heard | true in Westbay too now |
+| A day in Westbay pays most of the daily tasks a day in the town does | 48–54 of 90 in a month against 68–71 (it was 12–29 against 62–65) |
+
+**Westbay counts for the daily tasks and the titles** (owner, 2026-12-22: "Tính luôn"):
+
+- **Tasks** (`daily.ts noteWestbay`): a scene, chapter or outing heard to its end is a conversation with whoever it is with
+  (once a person and day), its right answers are lines understood ("ngay lần nghe đầu" when it was played once), an episode
+  or a chapter is a whole episode. A job's facts (`jobEarFacts`) and a dispatch shift's calls are lines, with nobody met. The
+  day becomes an active day of the streak, as outings, jobs and taxis made it already. As in the town, a replay before it is
+  due counts for nothing (tasks, streak, title points: `hearScene` `counts`), nor does a job done again the same day or a
+  shift closed before any call was answered (`asked: 0`). Café shifts, taxis, street events and
+  overheard talk do not count (the town's do not either).
+- The person is kept in `met` as `west-<id>`: a bare id would say "talked to today" (`friendship metToday`), and a town
+  resident met in Westbay would lose the points of their first talk at home. The task counts people: `cafe` and `west-cafe` are
+  one.
+- **Titles** (`westbayXp.ts`): 2 a question answered right (its best), 10 a clean job, 5 a messy one. Worked out from
+  `town-city` and `town-jobs`, nothing new is stored: what was heard before counts too, and no title is ever taken away.
+  `townLevel(progress, westbay)`: whoever shows a title passes `westbayXp()`. The achievements still count the town only.
+- A task done or a title reached is said at the end of the scene, the job or the shift (`city/gainNotes.ts`).

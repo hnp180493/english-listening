@@ -61,6 +61,7 @@ import { typedIndex, typingTask, type TypingTask } from './typing';
 import { VISIT_SIZE, type LineOutcome, type TownLine, type TownPlace, type TypedMark } from './types';
 import { settleTown, type TownReviewFacts } from './unlocks';
 import { choiceSeed, choicesFor, quickChatTurns, visitSummary, type LineChoices, type VisitSummary } from './visit';
+import { westbayXp } from './westbayXp';
 import { tl } from '../../i18n';
 
 /** Set only while the last save failed (blocked or full storage): this session's progress lives here. */
@@ -252,11 +253,12 @@ export function subscribeTown(fn: () => void): () => void {
     hooked = true;
     // '*' = a bulk change outside saveJSON (restore, "Xóa dữ liệu")
     onAppWrite((key) => {
-      if (key === KEYS.town || key === '*') notify();
+      // (the city's scenes and jobs count for the title: ./westbayXp)
+      if (key === KEYS.town || key === KEYS.townCity || key === KEYS.townJobs || key === '*') notify();
     });
     try {
       window.addEventListener('storage', (e) => {
-        if (e.key === null || e.key === STORAGE_PREFIX + KEYS.town) notify();
+        if (e.key === null || [KEYS.town, KEYS.townCity, KEYS.townJobs].some((k) => e.key === STORAGE_PREFIX + k)) notify();
       });
     } catch {
       // no DOM (tests)
@@ -278,6 +280,11 @@ export function useTownProgress(): TownProgress {
   return useSyncExternalStore(subscribeTown, loadTownProgress, loadTownProgress);
 }
 
+/** What Westbay adds to the title (./westbayXp), live. */
+export function useWestbayXp(): number {
+  return useSyncExternalStore(subscribeTown, westbayXp, westbayXp);
+}
+
 const today = (): string => townDay(Date.now());
 
 /** The local day can only change with time: look again once a minute (a render looks again by itself). */
@@ -293,10 +300,11 @@ function subscribeDay(fn: () => void): () => void {
 export function useTownOverview(): TownOverview {
   const progress = useTownProgress();
   const day = useSyncExternalStore(subscribeDay, today, today);
+  const westbay = useWestbayXp();
   return useMemo(() => {
     const [y, m, d] = day.split('-').map(Number);
-    return townOverview(progress, new Date(y, m - 1, d, 12).getTime(), knownTownDevice());
-  }, [progress, day]);
+    return townOverview(progress, new Date(y, m - 1, d, 12).getTime(), knownTownDevice(), westbay);
+  }, [progress, day, westbay]);
 }
 
 // ───────────────────────── a conversation ─────────────────────────
@@ -560,8 +568,8 @@ export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: numb
 
   const earned = answer.reward + bonus + tasksPaid.reduce((sum, t) => sum + t.reward, 0);
   const heartsAfter = placeId ? friendHearts(progress, placeId) : 0;
-  const levelBefore = townLevel(before);
-  const levelAfter = townLevel(progress);
+  const levelBefore = townLevel(before, westbayXp());
+  const levelAfter = townLevel(progress, westbayXp());
   const result: TownAnswerResult = {
     outcome,
     prevBest: answer.prevBest,
@@ -884,7 +892,7 @@ function beginRun(place: TownPlace, episode: StoryEpisode, mode: EpisodeMode, pr
     gistXu: 0,
     tasks: [],
     earned: 0,
-    levelBefore: townLevel(progress),
+    levelBefore: townLevel(progress, westbayXp()),
     friendBefore: friendPoints(progress, place.id),
     factsBefore: new Set(Object.keys(progress.facts)),
     typedBase,
@@ -913,7 +921,7 @@ function earlier(run: EpisodeRun, progress: TownProgress): { lines: number; righ
 
 function episodeResult(run: EpisodeRun, progress: TownProgress, finish: { firstFinish: boolean; reward: number } | null, now: number): TownEpisodeResult {
   const e = episodeProgress(progress, run.episode.id);
-  const level = townLevel(progress);
+  const level = townLevel(progress, westbayXp());
   return {
     episodeId: run.episode.id,
     placeId: run.episode.placeId,
@@ -1032,7 +1040,7 @@ export function recordEpisodeLine(line: TownLine, outcome: LineOutcome, now: num
   if (again) return again;
   if (run?.gold?.preview) {
     const p = loadTownProgress();
-    const lv = townLevel(p);
+    const lv = townLevel(p, westbayXp());
     const hearts = friendHearts(p, run.episode.placeId);
     const result: TownAnswerResult = { outcome, prevBest: 0, reward: 0, bonus: 0, tasksPaid: [], earned: 0, balance: balance(p), levelBefore: lv, levelAfter: lv, leveledUp: false, placeId: run.episode.placeId, heartsBefore: hearts, heartsAfter: hearts, review: null, conversation: null, typed, typedXu: 0, progress: p, saved: true };
     run.answers.set(base, result);
@@ -1055,8 +1063,8 @@ export function recordEpisodeLine(line: TownLine, outcome: LineOutcome, now: num
   const review = needsReview(outcome, listens) && found ? enrolMissed('talk', line.id, now) : null;
   if (firstMeeting) recordTownEar({ area: 'episode', right: outcome !== 'wrong', listens, text: line.text, chance: typed ? 0 : CHOICE_CHANCE }, now);
   const earned = answer.reward + answer.tasksPaid.reduce((sum, t) => sum + t.reward, 0);
-  const levelBefore = townLevel(before);
-  const levelAfter = townLevel(progress);
+  const levelBefore = townLevel(before, westbayXp());
+  const levelAfter = townLevel(progress, westbayXp());
   const result: TownAnswerResult = {
     outcome,
     prevBest: answer.prevBest,

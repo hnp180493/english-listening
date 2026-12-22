@@ -43,12 +43,13 @@ import {
   type Turn,
 } from '../../../core/town/job';
 import { evalCond, gradeHits, saidNow, type CondState, type CrewRole, type IntentStep, type JobDoc, type Said, type Step, type Track } from '../../../core/town/jobDoc';
-import { enrolJobMisses, payJob } from '../../../core/town/jobStore';
+import { enrolJobMisses, jobPaidToday, payJob } from '../../../core/town/jobStore';
 import { hasClue, jobDone, jobUnlocked, pastFlag } from '../../../core/town/jobProgress';
 import { courtStage, partnerOf } from '../../../core/town/life';
 import { loadTownLife } from '../../../core/town/lifeStore';
 import { loadTownCity } from '../../../core/town/cityStore';
-import { recordJobEar } from '../ear/gameEarFacts';
+import { jobEarFacts, recordJobEar } from '../ear/gameEarFacts';
+import { countWestbay, tasksXu, titleIndex, titleSince, type WestbayGain } from '../../../core/town/westbayDay';
 import { payDeposit, returnDeposit } from '../../../core/town/assetsStore';
 import { needsStep, useJobNeeds } from './jobNeeds';
 import { finishJobRun, grantClue, loadTownJobs, pinSpeechLevel, recordSpeechRun, speechLevelNow, useTownJobs } from '../../../core/town/jobsStore';
@@ -127,6 +128,8 @@ export interface JobRunState {
   pinned: boolean;
   /** The deposit given back at the end (core/town/fame.ts), when one was. */
   depositBack?: number;
+  /** What the run did for the town's daily tasks and title (core/town/westbayDay.ts). */
+  gain?: WestbayGain;
 }
 
 type UiKind = 'idle' | 'ringing' | 'crew' | 'voicemail' | 'patrol' | 'threads' | 'pick' | 'spot' | 'call' | 'notes' | 'go' | 'find' | 'ride' | 'phone' | 'radio' | 'scene' | 'overhear' | 'intent' | 'password' | 'closing' | 'debrief';
@@ -968,6 +971,8 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       if (!alive(tok)) return;
       const t = Date.now();
       const role = r.crew ? doc.crew?.roles.find((x) => x.who === r.crew) : undefined;
+      const title = titleIndex();
+      const repeat = jobPaidToday(doc.id, t);
       const { xu, take } = payJob(doc.id, grade, t, role?.cut ?? 0, r.speech);
       if (role?.with === 'ride') stage.current?.passenger(role.who as PlaceId, false);
       unpark();
@@ -1000,8 +1005,15 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
         ...doc.steps.flatMap((s) => (s.kind === 'ride' ? (s.junctions ?? []).filter((j) => (r.heard[j.id] ?? 0) > 0).map((j) => !r.wrongAt.includes(j.id)) : [])),
       ];
       if (!r.pinned) recordSpeechRun(results, t);
+      // the facts understood count for the town's tasks of the day, the job for the title
+      // (not a job done again on the same day: it is not paid either)
+      const facts = repeat ? [] : jobEarFacts(doc, r);
+      const heard = facts.filter((f) => f.right);
+      const gain: WestbayGain = { tasksPaid: countWestbay({ asked: facts.length, lines: heard.length, first: heard.filter((f) => f.plays === 1).length }, t), newTitle: titleSince(title) };
+      patch((x) => ({ ...x, gain }));
+      const got = xu + back + tasksXu(gain.tasksPaid);
       show({ kind: 'debrief' });
-      onReward({ label: tl`Phi vụ xong: ${tr(GRADE_NAME[grade])}`, ...(xu + back > 0 ? { xu: xu + back } : {}) });
+      onReward({ label: tl`Phi vụ xong: ${tr(GRADE_NAME[grade])}`, ...(got > 0 ? { xu: got } : {}) });
     },
     [lineOf, now, onReward, patch, say, show, stage, unpark],
   );

@@ -70,6 +70,7 @@ const rules: Record<string, string> = {
   'nơi hẹn': 'date spot',
   'Cần {} tim (đang {})': 'Needs {0} {0|heart|hearts} (you have {1})',
   'Cần một bó hoa (Tiệm quà)': 'Needs a bouquet (Gift shop)',
+  'Nghe {} nói chuyện lần đầu ở Westbay trước đã': 'Hear your first talk with {0} in Westbay first',
   'Nghe hết tập {} của {} trước đã': 'Finish {1}\'s episode {0} first',
   'Chuyện hồi hai người chưa hẹn hò.': 'This was before you two were dating.',
   '{} còn giận vì mấy tin nhắn. Nhắn xin lỗi cho tử tế, hoặc chờ vài tiếng.': '{0} is still upset about your texts. Text a real apology, or wait a few hours.',
