@@ -6062,8 +6062,8 @@ does about a third of this work a second, so 4 ms here is what it feels), and fi
 - **Programs compiled at the wheel** (200 ms): the traffic's cars and lamps, a worn car's dents and smoke, the birds and the
   umbrellas are in `precompile` now. One material on single meshes and on instances made three look its program up again
   at every change: `mats.stdMany` / `stdTinted` are the twins for instances. **A new InstancedMesh takes `stdMany`.**
-- **The sea, the mountains and the clouds** (170 ms just after the town shows): made 5 ms a frame (`backdropSteps`). **The
-  café**, the first room made ahead (140 ms at the same moment), is made behind the loading card.
+- **The sea, the mountains and the clouds** (170 ms just after the town shows) and **the café**, the first room made ahead
+  (140 ms at the same moment), are made in slices in `boot()`, before the first picture (`madeBackdrop`).
 - **Westbay's cars** asked of everybody in the city, for every car, whether they held it: now only of who is in front.
 
 None of it depends on "Đồ họa": every level gains, and what "Tự động" picks on a phone did not change.
@@ -6101,6 +6101,22 @@ the town and Westbay by day, at night and in rain with umbrellas, and Westbay at
 draw calls or fewer and the same picture (differences of a few single pixels, as between two runs of the old build). Next
 to moving cars the learner stands a hair elsewhere from run to run, so there the pictures were compared by eye: the same.
 Not seen: motion, a phone, a real graphics card.
+
+**Put right after a review (the same evening; the table above was measured before it):**
+
+- Somebody off the picture was posed with 12 frames of time in one update, and `Animator.update` cut that to 0.1 s: they
+  lived at half speed at 60 frames a second, a quarter at 30, and were seen half seated or under a half-open umbrella when
+  the view turned to them. It now goes by in steps of 0.05 s, the ground covered shared out over them (13-27 µs an update
+  for the steps, once in 12 frames), and is caught up before their action or umbrella changes (`catchUp`).
+- The mountains and the sea popped in after the town showed. **The loading card hides nothing**: it is a pill over the
+  canvas, so whatever is made after `boot()` is seen arriving. The start is that much longer (170 ms here, more on a phone).
+- The birds stood in a heap at the corner of the map until they flew: none is drawn before their first `update`, which runs
+  from the first picture on; so do the umbrellas.
+- After a camera cut those newly in view are posed in that very frame (`leaveOut`). Hair held still swings on from the shape
+  it was held in (`hairFromHere`), where three-vrm's `reset` snapped it back to rest first.
+- `warmRooms` took the café out of a talk that opened in it while its shaders compiled. It also drew into the town's canvas
+  in screen frames the town skips (30 pictures a second on a phone at Thấp / Vừa), which shows it empty for a frame: 7 of 11
+  such draws with the cap forced to 2, none now. **Draw anything else into that canvas only after `afterFrame()`.**
 
 **Left:** the dark on the way into a room: at "Cao" two frames of 440 and 680 ms there, before and after alike (the shadow
 programs of the people in it, waited for on purpose while the stage is dark, `hiddenDraw`); a first use of a program that
