@@ -65,6 +65,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'friend-5', text: 'At her birthday party the learner arrived half an hour late.' },
       { from: 'friend-6', text: 'Her sister abroad is getting married; the learner was on their video call.' },
       { from: 'friend-7', text: "She is writing her sister's wedding speech, and turned down her coworkers one evening to stay with the learner." },
+      // the longer route (data/romance/friend.ts moreDates)
+      { from: 'friend-date-5', until: 'friend-date-9', text: "She can't say no to people: she once came home from the market with a wooden owl because the seller was nice." },
+      { from: 'friend-date-7', until: 'friend-date-9', text: "At her sister's wedding she froze at the honest page of her speech (how quiet the house got when her sister left) and told a funny dog story instead." },
+      { from: 'friend-date-9', text: 'Her sister asked her to move abroad near her; Mia said yes, then, with the learner holding her hand, called back, said no, and read her the honest page. Her sister will visit next year.' },
+      { from: 'friend-date-10', text: 'She told the learner she loves them without a single joke, on a movie night with no movie.' },
     ],
   },
   home: {
