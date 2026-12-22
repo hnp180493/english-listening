@@ -1,7 +1,8 @@
-// The one request of a talk face to face (./talkAsk): one press, one request; what closing keeps and gives up. And its voice
+// The one turn in flight of a talk face to face (./talkAsk): one press, one answer and its review; what closing keeps and gives up. And its voice
 // (./talkVoice): the browser's, always. A fake key and a mocked fetch.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GEMINI_KEY, mockFetch, stubStorage } from '../../core/ai/aiTestUtils';
+import { GEMINI_KEY, stubStorage } from '../../core/ai/aiTestUtils';
+import { mockChat } from '../../core/chat/chatTestUtils';
 import type { ChatContext } from '../../core/chat/prompt';
 import src from './TalkPanel.tsx?raw';
 
@@ -14,10 +15,12 @@ const ANSWER = JSON.stringify({
   reply: 'Do not talk to me like that.',
   mood: 'angry',
   forgive: 'no',
-  review: { mistakes: [{ wrong: 'you is', right: 'you are', cat: 'agreement', kind: 'error', why: 'you đi với are.' }], fixed: 'You are slow.' },
   memory: { notes: [{ ref: '', kind: 'fact', text: 'was rude at the cart', weight: 1 }], summary: '', story: '' },
   photo: '',
 });
+
+const REVIEW = JSON.stringify({ fixed: 'You are slow.', mistakes: [{ wrong: 'you is', right: 'you are', cat: 'agreement', kind: 'error', why: 'you đi với are.' }] });
+const found = () => new Response(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: REVIEW }] }, finishReason: 'STOP' }] })}\r\n\r\n`, { status: 200, headers: { 'content-type': 'text/event-stream' } });
 
 /** An answer that comes when the test says so; aborting the request breaks it off. */
 function slow() {
@@ -50,7 +53,7 @@ async function load() {
   const kept = () => ({ notes: store.loadWritingNotes().notes.length, memory: Object.keys(store.loadChatMemory().people), mood: Object.values(mood.loadMoodNotes().notes).map((n) => `${n.kind}:${n.o}`) });
   return { asks: talkAsks(heldTurns()), calm: CALM_MOOD, kept };
 }
-const hears = () => ({ said: vi.fn(), done: vi.fn(), failed: vi.fn(), late: vi.fn() });
+const hears = () => ({ said: vi.fn(), done: vi.fn(), failed: vi.fn(), noted: vi.fn() });
 const settle = () => new Promise((r) => setTimeout(r, 30));
 
 beforeEach(() => stubStorage());
@@ -60,7 +63,7 @@ describe('one request at a time', () => {
   it('a second press while one is in flight asks nothing; the next one may once it is over', async () => {
     const m = await load();
     const s = slow();
-    const calls = mockFetch(() => s.answer());
+    const { turns: calls, reviews } = mockChat(() => s.answer(), found);
     const h = hears();
     expect(m.asks.ask(face, 'You is slow', m.calm, h)).toBe(true);
     expect(m.asks.ask(face, 'You is slow', m.calm, h)).toBe(false);
@@ -70,6 +73,9 @@ describe('one request at a time', () => {
     expect(calls).toHaveLength(1);
     expect(h.said).toHaveBeenCalledTimes(1);
     expect(m.asks.busy()).toBe(false);
+    // (its review comes by itself, after the box is open again)
+    await vi.waitFor(() => expect(h.noted).toHaveBeenCalledTimes(1));
+    expect(reviews).toHaveLength(1);
   });
 });
 
@@ -77,7 +83,7 @@ describe('closing', () => {
   it('before a word of the answer: given up, nothing kept', async () => {
     const m = await load();
     const s = slow();
-    const calls = mockFetch(() => s.answer());
+    const { turns: calls, reviews } = mockChat(() => s.answer(), found);
     const h = hears();
     m.asks.ask(face, 'You is slow', m.calm, h);
     await settle();
@@ -86,22 +92,23 @@ describe('closing', () => {
     s.finish();
     await settle();
     expect(calls).toHaveLength(1);
+    expect(reviews).toHaveLength(0);
     expect(m.kept()).toEqual({ notes: 0, memory: [], mood: [] });
     for (const f of Object.values(h)) expect(f).not.toHaveBeenCalled();
   });
 
-  it('once the answer has begun: it finishes unseen and leaves the mistake, the memory and the mood, with no other request', async () => {
+  it('once the answer has begun: it finishes unseen and leaves the mistake, the memory and the mood', async () => {
     const m = await load();
     const s = slow();
-    const calls = mockFetch(() => s.answer());
+    const { turns: calls, reviews } = mockChat(() => s.answer(), found);
     const h = hears();
     m.asks.ask(face, 'You is slow', m.calm, h);
     s.begin();
     await settle();
     m.asks.letGo();
     s.finish();
-    await vi.waitFor(() => expect(h.late).toHaveBeenCalledTimes(1));
-    expect(calls).toHaveLength(1);
+    await vi.waitFor(() => expect(h.noted).toHaveBeenCalledTimes(1));
+    expect([calls.length, reviews.length]).toEqual([1, 1]);
     expect(m.kept()).toEqual({ notes: 1, memory: ['tess'], mood: ['talk:angry'] });
     expect(h.said).not.toHaveBeenCalled();
     expect(h.done).not.toHaveBeenCalled();

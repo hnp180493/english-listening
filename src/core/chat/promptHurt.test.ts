@@ -34,15 +34,15 @@ describe('what the person keeps saying (owner 2026-12-16: "she needs space one b
 
 describe('the review fix of a message', () => {
   it('is never the person\'s own reply, nor a text that has nothing of the learner\'s words', async () => {
-    const { sanitizeChatTurn, isFixOf } = await import('./prompt');
+    const { sanitizeReview, isFixOf } = await import('./reviewPrompt');
     const reply = "Oh... well, that's a relief, I guess. For a second I thought I was losing my mind.";
     const text = "i'm sorry, wrong person";
     expect(isFixOf(reply, text, reply)).toBe(false);
     expect(isFixOf("Oh well, that's a relief I guess. 🥰 For a second I thought I was losing my mind.", text, reply)).toBe(false);
     expect(isFixOf("I'm sorry, wrong person.", text, reply)).toBe(true);
     expect(isFixOf('Hi', 'hi', reply)).toBe(true);
-    const turn = sanitizeChatTurn({ reply, review: { mistakes: [], fixed: "Oh well, that's a relief I guess. For a second I thought I was losing my mind." } }, text);
-    expect(turn?.review.fixed).toBe(text);
+    const r = sanitizeReview({ mistakes: [], fixed: "Oh well, that's a relief I guess. For a second I thought I was losing my mind." }, text, reply);
+    expect(r?.fixed).toBe(text);
   });
 });
 

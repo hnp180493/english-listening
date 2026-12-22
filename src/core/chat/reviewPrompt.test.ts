@@ -1,0 +1,94 @@
+// The review's own prompt and what is kept of its answer (./reviewPrompt). The cases of who is meant and of a fix that is
+// not one are in ./reviewGuard.test.
+import { afterEach, describe, expect, it } from 'vitest';
+import { setActiveLang as setLang } from '../../i18n/lang';
+import { REVIEW_BEFORE, REVIEW_SCHEMA, reviewMessages, reviewSystem, sanitizeReview, worthReviewing, type ReviewAsk } from './reviewPrompt';
+import type { ChatMsg } from './types';
+
+const ask = (over: Partial<ReviewAsk> = {}): ReviewAsk => ({ you: 'Nam', name: 'Lily', text: 'I go to park', before: [], ...over });
+const m = (from: 'me' | 'them', text: string): ChatMsg => ({ id: 'a-1', at: 1, from, text });
+
+afterEach(() => setLang('vi'));
+
+describe('the prompt', () => {
+  it('writes the message put right before it lists what was wrong, in the prompt and in the shape', () => {
+    const s = reviewSystem(ask());
+    expect(Object.keys(REVIEW_SCHEMA.properties)).toEqual(['fixed', 'mistakes']);
+    expect(REVIEW_SCHEMA.required).toEqual(['fixed', 'mistakes']);
+    expect(s.indexOf('{"fixed"')).toBeGreaterThan(0);
+    expect(s).toContain('First write "fixed"');
+    expect(s).toContain('word-choice');
+  });
+  it('has one job: nobody to play, nothing to answer', () => {
+    const s = reviewSystem(ask());
+    expect(s).toContain('You do not answer the message');
+    expect(s).not.toMatch(/your message|your reply|Stay in character|"mood"|You are Lily/);
+  });
+  it('explains in the interface language', () => {
+    expect(reviewSystem(ask())).toContain('Vietnamese with full diacritics');
+    setLang('en');
+    expect(reviewSystem(ask())).toContain('"why": plain English');
+  });
+  it('spoken questions, "And…" and jokes are natural', () => {
+    const s = reviewSystem(ask());
+    expect(s).toContain('So you want to get back with Max?');
+    expect(s).toContain('a sentence starting with "And", "But" or "So"');
+    expect(s).toContain('fwb = friend with beer');
+  });
+  it('said face to face is said, not texted', () => {
+    expect(reviewSystem(ask({ name: 'Tess', face: true }))).toMatch(/talking face to face with Tess.*as a person would say it/s);
+    expect(reviewSystem(ask())).toMatch(/texting with Lily.*as a person would text it/s);
+  });
+});
+
+describe('what is handed over', () => {
+  it('the last messages with their names, only to understand, and the one to review last', () => {
+    const before = Array.from({ length: 9 }, (_, i) => m(i % 2 ? 'me' : 'them', `line-${i}.`));
+    const [one, ...more] = reviewMessages(ask({ before }));
+    expect(more).toEqual([]);
+    expect(one.role).toBe('user');
+    expect(one.content.match(/line-\d\./g)).toHaveLength(REVIEW_BEFORE);
+    expect(one.content).toContain('Lily: line-8.');
+    expect(one.content).toContain('Nam: line-7.');
+    expect(one.content.endsWith("Nam's newest message, the one to review:\nI go to park")).toBe(true);
+  });
+  it('nothing before it: the message alone', () => {
+    expect(reviewMessages(ask())[0].content).toBe("Nam's newest message, the one to review:\nI go to park");
+  });
+  it('one word has no sentence to look at', () => {
+    for (const t of ['ok', 'haha!!', "I'm", '😂', '👍👍', '...', 'lol 123']) expect(worthReviewing(t), t).toBe(false);
+    for (const t of ['I go', "what's wrong", 'good night']) expect(worthReviewing(t), t).toBe(true);
+  });
+});
+
+describe('sanitizeReview', () => {
+  const text = 'I go to park with Pip yesterday';
+  it('keeps mistakes that quote the learner and drops invented or empty ones', () => {
+    const r = sanitizeReview(
+      {
+        fixed: 'I went to the park with Pip yesterday.',
+        mistakes: [
+          { wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'Hôm qua: dùng quá khứ.' },
+          { wrong: 'to park', right: 'to the park', cat: 'article', kind: 'error', why: 'Cần "the".' },
+          { wrong: 'goed', right: 'went', cat: 'tense', kind: 'error', why: 'không có trong câu' },
+          { wrong: 'Pip', right: 'pip', cat: 'spelling', kind: 'error', why: 'chỉ khác hoa thường' },
+          { wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'trùng' },
+          { wrong: 'yesterday', right: 'yesterday', cat: 'weird', kind: 'odd', why: '' },
+        ],
+      },
+      text,
+    );
+    expect(r?.mistakes.map((x) => x.wrong)).toEqual(['go', 'to park']);
+  });
+  it('a clean message is a review; an answer that is none is null, so it can be told apart', () => {
+    expect(sanitizeReview({ fixed: text, mistakes: [] }, text)).toEqual({ fixed: text, mistakes: [] });
+    for (const raw of [undefined, null, 'fine', [], {}, { ok: true }]) expect(sanitizeReview(raw, text), JSON.stringify(raw)).toBeNull();
+  });
+  it('drops a mistake the fix does not make, and every mistake when the fix is their own message', () => {
+    const said = 'I will come faster';
+    const kept = (fixed: string, right: string) => sanitizeReview({ fixed, mistakes: [{ wrong: said, right, cat: 'word', kind: 'style', why: 'You mean slower.' }] }, said)?.mistakes.map((x) => x.right);
+    expect(kept(said, "I'll come slower")).toEqual([]);
+    expect(kept("I'll come faster", "I'll come slower")).toEqual([]);
+    expect(kept("I'll come faster", "I'll come faster")).toEqual(["I'll come faster"]);
+  });
+});

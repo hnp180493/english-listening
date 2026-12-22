@@ -13,7 +13,7 @@ import type { Reaction } from '../../core/chat/reactions';
 import { spokenText, textMeansOpened, voiceView } from '../../core/chat/voice';
 import { clearChat, dismissWritingNote, openVoices, reactTo, useChatThreads, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX, threadOf } from '../../core/chat/threads';
-import type { ChatMsg, MistakeCat } from '../../core/chat/types';
+import type { ChatMsg } from '../../core/chat/types';
 import { cityVoice } from '../../core/town/cityVoices';
 import { loadTownLife } from '../../core/town/lifeStore';
 import { loadTownProgress } from '../../core/town/store';
@@ -44,18 +44,7 @@ import { JustShown, VoiceMessage } from './VoiceMessage';
 import { markSilent, useHears, useVoiceMessagesOn, voiceMessagesNow } from './voiceOn';
 import { tl, tr } from '../../i18n';
 import { useLongPressCopy } from './longPress';
-
-/** What one visit to a chat did (the summary shown on leaving it). */
-export interface ChatVisit {
-  who: string;
-  sent: number;
-  /** Messages the AI found something in. */
-  noted: number;
-  /** Notes that became Ôn tập cards. */
-  enrolled: number;
-  /** Kinds of errors noticed, per kind the number of messages. */
-  cats: Partial<Record<MistakeCat, number>>;
-}
+import { visitReview, type ChatVisit } from './visit';
 
 interface Pending {
   text: string;
@@ -97,7 +86,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const [picking, setPicking] = useState<string | null>(null);
   // "Nhân vật nhớ gì về bạn" (./MemoryView) in place of the messages
   const [showMemory, setShowMemory] = useState(false);
-  const [visit, setVisit] = useState<ChatVisit>(() => ({ who, sent: 0, noted: 0, enrolled: 0, cats: {} }));
+  const [visit, setVisit] = useState<ChatVisit>(() => ({ who, reviews: [] }));
   const endRef = useRef<HTMLDivElement>(null);
   // a long press on a message copies it (phones, ./longPress): "Đã chép" shows for a moment above the box
   const [copied, setCopied] = useState<{ ok: boolean; at: number } | null>(null);
@@ -241,11 +230,9 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
         }
         // the reply came with a photo: one picture request now, still from this click on "Gửi"
         if (r.them?.photo) void takePhoto(r.them.id, who, name, r.them.photo.desc);
-        setVisit((v) => {
-          const cats = { ...v.cats };
-          if (r.note) for (const c of new Set(r.note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))) cats[c] = (cats[c] ?? 0) + 1;
-          return { ...v, sent: v.sent + 1, noted: v.noted + (r.note && hasError(r.note) ? 1 : 0), enrolled: v.enrolled + (r.enrolled ? 1 : 0), cats };
-        });
+        // (its review is on its way: the dot appears when it lands, the summary counts it)
+        const review = visitReview(r.reviewed);
+        setVisit((v) => ({ ...v, reviews: [...v.reviews, review] }));
       },
       (e: unknown) => {
         setPending({ text: t, live: '', ...turn, error: isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE } });

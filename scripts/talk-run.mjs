@@ -40,18 +40,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
 const hits = [];
 const replies = [
-  { reaction: 'none', reply: 'One flat white coming up, love! Busy morning, or are you hiding from it?', mood: 'happy', forgive: 'no', review: { mistakes: [{ wrong: 'I want drink', right: 'I want to drink', cat: 'grammar', kind: 'error', why: 'Sau "want" phải có "to" trước động từ.' }], fixed: 'Hi Tess, I want to drink coffee today.' }, memory: { notes: [{ ref: 'new', kind: 'fact', text: 'They like coffee in the morning.', weight: 2 }], summary: '', story: '' }, photo: '' },
-  { reaction: 'none', reply: "Late again? Tell your boss it was my fault, that queue's a monster.", mood: 'happy', forgive: 'no', review: { mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện hôm qua thì dùng quá khứ.' }], fixed: 'Yesterday I went to work late.' }, memory: { notes: [], summary: '', story: '' }, photo: '' },
+  { reaction: 'none', reply: 'One flat white coming up, love! Busy morning, or are you hiding from it?', mood: 'happy', forgive: 'no', memory: { notes: [{ ref: 'new', kind: 'fact', text: 'They like coffee in the morning.', weight: 2 }], summary: '', story: '' }, photo: '' },
+  { reaction: 'none', reply: "Late again? Tell your boss it was my fault, that queue's a monster.", mood: 'happy', forgive: 'no', memory: { notes: [], summary: '', story: '' }, photo: '' },
+];
+// (the second request of a "Gửi": what the learner said, looked over)
+const found = [
+  { fixed: 'Hi Tess, I want to drink coffee today.', mistakes: [{ wrong: 'I want drink', right: 'I want to drink', cat: 'grammar', kind: 'error', why: 'Sau "want" phải có "to" trước động từ.' }] },
+  { fixed: 'Yesterday I went to work late.', mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện hôm qua thì dùng quá khứ.' }] },
 ];
 const mock = http.createServer((q, s) => {
   s.setHeader('access-control-allow-origin', '*'); s.setHeader('access-control-allow-headers', '*');
   if (q.method === 'OPTIONS') return s.end();
   let b = ''; q.on('data', (d) => (b += d)); q.on('end', async () => {
     const body = b ? JSON.parse(b) : {};
-    hits.push({ path: q.url, stream: body.stream, turns: body.messages?.length, face: /standing at your coffee cart/.test(b), text: /You are texting/.test(b) });
+    const review = /You check the English of/.test(b);
+    hits.push({ path: q.url, review, stream: body.stream, turns: body.messages?.length, face: /standing at your coffee cart/.test(b), text: /You are texting/.test(b) });
     if (!q.url.endsWith('/chat/completions')) { s.statusCode = 404; return s.end('{}'); }
-    const n = hits.filter((h) => h.path.endsWith('/chat/completions')).length;
-    const txt = JSON.stringify(replies[Math.min(n, 2) - 1]);
+    const n = hits.filter((h) => h.path.endsWith('/chat/completions') && h.review === review).length;
+    const txt = JSON.stringify((review ? found : replies)[Math.min(n, 2) - 1]);
     s.setHeader('content-type', 'text/event-stream');
     await sleep(1800);
     for (let i = 0; i < txt.length; i += 60) { s.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: txt.slice(i, i + 60) } }] })}\n\n`); await sleep(early ? 400 : 40); }
@@ -97,14 +103,20 @@ try {
   await run(`import('/src/core/town/gameClock.ts').then((c) => void c.sleepUntil('morning'))`);
   await send('Page.reload'); await sleep(1500);
   const start = Date.now();
+  // (beside Tess, on the side with the fewest people: whoever stands nearer takes the button)
+  const beside = () => run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('tess'); if (!r) return 'none'; const near = (x, y) => Math.min(9, ...[...s.residents].filter(([id]) => id !== 'tess').map(([, o]) => Math.hypot(o.x - x, o.y - y))); const spots = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: r.x + a, y: r.y + b })).filter((p) => walkable({ x: Math.floor(p.x), y: Math.floor(p.y) }, s.world)).sort((a, b) => near(b.x, b.y) - near(a.x, a.y)); s.placePlayer(spots[0] ?? { x: r.x, y: r.y }, Math.PI); return [r.x, r.y]; })()`);
   if (!flat) {
     await until(`!!window.__town3d && !!document.querySelector('.town-hud') && !document.querySelector('.town-loading')`, 60000, 'town up');
     await sleep(4000);
-    console.log('tess at', await run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('tess'); if (!r) return 'none'; const [dx, dy] = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => walkable({ x: Math.floor(r.x + a), y: Math.floor(r.y + b) }, s.world)) ?? [0, 0]; s.placePlayer({ x: r.x + dx, y: r.y + dy }, Math.PI); return [r.x, r.y]; })()`));
+    console.log('tess at', await beside());
     await run(`[...document.querySelectorAll('.town-stage button[aria-label]')].find((b) => /Đóng gợi ý|Dismiss|Bỏ qua/.test(b.getAttribute('aria-label')))?.click()`);
   } else await until(`!!document.querySelector('.city-flat-list')`, 40000, 'flat list');
   const btn = `[...document.querySelectorAll('button')].find((b) => /Nói chuyện tự do với|Talk freely with/.test(b.getAttribute('aria-label') || b.textContent))`;
-  const there = await until(`!!${btn}`, flags.includes('noai') ? 6000 : 25000, 'talk button');
+  let there = false;
+  for (let i = 0; i < (flags.includes('noai') ? 1 : 4) && !there; i++) {
+    if (i && !flat) await beside();
+    there = await until(`!!${btn}`, 6000, 'talk button');
+  }
   console.log('talk button', there, 'after', Date.now() - start, 'voices', await run('speechSynthesis.getVoices().filter(v=>/^en/.test(v.lang)).length'));
   await sleep(1000); await shot('1-loi-vao');
   if (!there) throw new Error('no way in');
@@ -120,7 +132,7 @@ try {
   const say = async (t) => { await run(`document.querySelector('.talk .chat-field').focus()`); await send('Input.insertText', { text: t }); await key('Enter', 'Enter', 0, '\r'); };
   await say('Hi Tess, I want drink coffee today.');
   if (early) {
-    // her words have begun: X. The turn finishes unseen: no other request, its note and memory stay
+    // her words have begun: X. The turn finishes unseen, its review after it: its note and memory stay
     await sleep(2700);
     await key('Escape', 'Escape'); await sleep(200); await key('Escape', 'Escape'); await sleep(500);
     const gone = await run(`!document.querySelector('.talk')`);

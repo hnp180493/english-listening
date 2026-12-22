@@ -10,9 +10,9 @@ const ends = (wordless: 'no' | 'react' | 'read', closing: 'bye' | 'ack' | null =
 
 /** Everything shown while `text` streams in, cut after every character. */
 const frames = (text: string) => Array.from({ length: text.length + 1 }, (_, i) => streamedReply(text.slice(0, i)));
-const whole = (text: string, said = 'ok bye', wordless: 'no' | 'react' | 'read' = 'react', closing: 'bye' | 'ack' | null = null, photos = false) => {
+const whole = (text: string, wordless: 'no' | 'react' | 'read' = 'react', closing: 'bye' | 'ack' | null = null, photos = false) => {
   const { reply, tail, reaction } = splitTurn(text);
-  return sanitizeChatTurn({ ...(tail ?? {}), reaction, reply }, said, [], ends(wordless, closing, photos));
+  return sanitizeChatTurn({ ...(tail ?? {}), reaction, reply }, ends(wordless, closing, photos));
 };
 
 describe('an answer with a reaction', () => {
@@ -37,24 +37,24 @@ describe('an answer with a reaction', () => {
   it('nothing at all is an answer only from somebody cross; never where words are needed, never instead of a photo', () => {
     const none = '{"reaction":"none","reply":"","mood":"angry"}';
     expect(whole(none)).toBeNull();
-    expect(whole(none, 'ok bye', 'read')).toMatchObject({ reply: '', reaction: null });
-    expect(whole('{"reaction":"heart","reply":""}', 'ok bye', 'no')).toBeNull();
-    expect(whole('{"reaction":"heart","reply":"","photo":"selfie at the shop"}', 'ok bye', 'react', null, true)).toBeNull();
+    expect(whole(none, 'read')).toMatchObject({ reply: '', reaction: null });
+    expect(whole('{"reaction":"heart","reply":""}', 'no')).toBeNull();
+    expect(whole('{"reaction":"heart","reply":"","photo":"selfie at the shop"}', 'react', null, true)).toBeNull();
     // (photos are off: the photo part means nothing)
     expect(whole('{"reaction":"heart","reply":"","photo":"none"}')).toMatchObject({ reply: '', reaction: 'heart' });
   });
 
   it('a goodbye that got "none" and no text is a 👍, from somebody cross left on read; anything else is no answer', () => {
     const none = '{"reaction":"none","reply":"","mood":"happy"}';
-    expect(whole(none, 'good night', 'react', 'bye')).toMatchObject({ reply: '', reaction: 'like' });
-    expect(whole(none, 'good night', 'read', 'bye')).toMatchObject({ reply: '', reaction: null });
-    expect(whole(none, 'I went to the park')).toBeNull();
+    expect(whole(none, 'react', 'bye')).toMatchObject({ reply: '', reaction: 'like' });
+    expect(whole(none, 'read', 'bye')).toMatchObject({ reply: '', reaction: null });
+    expect(whole(none)).toBeNull();
   });
 
   it('a name nobody knows is nothing, never a text', () => {
     expect(whole('{"reaction":"party-parrot","reply":"Yay"}')).toMatchObject({ reply: 'Yay', reaction: null });
     expect(whole('{"reaction":"party-parrot","reply":""}')).toMatchObject({ reply: '', reaction: 'like' });
-    expect(whole('{"reaction":"party-parrot","reply":""}', 'ok bye', 'read')).toMatchObject({ reply: '', reaction: null });
+    expect(whole('{"reaction":"party-parrot","reply":""}', 'read')).toMatchObject({ reply: '', reaction: null });
     expect(['HEART', ' thumbs up ', '❤️', '👍🏽', 'haha'].map(readReaction)).toEqual(['heart', 'like', 'heart', 'like', 'laugh']);
     expect([null, 3, '', 'none', '🦜', 'constructor'].map(readReaction)).toEqual([null, null, null, null, null, null]);
   });
@@ -77,10 +77,10 @@ describe('an answer with a reaction', () => {
 
   it('a text that is only one of the emoji is the reaction; where words are needed it stays a text', () => {
     expect(whole('{"reaction":"none","reply":"❤️"}')).toMatchObject({ reply: '', reaction: 'heart' });
-    expect(whole('{"reaction":"none","reply":"❤️"}', 'do you love me', 'no')).toMatchObject({ reply: '❤️' });
+    expect(whole('{"reaction":"none","reply":"❤️"}', 'no')).toMatchObject({ reply: '❤️' });
     expect(whole('{"reaction":"none","reply":"❤️ you"}')).toMatchObject({ reply: '❤️ you', reaction: null });
     // with a photo it goes with the photo
-    expect(whole('{"reaction":"none","reply":"😍","photo":"selfie at the shop"}', 'ok', 'react', null, true)).toMatchObject({ reply: '😍', reaction: null, photo: 'selfie at the shop' });
+    expect(whole('{"reaction":"none","reply":"😍","photo":"selfie at the shop"}', 'react', null, true)).toMatchObject({ reply: '😍', reaction: null, photo: 'selfie at the shop' });
   });
 });
 

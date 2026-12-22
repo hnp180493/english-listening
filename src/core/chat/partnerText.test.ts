@@ -45,15 +45,14 @@ describe('the prompt when they write first', () => {
     expect(p).toContain('You: Good luck!');
     expect(p).toContain(REVIEW_MARK);
     expect(p).toContain('"mood"');
-    // no review of a message the learner did not write, no memory to update
-    expect(p).not.toContain('THE REVIEW');
+    // no memory to update
     expect(p).not.toContain('THE MEMORY');
     expect(FIRST_CUE).not.toMatch(/learner/i);
   });
 
-  it('an answer still reviews the last message', () => {
+  it('an answer still updates the memory', () => {
     const t = chatSystem(CTX);
-    expect(t).toContain('THE REVIEW');
+    expect(t).toContain('THE MEMORY');
     expect(t).not.toContain('YOU TEXT FIRST NOW');
   });
 });

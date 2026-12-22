@@ -1,10 +1,11 @@
 // Moods in the chat (docs/mood.md §4): the faces a model may answer with, one answer in several texts, where the large face
 // stands, the pace of each mood, what the model is told, and an apology judged with one request.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GEMINI_KEY, mockFetch, stubStorage } from '../ai/aiTestUtils';
+import { GEMINI_KEY, stubStorage } from '../ai/aiTestUtils';
 import { MAKE_UP } from '../../data/townMakeUp';
 import { CALM_MOOD, MOODS, type PersonMood } from '../town/mood';
 import { feelingLines, feelingOf } from './moodPrompt';
+import { mockChat } from './chatTestUtils';
 import { chatSystem, sanitizeChatTurn, type ChatContext } from './prompt';
 import { dotsAt, faceChanges, MAX_PARTS, rhythmOf, splitReply, waitEnd } from './rhythm';
 import { plainFace } from '../town/faceMood';
@@ -110,8 +111,8 @@ describe('what the model is told', () => {
     expect(chatSystem(ctx)).toContain("leave Nam's name out");
   });
   it('a bad "forgive" is a no', () => {
-    expect(sanitizeChatTurn({ reply: 'Hm.', mood: 'pout', forgive: 'yes' }, 'sorry')?.forgive).toBe('yes');
-    for (const raw of [undefined, true, 'sure', 3]) expect(sanitizeChatTurn({ reply: 'Hm.', mood: 'pout', forgive: raw }, 'sorry')?.forgive).toBe('no');
+    expect(sanitizeChatTurn({ reply: 'Hm.', mood: 'pout', forgive: 'yes' })?.forgive).toBe('yes');
+    for (const raw of [undefined, true, 'sure', 3]) expect(sanitizeChatTurn({ reply: 'Hm.', mood: 'pout', forgive: raw })?.forgive).toBe('no');
   });
 });
 
@@ -120,7 +121,7 @@ describe('an apology by text', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const answer = (forgive: string, reply = 'Okay. Thank you for saying that.') => {
-    const text = `${reply}\n@@REVIEW@@\n${JSON.stringify({ mood: 'relieved', forgive, review: { fixed: '', mistakes: [] } })}`;
+    const text = `${reply}\n@@REVIEW@@\n${JSON.stringify({ mood: 'relieved', forgive })}`;
     return new Response(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }] })}\r\n\r\n`, { status: 200, headers: { 'content-type': 'text/event-stream' } });
   };
   async function load() {
@@ -132,9 +133,9 @@ describe('an apology by text', () => {
     return { send, store };
   }
 
-  it('one request each: a lazy sorry is not enough even if the model says yes, a real one is', async () => {
+  it('judged in the answer itself: a lazy sorry is not enough even if the model says yes, a real one is', async () => {
     const { send, store } = await load();
-    const calls = mockFetch(() => answer('yes'));
+    const { turns: calls } = mockChat(() => answer('yes'));
     const upset = { strength: 3, since: Date.now() - 1000 };
     const lazy = await send.sendChatMessage(ctx, 'sorry', { upset });
     expect(lazy.mend).toBe('soft');
@@ -147,7 +148,7 @@ describe('an apology by text', () => {
 
   it('an answer of several lines is several texts, the face on the last', async () => {
     const { send, store } = await load();
-    mockFetch(() => answer('no', 'Hey!\nWhere have you been?'));
+    mockChat(() => answer('no', 'Hey!\nWhere have you been?'));
     const r = await send.sendChatMessage(ctx, 'hi');
     expect(r.parts.map((p) => p.text)).toEqual(['Hey!', 'Where have you been?']);
     expect(store.loadChatThreads().threads.cafe.msgs.map((m) => m.mood)).toEqual([undefined, undefined, 'relieved']);

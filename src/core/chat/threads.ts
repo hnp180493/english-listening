@@ -5,7 +5,8 @@
 // Merge: per person the later "Xóa đoạn chat" time wins (every message at or before it is dropped); messages are a
 // union by id (what was written never changes; two different copies of one id: the one whose JSON sorts last; its
 // reaction apart from that, the later change wins, a reaction taken off included; a voice message's words shown on any
-// machine are shown, the earlier time wins), sorted by time then id, and only the
+// machine are shown, the earlier time wins; the review of the learner's message, which comes after the message is kept,
+// stays on it whichever copy has it), sorted by time then id, and only the
 // newest THREAD_MAX are kept. Commutative, idempotent, associative.
 
 import { isReaction, type MsgReaction, type Reaction } from './reactionKinds';
@@ -109,17 +110,21 @@ const later = (a: MsgReaction | undefined, b: MsgReaction | undefined): MsgReact
 /** Words shown stay shown: the earlier time. A copy without the field (an older build wrote it back) changes nothing. */
 const shown = (a: ChatMsg['voice'], b: ChatMsg['voice']): ChatMsg['voice'] => (!a ? b : !b ? a : { open: a.open && b.open ? Math.min(a.open, b.open) : a.open || b.open });
 
+/** The review comes later than the message (./review): the copy that has one wins; two: the one whose JSON sorts last. */
+const seenBy = (a: MessageReview | undefined, b: MessageReview | undefined): MessageReview | undefined => (!a ? b : !b ? a : JSON.stringify(a) >= JSON.stringify(b) ? a : b);
+
 /**
  * Two copies of one message, each part by its own rule (so the merge keeps its laws): the words by JSON order, the reaction
  * by its time (the same time: the name that sorts last), "ended without a text" kept from whichever has it.
  */
 function mergeMsg(a: ChatMsg, b: ChatMsg): ChatMsg {
-  const { react: ra, ended: ea, voice: va, ...x } = a;
-  const { react: rb, ended: eb, voice: vb, ...y } = b;
+  const { react: ra, ended: ea, voice: va, review: wa, ...x } = a;
+  const { react: rb, ended: eb, voice: vb, review: wb, ...y } = b;
   const react = later(ra, rb);
   const voice = shown(va, vb);
   const ended = (ea ?? '') >= (eb ?? '') ? ea : eb;
-  return { ...(JSON.stringify(x) >= JSON.stringify(y) ? x : y), ...(voice ? { voice } : {}), ...(ended ? { ended } : {}), ...(react ? { react } : {}) };
+  const review = seenBy(wa, wb);
+  return { ...(JSON.stringify(x) >= JSON.stringify(y) ? x : y), ...(review ? { review } : {}), ...(voice ? { voice } : {}), ...(ended ? { ended } : {}), ...(react ? { react } : {}) };
 }
 
 /** Union of messages by id (two copies: mergeMsg), after `cleared`, the newest THREAD_MAX. */
@@ -191,6 +196,13 @@ export function withReaction(t: ChatThreads, who: string, id: string, r: Reactio
   if (!old || next === had) return t;
   const react: MsgReaction = { r: next, at: Math.max(Math.floor(now), (old.react?.at ?? 0) + 1) };
   return { version: 1, threads: { ...t.threads, [who]: { ...cur, msgs: cur.msgs.map((m) => (m === old ? { ...m, react } : m)) } } };
+}
+
+/** What the review found, on the learner's message it is about (gone meanwhile: nothing changes). */
+export function withReview(t: ChatThreads, who: string, id: string, review: MessageReview): ChatThreads {
+  const cur = threadOf(t, who);
+  if (!cur.msgs.some((m) => m.id === id && m.from === 'me')) return t;
+  return { version: 1, threads: { ...t.threads, [who]: { ...cur, msgs: cur.msgs.map((m) => (m.id === id ? { ...m, review } : m)) } } };
 }
 
 /** The words of these voice messages are on the screen now: once, for good (a text, or one shown before, is left alone). */

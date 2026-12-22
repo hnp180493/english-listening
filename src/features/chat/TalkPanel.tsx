@@ -1,5 +1,5 @@
 // "Nói chuyện với Tess" (docs/chat.md §16): talking freely, face to face, with somebody of Westbay. The engine is Nhắn
-// tin's (core/chat/send, medium 'face'): each "Gửi" is ONE AI request, nothing is sent by itself. The answer is heard first,
+// tin's (core/chat/send, medium 'face'): each "Gửi" is one answer and one review, nothing is sent by itself. The answer is heard first,
 // its words shown on a tap. The turns live in this panel only; what stays is what the person remembers and the notes.
 //
 // The voice is the browser's, whatever Cài đặt says: every answer here is new, and the paid AI voice would be asked for each
@@ -158,14 +158,14 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
       },
       done: (r) => {
         const words = r.parts.map((m) => m.text).join(' ');
-        step({ type: 'done', words, shown: mute(), face: r.them?.mood ?? 'neutral', note: r.note?.id ?? null });
+        step({ type: 'done', words, shown: mute(), face: r.them?.mood ?? 'neutral' });
         if (!told.current) tell(words);
       },
       failed: (e) => {
         hush();
         step({ type: 'failed', ...(isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE }) });
       },
-      late: (note) => step({ type: 'late', note }),
+      noted: (note) => step({ type: 'noted', note }),
     });
     if (!went) return;
     step({ type: 'ask', text });
@@ -351,7 +351,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
       <details className="how">
         <summary>Nói chuyện kiểu này để làm gì?</summary>
         <div className="stack-sm">
-          <p>{tl`Để tập nghĩ và trả lời bằng tiếng Anh. ${name} trả lời qua AI bằng key của bạn, mỗi lần gửi là một lượt gọi. Đóng bảng là cuộc nói chuyện mất, chỉ còn điều ${name} nhớ về bạn và những câu bạn nói chưa đúng.`}</p>
+          <p>{tl`Để tập nghĩ và trả lời bằng tiếng Anh. ${name} trả lời qua AI bằng key của bạn, mỗi lần gửi là hai lượt gọi: một để trả lời, một để xem lại câu bạn nói. Đóng bảng là cuộc nói chuyện mất, chỉ còn điều ${name} nhớ về bạn và những câu bạn nói chưa đúng.`}</p>
           <p>Đây không phải bài luyện nghe nối âm: giọng trình duyệt đọc rõ từng từ hơn người thật. Micro nhận ra chữ cũng không có nghĩa là bạn phát âm đúng.</p>
         </div>
       </details>

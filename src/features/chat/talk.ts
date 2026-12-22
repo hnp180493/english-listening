@@ -7,7 +7,7 @@ import type { WritingNote, WritingNotes } from '../../core/chat/types';
 import type { FaceMood } from '../../core/town/faceMood';
 
 export interface TalkState {
-  /** ready: the learner's turn; asked: they think, nothing said yet; said: spoken, the review still on its way. */
+  /** ready: the learner's turn; asked: they think, nothing said yet; said: spoken, the rest of the answer still on its way. */
   phase: 'ready' | 'asked' | 'said';
   /** The learner's last line. */
   mine: string;
@@ -17,7 +17,7 @@ export interface TalkState {
   /** The words of `theirs` are shown. */
   shown: boolean;
   error: { message: string; code?: AiErrorCode } | null;
-  /** The learner's lines of this talk that got a note, oldest first (ids of writing notes). */
+  /** The learner's lines of this talk that got a note (ids of writing notes), as their reviews landed. */
   noted: readonly string[];
 }
 
@@ -25,12 +25,12 @@ export const TALK_START: TalkState = { phase: 'ready', mine: '', theirs: '', fac
 
 export type TalkEvent =
   | { type: 'ask'; text: string }
-  /** Their words, whole, before the review; `shown`: nothing here can say them. */
+  /** Their words, whole, before the rest; `shown`: nothing here can say them. */
   | { type: 'said'; words: string; shown: boolean }
-  | { type: 'done'; words: string; shown: boolean; face: FaceMood; note: string | null }
+  | { type: 'done'; words: string; shown: boolean; face: FaceMood }
   | { type: 'failed'; message: string; code?: AiErrorCode }
-  /** A turn that finished after the talk was closed: its note joins "Xem lại". */
-  | { type: 'late'; note: string }
+  /** The review of a line found something, at any time, "Xem lại" open or not: it joins it. */
+  | { type: 'noted'; note: string }
   | { type: 'show' };
 
 export function talkStep(s: TalkState, e: TalkEvent): TalkState {
@@ -47,12 +47,11 @@ export function talkStep(s: TalkState, e: TalkEvent): TalkState {
         // (said already: what the learner may have shown meanwhile stays shown)
         ...(s.phase === 'asked' ? { theirs: e.words, shown: e.shown } : {}),
         face: e.face,
-        noted: e.note ? [...s.noted, e.note] : s.noted,
       };
     case 'failed':
       // nothing of a failed turn was kept: their half of it goes too, and the learner may send the line again
       return s.phase === 'ready' ? s : { ...s, phase: 'ready', theirs: '', shown: false, error: { message: e.message, ...(e.code ? { code: e.code } : {}) } };
-    case 'late':
+    case 'noted':
       return { ...s, noted: [...s.noted, e.note] };
     case 'show':
       return s.theirs ? { ...s, shown: true } : s;
@@ -62,5 +61,5 @@ export function talkStep(s: TalkState, e: TalkEvent): TalkState {
 /** "Xem lại": the notes of this talk that still stand (not dismissed), in the order they were said. */
 export function talkReview(noted: readonly string[], notes: WritingNotes): WritingNote[] {
   const live = new Map(liveNotes(notes).map((n) => [n.id, n]));
-  return noted.flatMap((id) => live.get(id) ?? []);
+  return noted.flatMap((id) => live.get(id) ?? []).sort((a, b) => a.at - b.at);
 }

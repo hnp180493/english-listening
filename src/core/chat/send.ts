@@ -1,18 +1,15 @@
-// Sending one message of "Nhắn tin" (docs/chat.md): ONE streamed request to the learner's AI provider (no retry, no
-// repair round: a free key allows few requests). The reply shows as it is written (`onReply`); the quiet review after
-// REVIEW_MARK is read when the stream ends (missing or broken: dropped, the reply kept). Then both messages kept, the review kept
-// as a writing note and, when it holds a real error, made an Ôn tập card (at most WRITE_ENROL_PER_DAY a day). Only
-// ever called from the learner's click on "Gửi": nothing here runs on a timer or in a loop.
+// Sending one message of "Nhắn tin" (docs/chat.md): ONE streamed request to the learner's AI provider for the answer (no retry,
+// no repair round: a free key allows few requests). The reply shows as it is written (`onReply`); the rest of the JSON is read
+// when the stream ends (missing or broken: dropped, the reply kept). Then both messages are kept, and a second request
+// reviews what the learner wrote (./review: `reviewed`), which nothing here waits for. Only ever called from the learner's
+// click on "Gửi": nothing here runs on a timer or in a loop.
 
 import { aiStream, AiError } from '../ai';
 import { deviceId } from '../history';
-import { readReviewStore, recordReview } from '../review/api';
-import { makeCardId } from '../review/ids';
-import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
 import { CHAT_MAX_TOKENS, closedReply, jsonReplySoFar, chatMessages, chatSchema, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReaction, streamedReply, wornOut, type ChatContext } from './prompt';
-import { addWritingNote, loadChatMemory, loadWritingNotes, rememberTurn } from './store';
+import { loadChatMemory, rememberTurn } from './store';
 import { closingOf, noTextAnswer, wordlessFor, type Ending, type Reaction } from './reactions';
-import { rejectedFixes } from './reviewGuard';
+import { reviewMessage, type Reviewed } from './review';
 import { mendOf, type Mend } from '../town/moodEffects';
 import { splitReply } from './rhythm';
 import { liveMemory, memoryOf, memoryRefs, parseMemoryOps, type PersonMemory } from './memory';
@@ -20,7 +17,7 @@ import { chatWindow, MESSAGE_MAX, newMsgId } from './threads';
 import { faceWords } from './face';
 import { threadTurns, type TurnStore } from './turns';
 import { offerVoice, streamedVoice } from './voice';
-import type { ChatMsg, WritingNote } from './types';
+import type { ChatMsg } from './types';
 
 export interface SentTurn {
   me: ChatMsg;
@@ -35,9 +32,8 @@ export interface SentTurn {
   parts: ChatMsg[];
   /** What the learner's words did to a quarrel there was (null: there was none an apology could end). The caller writes it down (core/town/moodStore noteSorry). */
   mend: Mend | null;
-  note: WritingNote | null;
-  /** The note became an Ôn tập card now. */
-  enrolled: boolean;
+  /** What the review of the learner's message found, once it has come (./review: a request of its own; never rejects). */
+  reviewed: Promise<Reviewed>;
 }
 
 /** "today", "yesterday", "5 days ago", "3 weeks ago": how long ago a note was written, for the model. */
@@ -86,28 +82,16 @@ export function contextWithMemory(ctx: ChatContext, now: number): ChatContext {
 /** The model answered but nothing usable came back (Vietnamese, shown as the AI layer's errors are). */
 export const CHAT_UNUSABLE = 'AI trả lời không dùng được. Hãy gửi lại.';
 
-/** Birth times of the write cards there are (for the daily cap). */
-function writeCardBirths(now: number): number[] {
-  try {
-    const cards = readReviewStore(now).cards;
-    return Object.values(cards)
-      .filter((c) => c.id.startsWith(WRITE_PREFIX))
-      .map((c) => c.born ?? c.last ?? 0);
-  } catch {
-    return [];
-  }
-}
-
 /**
  * Send `text` to the person of `ctx`. Throws an AiError (no key, quota, network…: its Vietnamese message is shown)
  * or an Error(CHAT_UNUSABLE). Nothing is stored unless the reply is usable. `upset`: they are cross over something words can
  * mend (ctx.feeling.mend), how much and since when. `onReaction` / `onNoText`: as soon as the stream says so, before the
- * review has come: the reaction on this message, and that no text follows it. `voice`: this learner takes voice messages and
+ * rest has come: the reaction on this message, and that no text follows it. `voice`: this learner takes voice messages and
  * something here can speak; whether this answer may be one is decided before the request (./voice offerVoice). Then nothing of
  * it goes to `onReply` until the stream has said it is a text; `onVoice` when it has said it is a voice message.
  * `turns`: where the talk is kept (./turns; the thread unless given). Face to face (ctx.medium, ./face) the answer is always
  * words, one line with nothing in it that cannot be said; `onReply` comes once, when its first words have; `onSaid` gives it whole as soon as the stream has closed it, before
- * the review has come, so it can be spoken at once.
+ * the rest has come, so it can be spoken at once. `signal` stops the answer only: once it is kept, the review runs to its end.
  */
 export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: { signal?: AbortSignal; now?: () => number; onReply?: (soFar: string) => void; onReaction?: (r: Reaction) => void; onNoText?: () => void; onVoice?: () => void; voice?: boolean; rnd?: () => number; upset?: { strength: number; since: number }; turns?: TurnStore; onSaid?: (words: string) => void } = {}): Promise<SentTurn> {
   const text = rawText.replace(/\s+/g, ' ').trim().slice(0, MESSAGE_MAX);
@@ -128,10 +112,8 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const mayVoice = !face && !!opts.voice && offerVoice(text, window, ctx.feeling, opts.rnd);
   // (voice messages off, or no voice on this device: the learner reads the words, so the model is not told they only heard them)
   const read = opts.voice === false ? window.map((m) => (m.voice && !m.voice.open ? { ...m, voice: { open: m.at } } : m)) : window;
-  // what the learner dismissed before ("Bỏ lỗi này"): not suggested again (./reviewGuard)
-  const rejected = rejectedFixes(loadWritingNotes());
-  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name), window: read, ending, ...(mayVoice ? { voice: true } : {}) };
-  // the reply shows as it is written; the review after the mark is read once the stream ends
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), worn: wornOut(window, ctx.player.name), window: read, ending, ...(mayVoice ? { voice: true } : {}) };
+  // the reply shows as it is written; the rest is read once the stream ends
   let shown = '';
   let reacted = false;
   let silent = false;
@@ -183,8 +165,8 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   if (opts.signal?.aborted) throw new AiError('aborted', 'Đã hủy.');
   const { reply: written, tail, reaction, voice } = splitTurn(res.text);
   const reply = face ? faceWords(jsonReplySoFar(res.text) ?? written) : written;
-  // a missing or broken review: the reply is kept, the review dropped quietly (never asked again)
-  const turn = sanitizeChatTurn({ ...(tail ?? {}), reaction, voice, reply }, text, rejected, { ...ending, photos: !face && ctx.photos, voice: mayVoice });
+  // a missing or broken rest: the reply is kept, the rest dropped quietly (never asked again)
+  const turn = sanitizeChatTurn({ ...(tail ?? {}), reaction, voice, reply }, { ...ending, photos: !face && ctx.photos, voice: mayVoice });
   if (!turn) throw new Error(CHAT_UNUSABLE);
   if (face) Object.assign(turn, { reaction: null, photo: undefined });
   // a photo described in the message instead of the JSON: the line becomes the photo (prompt.ts pullPhotoLine)
@@ -193,7 +175,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
     if (pulled) Object.assign(turn, pulled);
   }
   const at = Math.max(clock(), sentAt + 1);
-  const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}), ...(turn.reply ? {} : { ended: turn.mood }), ...(turn.reaction ? { react: { r: turn.reaction, at } } : {}) };
+  const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(turn.reply ? {} : { ended: turn.mood }), ...(turn.reaction ? { react: { r: turn.reaction, at } } : {}) };
   // a photo with the reply (./photos): the message says so here; the caller makes the picture (one more request)
   const photo = turn.photo && ctx.photos ? { desc: turn.photo, dev: deviceId() } : undefined;
   const texts = splitReply(turn.reply);
@@ -210,14 +192,6 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
     const { ops, summary, story } = parseMemoryOps(tail.memory, refs);
     if (ops.length || summary || story) rememberTurn(ctx.who, ops, summary, at, (k) => newMsgId(at + k), story);
   }
-  const note = noteFrom(me, ctx.who, face);
-  let enrolled = false;
-  if (note) {
-    addWritingNote(note);
-    if (mayEnrol(note, writeCardBirths(at), at)) {
-      const r = recordReview(makeCardId('write', note.id), 'again', { ctx: 'practice', enrol: true, now: at });
-      enrolled = r.reason === 'enrolled';
-    }
-  }
-  return { me, them, at: them?.at ?? at, parts, mend, note, enrolled };
+  const reviewed = reviewMessage(ctx.who, me, { you: ctx.player.name, name: ctx.name, before: window, face }, turns, clock);
+  return { me, them, at: them?.at ?? at, parts, mend, reviewed };
 }

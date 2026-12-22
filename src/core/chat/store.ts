@@ -4,10 +4,10 @@
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withNote } from './notes';
-import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction, withVoiceOpened } from './threads';
+import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction, withReview, withVoiceOpened } from './threads';
 import type { Reaction } from './reactionKinds';
 import { emptyMemory, mergeChatMemory, parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
-import type { ChatMsg, ChatThreads, WritingNote, WritingNotes } from './types';
+import type { ChatMsg, ChatThreads, MessageReview, WritingNote, WritingNotes } from './types';
 
 interface Box<T> {
   load(): T;
@@ -146,6 +146,13 @@ export function appendMessages(who: string, msgs: readonly ChatMsg[]): boolean {
 export function reactTo(who: string, id: string, r: Reaction | '', now: number = Date.now()): boolean {
   const before = threads.load();
   const next = withReaction(before, who, id, r, now);
+  return next === before ? false : threads.write(next);
+}
+
+/** What the review of one of the learner's messages found (./review): the dot on it. */
+export function reviewOf(who: string, id: string, review: MessageReview): boolean {
+  const before = threads.load();
+  const next = withReview(before, who, id, review);
   return next === before ? false : threads.write(next);
 }
 
