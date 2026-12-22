@@ -7,8 +7,9 @@
 // falls back to the AI voice when there is no browser voice).
 
 import { useCallback, useEffect, useImperativeHandle, useReducer, useRef, useState, type Ref } from 'react';
-import { Eye, Mic, SendHorizontal, Square, Volume2 } from 'lucide-react';
+import { Eye, Mic, SendHorizontal, Square } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import PlayButton from '../../components/PlayButton';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { aiStatus, isAiError } from '../../core/ai';
 import { closingOf } from '../../core/chat/reactions';
@@ -262,10 +263,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
               )}
               <div className="talk-btns">
                 {hears !== 'no' && (
-                  <button type="button" className={'btn btn-sm' + (playing ? ' is-on' : '')} onClick={() => void (playing ? hush() : replay())} aria-keyshortcuts={replayKeys}>
-                    <Icon icon={playing ? Square : Volume2} size={16} />
-                    {playing ? 'Dừng' : 'Nghe lại'}
-                  </button>
+                  <PlayButton text={talk.theirs} label="Nghe lại" size="sm" playing={playing} onToggle={() => void (playing ? hush() : replay())} keyShortcuts={replayKeys} />
                 )}
                 {!talk.shown && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => step({ type: 'show' })}>

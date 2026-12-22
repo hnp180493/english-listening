@@ -30,6 +30,12 @@ export interface PlayButtonProps {
   browserOnly?: boolean;
   /** What the browser voice says instead of `text` (SpeakOptions.browserText). */
   browserText?: string;
+  /** The page plays and stops this speech itself (a reply spoken as it arrives, a shortcut key): the button only shows
+   *  `playing` and reports the click; it speaks nothing by itself. Both props go together. */
+  playing?: boolean;
+  onToggle?: () => void;
+  /** `aria-keyshortcuts` of the shared practice key that does what this button does (useShortcutAria). */
+  keyShortcuts?: string;
 }
 
 /** Speak `text` with TTS. Click again while playing to stop (or, while the AI voice is generating, to cancel). */
@@ -49,8 +55,12 @@ export default function PlayButton({
   voice,
   browserOnly,
   browserText,
+  playing: shownPlaying,
+  onToggle,
+  keyShortcuts,
 }: PlayButtonProps) {
-  const [playing, setPlaying] = useState(false);
+  const [ownPlaying, setPlaying] = useState(false);
+  const playing = onToggle ? !!shownPlaying : ownPlaying;
   const alive = useRef(true);
   // Ownership token for speak(): unmount and "Dừng" stop speech only while it is still this
   // button's own (another button, a page's autoplay or the next page may have taken over).
@@ -81,6 +91,7 @@ export default function PlayButton({
   }
 
   const onClick = async () => {
+    if (onToggle) return onToggle();
     const gen = ++playGen.current;
     if (playing) {
       stopSpeakingIfOwner(owner);
@@ -106,6 +117,7 @@ export default function PlayButton({
       onClick={onClick}
       aria-pressed={playing}
       aria-busy={pending || undefined}
+      aria-keyshortcuts={keyShortcuts}
       aria-label={pending ? pw.aria : playing ? undefined : ariaLabel}
       title={pending ? pw.aria : title}
     >
