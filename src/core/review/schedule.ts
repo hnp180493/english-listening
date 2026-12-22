@@ -218,6 +218,15 @@ export function applyReview(prev: ReviewCard | undefined, id: CardId, g: Grade, 
   return result(null, prev, 'skipped-not-due');
 }
 
+/**
+ * Missed outside any exercise (an old mistake made again in a talk, core/chat/returning): due now. As a miss before its time:
+ * no lapse, no change of ease or interval. Null when there is no card, or it is suspended.
+ */
+export function pullInNow(prev: ReviewCard | undefined, now: number): ReviewCard | null {
+  if (!prev || prev.suspended) return null;
+  return { ...prev, due: Math.min(prev.due, now), lastGrade: 'again', last: nextLast(prev, now), seenAt: now };
+}
+
 /** A card for an item practised badly outside grading (shadowing): never graded, available tomorrow. */
 export function enrolSeenCard(prev: ReviewCard | undefined, id: CardId, now: number): ReviewCard | null {
   if (prev) return null;

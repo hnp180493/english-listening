@@ -9,6 +9,7 @@ import { KEYS } from '../../core/storage';
 import { parseTownCity } from '../../core/town/city';
 import { parseShift } from '../../core/town/gameClock';
 import { parseTownLife } from '../../core/town/life';
+import { parseTownJobs } from '../../core/town/jobProgress';
 import { parseMoodNotes } from '../../core/town/moodNotes';
 import { parseTownProgress } from '../../core/town/progress';
 import type { GameClockRaw, StateInput } from './stateInspect';
@@ -67,7 +68,7 @@ export function readState(who: string, source: Source, now: number = Date.now())
     progress: parseTownProgress(readRaw(p + KEYS.town)),
     threads: parseThreads(readRaw(p + KEYS.chatThreads)),
     notes: parseMoodNotes(readRaw(p + KEYS.townMood)),
-    heard: parseTownCity(readRaw(p + KEYS.townCity)).heard,
+    heard: { ...parseTownCity(readRaw(p + KEYS.townCity)).heard, ...parseTownJobs(readRaw(p + KEYS.townJobs)).done },
     memory: parseMemory(readRaw(p + KEYS.chatMemory)),
     stamps: stampsFrom(readRaw(p + KEYS.maxStamps)),
     clock: clockFrom(readRaw(p + KEYS.gameClock), readRaw(p + KEYS.gameHold)),

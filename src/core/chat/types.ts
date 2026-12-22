@@ -114,6 +114,10 @@ export interface WritingNote {
   mistakes: ChatMistake[];
   /** Said face to face (docs/chat.md §16), not texted. */
   said?: true;
+  /** The local day its errors were counted on (./produced): dismissing it takes them off there. Absent: never counted. */
+  counted?: string;
+  /** It came up again in a later conversation (./returning), oldest first: used rightly or not, said or texted. `ai`: rightly by the AI's word alone. */
+  back?: { at: number; ok: boolean; said?: true; ai?: true }[];
   /** "AI sai, bỏ lỗi này": dismissed at (a tombstone kept in the record, so a merge never brings it back). */
   gone?: number;
 }

@@ -136,7 +136,7 @@ const CityScenePanel = lazy(() => import('./CityScenePanel'));
 const CityPeople = lazy(() => import('./CityPeople'));
 const CityToday = lazy(() => import('./CityToday'));
 /** Talking freely with somebody of Westbay (docs/chat.md §16). */
-const TalkPanel = lazy(() => import('../../chat/TalkPanel'));
+const TalkDoor = lazy(() => import('../../chat/TalkDoor'));
 const CityEventPanel = lazy(() => import('./CityEventPanel'));
 const ShiftPanel = lazy(() => import('./ShiftPanel'));
 const TaxiPanel = lazy(() => import('./TaxiPanel'));
@@ -408,6 +408,8 @@ export default function CityPage() {
   );
   // nobody texts by themselves meanwhile
   const talkingTo = sheet?.kind === 'talk' ? sheet.id : null;
+  /** A situation is open with an opening to show ("Gợi ý"): its key is listed. */
+  const [hintOn, setHintOn] = useState(false);
   useEffect(() => (talkingTo ? faceTalk(talkingTo) : undefined), [talkingTo]);
   const endTalkStage = useCallback(() => stage.current?.endTalk(), []);
 
@@ -971,7 +973,7 @@ export default function CityPage() {
         subtitle={narrow ? undefined : 'Thành phố cạnh thị trấn. Mỗi người ở đây có một chuyện, và chuyện nào cũng dính tới người bạn đã quen.'}
         help={
           <ShortcutsHelp
-            shared={['replay', 'slow', 'skip']}
+            shared={hintOn ? ['replay', 'slow', 'hint', 'skip'] : ['replay', 'slow', 'skip']}
             aliases={false}
             items={[
               { keys: ['← ↑ ↓ →'], text: 'Đi quanh thành phố (W A S D cũng được)' },
@@ -1040,7 +1042,7 @@ export default function CityPage() {
                 {TALKERS.filter((id) => canTalkWith(id, city.heard, aiReady)).map((id) => (
                   <li key={`talk-${id}`}>
                     <button type="button" className="btn btn-ghost" onClick={() => startTalk(id)}>
-                      {tl`Nói chuyện tự do với ${nameOf(id)}`}
+                      {tl`Bắt chuyện với ${nameOf(id)}`}
                     </button>
                   </li>
                 ))}
@@ -1237,9 +1239,9 @@ export default function CityPage() {
               {prompt.text}
             </button>
             {nearId && !job.active && canTalkWith(nearId, city.heard, aiReady) && (
-              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => startTalk(nearId)} aria-label={tl`Nói chuyện tự do với ${nameOf(nearId)}`} title={tl`Nói chuyện tự do với ${nameOf(nearId)}`}>
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => startTalk(nearId)} aria-label={tl`Bắt chuyện với ${nameOf(nearId)}`} title={tl`Bắt chuyện với ${nameOf(nearId)}`}>
                 <Icon icon={MessagesSquare} size={18} />
-                <span className="town-prompt-gift-label">Nói tự do</span>
+                <span className="town-prompt-gift-label">Bắt chuyện</span>
               </button>
             )}
             {nearShift && (
@@ -1349,7 +1351,7 @@ export default function CityPage() {
             free
           >
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-              <TalkPanel key={talkUp.key} who={talkUp.id} onSpeaking={setSpeaking} onEnd={endTalkStage} onClose={closeSheet} ref={talkPanel} />
+              <TalkDoor key={talkUp.key} who={talkUp.id} onReward={onReward} onSpeaking={setSpeaking} onHint={setHintOn} onEnd={endTalkStage} onClose={closeSheet} ref={talkPanel} />
             </Suspense>
           </CitySheet>
         )}

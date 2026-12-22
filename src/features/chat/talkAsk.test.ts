@@ -1,6 +1,6 @@
 // The one turn in flight of a talk face to face (./talkAsk): one press, one answer and its review; what closing keeps and gives up. And its voice
 // (./talkVoice): the browser's, always. A fake key and a mocked fetch.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GEMINI_KEY, stubStorage } from '../../core/ai/aiTestUtils';
 import { mockChat } from '../../core/chat/chatTestUtils';
 import type { ChatContext } from '../../core/chat/prompt';
@@ -53,9 +53,14 @@ async function load() {
   const kept = () => ({ notes: store.loadWritingNotes().notes.length, memory: Object.keys(store.loadChatMemory().people), mood: Object.values(mood.loadMoodNotes().notes).map((n) => `${n.kind}:${n.o}`) });
   return { asks: talkAsks(heldTurns()), calm: CALM_MOOD, kept };
 }
-const hears = () => ({ said: vi.fn(), done: vi.fn(), failed: vi.fn(), noted: vi.fn() });
+const hears = () => ({ said: vi.fn(), done: vi.fn(), failed: vi.fn(), reviewed: vi.fn() });
 const settle = () => new Promise((r) => setTimeout(r, 30));
 
+// (the first import of all this takes seconds on a busy machine: not on a test's own time)
+beforeAll(async () => {
+  stubStorage();
+  await load();
+}, 60_000);
 beforeEach(() => stubStorage());
 afterEach(() => vi.unstubAllGlobals());
 
@@ -74,7 +79,7 @@ describe('one request at a time', () => {
     expect(h.said).toHaveBeenCalledTimes(1);
     expect(m.asks.busy()).toBe(false);
     // (its review comes by itself, after the box is open again)
-    await vi.waitFor(() => expect(h.noted).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(h.reviewed).toHaveBeenCalledTimes(1));
     expect(reviews).toHaveLength(1);
   });
 });
@@ -107,11 +112,30 @@ describe('closing', () => {
     await settle();
     m.asks.letGo();
     s.finish();
-    await vi.waitFor(() => expect(h.noted).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(h.reviewed).toHaveBeenCalledTimes(1));
     expect([calls.length, reviews.length]).toEqual([1, 1]);
     expect(m.kept()).toEqual({ notes: 1, memory: ['tess'], mood: ['talk:angry'] });
     expect(h.said).not.toHaveBeenCalled();
     expect(h.done).not.toHaveBeenCalled();
+  });
+});
+
+describe('a situation', () => {
+  const task = { brief: 'B', twist: 'T', steps: [{ id: 'order', en: 'they have ordered' }], done: [] };
+  const ticks = () => new Response(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify({ ...JSON.parse(REVIEW), fixed: 'You are slow, one tea please', done: [{ id: 'order', words: 'one tea' }] }) }] }, finishReason: 'STOP' }] })}\r\n\r\n`, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  it('leaves the mistake but no memory and no mood; the tick comes once, after closing too', async () => {
+    const m = await load();
+    const s = slow();
+    mockChat(() => s.answer(), ticks);
+    const h = hears();
+    m.asks.ask({ ...face, task }, 'You is slow, one tea please', { ...m.calm }, h);
+    s.begin();
+    await settle();
+    m.asks.letGo();
+    s.finish();
+    await vi.waitFor(() => expect(h.reviewed).toHaveBeenCalledTimes(1));
+    expect(h.reviewed.mock.calls[0][0]).toMatchObject({ done: ['order'] });
+    expect(m.kept()).toEqual({ notes: 1, memory: [], mood: [] });
   });
 });
 

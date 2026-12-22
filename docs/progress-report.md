@@ -353,3 +353,43 @@ is not leaving. Only the first absence after opening counts, and only if it star
 `backAt` are stored as they happen, and a return through a page load (a phone drops hidden tabs) is recorded when the app
 starts, before anything renders. `realListenStore.ts` is the only writer (`updateRealListen`, a function of the newest
 stored state), so a render never overwrites a return.
+
+## 8. "Nói và viết" (2026-12-22)
+
+What the learner says and texts in English, a card of Báo cáo of its own, never added to a listening number. Pure model:
+`core/chat/producedReport.ts` (tested); card: `features/stats/ProducedCard.tsx`. It replaces "Viết khi nhắn tin". Read from the day
+counts `chat-days` (docs/chat.md §17), the marks on `writing-notes` (`back`, §19) and `talk-situations` (§18). Nothing was
+counted before that record began and nothing is filled in; the card says from which day it counts when the period reaches back past it, and
+"Nhận xét" starts there (never "từ đầu"). Until 20 turns are judged, the kinds of errors come from the notes of the last 30 days, and
+say so (under 10 notes: "xem như gợi ý"; only suggestions: "chưa thấy lỗi sai").
+
+**Shown** only once the period has a turn, an old mistake met again or a situation done (or there is a note of the last 30 days).
+- Turns: said / texted. A turn is one "Gửi".
+- The share of JUDGED turns with no real error (suggestions are not errors). Under `MIN_JUDGED` (20) a count and "chưa nói được gì". 100% only when
+  every one was clean, 0% only when none was; the counts stand beside the percentage, in "Nhận xét" too.
+- Against the period before: only with 20 judged turns on both sides, and "cao hơn" / "thấp hơn" only from 10 points AND two standard
+  errors of the difference (`shareChange`; a test plays 1,000 pairs of an unchanging learner per size: at most 10% are called a
+  change).
+- **No fair comparison** (`unfairness`, one function for the share and for every kind): turns 25% longer or shorter than before (a short line has
+  less to go wrong), or the part said face to face moved by 25 points (what is said is not typed). The sentence says the two are hard to
+  compare, and then no kind has a direction.
+- "Tất cả" reaches back to the first counted turn (`ReportInput.firstDay`), also for a learner who did nothing else.
+- By week (day / month as the rest of the report): the chart from two weeks of 10 judged turns; thinner weeks are grey points, and in
+  the folded list have counts without a percentage. A line under the chart says what a dot and a grey dot are; the label for a screen reader
+  marks thin weeks too.
+- Kinds of errors: turns with one, five at most, a kind that changed before the others. "có vẻ giảm / tăng", per 100 judged turns, only with 20
+  judged turns on both sides, 8 turns with that kind in one of them, and an exact binomial test (`chanceOf`: given both counts, how often chance
+  alone splits them so unevenly) under 0.005, for eleven kinds are looked at at once. Exact, because a count of zero has no standard
+  error: 8 in 200 and then 0 in 20 happens 4 times in 10 with nothing changed. A test plays unchanging learners at unequal sizes. Spelling is
+  held against the typed turns alone. Lesson links as before (`helpFor`).
+- Old mistakes: used rightly / right only as the AI sees it / wrong again. Situations: done, and how many without "Gợi ý".
+
+**"Nhận xét"** gets one more item, after the listening ones and apart from their limit of four (`producedInsight`): turns and share, the
+comparison, the clearest change of a kind (only in a fair comparison), old mistakes from 5 meetings. Nothing
+under 20 judged turns. It always ends with "AI nhận định, có thể sai". The AI coach does not read any of this.
+
+**Said nowhere:** a level, fluency, natives, a promise, xu or hearts (tested). The folded explainer says what a turn is, that easy short
+lines score better, that the AI misses and invents errors, that another AI provider or model flags other things, and that this is not talking to real people.
+
+**The way here:** where a talk face to face ends, "Xem Nói và viết", only when the report's own "4 tuần" (from a Monday, `fourWeekStart`)
+holds 20 judged turns.

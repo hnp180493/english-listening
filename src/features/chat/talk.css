@@ -96,5 +96,91 @@
 }
 .talk-end {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: var(--space-2);
+}
+/* "Tình huống" (./TalkDoor, docs/chat.md §18): the way in, and the things to get done above the talk */
+.talk-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.talk-door {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.talk-door h3 {
+  margin: 0;
+}
+.talk-door .list-row {
+  text-align: start;
+  cursor: pointer;
+}
+.talk-door .list-row-text {
+  white-space: normal;
+}
+.talk-goal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.talk-goal-title {
+  margin: 0;
+}
+.talk-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.talk-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  line-height: 1.45;
+}
+.talk-steps .is-done {
+  color: var(--text-muted);
+}
+/* (a dash that becomes a tick: nothing here is pressed, so nothing looks like a box or a radio button) */
+.talk-step-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.talk-step-mark:empty::before {
+  content: '';
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--text-muted);
+}
+.talk-done {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.talk-done b {
+  color: var(--text);
+}
+.talk-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+/* an old mistake that came up in this talk (docs/chat.md §19) */
+.talk-old {
+  line-height: 1.5;
+}
+.talk-old s {
+  color: var(--text-muted);
 }

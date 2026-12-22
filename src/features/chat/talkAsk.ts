@@ -1,8 +1,10 @@
 // The one turn in flight of a talk face to face (docs/chat.md §16; the panel is ./TalkPanel). One press, one answer, and once
 // it is kept the review of what was said (core/chat/review), which nobody waits for: the next line may go meanwhile.
 // Closing before a word of the answer has come gives it up and nothing is kept; once the answer has begun it is paid for, so
-// the turn finishes with nobody looking and leaves what it would have left: the memory, the note, the mood.
+// the turn finishes with nobody looking and leaves what it would have left: the memory, the note, the mood (a situation:
+// the note and the ticks).
 
+import type { Reviewed } from '../../core/chat/review';
 import { sendChatMessage, type SentTurn } from '../../core/chat/send';
 import type { ChatContext } from '../../core/chat/prompt';
 import type { TurnStore } from '../../core/chat/turns';
@@ -15,15 +17,15 @@ export interface TalkHears {
   said: (words: string) => void;
   done: (r: SentTurn) => void;
   failed: (e: unknown) => void;
-  /** The review of a line found something (a request of its own, core/chat/review): it lands after `done`, or after the talk was closed. */
-  noted: (note: string) => void;
+  /** The review of a line has come (a request of its own, core/chat/review), or failed: after `done`, or after the talk was closed. `me`: the line's id. */
+  reviewed: (r: Reviewed, me: string) => void;
 }
 
 export interface TalkAsks {
   busy: () => boolean;
   /** False (and no request) while one is in flight. */
   ask: (ctx: ChatContext, text: string, feeling: PersonMood, hears: TalkHears) => boolean;
-  /** The talk is closed: nothing is told to the panel any more, but `noted`. */
+  /** The talk is closed: nothing is told to the panel any more, but `reviewed`. */
   letGo: () => void;
 }
 
@@ -38,7 +40,7 @@ export function talkAsks(turns: TurnStore): TalkAsks {
       sendChatMessage(ctx, text, {
         signal: me.ctl.signal,
         turns,
-        ...(mendable(feeling) ? { upset: feeling } : {}),
+        ...(mendable(feeling) && !ctx.task ? { upset: feeling } : {}),
         onReply: () => {
           me.begun = true;
         },
@@ -47,15 +49,16 @@ export function talkAsks(turns: TurnStore): TalkAsks {
         },
       }).then(
         (r) => {
-          noteTalk(ctx.who, r.them?.mood ?? 'neutral', r.at);
-          if (r.mend === 'ok' || r.mend === 'soft') noteSorry(ctx.who, r.mend, r.at + 1);
+          // (an errand is acted out, core/chat/task: how it went is nothing between the two)
+          if (!ctx.task) {
+            noteTalk(ctx.who, r.them?.mood ?? 'neutral', r.at);
+            if (r.mend === 'ok' || r.mend === 'soft') noteSorry(ctx.who, r.mend, r.at + 1);
+          }
           if (now === me) {
             now = null;
             hears.done(r);
           }
-          void r.reviewed.then((x) => {
-            if (x.note) hears.noted(x.note.id);
-          });
+          void r.reviewed.then((x) => hears.reviewed(x, r.me.id));
         },
         (e: unknown) => {
           if (now !== me) return;

@@ -124,6 +124,9 @@ export function weekStartDay(day: string): string {
   return localDay(new Date(y, m - 1, d - ((dt.getDay() + 6) % 7)).getTime());
 }
 
+/** The first day of "4 tuần" in Báo cáo: this week and the three before it, from a Monday. */
+export const fourWeekStart = (today: string): string => addDays(weekStartDay(today), -21);
+
 /** Calendar days from `a` to `b` (negative when `b` is earlier). */
 export function daysBetween(a: string, b: string): number {
   const [ya, ma, da] = a.split('-').map(Number);
@@ -1003,4 +1006,10 @@ export function understoodLevel(avg: number): Understood {
 /** The understood label nearest to an average: 3.4 → "50–70%", 4.5 → "70–90%". */
 export function understoodLabelFor(avg: number): string {
   return UNDERSTOOD_LABEL[understoodLevel(avg)];
+}
+
+export function ddmmyyyy(day: string): string {
+  const [y, m, d] = day.split('-');
+  if (getLang() === 'en') return `${MONTH_SHORT_EN[Number(m) - 1]} ${Number(d)}, ${y}`;
+  return `${d}/${m}/${y}`;
 }

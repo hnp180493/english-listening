@@ -7,24 +7,31 @@
 // falls back to the AI voice when there is no browser voice).
 
 import { useCallback, useEffect, useImperativeHandle, useReducer, useRef, useState, type Ref } from 'react';
-import { Eye, Mic, SendHorizontal, Square } from 'lucide-react';
+import { Check, Eye, Lightbulb, Mic, SendHorizontal, Square } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { aiStatus, isAiError } from '../../core/ai';
 import { closingOf } from '../../core/chat/reactions';
-import { hasError } from '../../core/chat/notes';
+import { hasError, noteById } from '../../core/chat/notes';
+import type { Reviewed } from '../../core/chat/review';
 import { CHAT_UNUSABLE } from '../../core/chat/send';
-import { dismissWritingNote, useWritingNotes } from '../../core/chat/store';
+import { enoughProduced } from '../../core/chat/producedReport';
+import { askable, chanceAfter, chanceNow, type OldChance } from '../../core/chat/returning';
+import { oldMistakeNow } from '../../core/chat/returningStore';
+import { finishSituation } from '../../core/chat/situationStore';
+import { dismissWritingNote, loadProduced, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX } from '../../core/chat/threads';
 import { heldTurns } from '../../core/chat/turns';
 import { listenOutcome } from '../../core/chat/voice';
 import { loadTownCity } from '../../core/town/cityStore';
+import { hrefFor } from '../../core/nav';
 import { plainFace } from '../../core/town/faceMood';
 import { loadTownLife } from '../../core/town/lifeStore';
 import { moodNow } from '../../core/town/moodStore';
 import { loadTownProgress } from '../../core/town/store';
 import { currentUtteranceId, speechSynthesisSupported, stopSpeakingIfOwner } from '../../core/tts';
+import type { Situation } from '../../data/city/situations';
 import type { PlaceId } from '../../data/townWorld';
 import { tl, tr } from '../../i18n';
 import { AiErrorLine } from '../ai/AiAction';
@@ -32,8 +39,9 @@ import { Portrait } from '../town/art';
 import { canTalkWith, talkPlace } from './access';
 import { buildChatContext, chatName } from './context';
 import { FixList, FixWords } from './FixView';
+import { situationRun } from './situationRun';
 import { useSpeakIn } from './speakIn';
-import { TALK_START, talkReview, talkStep } from './talk';
+import { reviewLine, TALK_START, talkReview, talkStep } from './talk';
 import { talkAsks } from './talkAsk';
 import { speakTalk } from './talkVoice';
 import { browserHearsNow, markBrowserSilent, useBrowserHears } from './voiceOn';
@@ -49,15 +57,21 @@ export interface TalkPanelHandle {
 
 export interface TalkPanelProps {
   who: string;
+  /** What the learner has come to get done (null: talking freely). */
+  situation: Situation | null;
+  /** A situation was got through for the first time (the stage throws the coins). */
+  onReward: (r: { label: string; xu?: number }) => void;
   /** Who is speaking now (the stage moves their mouth), null for nobody. */
   onSpeaking: (who: string | null) => void;
+  /** "Gợi ý" has something to show, or no longer (the page lists its key). */
+  onHint?: (on: boolean) => void;
   /** The talk is over: the person goes back to their work ("Xem lại" may still be open). */
   onEnd: () => void;
   onClose: () => void;
   ref?: Ref<TalkPanelHandle>;
 }
 
-export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: TalkPanelProps) {
+export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint, onEnd, onClose, ref }: TalkPanelProps) {
   const name = chatName(who);
   const [talk, step] = useReducer(talkStep, TALK_START);
   const [draft, setDraft] = useState('');
@@ -67,6 +81,13 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
   const [misses, setMisses] = useState(0);
   const missed = useRef(0);
   const [asks] = useState(() => talkAsks(heldTurns()));
+  const [goal] = useState(() => situation && situationRun(situation, finishSituation));
+  /** The old mistake this conversation may bring back (docs/chat.md §19): one, until it has come up. */
+  const [chance] = useState(() => {
+    const at = Date.now();
+    const now: OldChance = { old: oldMistakeNow(at), hints: 0 };
+    return { at, now };
+  });
   const [owner] = useState<object>(() => ({}));
   const root = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -80,8 +101,14 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
   const cancelMic = mic.cancel;
   const hears = useBrowserHears();
   const replayKeys = useShortcutAria('replay');
+  const hintKeys = useShortcutAria('hint');
   const busy = talk.phase !== 'ready';
   const review = talkReview(talk.noted, notes);
+  // (wrong again by a correction the learner has dismissed since: nothing came up)
+  const oldMet = talk.old && (talk.old.verdict !== 'wrong' || noteById(notes, talk.old.me)) ? noteById(notes, talk.old.id) : undefined;
+  const oldError = oldMet && askable(oldMet);
+  // the report has something to say about it from here on (docs/progress-report.md §8)
+  const numbers = over && enoughProduced(loadProduced(), chance.at);
 
   const hush = useCallback(() => {
     run.current = null;
@@ -140,8 +167,10 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
     if (!text || busy || asks.busy()) return;
     const at = Date.now();
     if (!canTalkWith(who, loadTownCity().heard, aiStatus().configured)) return;
-    const ctx = buildChatContext(who, loadTownProgress(), loadTownLife(), at, undefined, { medium: 'face', place: talkPlace(who) });
+    const task = goal?.task();
+    const ctx = buildChatContext(who, loadTownProgress(), loadTownLife(), at, undefined, { medium: 'face', place: talkPlace(who), ...(task ? { task } : {}) });
     if (!ctx) return;
+    Object.assign(ctx, chanceNow(chance.now));
     mic.cancel();
     hush();
     const tell = (words: string) => {
@@ -150,6 +179,12 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
       if (!document.hidden) void say(words);
     };
     told.current = false;
+    const more = (r: Reviewed, me: string) => {
+      const got = goal && r.done ? goal.take(r.done, task) : undefined;
+      if (got?.xu) onReward({ label: tl`Xong tình huống: ${tr(situation?.title ?? '')}`, xu: got.xu });
+      if (r.old) chance.now = { old: null, hints: 0 };
+      return { ...(got ? { steps: got } : {}), ...(r.old ? { old: { ...r.old, me } } : {}) };
+    };
     const mute = () => !speechSynthesisSupported() || browserHearsNow() === 'no';
     const went = asks.ask(ctx, text, moodNow(who, at), {
       said: (words) => {
@@ -158,6 +193,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
       },
       done: (r) => {
         const words = r.parts.map((m) => m.text).join(' ');
+        chance.now = chanceAfter(chance.now, r.old);
         step({ type: 'done', words, shown: mute(), face: r.them?.mood ?? 'neutral' });
         if (!told.current) tell(words);
       },
@@ -165,7 +201,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
         hush();
         step({ type: 'failed', ...(isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE }) });
       },
-      noted: (note) => step({ type: 'noted', note }),
+        reviewed: (x, me) => step({ type: 'reviewed', note: x.note?.id ?? null, failed: x.failed, ...more(x, me) }),
     });
     if (!went) return;
     step({ type: 'ask', text });
@@ -180,7 +216,8 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
     mic.cancel();
     hush();
     onEnd();
-    if (!review.length) return false;
+    // (a situation: the last line may still be on its way to the last tick)
+    if (!review.length && talk.won === null && !oldMet && !(situation && talk.looking)) return false;
     setOver(true);
     return true;
   };
@@ -194,15 +231,53 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
     void say(talk.theirs);
     return true;
   };
-  useShortcuts({ replay }, { root });
+  const tip = () => {
+    const next = over ? null : goal?.next();
+    if (!next) return false;
+    goal?.hint();
+    step({ type: 'tip', step: next.id });
+    return true;
+  };
+  useShortcuts({ replay, hint: tip }, { root });
+  const tipped = situation?.steps.find((x) => x.id === talk.tip);
+  const allDone = !!situation && talk.steps.length === situation.steps.length;
+  const hintable = !!situation && !allDone && !over;
+  useEffect(() => {
+    onHint?.(hintable);
+    return () => onHint?.(false);
+  }, [onHint, hintable]);
+  /** Whether the line just said has been looked at (the ticks wait for it). */
+  const lookLine = !situation || allDone ? null : talk.looking ? 'AI đang xem câu bạn vừa nói…' : talk.missed ? 'AI chưa xem được câu vừa rồi, nên chưa đánh dấu gì. Nói lại ý đó là được.' : null;
 
   if (over) {
     return (
       <div className="talk" ref={root}>
         <h3 className="talk-review-head">Xem lại cuộc nói chuyện</h3>
+        {allDone && <DoneNote xu={talk.won} />}
+        {oldError && (
+          <p className="talk-old">
+            <span>Lỗi cũ</span>{' '}
+            <span lang="en">
+              <s>{oldError.wrong}</s> → <b>{oldError.right}</b>
+            </span>
+            {': '}
+            {talk.old?.verdict === 'right'
+              ? 'lần này bạn dùng đúng rồi.'
+              : talk.old?.verdict === 'seen'
+                ? 'AI thấy lần này bạn dùng đúng kiểu này, bằng từ khác.'
+                : talk.old?.back
+                  ? 'lần này bạn lại sai. Câu đó sẽ quay lại trong Câu trong game.'
+                  : 'lần này bạn lại sai.'}
+          </p>
+        )}
+        {lookLine && (
+          <p className="meta" role="status">
+            {lookLine}
+          </p>
+        )}
         {review.length > 0 ? (
           <>
-            <p className="meta">Những câu bạn vừa nói mà AI thấy có thể tự nhiên hơn. AI có thể sai.</p>
+            <p className="meta">{reviewLine(review)}</p>
             <ul className="talk-review">
               {review.map((n) => (
                 <li key={n.id} className="chat-fix">
@@ -219,9 +294,14 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
             </ul>
           </>
         ) : (
-          <p className="meta">Không còn câu nào để xem lại.</p>
+          !allDone && !oldError && !lookLine && <p className="meta">Không còn câu nào để xem lại.</p>
         )}
         <div className="talk-end">
+          {numbers && (
+            <a className="btn btn-ghost" href={hrefFor('stats', { view: 'report' })}>
+              Xem Nói và viết
+            </a>
+          )}
           <button ref={doneRef} type="button" className="btn btn-primary" onClick={onClose}>
             Xong
           </button>
@@ -233,6 +313,24 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
   const bye = !busy && !!talk.theirs && closingOf(talk.mine) === 'bye';
   return (
     <div className="talk" ref={root}>
+      {situation && (
+        <section className="talk-goal" aria-label={tr(situation.title)} aria-live="polite">
+          <h3 className="talk-goal-title">{situation.title}</h3>
+          <ul className="talk-steps">
+            {situation.steps.map((s) => {
+              const ok = talk.steps.includes(s.id);
+              return (
+                <li key={s.id} className={ok ? 'is-done' : undefined}>
+                  <span className="talk-step-mark">{ok && <Icon icon={Check} size={18} strokeWidth={2.5} label="Đã xong" />}</span>
+                  <span>{s.vi}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {lookLine && <p className="meta">{lookLine}</p>}
+          {allDone && <DoneNote xu={talk.won} />}
+        </section>
+      )}
       <div className="talk-now" aria-live="polite" aria-busy={busy}>
         {talk.mine && (
           <p className="talk-mine">
@@ -272,7 +370,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
                     Hiện chữ
                   </button>
                 )}
-                {bye && (
+                {(bye || allDone) && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={finish}>
                     Kết thúc
                   </button>
@@ -286,7 +384,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
             </div>
           </div>
         ) : (
-          <p className="talk-open">{mic.can ? tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được. Gõ, hoặc bấm micro rồi nói; đọc lại rồi hãy gửi.` : tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được.`}</p>
+          <p className="talk-open">{situation ? situation.want : mic.can ? tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được. Gõ, hoặc bấm micro rồi nói; đọc lại rồi hãy gửi.` : tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được.`}</p>
         )}
       </div>
 
@@ -347,14 +445,37 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
           </p>
         )}
       </form>
+      {situation && !allDone && (
+        <div className="talk-tip">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={tip} aria-keyshortcuts={hintKeys}>
+            <Icon icon={Lightbulb} size={16} />
+            Gợi ý
+          </button>
+          {tipped && (
+            <p aria-live="polite">
+              Mở đầu thử: <b lang="en">{tipped.open}</b>
+            </p>
+          )}
+        </div>
+      )}
 
       <details className="how">
         <summary>Nói chuyện kiểu này để làm gì?</summary>
         <div className="stack-sm">
+          {situation && <p>Mỗi lần gửi, AI đọc xem câu bạn nói đã làm được việc nào rồi đánh dấu. Nó chấm việc hiểu được hay không, không chấm ngữ pháp; câu chỉ có một từ thì không chấm. Xong lần đầu được xu, làm lại thì không.</p>}
           <p>{tl`Để tập nghĩ và trả lời bằng tiếng Anh. ${name} trả lời qua AI bằng key của bạn, mỗi lần gửi là hai lượt gọi: một để trả lời, một để xem lại câu bạn nói. Đóng bảng là cuộc nói chuyện mất, chỉ còn điều ${name} nhớ về bạn và những câu bạn nói chưa đúng.`}</p>
           <p>Đây không phải bài luyện nghe nối âm: giọng trình duyệt đọc rõ từng từ hơn người thật. Micro nhận ra chữ cũng không có nghĩa là bạn phát âm đúng.</p>
         </div>
       </details>
     </div>
+  );
+}
+
+/** Every step is ticked: what that is worth, honestly. */
+function DoneNote({ xu }: { xu: number | null }) {
+  return (
+    <p className="talk-done">
+      <b>{xu ? tl`Xong cả rồi, +${xu} xu.` : 'Xong cả rồi.'}</b> AI chấm nên có thể sai. Nói được ở đây chưa phải là nói được ở quầy thật.
+    </p>
   );
 }

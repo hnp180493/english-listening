@@ -268,6 +268,18 @@ const core: Record<string, string> = {
   'Nghe câu {} trong “{}”': 'Listen to line {0} of “{1}”',
   'Nghe người thật nói “{}”': 'Hear real people say “{0}”',
   'Nghe “{}” trên YouGlish': 'Hear “{0}” on YouGlish',
+  'Kỳ trước là {}% ({} lượt): kỳ này cao hơn.': 'The period before was {0}% ({1} {1|turn|turns}): this one is higher.',
+  'Kỳ trước là {}% ({} lượt): kỳ này thấp hơn.': 'The period before was {0}% ({1} {1|turn|turns}): this one is lower.',
+  'Kỳ trước là {}% ({} lượt): chưa khác rõ.': 'The period before was {0}% ({1} {1|turn|turns}): no clear difference.',
+  'Nhưng câu kỳ này dài hơn hẳn, dễ có lỗi hơn, nên khó so.': 'But your lines are much longer this time, with more room for errors, so it’s hard to compare.',
+  'Nhưng câu kỳ này ngắn hơn hẳn, ít chỗ để sai hơn, nên khó so.': 'But your lines are much shorter this time, with less room for errors, so it’s hard to compare.',
+  'AI nhận định, có thể sai.': 'These are the AI’s judgements and may be wrong.',
+  'Nhưng kỳ này bạn nói trực tiếp nhiều hơn hẳn, ít gõ hơn, nên khó so.': 'But you talked face to face a lot more this time and typed less, so it’s hard to compare.',
+  'Nhưng kỳ này bạn gõ nhiều hơn hẳn, ít nói trực tiếp hơn, nên khó so.': 'But you typed a lot more this time and talked face to face less, so it’s hard to compare.',
+  'Lỗi cũ gặp lại: {} lần dùng đúng, {} lần chỉ có AI thấy là đúng, {} lần sai lại.': 'Old mistakes met again: {0} used right, {1} right only as the AI sees it, {2} wrong again.',
+  '{} bạn nói và nhắn {} lượt tiếng Anh; {}% số lượt được chấm ({}/{}) không có lỗi nào AI thấy.': '{0} you said and texted {1} {1|turn|turns} of English; in {2}% of the turns that were checked ({3}/{4}) the AI saw no mistake.',
+  'Lỗi "{}" có vẻ giảm: {} → {} lượt mắc trong mỗi 100 lượt.': '“{0}” mistakes seem to be going down: {1} → {2} turns with one per 100.',
+  'Lỗi "{}" có vẻ tăng: {} → {} lượt mắc trong mỗi 100 lượt.': '“{0}” mistakes seem to be going up: {1} → {2} turns with one per 100.',
 };
 
 export default core;

@@ -3,11 +3,13 @@
 
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
-import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withNote } from './notes';
+import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withMark, withNote } from './notes';
 import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction, withReview, withVoiceOpened } from './threads';
 import type { Reaction } from './reactionKinds';
 import { emptyMemory, mergeChatMemory, parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
-import type { ChatMsg, ChatThreads, MessageReview, WritingNote, WritingNotes } from './types';
+import { emptyProduced, mergeProduced, parseProduced, withDropped, withTurn, withVerdict, type ProducedStore, type Side } from './produced';
+import { dayOf, deviceId } from '../history';
+import type { ChatMistake, ChatMsg, ChatThreads, MessageReview, WritingNote, WritingNotes } from './types';
 
 interface Box<T> {
   load(): T;
@@ -90,6 +92,27 @@ export function box<T>(key: string, parse: (raw: unknown) => T, merge: (a: T, b:
 const threads = box<ChatThreads>(KEYS.chatThreads, parseThreads, mergeChatThreads, emptyThreads);
 const notes = box<WritingNotes>(KEYS.writingNotes, parseNotes, mergeWritingNotes, emptyNotes);
 const memory = box<ChatMemory>(KEYS.chatMemory, parseMemory, mergeChatMemory, emptyMemory);
+
+const produced = box<ProducedStore>(KEYS.chatDays, parseProduced, mergeProduced, emptyProduced);
+
+export const loadProduced = (): ProducedStore => produced.load();
+
+/** What the learner produced, day by day (./produced); re-renders on every change. */
+export function useProduced(): ProducedStore {
+  return useSyncExternalStore(produced.subscribe, produced.load, produced.load);
+}
+
+/** One answered message of the learner, counted on this browser's day (./send, once per turn). */
+export function countTurn(side: Side, text: string, at: number): boolean {
+  return produced.write(withTurn(produced.load(), deviceId(), dayOf(at), side, text));
+}
+
+/** Its review has come and says something (./review): the verdict joins the count. The day it was counted on. */
+export function countVerdict(side: Side, mistakes: readonly ChatMistake[], at: number): string {
+  const day = dayOf(at);
+  produced.write(withVerdict(produced.load(), deviceId(), day, side, mistakes));
+  return day;
+}
 
 export const loadChatMemory = (): ChatMemory => memory.load();
 
@@ -174,9 +197,24 @@ export function addWritingNote(note: WritingNote): boolean {
   return notes.write(withNote(notes.load(), note));
 }
 
+/** An old mistake came up again (./returning). */
+export function markWritingNote(id: string, mark: NonNullable<WritingNote['back']>[number]): boolean {
+  const before = notes.load();
+  const next = withMark(before, id, mark);
+  return next === before ? false : notes.write(next);
+}
+
 /** "AI sai, bỏ lỗi này": the note stops counting; its Ôn tập card has no content any more. */
 export function dismissWritingNote(id: string, now: number = Date.now()): boolean {
   const before = notes.load();
   const next = withDismissed(before, id, now);
-  return next === before ? false : notes.write(next);
+  if (next === before) return false;
+  const note = before.notes.find((n) => n.id === id);
+  // (its error stops counting in the day's record too: ./produced)
+  if (note?.counted) {
+    const counts = produced.load();
+    const less = withDropped(counts, deviceId(), note.counted, note.said ? 'face' : 'text', note.id, note.mistakes);
+    if (less !== counts) produced.write(less);
+  }
+  return notes.write(next);
 }

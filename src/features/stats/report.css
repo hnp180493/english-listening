@@ -451,6 +451,10 @@
   gap: var(--space-1);
   font-size: var(--fs-sm);
 }
+/* (a folded list: its bullets inside the box, as its title) */
+.rep-card details.how > .rep-facts {
+  padding-left: calc(var(--space-4) + 1.2em);
+}
 .rep-facts li::marker {
   color: var(--text-muted);
 }

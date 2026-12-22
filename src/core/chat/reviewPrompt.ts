@@ -8,6 +8,8 @@
 import type { ChatMessage, JsonObjectSchema } from '../ai';
 import { getLang } from '../../i18n';
 import { plain } from './notes';
+import { OLD_SCHEMA, returningReview, type OldMistake } from './returning';
+import { doneSchema, taskReview, type TalkTask } from './task';
 import { isRejected, undoPersonSwaps, type RejectedFix } from './reviewGuard';
 import { MESSAGE_MAX, parseMistake } from './threads';
 import { MISTAKE_CATS, type ChatMistake, type ChatMsg, type MessageReview } from './types';
@@ -23,6 +25,11 @@ export interface ReviewAsk {
   face?: boolean;
   /** Corrections the learner dismissed ("Bỏ lỗi này"), newest first (./reviewGuard rejectedFixes): never suggested again. */
   rejected?: readonly RejectedFix[];
+  /** A talk with a goal (./task): the review also says what the message got done. `reply`: what they answered to it. */
+  task?: TalkTask;
+  reply?: string;
+  /** An old mistake that may have come up in it (./returning): the review also says whether it did. */
+  old?: OldMistake;
 }
 
 /** Output cap (no reasoning: the message once more and a few short lines). */
@@ -54,6 +61,13 @@ export const REVIEW_SCHEMA: JsonObjectSchema = {
   required: ['fixed', 'mistakes'],
 };
 
+/** The shape of one review: with nothing else to judge it is REVIEW_SCHEMA itself. */
+export function reviewSchema(a: Pick<ReviewAsk, 'task' | 'old'>): JsonObjectSchema {
+  if (!a.task && !a.old) return REVIEW_SCHEMA;
+  const properties = { ...REVIEW_SCHEMA.properties, ...(a.task ? { done: doneSchema(a.task.steps) } : {}), ...(a.old ? { old: OLD_SCHEMA } : {}) };
+  return { type: 'object', properties, required: Object.keys(properties) };
+}
+
 export function reviewSystem(a: ReviewAsk): string {
   const you = a.you || 'the learner';
   const face = !!a.face;
@@ -63,11 +77,13 @@ export function reviewSystem(a: ReviewAsk): string {
     `HOW TO WORK: read ${you}'s newest message word by word before you decide it is fine: verb forms and tense, a missing or wrong small word (a, the, to, at, of), singular and plural ("between boy and girl" → "between boys and girls"), word order, spelling. A real mistake must not pass as correct, and correct English must not be called a mistake.`,
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
-    '{"fixed": "...", "mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}]}',
+    '{"fixed": "...", "mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}]' + (a.task ? ', "done": [{"id": "...", "words": "..."}]' : '') + (a.old ? ', "old": {"result": "right", "wrong" or "no", "words": "..."}' : '') + '}',
     'First write "fixed", the whole message put right; then list every change you made in it in "mistakes".',
     '',
     'THE RULES:',
     ...reviewRules(you, getLang() === 'en', a.rejected ?? [], face),
+    ...(a.task ? taskReview(a.task, you, a.name, a.reply ?? '') : []),
+    ...(a.old ? returningReview(a.old, you) : []),
   ].join('\n');
 }
 
@@ -167,4 +183,17 @@ export function sanitizeReview(raw: unknown, text: string, theirs = '', rejected
   // a rewrite with no mistake left to explain it is not shown (owner 2026-12-20: "what wrong" with nothing under it):
   // every card says what changed and why
   return { fixed: mistakes.length ? fixed : clip(text, 800), mistakes };
+}
+
+/**
+ * Whether the answer really says something about the message, so that "no mistakes" means clean (./produced counts it then). A missing
+ * list does not; nor a list whose entries are all broken or misquote the message; nor an empty one beside a rewrite that did
+ * change something. A mistake left out because the learner dismissed it before, or because it changes nothing, is an answer.
+ */
+export function saysSomething(raw: unknown, text: string, kept: MessageReview): boolean {
+  const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  if (!Array.isArray(r.mistakes)) return false;
+  if (kept.mistakes.length) return true;
+  if (r.mistakes.length) return r.mistakes.some((x) => occurs(parseMistake(x)?.wrong ?? '', text));
+  return typeof r.fixed !== 'string' || !r.fixed.trim() || plain(undoPersonSwaps(clip(r.fixed, 800), text)) === plain(text);
 }

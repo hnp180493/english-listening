@@ -28,6 +28,8 @@ import {
   mergeChats,
   mergeNotes,
   mergeMemory,
+  mergeChatDays,
+  mergeTalkSituations,
   mergeMood,
   mergeStoryDays,
   mergeValue,
@@ -407,6 +409,34 @@ describe('merger laws', () => {
       ),
     };
   });
+  // chat-days (docs/chat.md §17): per browser, day and field the higher count; the dismissed notes a union by id
+  checkLaws('chat days', mergeChatDays, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { devices: 7 }]);
+    const n = () => pick<unknown>([0, 1, 3, 8, 'x', -2]);
+    const cats = () => ({ tense: n(), article: n(), odd: n(), __proto__: 3 });
+    const side = () => pick<unknown>([{ n: n(), judged: n(), bad: n(), words: n(), ...(maybe() ? { cats: cats() } : {}) }, 'x', null]);
+    const drop = () => Object.fromEntries(['n-1', 'n-2', 'B AD', '__proto__'].filter(() => maybe()).map((id) => [id, pick<unknown>([{ side: 'text', cats: ['tense'] }, { side: 'face', cats: ['article', 'tense', 'odd'] }, { side: 'x' }, null])]));
+    return {
+      version: 1,
+      devices: Object.fromEntries(
+        ['d-aaaa1111', 'd-bbbb2222', 'BAD', '__proto__'].filter(() => maybe()).map((dev) => [
+          dev,
+          Object.fromEntries(['2026-12-20', '2026-12-21', 'nope'].filter(() => maybe()).map((d) => [d, { text: side(), ...(maybe() ? { face: side() } : {}), ...(maybe() ? { drop: drop() } : {}) }])),
+        ]),
+      ),
+    };
+  });
+  // talk-situations (docs/chat.md §18): the earliest first time, the latest payment, the runs a union by time (more of them than are kept)
+  checkLaws('talk situations', mergeTalkSituations, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { done: 7 }]);
+    const run = () => pick<unknown>([{ at: T0 + ri(50) }, { at: T0 + ri(50), hint: true }, { at: 'x' }, null]);
+    return {
+      version: 1,
+      done: Object.fromEntries(
+        ['st-tess-1', 'st-okafor-2', 'st-Bad-1', '__proto__'].filter(() => maybe()).map((id) => [id, pick<unknown>([{ first: pick<unknown>([T0 - 5, T0, 'x']), paid: pick<unknown>([0, T0, T0 + 9, null]), runs: Array.from({ length: ri(40) }, run) }, 'x', { runs: [] }])]),
+      ),
+    };
+  });
   // town-mood (docs/mood.md): a union of notes by id, the newest kept
   checkLaws('town mood', mergeMood, () => {
     if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { notes: 3 }]);
@@ -425,6 +455,8 @@ describe('merger laws', () => {
         text: 'I go to park yesterday',
         fixed: pick(['I went to the park yesterday.', '']),
         mistakes: maybe() ? [{ wrong: 'go', right: 'went', cat: 'tense', kind: pick(['error', 'style']), why: 'thì quá khứ' }] : [],
+        ...(maybe(0.4) ? { counted: pick<unknown>(['2026-12-20', '2026-12-21', 'x']) } : {}),
+        ...(maybe(0.4) ? { back: Array.from({ length: ri(30) }, () => pick<unknown>([{ at: T0 + 100 + ri(40), ok: maybe() }, { at: T0 + 100 + ri(40), ok: true, said: true }, { at: T0 + 100 + ri(40), ok: true, ai: true }, { at: 'x', ok: 1 }, null])) } : {}),
         ...(maybe(0.3) ? { gone: pick<unknown>([T0 + 50, T0 + 60, 'x']) } : {}),
       })),
     };

@@ -7,6 +7,8 @@ import { mergeTownHome, parseTownHome } from './town/homeLook';
 import { mergeChatThreads, parseThreads } from './chat/threads';
 import { mergeWritingNotes, parseNotes } from './chat/notes';
 import { mergeChatMemory, parseMemory } from './chat/memory';
+import { mergeProduced, parseProduced } from './chat/produced';
+import { mergeSituations, parseSituations } from './chat/situations';
 import { mergeGameEar, parseGameEar } from './town/gameEar';
 import { mergeStoryLedgers, parseStoryLedger } from './town/storyClock';
 import { mergeHistoryStores, parseHistory } from './history';
@@ -690,6 +692,15 @@ export const mergeNotes: Merger = (newer, older) => mergeWritingNotes(parseNotes
 export const mergeMemory: Merger = (newer, older) => mergeChatMemory(parseMemory(newer), parseMemory(older));
 
 /**
+ * chat-days (what the learner wrote and said in the chats, core/chat/produced): per browser, day and field the higher count
+ * (a browser only raises its own), so the sum over browsers counts every turn once.
+ */
+export const mergeChatDays: Merger = (newer, older) => mergeProduced(parseProduced(newer), parseProduced(older));
+
+/** talk-situations ("Tình huống", core/chat/situations): per situation the earliest first time, the latest payment, the runs a union by time. */
+export const mergeTalkSituations: Merger = (newer, older) => mergeSituations(parseSituations(newer), parseSituations(older));
+
+/**
  * town-mood (Thị trấn: apologies made outside the scenes, how presents were taken; core/town/moodNotes): a union of notes
  * by id (a note never changes), the newest MAX_NOTES kept.
  */
@@ -737,6 +748,8 @@ const MERGERS: Record<string, Merger> = {
   'chat-threads': mergeChats,
   'writing-notes': mergeNotes,
   'chat-memory': mergeMemory,
+  'chat-days': mergeChatDays,
+  'talk-situations': mergeTalkSituations,
   'town-mood': mergeMood,
   'weekly-challenge': mergeWeekly,
   'story-days': mergeStoryDays,

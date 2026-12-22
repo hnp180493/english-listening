@@ -19,13 +19,12 @@ import { aheadAt, gameDayNumber, shownAt, type Shift } from '../../core/town/gam
 import { eventId, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { AGAIN_AFTER_DAYS, bruised, CODE, D3_DAYS, d3Pending, exposedOther, leftOverExposure, MAX, maxAgainWait, maxClosedDaysLeft, maxShopNow, nameOfPerson, s8Facts, SHOP_CLOSED_AFTER_S8, ZOE, type MaxClock } from '../../core/town/maxDrama';
 import { moodCauses, personMood, type MoodCause, type PersonMood } from '../../core/town/mood';
-import type { TownCity } from '../../core/town/city';
 import type { MoodNotes } from '../../core/town/moodNotes';
 import { townOverview } from '../../core/town/overview';
 import type { TownProgress } from '../../core/town/progress';
 import { marriedLife } from '../../core/town/romance';
 import { tl } from '../../i18n';
-import { buildChatContext, chatName, type ContextEnv } from '../chat/context';
+import { buildChatContext, chatName, type ContextEnv, type HeardInCity } from '../chat/context';
 import { suggestedPlace } from '../town/shellModel';
 
 // ───────────────────────── the input ─────────────────────────
@@ -51,8 +50,8 @@ export interface StateInput {
   progress: TownProgress;
   threads: ChatThreads;
   notes: MoodNotes;
-  /** The Westbay scenes heard. */
-  heard?: TownCity['heard'];
+  /** The Westbay scenes heard and jobs done. */
+  heard?: HeardInCity;
   memory: ChatMemory;
   /** The game's time each event was first seen on this machine (max-stamps). */
   stamps: Readonly<Record<string, number>>;

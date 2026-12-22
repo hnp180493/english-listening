@@ -6,9 +6,9 @@
 import { feelingOf } from '../../core/chat/moodPrompt';
 import { coldTrail } from '../../core/chat/upset';
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
-import type { TownCity } from '../../core/town/city';
 import { CITY_PEOPLE, cityPerson } from '../../core/town/cityPeople';
 import { loadTownCity } from '../../core/town/cityStore';
+import { loadTownJobs } from '../../core/town/jobsStore';
 import { clockMinutes, GAME_DAY_MS } from '../../core/town/clockMath';
 import { gameNow } from '../../core/town/gameClock';
 import { befriendable, friendView } from '../../core/town/friendship';
@@ -20,6 +20,7 @@ import { suitorOf } from '../../data/romance';
 import { suitorScenes, type RomanceScene } from '../../core/town/romanceTypes';
 import { TOWN_PLACES, townPlace } from '../../data/town';
 import { talkPlace } from './access';
+import type { TalkTask } from '../../core/chat/task';
 import { PERSONAS, type PersonaStage } from './personas';
 import { breakupNote, lastBreakup } from '../../core/town/breakup';
 import { liveMaxClock } from '../../core/town/maxClock';
@@ -168,10 +169,11 @@ export function scenePlayed(life: TownLife, who: string, sceneId: string): boole
   return Object.values(life.events).some((e) => (e.kind as string) === 'scene' && e.who === who && e.o === sceneId);
 }
 
-/** The Westbay scenes heard to the end ('ct-tess-2'), by id. */
-export type HeardInCity = TownCity['heard'];
+/** What of Westbay is behind the learner, by id: its scenes heard to the end ('ct-tess-2') and its jobs done ('job-okafor3'). */
+export type HeardInCity = Readonly<Record<string, unknown>>;
+const heardNow = (): HeardInCity => ({ ...loadTownCity().heard, ...loadTownJobs().done });
 
-/** Whether the learner has reached a point of their story with `who`: an episode or a Westbay scene heard to the end, or a route scene played. */
+/** Whether the learner has reached a point of their story with `who`: an episode or a Westbay scene heard to the end, a job of Westbay done, or a route scene played. */
 export function reached(progress: TownProgress, life: TownLife, who: string, id: string, heard: HeardInCity = {}): boolean {
   if (Object.hasOwn(heard, id)) return true;
   // (a scene of somebody else's route counts for whoever it touched: Max is told of Zoe's confession)
@@ -309,7 +311,7 @@ export interface ContextEnv {
   clock: MaxClock;
   threads: ChatThreads;
   notes: MoodNotes;
-  /** The Westbay scenes heard. */
+  /** The Westbay scenes heard and jobs done. */
   heard?: HeardInCity;
 }
 
@@ -317,6 +319,8 @@ export interface ContextEnv {
 export interface Meeting {
   medium: 'face';
   place: string;
+  /** What the learner has come for (docs/chat.md §18). */
+  task?: TalkTask;
 }
 
 /** Everything the model hears about `who` (null: nobody the learner can text). */
@@ -327,7 +331,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const brief = PERSONAS[who];
   const base = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie} Friendly, natural${meeting ? '' : ', texts casually'}.` : `${name}, a resident of the town.`);
   // only what the learner has reached (./personas stages: episodes heard, route scenes played): a sentence each
-  const stages = stageFacts(brief?.stages, progress, life, who, env ? env.heard : loadTownCity().heard, now);
+  const stages = stageFacts(brief?.stages, progress, life, who, env ? env.heard : heardNow(), now);
   const persona = [base, ...(brief?.texts && !meeting ? [brief.texts] : []), ...stages].join(' ');
   const union = unionWith(life, who, now);
   const relation = relationOf(union);

@@ -58,6 +58,7 @@ import {
   daysBetween,
   ddmm,
   formatDurationVi,
+  fourWeekStart,
   listeningDays,
   minutesBetween,
   minutesOnDay,
@@ -143,6 +144,8 @@ export interface ReportInput {
   onboardingDone?: boolean;
   now: number;
   period: ReportPeriod;
+  /** The first day of something the report shows but does not read here ("Nói và viết"): "Tất cả" reaches back to it. */
+  firstDay?: string | null;
 }
 
 /** One chart bucket: a Monday-based week, or a calendar month for a long "Tất cả". */
@@ -363,6 +366,7 @@ function earliestDay(input: ReportInput, days: Map<string, unknown>): string | n
   for (const e of input.log) cands.push(e.day);
   for (const c of input.checkups) cands.push(localDay(c.at));
   for (const d of days.keys()) cands.push(d);
+  if (input.firstDay) cands.push(input.firstDay);
   const ad = input.stats?.activeDays;
   if (Array.isArray(ad)) for (const d of ad) if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) cands.push(d);
   return cands.length ? cands.reduce((a, b) => (b < a ? b : a)) : null;
@@ -521,7 +525,7 @@ export function buildReport(input: ReportInput): ProgressReport {
 
   // ── period and chart buckets ──
   let nWeeks = input.period === '3m' ? 13 : 4;
-  let fromDay = input.period === '7d' ? addDays(today, -6) : addDays(currentMonday, -7 * (nWeeks - 1));
+  let fromDay = input.period === '7d' ? addDays(today, -6) : input.period === '4w' ? fourWeekStart(today) : addDays(currentMonday, -7 * (nWeeks - 1));
   if (input.period === 'all') {
     const first = earliestDay({ ...input, log, checkups }, days);
     const firstMonday = first && first < today ? weekStartDay(first) : currentMonday;

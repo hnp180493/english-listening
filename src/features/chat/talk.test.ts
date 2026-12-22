@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { WritingNote } from '../../core/chat/types';
-import { TALK_START, talkReview, talkStep, type TalkEvent, type TalkState } from './talk';
+import { reviewLine, TALK_START, talkReview, talkStep, type TalkEvent, type TalkState } from './talk';
 
 const run = (...events: TalkEvent[]): TalkState => events.reduce(talkStep, TALK_START);
 const ask: TalkEvent = { type: 'ask', text: 'I want one coffee' };
 const said: TalkEvent = { type: 'said', words: 'Flat white, love?', shown: false };
 const done: TalkEvent = { type: 'done', words: 'Flat white, love?', shown: false, face: 'happy' };
-const noted = (note: string): TalkEvent => ({ type: 'noted', note });
+const noted = (note: string | null, more: object = {}): TalkEvent => ({ type: 'reviewed', note, ...more });
 
 describe('one turn on the panel', () => {
   it('asked: the last answer goes, one line at a time', () => {
@@ -54,5 +54,26 @@ describe('Xem lại', () => {
 
   it('nothing said wrong: nothing to show', () => {
     expect(talkReview(run(ask, said, done).noted, { version: 1, notes: [note('old')] })).toEqual([]);
+  });
+});
+
+describe('the review of a line', () => {
+  it('is awaited after each answer; what it did is ticked when it comes, though the next line is asked already', () => {
+    const s = run(ask, said, done);
+    expect(s).toMatchObject({ phase: 'ready', looking: 1, steps: [] });
+    const next = talkStep(s, ask);
+    expect(talkStep(next, noted(null, { steps: { done: ['order'], xu: null } }))).toMatchObject({ phase: 'asked', looking: 0, steps: ['order'], won: null, missed: false });
+  });
+  it('one that failed says so and ticks nothing, until the next line', () => {
+    const s = run(ask, said, done, noted(null, { failed: true }));
+    expect(s).toMatchObject({ looking: 0, missed: true, steps: [] });
+    expect(talkStep(s, ask).missed).toBe(false);
+  });
+  it('the line above "Xem lại" says what is in it', () => {
+    const of = (...kinds: ('error' | 'style')[]) => reviewLine(kinds.map((kind, i) => ({ id: `n-${i}`, at: i, who: 'tess', text: 'a', fixed: 'b', mistakes: [{ wrong: 'a', right: 'b', cat: 'grammar', kind, why: '' }] })));
+    expect(of('error', 'error')).toContain('có lỗi.');
+    expect(of('style')).toMatch(/tự nhiên hơn/);
+    expect(of('style')).not.toMatch(/lỗi/);
+    expect(of('error', 'style')).toContain('có lỗi, hoặc');
   });
 });

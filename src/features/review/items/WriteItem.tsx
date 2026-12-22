@@ -11,7 +11,8 @@ import OptionKey from '../../../components/OptionKey';
 import { useShortcuts } from '../../../components/useShortcuts';
 import { changedWords } from '../../../core/chat/diff';
 import { CATEGORY_LABEL, plain } from '../../../core/chat/notes';
-import { dismissWritingNote } from '../../../core/chat/store';
+import { marksOf, tallyMarks, type OldTally } from '../../../core/chat/returning';
+import { dismissWritingNote, loadWritingNotes } from '../../../core/chat/store';
 import { MESSAGE_MAX } from '../../../core/chat/threads';
 import { formatDaysVi, gradeAuto, recordReview, type ReviewContext } from '../../../core/review';
 import { GRADES, newCard, type CardState, type Grade } from '../../../core/srs';
@@ -39,6 +40,12 @@ function previews(state: CardState | undefined, id: string, now: number): Record
   return out;
 }
 
+/** What became of this mistake in later talks (core/chat/returning), in one line. */
+function metText({ ok, seen, again }: OldTally): string {
+  const parts = [ok ? tl`${ok} lần dùng đúng` : '', seen ? tl`${seen} lần AI thấy dùng đúng kiểu này bằng từ khác` : '', again ? tl`${again} lần sai lại` : ''].filter(Boolean);
+  return tl`Từ đó tới nay, khi nói chuyện hoặc nhắn tin: ${parts.join(', ')}.`;
+}
+
 export default function WriteItem({ item, state, graded, onGraded, onNext, onSkip, ctx = 'review' }: WriteItemProps) {
   const { note, to } = item;
   const [draft, setDraft] = useState(note.text);
@@ -53,6 +60,9 @@ export default function WriteItem({ item, state, graded, onGraded, onNext, onSki
   const checked = checkedAt > 0;
   const cats = useMemo(() => [...new Set(note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))], [note]);
   const same = checked && plain(draft) === plain(note.fixed);
+  const met = useMemo(() => {
+    return tallyMarks(marksOf(note, loadWritingNotes()));
+  }, [note]);
   const parts = useMemo(() => changedWords(note.text, note.fixed), [note]);
   const when = useMemo(() => (checked ? previews(state, item.id, checkedAt) : null), [checked, state, item.id, checkedAt]);
 
@@ -186,6 +196,7 @@ export default function WriteItem({ item, state, graded, onGraded, onNext, onSki
               ))}
             </ul>
           )}
+          {met.ok + met.seen + met.again > 0 && <p className="rev-write-note meta">{metText(met)}</p>}
           <p className="rev-write-note meta">AI phát hiện, có thể sai: câu gợi ý là một cách nói hay, không phải cách duy nhất.</p>
           {!mine ? (
             <div className="drill-grade-wrap">

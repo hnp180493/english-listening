@@ -10,6 +10,8 @@ import { MESSAGE_MAX } from './threads';
 import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { faceClosing, faceEndings, faceStyle, type ChatMedium } from './face';
+import { returningLines, type OldMistake } from './returning';
+import { taskLines, type TalkTask } from './task';
 import { STORY_MAX } from './memory';
 import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, noTextAnswer, reactionLines, readReaction, type Ending, type Reaction } from './reactions';
 import { readVoice, saidWords, streamedVoice, tellsPhoto, VOICE_MAX, voiceLines, voiceTurnLines } from './voice';
@@ -24,6 +26,12 @@ export interface ChatContext {
   medium?: ChatMedium;
   /** Face to face: where they stand ("at your coffee cart on the station plaza"). */
   place?: string;
+  /** Face to face: what the learner has come to get done (./task). */
+  task?: TalkTask;
+  /** An error of the learner's that may come back in this conversation (./returning). */
+  old?: OldMistake;
+  /** The person has been told about it often enough: only the review still looks. */
+  oldQuiet?: true;
   /** The person's key (place id or Westbay id). */
   who: string;
   name: string;
@@ -284,6 +292,8 @@ function turnLines(c: ChatContext, you: string): string[] {
   const forgive = `"no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}`;
   const rest = '"memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}';
   return [
+    ...(face && c.task ? taskLines(c.task, you) : []),
+    ...(c.old && !c.oldQuiet ? returningLines(c.old, you) : []),
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
     face
@@ -435,7 +445,7 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
 
 /**
  * The shape of a turn: with `voice` the flag stands before the reply, so the words of a voice message are never shown while
- * they stream (./voice streamedVoice). Every other turn asks for exactly what it did before there were any.
+ * they stream (./voice streamedVoice).
  */
 export function chatSchema(voice: boolean): JsonObjectSchema {
   return voice ? VOICE_SCHEMA : CHAT_SCHEMA;
