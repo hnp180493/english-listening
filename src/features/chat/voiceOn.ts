@@ -3,7 +3,7 @@
 // something here can speak English at all. Where nothing can, every message simply is its text.
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { Hears } from '../../core/chat/voice';
+import { hearsFrom, type Hears } from '../../core/chat/voice';
 import { KEYS, loadJSON, onAppWrite, saveJSON } from '../../core/storage';
 import { aiVoiceProvider, getEnglishVoices, speechSynthesisSupported, useVoiceLabel } from '../../core/tts';
 
@@ -24,7 +24,7 @@ export function useVoiceMessagesOn(): boolean {
   return useSyncExternalStore(subscribe, voiceMessagesOn, voiceMessagesOn);
 }
 
-/** A browser that has named no voice after this long has none (they load after the page: Chrome, Android). */
+/** A browser that has named no English voice after this long has none (they load after the page, some in stages: the local ones first, the online ones later). */
 const VOICES_WAIT_MS = 3000;
 /** A voice message was played here and nothing sounded: no more of them until the page is loaded again. */
 let silent = false;
@@ -35,12 +35,8 @@ export function markSilent(): void {
 }
 
 export function hearsNow(): Hears {
-  if (silent) return 'no';
-  // (the paid AI voice, when the learner chose it: made on the click that plays)
-  if (aiVoiceProvider()) return 'yes';
-  if (!speechSynthesisSupported()) return 'no';
-  if (getEnglishVoices().length) return 'yes';
-  return waited || window.speechSynthesis.getVoices().length ? 'no' : 'wait';
+  // (ai: the paid AI voice, when the learner chose it: made on the click that plays)
+  return hearsFrom({ silent, ai: !!aiVoiceProvider(), supported: speechSynthesisSupported(), english: getEnglishVoices().length, waited });
 }
 
 /** hearsNow, again when the voices have loaded, the settings change, or the wait for voices is over. */

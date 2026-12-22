@@ -119,9 +119,11 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const ending: Ending = { wordless: wordlessFor(text, window, ctx.feeling), closing: closingOf(text, window) };
   // whether this answer may come as sound (./voice; docs/chat.md §15): never a request of its own
   const mayVoice = !!opts.voice && offerVoice(text, window, ctx.feeling, opts.rnd);
+  // (voice messages off, or no voice on this device: the learner reads the words, so the model is not told they only heard them)
+  const read = opts.voice === false ? window.map((m) => (m.voice && !m.voice.open ? { ...m, voice: { open: m.at } } : m)) : window;
   // what the learner dismissed before ("Bỏ lỗi này"): not suggested again (./reviewGuard)
   const rejected = rejectedFixes(loadWritingNotes());
-  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name), window, ending, ...(mayVoice ? { voice: true } : {}) };
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name), window: read, ending, ...(mayVoice ? { voice: true } : {}) };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   let reacted = false;
@@ -168,7 +170,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   // a photo described in the message instead of the JSON: the line becomes the photo (prompt.ts pullPhotoLine)
   if (ctx.photos && !turn.photo) {
     const pulled = pullPhotoLine(turn.reply);
-    if (pulled) Object.assign(turn, pulled, { voice: undefined });
+    if (pulled) Object.assign(turn, pulled);
   }
   const at = Math.max(clock(), sentAt + 1);
   const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}), ...(turn.reply ? {} : { ended: turn.mood }), ...(turn.reaction ? { react: { r: turn.reaction, at } } : {}) };

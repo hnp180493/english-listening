@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CHAT_SCHEMA, chatSchema, chatSystem, sanitizeChatTurn, splitTurn, streamedReply, type ChatContext } from './prompt';
 import { mergeChatThreads, parseThreads, threadOf, withMessages, withVoiceOpened } from './threads';
 import type { ChatMsg } from './types';
-import { listenOutcome, mayBeVoice, offerVoice, spokenText, streamedVoice, VOICE_MAX, VOICE_RATE, voiceLines, voiceView } from './voice';
+import { hearsFrom, listenOutcome, mayBeVoice, offerVoice, spokenText, streamedVoice, textMeansOpened, VOICE_MAX, VOICE_RATE, voiceLines, voiceView } from './voice';
 
 const T = 1_800_000_000_000;
 const them = (over: Partial<ChatMsg> = {}): ChatMsg => ({ id: 'them-1', at: T, from: 'them', text: 'Hey', mood: 'happy', ...over });
@@ -40,6 +40,29 @@ describe('which messages may be a voice message', () => {
       expect(mayBeVoice(t, chat), t).toBe(false);
       expect(mayBeVoice('I had noodles for lunch', [them(), me(t), them({ id: 'them-2' })]), t).toBe(false);
     }
+  });
+
+  it('nothing here can make a sound: said in other words, a "hear" with words between', () => {
+    const later = (t: string) => mayBeVoice('I had noodles for lunch', [them(), me(t), them({ id: 'them-2' })]);
+    for (const t of [
+      "i can't really hear", "I can't hear you", "I can't hear anything here", "I can't quite hear it", "sorry I can\u2019t hear well", "I can't actually listen right now", "I'm not able to listen", 'I have no sound', "there's no sound", 'no sound', 'no audio', 'my speaker is broken', "my speakers don't work", "the sound isn't working", 'my phone is on silent', "I'm on mute", "I don't have headphones",
+      "I can't play it", "it won't play", "I can't play your message", "the audio doesn't play", 'just text me', 'text me instead please', 'can you type it?', "don't send voice messages", 'no more voice messages',
+    ]) {
+      expect(mayBeVoice(t, chat), t).toBe(false);
+      expect(later(t), t).toBe(false);
+    }
+    for (const t of [
+      "I can't play tennis today", "I can't play the guitar", "I can't play this week", "I can't play that game", 'this week I can\'t play', "I can't hear that song without crying", "we couldn't play football, it rained", "I can't listen to music at work", "I can't hear my neighbour's dog any more", 'the sound of rain is nice', 'my speaker is great', 'the sound is working again', "text me back when you're home", 'please write to your mom', "I don't mind voice messages", 'she has no idea he has a nice voice', 'I played with no shoes',
+    ]) expect(later(t), t).toBe(true);
+    expect(mayBeVoice("I can't play tennis today", chat)).toBe(true);
+  });
+
+  it('Vietnamese, with or without its marks: they are stuck, so the answer is read', () => {
+    for (const t of ['cái này là gì', 'không', 'em yêu anh', 'thì sao', 'à', 'có', 'Ý là', 'CÁI GÌ', 'mùi thơm', 'con mèo của tôi', 'bánh mì', 'cái gì'.normalize('NFD'), 'toi khong hieu', 'ko hieu', 'k hieu gi het', 'chua hieu', 'cai nay la gi', 'nghia la gi', 'noi lai di', 'noi lai', 'la sao', 'em khong biet noi sao', 'tieng viet duoc khong']) expect(mayBeVoice(t, chat), t).toBe(false);
+    // every letter, small and capital
+    for (const c of 'àáâãèéêìíòóôõùúýăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ') for (const x of [c, c.toUpperCase()]) expect(mayBeVoice(`b${x}t`, chat), x).toBe(false);
+    // English words that keep their accent, names, words that only look close
+    for (const t of ['I am at the café', "my fiancé's résumé is long", 'we had a crème brûlée, what a cliché', 'my friend Hieu is here', 'I love LA', 'the lake is nice', 'I had a taco for lunch']) expect(mayBeVoice(t, chat), t).toBe(true);
   });
 
   it('the rate is the dice of the code', () => {
@@ -107,6 +130,12 @@ describe('the flag in an answer', () => {
     expect(read(j({ reply: 'long '.repeat(VOICE_MAX / 4) }))?.voice).toBeUndefined();
   });
 
+  it('a photo written as a line of the message: a text, its lines kept for ./prompt pullPhotoLine; the voice never reads it out', () => {
+    expect(read(j({ reply: 'Hey look\nPhoto: me at the beach', photo: '' }), true, true)).toMatchObject({ reply: 'Hey look\nPhoto: me at the beach' });
+    for (const reply of ['Hey look\nPhoto: me at the beach', 'Hey look\n[selfie at the beach]', 'Hey look. Photo: me at the beach', '📸 Photo: me at the beach', 'Photo: me at the beach']) for (const photos of [true, false]) expect(read(j({ reply, photo: '' }), true, photos)?.voice, reply).toBeUndefined();
+    expect(read(j({ reply: 'I took a photo of the lake for you.' }))?.voice).toBe(true);
+  });
+
   it('is one message whatever its lines, without the emoji and stage directions nobody can say', () => {
     expect(read(j({ reply: "I'm gonna be late 😅\nsave me a seat" }))?.reply).toBe("I'm gonna be late save me a seat");
     for (const t of ['[voice message] Hey you', '(Voice note, 0:07) Hey you', '🎤 Hey you', '*voice message*: Hey you', 'Voice message: Hey you']) expect(read(j({ reply: t }))?.reply, t).toBe('Hey you');
@@ -160,6 +189,25 @@ describe('the reveal rule', () => {
     expect(voiceView(v, { on: false, hears: 'yes', heard: false })).toBe('text');
     expect(voiceView(v, { on: true, hears: 'no', heard: false })).toBe('text');
     expect(voiceView(v, { on: true, hears: 'wait', heard: false })).toBe('sound');
+  });
+
+  it('no English voice named yet, whatever else is: wait; none after the wait: no; one that comes late counts', () => {
+    const o = { silent: false, ai: false, supported: true, english: 0, waited: false };
+    // (a browser that lists its Vietnamese voices first: still waiting for the English ones)
+    expect(hearsFrom(o)).toBe('wait');
+    expect(hearsFrom({ ...o, waited: true })).toBe('no');
+    expect(hearsFrom({ ...o, english: 1, waited: true })).toBe('yes');
+    expect(hearsFrom({ ...o, supported: false })).toBe('no');
+    expect(hearsFrom({ ...o, supported: false, ai: true })).toBe('yes');
+    expect(hearsFrom({ ...o, english: 1, ai: true, silent: true })).toBe('no');
+  });
+
+  it('shown as text: opened everywhere when the learner turned them off, never because this device has no voice', () => {
+    expect(textMeansOpened(v, { on: false })).toBe(true);
+    expect(voiceView(v, { on: true, hears: 'no', heard: false })).toBe('text');
+    expect(textMeansOpened(v, { on: true })).toBe(false);
+    expect(textMeansOpened(them({ voice: { open: T } }), { on: false })).toBe(false);
+    expect(textMeansOpened(them(), { on: false })).toBe(false);
   });
 
   it('a listen counts when it sounded to its end; silence is no voice; another playback taking over is neither', () => {

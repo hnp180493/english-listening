@@ -373,6 +373,16 @@ describe('sendChatMessage', () => {
       }
     });
 
+    it('where nothing speaks the learner reads the words: the model is not told they only heard them', async () => {
+      const { send, store } = await load();
+      store.appendMessages('park', [...started, { id: 'vvv-1', at: 6, from: 'them', text: LINE, mood: 'happy', voice: { open: 0 } }]);
+      const calls = mockFetch(() => answer({ voice: false }));
+      await send.sendChatMessage(ctx, 'see you then', { now, voice: false });
+      expect(told(calls[0])).not.toMatch(/voice message/i);
+      // (and nothing is stored: another machine still has it to listen to)
+      expect(store.loadChatThreads().threads.park.msgs.find((m) => m.id === 'vvv-1')?.voice).toEqual({ open: 0 });
+    });
+
     it('a reaction alone, a photo, words nobody can follow by ear: never a voice message', async () => {
       const { send, store } = await load();
       store.appendMessages('park', started);
@@ -384,6 +394,11 @@ describe('sendChatMessage', () => {
       const p = await send.sendChatMessage({ ...ctx, photos: true }, 'how was your day', { now, ...yes });
       expect(p.them?.photo).toBeTruthy();
       expect(p.them?.voice).toBeUndefined();
+      // the photo written as a line of the message: it is made, and the message is a text
+      mockFetch(() => answer({ reply: 'Hey look\nPhoto: me at the beach' }));
+      const line = await send.sendChatMessage({ ...ctx, photos: true }, 'how was your day', { now, ...yes });
+      expect(line.them).toMatchObject({ text: 'Hey look', photo: { desc: 'me at the beach' } });
+      expect(line.them?.voice).toBeUndefined();
       mockFetch(() => answer({ reply: 'and then we went home '.repeat(12) }));
       expect((await send.sendChatMessage(ctx, 'how was your day', { now, ...yes })).them?.voice).toBeUndefined();
     });

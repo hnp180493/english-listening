@@ -4,7 +4,7 @@
  * server on this machine (a fake key: no provider is ever called) and headless Edge with one throwaway profile. Each step
  * is checked; pictures go to the folder given.
  *
- *   node scripts/mood-stories.mjs <folder for the pictures> [--only quarrel,away,rude,warm,looks,voice-phone,voice-desktop,voice-off,admin] [--3d]
+ *   node scripts/mood-stories.mjs <folder for the pictures> [--only quarrel,away,rude,warm,looks,voice-phone,voice-desktop,voice-off,voice-guard,admin] [--3d]
  *
  * quarrel  a quarrel in the town → the chat is already cross → a lazy sorry fails (even when the model forgives it) → a
  *          real apology → the town talks again
@@ -14,6 +14,7 @@
  * looks    the admin's control, the chat in light / dark, 375px, English
  * voice-phone, voice-desktop   a voice message (docs/chat.md §15): recording, playing, heard, its words shown
  * voice-off   not opened: the list, a reload, then turned off and a browser with no voice
+ * voice-guard   the mic and a voice message never together; English voices that load late
  * --3d     the signs over the heads, on the software renderer (slow)
  */
 import { spawn } from 'node:child_process';
@@ -371,14 +372,14 @@ try {
   const onlyLocal = () =>
     cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'const all = speechSynthesis.getVoices.bind(speechSynthesis); speechSynthesis.getVoices = () => all().filter((v) => v.localService);' });
   const stuckHere = `document.body.innerHTML.includes('stuck here')`;
+  // (a real press: the browser speaks only after one, never after a click() of a script)
+  const press = async (selector) => {
+    const at = await run(`const e = [...document.querySelectorAll(${JSON.stringify(selector)})].at(-1); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };`);
+    for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+  };
   // the voice messages: the looks (a story each for the phone and the desktop), then what is not opened
   const voiceLooks = async (looks) => {
     const texts = { cafe: [['me', 'Good morning! Did you sleep well?'], ['them', 'Like a rock. The first croissants are already gone though', 'happy']] };
-    // (a real press: the browser speaks only after one, never after a click() of a script)
-    const press = async (selector) => {
-      const at = await run(`const e = [...document.querySelectorAll(${JSON.stringify(selector)})].at(-1); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };`);
-      for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
-    };
     const words = stuckHere;
     const local = await onlyLocal();
     for (const [tag, w, h, scheme, lang] of looks) {
@@ -454,6 +455,72 @@ try {
     await answered(await say('how is it going'));
     check('no voice: never offered', !/voice message/i.test(asked.at(-1).system), '');
     await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: none.identifier });
+    await view(1280, 860);
+  });
+
+  await story('voice-guard', async () => {
+    const words = stuckHere;
+    const waiting = [{ id: 'aaa-1', at: 5, from: 'them', text: 'Hey you', mood: 'happy' }, { id: 'voice-1', at: 6, from: 'them', text: VOICE_LINE, mood: 'happy', voice: { open: 0 } }];
+    const start = async () => {
+      await seed({ stage: 'date3', lang: 'en', texts: {} });
+      await run(`const s = await import('/src/core/chat/store.ts'); s.appendMessages('cafe', ${JSON.stringify(waiting)});`);
+      await openChat('Emma');
+    };
+    const opened = () => run(`const s = await import('/src/core/chat/store.ts'); return s.loadChatThreads().threads.cafe.msgs.find((m) => m.id === 'voice-1').voice.open`);
+    const hearing = () => run(`return { mic: !!document.querySelector('.chat-mic.is-on'), said: speechSynthesis.speaking, on: window.__mic }`);
+    await view(375, 812, 'dark');
+    // the mic (a fake recognizer: nothing is recorded) and a voice message are never on together
+    const local = await onlyLocal();
+    const fake = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__mic = 0; window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { window.__mic = 1; setTimeout(() => this.onstart?.({}), 0); } stop() { window.__mic = 0; setTimeout(() => this.onend?.({}), 0); } abort() { this.stop(); } };` });
+    await start();
+    const micStops = async (what) => {
+      await press('.chat-mic');
+      await until('the mic is on', `!!document.querySelector('.chat-mic.is-on') && window.__mic === 1`, 5000);
+      const h = await hearing();
+      check(`the mic stops ${what}`, !h.said, JSON.stringify(h));
+    };
+    const playStops = async (what, selector) => {
+      await press(selector);
+      await until('it speaks', 'speechSynthesis.speaking', 8000);
+      const h = await hearing();
+      check(`${what} turns the mic off`, !h.mic && !h.on, JSON.stringify(h));
+    };
+    await press('.chat-voice-play');
+    await until('it plays', 'speechSynthesis.speaking', 10_000);
+    await micStops('a voice message');
+    await sleep(600);
+    check('stopped by the mic is not a listen', await run(`return !document.querySelector('.chat-voice-more') && !document.querySelector('.is-playing') && !${words}`), '');
+    await playStops('▶', '.chat-voice-play');
+    await until('heard', `!!document.querySelector('.chat-voice-more')`, 40_000);
+    await micStops('nothing');
+    await playStops('Slow', '.chat-voice-more .play-btn');
+    await micStops('Slow');
+    await press('.chat-voice-more > .btn:last-child');
+    await until('the words', words, 5000);
+    await playStops('Word by word', '.chat-voice-more .play-btn');
+    await micStops('Word by word');
+    await playStops('▶ of a text', '.chat-say');
+    await run('speechSynthesis.cancel()');
+    check('nothing written into the box', (await run(`return document.querySelector('.chat-field').value`)) === '', '');
+    for (const x of [local, fake]) await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: x.identifier });
+    // a browser that names a Vietnamese voice first and its English ones later
+    const staged = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `const all = speechSynthesis.getVoices.bind(speechSynthesis); window.__all = false; speechSynthesis.getVoices = () => (window.__all ? all().filter((v) => v.localService) : [{ name: 'An', lang: 'vi-VN', localService: true, voiceURI: 'An' }]); window.__name = () => { window.__all = true; speechSynthesis.dispatchEvent(new Event('voiceschanged')); };` });
+    await start();
+    check('only a Vietnamese voice yet: it waits, no words', await run(`return !!document.querySelector('.chat-voice-play') && !${words}`), '');
+    await run('window.__name()');
+    await sleep(4000);
+    check('the English ones came: still a voice message, not opened', (await run(`return !!document.querySelector('.chat-voice-play') && !${words}`)) && (await opened()) === 0, '');
+    await start();
+    await until('none came: its words', words, 10_000);
+    await sleep(500);
+    check('no voice here: shown, not stored as opened', (await opened()) === 0, await opened());
+    await run('window.__name()');
+    await sleep(500);
+    check('a voice that comes late does not take the words back', await run(`return ${words}`), '');
+    await openChat('Emma');
+    await run('window.__name()');
+    check('the next time it can be listened to', await run(`return !!document.querySelector('.chat-voice-play') && !${words}`), '');
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: staged.identifier });
     await view(1280, 860);
   });
 

@@ -10,7 +10,7 @@ import { changedWords } from '../../core/chat/diff';
 import { reviewMatters } from '../../core/chat/notes';
 import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
 import type { Reaction } from '../../core/chat/reactions';
-import { spokenText, voiceView } from '../../core/chat/voice';
+import { spokenText, textMeansOpened, voiceView } from '../../core/chat/voice';
 import { clearChat, dismissWritingNote, openVoices, reactTo, useChatThreads, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX, threadOf } from '../../core/chat/threads';
 import type { ChatMsg, MistakeCat } from '../../core/chat/types';
@@ -18,7 +18,7 @@ import { cityVoice } from '../../core/town/cityVoices';
 import { loadTownLife } from '../../core/town/lifeStore';
 import { loadTownProgress } from '../../core/town/store';
 import { CAST_VOICES } from '../../core/town/voices';
-import { speak } from '../../core/tts';
+import { speak, stopSpeaking } from '../../core/tts';
 import { prefersReducedMotion } from '../../core/motion';
 import { AiErrorLine } from '../ai/AiAction';
 import { Portrait } from '../town/art';
@@ -76,6 +76,8 @@ const COUNT_FROM = 240;
 
 /** Voice messages heard to their end since the page was loaded (a new listen is all a reload costs). */
 const heardHere = new Set<string>();
+/** Voice messages shown as text since then because nothing here can speak: they stay text if a voice turns up late. */
+const readHere = new Set<string>();
 
 export default function ChatThread({ who, onBack, split = false }: { who: string; onBack: (visit: ChatVisit) => void; split?: boolean }) {
   const threads = useChatThreads();
@@ -113,18 +115,30 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const [heard, setHeard] = useState<ReadonlySet<string>>(() => new Set(heardHere));
   /** Whose words were shown just now, and whether that was because nothing sounded. */
   const [shownNow, setShownNow] = useState<Readonly<Record<string, 'asked' | 'silent'>>>({});
-  const viewOf = (m: ChatMsg) => voiceView(m, { on: voiceOn, hears, heard: heard.has(m.id) });
+  const viewOf = (m: ChatMsg) => (readHere.has(m.id) ? 'text' : voiceView(m, { on: voiceOn, hears, heard: heard.has(m.id) }));
   const show = (id: string, why: 'asked' | 'silent') => {
     setShownNow((s) => ({ ...s, [id]: why }));
-    openVoices(who, [id]);
+    // (nothing sounded: this device's own trouble, another one still has it to listen to)
+    if (why === 'silent') readHere.add(id);
+    else openVoices(who, [id]);
   };
-  // shown as text here (turned off, no voice): the words have been seen, on every machine
-  const seenAsText = msgs.filter((m) => m.voice && !m.voice.open && viewOf(m) === 'text').map((m) => m.id).join(' ');
+  // turned off by the learner: the words have been seen, on every machine; no voice on this device: only here
+  const seenAsText = msgs.filter((m) => textMeansOpened(m, { on: voiceOn })).map((m) => m.id).join(' ');
   useEffect(() => {
     if (seenAsText) openVoices(who, seenAsText.split(' '));
   }, [who, seenAsText]);
+  useEffect(() => {
+    if (hears === 'no') for (const m of msgs) if (m.voice && !m.voice.open) readHere.add(m.id);
+  }, [hears, msgs]);
   // the mic by Gửi (./speakIn): what the learner says is written into the box, never sent by itself
   const mic = useSpeakIn(setDraft, MESSAGE_MAX);
+  // the mic and the voices never run together: on speakers it would write the hidden words into the box
+  const stopVoice = useRef<(() => void) | null>(null);
+  const hush = () => {
+    stopVoice.current?.();
+    stopVoice.current = null;
+    stopSpeaking();
+  };
 
   // to the newest message: only the list scrolls (scrollIntoView also moved the sheet and the page around it, owner
   // 2026-12-19 "nhắn tin mới thì scroll không ở cuối? làm lệch UI"), again after the frame lays out "Seen" and the dots
@@ -292,7 +306,10 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
                   name={name}
                   voice={voice}
                   heard={viewOf(m) === 'heard'}
-                  onPlay={mic.cancel}
+                  onPlay={(stop) => {
+                    mic.cancel();
+                    stopVoice.current = stop ?? null;
+                  }}
                   onHeard={() => {
                     heardHere.add(m.id);
                     setHeard(new Set(heardHere));
@@ -306,12 +323,15 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
               ) : (
               <TheirBubble msg={m} name={name} picking={picking === m.id} log={logRef} onPicking={(on) => setPicking((p) => (on ? m.id : p === m.id ? null : p))} onReact={(r) => reactTo(who, m.id, r)}>
                 {m.photo && <ChatPhoto msg={m} who={who} name={name} />}
-                {shownNow[m.id] && <JustShown msg={m} voice={voice} silent={shownNow[m.id] === 'silent'} />}
+                {shownNow[m.id] && <JustShown msg={m} voice={voice} silent={shownNow[m.id] === 'silent'} onPlay={mic.cancel} />}
               </TheirBubble>
               )}
               {/* one ▶ for an answer sent in pieces, at its last one: it says them all */}
               {!sameTurn(m, msgs[i + 1]) && viewOf(m) === 'text' && (
-                <button type="button" className="btn btn-ghost btn-sm btn-icon chat-say" onClick={() => void speak(m.voice ? spokenText(m.text) : turnText(msgs, i), { mode: 'connected', voice })} aria-label={tl`Nghe ${name} nói`} title="Nghe">
+                <button type="button" className="btn btn-ghost btn-sm btn-icon chat-say" onClick={() => {
+                  mic.cancel();
+                  void speak(m.voice ? spokenText(m.text) : turnText(msgs, i), { mode: 'connected', voice });
+                }} aria-label={tl`Nghe ${name} nói`} title="Nghe">
                   <Icon icon={Volume2} size={15} />
                 </button>
               )}
@@ -392,6 +412,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
             type="button"
             className={`btn btn-ghost btn-icon chat-mic${mic.listening ? ' is-on' : ''}`}
             onClick={() => {
+              if (!mic.listening) hush();
               mic.toggle(draft);
               fieldRef.current?.focus({ preventScroll: true });
             }}

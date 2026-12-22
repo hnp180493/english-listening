@@ -17,7 +17,7 @@ const BARS = 18;
 /** The shape of the bars: only a drawing, the same for a message every time (nothing is measured from the sound). */
 const barsOf = (id: string) => Array.from({ length: BARS }, (_, i) => 25 + (((id.charCodeAt(i % id.length) * 37 + i * i * 13) >>> 0) % 75));
 
-export function VoiceMessage({ msg, name, voice, heard, onPlay, onHeard, onSilent, onShow }: { msg: ChatMsg; name: string; voice?: SpeakVoice; heard: boolean; onPlay: () => void; onHeard: () => void; onSilent: () => void; onShow: () => void }) {
+export function VoiceMessage({ msg, name, voice, heard, onPlay, onHeard, onSilent, onShow }: { msg: ChatMsg; name: string; voice?: SpeakVoice; heard: boolean; onPlay: (stop?: () => void) => void; onHeard: () => void; onSilent: () => void; onShow: () => void }) {
   const [playing, setPlaying] = useState(false);
   const [owner] = useState<object>(() => ({}));
   /** The playback in flight; null once it is over or stopped here. */
@@ -32,18 +32,20 @@ export function VoiceMessage({ msg, name, voice, heard, onPlay, onHeard, onSilen
     [owner],
   );
   const text = spokenText(msg.text);
+  /** Stopped here (■, or the mic opening): not a listen, not a silence. */
+  const stop = () => {
+    if (!run.current) return;
+    run.current = null;
+    setPlaying(false);
+    stopSpeakingIfOwner(owner);
+  };
   const toggle = async () => {
-    if (run.current) {
-      run.current = null;
-      setPlaying(false);
-      stopSpeakingIfOwner(owner);
-      return;
-    }
+    if (run.current) return stop();
     const mine = {};
     run.current = mine;
     const sound = { on: false };
     setPlaying(true);
-    onPlay();
+    onPlay(stop);
     await speak(text, { mode: 'connected', owner, ...(voice ? { voice } : {}), onStart: () => void (sound.on = true) });
     const stopped = run.current !== mine;
     const out = listenOutcome({ sounded: sound.on, stopped, replaced: currentUtteranceId() !== null });
@@ -68,7 +70,7 @@ export function VoiceMessage({ msg, name, voice, heard, onPlay, onHeard, onSilen
       </div>
       {heard && (
         <div className="chat-voice-more">
-          <PlayButton text={text} mode="connected" rate={CONNECTED_SLOW_RATE} slow icon={Turtle} label="Chậm" size="sm" variant="ghost" title={CONNECTED_SLOW_TITLE} ariaLabel={CONNECTED_SLOW_TITLE} voice={voice} />
+          <PlayButton text={text} mode="connected" rate={CONNECTED_SLOW_RATE} slow icon={Turtle} label="Chậm" size="sm" variant="ghost" title={CONNECTED_SLOW_TITLE} ariaLabel={CONNECTED_SLOW_TITLE} voice={voice} onPlay={() => onPlay()} />
           <button type="button" className="btn btn-ghost btn-sm" onClick={onShow}>
             Hiện chữ
           </button>
@@ -79,7 +81,7 @@ export function VoiceMessage({ msg, name, voice, heard, onPlay, onHeard, onSilen
 }
 
 /** Under words shown just now: the careful version (allowed only from here on), or why they show without a listen. It takes the focus of the button that is gone. */
-export function JustShown({ msg, voice, silent }: { msg: ChatMsg; voice?: SpeakVoice; silent: boolean }) {
+export function JustShown({ msg, voice, silent, onPlay }: { msg: ChatMsg; voice?: SpeakVoice; silent: boolean; onPlay: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('button, p')?.focus({ preventScroll: true });
@@ -91,7 +93,7 @@ export function JustShown({ msg, voice, silent }: { msg: ChatMsg; voice?: SpeakV
           Máy này không phát được tiếng, nên hiện chữ luôn.
         </p>
       ) : (
-        <PlayButton text={saidWords(msg.text) || msg.text} mode="careful" rate={CAREFUL_RATE} icon={Turtle} label={CAREFUL_LABEL} size="sm" variant="ghost" title={CAREFUL_TITLE} ariaLabel={CAREFUL_ARIA} voice={voice} />
+        <PlayButton text={saidWords(msg.text) || msg.text} mode="careful" rate={CAREFUL_RATE} icon={Turtle} label={CAREFUL_LABEL} size="sm" variant="ghost" title={CAREFUL_TITLE} ariaLabel={CAREFUL_ARIA} voice={voice} onPlay={onPlay} />
       )}
     </div>
   );

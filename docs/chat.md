@@ -484,9 +484,11 @@ message, and the words show only after it was listened to. Rules: `core/chat/voi
 **Which answers are one.** The code decides WHEN, before the request; the model may still decline, and writes the line as speech.
 
 - `mayBeVoice`: never the first thing a person says in a thread, never right after another voice message, never a photo, and never
-  where the words must be read: the learner did not catch something or asks what a word means, writes Vietnamese, tells something
-  heavy, says goodbye, or the person is cross (strength 2+: how to make up must not be misheard). "I can't listen now", "text me
-  instead" stop them for the next 10 messages of the chat. Simple English patterns: they will miss some.
+  where the words must be read: the learner did not catch something or asks what a word means, writes Vietnamese (any of its
+  letters, "café" and the like aside, or the common stuck phrases without marks: "toi khong hieu", "la gi"), tells something
+  heavy, says goodbye, or the person is cross (strength 2+: how to make up must not be misheard). "I can't really hear", "no
+  sound", "my speaker is broken", "text me instead" stop them for the next 10 messages of the chat; tied to the message or the
+  sound ("I can't play tennis" does not). Simple patterns: they will miss some.
 - `VOICE_RATE` 1/3 of what is left: with never two in a row about one answer in four at the very most. A guess.
 - Only an ANSWER: the text a partner writes first (§10) stays a text (its toast shows the words, and its shape has no flag).
 - A model that alone chose would do it always or never; code alone would read out a line written to be read.
@@ -498,7 +500,7 @@ exactly the schema and prompt it sent before. One request, as always.
 - Stream: on such a turn nothing goes to `onReply` until the flag has said `false` (`streamedVoice`). `true`: `onVoice`, the dots get a
   small mic ("Emma đang ghi âm"), no word of it is given out. A flag that is missing, malformed, behind the reply or in a free-text
   tail: nothing shows until the end, then it is what the whole answer says (no usable flag: a text).
-- `voice: true` counts for nothing with a photo, with no words, or over `VOICE_MAX` (220) characters: a text then. The reply becomes one
+- `voice: true` counts for nothing with a photo (a photo line written into the reply included: `tellsPhoto`, `PHOTO_LINE`), with no words, or over `VOICE_MAX` (220) characters: a text then. The reply becomes one
   line without emoji or a "[voice message]" label (`saidWords`).
 
 **What the learner sees.** A bubble with ▶ and still bars, no words (they are not in the page at all, the list of people says "Tin
@@ -509,15 +511,18 @@ that was stopped does not count; one more after a reload does.
 **What plays.** `speak(connectedText(words), { mode: 'connected', voice })`, on a click only, in that person's voice. 'clips' (the
 default) and 'browser': the browser voice, free (such a line never has a clip). 'ai': the FIRST listen of a message makes one paid
 voice request; listening again and "Chậm" are the same clip from the cache; "Rõ từng từ" is another style, so its first press is
-one more. Nothing is prefetched.
+one more. Nothing is prefetched. The mic by Gửi and any ▶ of the chat are never on together: opening the mic stops what plays (a
+voice message stopped so was not listened to), and every ▶ closes the mic; on speakers it would write the hidden words into the box.
 
-**No voice.** No English voice in the browser (or no list of voices within 3 s) and no AI voice: none is ever offered, and one from
+**No voice.** No English voice in the browser within 3 s (voices of other languages may be listed first) and no AI voice: none is ever offered, and one from
 another machine is its text. If a browser says it can but nothing sounds, the words show at once with a line saying why, and no more come until
 the page is loaded again. (Brave with its strictest fingerprint blocking may give an empty list of voices: messages are then text.)
 
 **Stored.** `ChatMsg.voice = { open }` in `chat-threads`: `open` is when the words were first shown, 0 = not yet. Synced: words seen
 on one machine are seen on the other. It only ever goes from 0 to a time; a merge keeps the earlier time, and a copy without the
-field (an older build) changes nothing. Old threads have none. A message shown as text (switched off, no voice) counts as opened. A
+field (an older build) changes nothing. Old threads have none. A message shown as text because the learner switched
+them off counts as opened; one shown because this device has no voice, or nothing sounded, does not (text here until the page is
+loaded again, `open` left alone: another machine can still play it; while no voice is here the model is not told "only heard"). A
 request cut by a reload stores nothing, as before. The switch "Nhận tin thoại" (under the people) is `KEYS.chatVoice`, device-local:
 a phone on the bus and a computer at home differ.
 
@@ -527,4 +532,4 @@ nothing.
 
 **Not recorded:** nothing goes to the stats or the report. **Not tried:** a real model (how often it declines, whether it really
 writes spoken English), a real phone's voices, the audio unlock on iOS, the paid voice. Checked with a local fake AI
-(`scripts/mood-stories.mjs <folder> --only voice-phone,voice-desktop,voice-off`).
+(`scripts/mood-stories.mjs <folder> --only voice-phone,voice-desktop,voice-off,voice-guard`).

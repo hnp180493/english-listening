@@ -24,13 +24,35 @@ const UNCLEAR = [
   /^\W*(?:sorry|pardon|what|huh|hm+|eh|again)\s*\?*\W*$/i,
   /\?\?/,
 ];
-/** Vietnamese (letters no English loan word has): they are stuck. */
-const VIETNAMESE = /[ăđơư\u1EA0-\u1EF9]/i;
-/** They cannot or do not want to listen now. */
+/** Vietnamese: they are stuck. Any of its letters (the text composed first), once the English words that keep an accent are out. */
+const VIETNAMESE = /[àáâãèéêìíòóôõùúýăđĩũơư\u1EA0-\u1EF9]/i;
+const LOANS = /(?<!\p{L})(?:cafés?|fiancée?s?|clichés?|résumés?|déjà vu|crème(?: brûlée| fraîche)?|purée|sautéed?|entrées?|soirées?|touché|voilà|à la)(?!\p{L})/giu;
+/** …typed without its marks: the phrases of somebody who did not get it (never a name alone: Hieu, Nghia). */
+const UNMARKED = [
+  /\b(?:khong|chua|hong|hok|ko|k) (?:\w+ )?(?:hieu|biet|nghe|ro|bt)\b/i,
+  /\bkhong\b/i,
+  /\b(?:la|cai|noi|nghe|lam|viet|nghia) gi\b|\bnghia (?:la|cua|tu|cau)\b|\bla sao\b|\bthe nao\b/i,
+  /\b(?:noi|nhac|viet|giai thich) lai\b|\bgiai thich\b|\btieng (?:viet|anh)\b|\b(?:noi|viet|doc|dich) (?:the nao|sao)\b/i,
+];
+const isVietnamese = (t: string) => VIETNAMESE.test(t.normalize('NFC').replace(LOANS, ' ')) || UNMARKED.some((r) => r.test(t));
+
+const NOT = "(?:can'?t|cannot|can not|couldn'?t|could not|unable to|not able to|don'?t want to|do not want to)";
+/** Up to two words between "can't" and the verb: "really", "quite", "even properly". */
+const ADV = '(?:(?:really|quite|actually|even|properly|fully|currently|always|just|still|ever) ){0,2}';
+const NOW = '(?:right )?(?:now|here|today|at the moment|well|properly|clearly)';
+const END = "(?=\\s*(?:[.,!?;:)]|$)|\\s+(?:because|cause|cuz|cos|so|sorry|but|and|i|i'?m|yet|either|please)\\b)";
+/** The message: by its name, or "it" / "this" with nothing it could belong to after it ("this week", "that game"). */
+const MESSAGE = `(?:(?:(?:the |your |any |a |my |this |that |these |those )?(?:last |voice )?(?:messages?|msgs?|notes?|recordings?|voice|audio|sound)\\b)|(?:it|this|that|these|them)(?:(?: right)? (?:now|here))?${END})`;
+/** They cannot or do not want to listen now. Tied to the message or to nothing at all: "I can't play tennis" is no reason. */
 const NO_SOUND = [
-  /\b(?:can'?t|cannot|can not|couldn'?t|don'?t want to|not able to) (?:listen|hear|play)\b/i,
-  /\btext me (?:instead|back|please)\b|\b(?:just|please) (?:text|write|type)\b/i,
-  /\b(?:no|stop|without|don'?t|do not)\b[^.!?]{0,24}\b(?:voice|audio)\b/i,
+  new RegExp(`\\b${NOT} ${ADV}(?:hear|listen)(?: to)?(?:${END}| (?:(?:you|anything|what|${NOW})\\b|${MESSAGE}))`, 'i'),
+  new RegExp(`\\b${NOT} ${ADV}play ${MESSAGE}`, 'i'),
+  /\b(?:it|message|msg|note|recording|voice|audio|sound) (?:can'?t|won'?t|will not|doesn'?t|does not|didn'?t|isn'?t) (?:even |really )?play(?:ing)?\b/i,
+  /\b(?:no|without|don'?t have(?: any| my)?|haven'?t got(?: any| my)?|forgot my) (?:sound|audio|speakers?|headphones?|earphones?|earbuds?|headset)\b/i,
+  /\b(?:sound|audio|volume|speakers?|headphones?|earphones?|earbuds?|headset)(?:'s| is| are|)? (?:just |still |really |totally |all )?(?:broken|broke|off|dead|died|muted|gone|not working|(?:isn'?t|aren'?t|doesn'?t|don'?t|won'?t|does not|do not|is not|are not) (?:even |really )?(?:work|play|on\b))/i,
+  /\b(?:on (?:mute|silent)|in silent mode)\b/i,
+  /\b(?:text|write|type)(?: (?:me|it|that|this))? instead\b|\b(?:just|please|only|can you|could you) (?:text|write|type)(?: (?:me|it|that|this))?(?: (?:down|out|please|pls))?\s*(?=[.,!?]|$)|\btext only\b/i,
+  /\b(?:no|stop|without|don'?t (?!mind|stop)|do not (?!mind|stop))[^.!?,]{0,24}\b(?:voice|audio) (?:messages?|msgs?|notes?|memos?|clips?|recordings?)\b|\b(?:don'?t|do not|stop) (?:send|sending|use|using)(?: me)?(?: any| a| the| your)? (?:voice|audio)\b|^\W*no (?:more )?(?:voice|audio)\b/i,
 ];
 const PHOTO = /\b(?:photos?|pics?|pictures?|selfies?|camera)\b/i;
 const CROSS: ReadonlySet<MoodKind> = new Set<MoodKind>(['angry', 'hurt', 'sulking', 'jealous', 'heartbroken']);
@@ -48,7 +70,7 @@ export function mayBeVoice(text: string, window: readonly ChatMsg[], feeling?: {
   const last = [...window].reverse().find((m) => m.from === 'them');
   if (!last || last.voice) return false;
   const t = straight(text);
-  if (VIETNAMESE.test(t) || PHOTO.test(t) || isHeavy(t) || UNCLEAR.some((r) => r.test(t)) || closingOf(text, window)) return false;
+  if (isVietnamese(t) || PHOTO.test(t) || isHeavy(t) || UNCLEAR.some((r) => r.test(t)) || closingOf(text, window)) return false;
   if (feeling && feeling.strength >= 2 && CROSS.has(feeling.mood)) return false;
   const said = [...window.slice(-NO_SOUND_FOR).filter((m) => m.from === 'me').map((m) => straight(m.text)), t];
   return !said.some((s) => NO_SOUND.some((r) => r.test(s)));
@@ -85,6 +107,12 @@ export function saidWords(reply: string): string {
   return reply.replace(PICTURES, ' ').replace(TAG, '').replace(/\s+/g, ' ').replace(/ ([,.!?])/g, '$1').trim();
 }
 
+/**
+ * A photo the model wrote into its message instead of the "photo" part ("Hey look\nPhoto: me at the beach"; ./prompt
+ * pullPhotoLine makes it one): such an answer is a text. A voice would read the line out.
+ */
+export const tellsPhoto = (reply: string): boolean => /\b(?:photo|picture|selfie|pic)\s*:|\[\s*(?:an? )?(?:photo|picture|selfie|pic)\b/i.test(reply);
+
 /** What the voice is given: the connected spelling (core/playback), as every "Nghe" of the app. */
 export const spokenText = (text: string): string => connectedText(saidWords(text) || text);
 
@@ -119,10 +147,26 @@ export function voiceLines(window: readonly ChatMsg[], you: string): string[] {
 /** Whether something here can speak: 'wait' while the browser still loads its voices. */
 export type Hears = 'yes' | 'no' | 'wait';
 
+/** …from what is known: a voice that failed to sound here, the paid AI voice, the browser's English voices, whether they had their time to load. */
+export function hearsFrom(o: { silent: boolean; ai: boolean; supported: boolean; english: number; waited: boolean }): Hears {
+  if (o.silent) return 'no';
+  if (o.ai || (o.supported && o.english > 0)) return 'yes';
+  // (voices of other languages may be listed first, the online English ones after: that is no "no" yet)
+  return !o.supported || o.waited ? 'no' : 'wait';
+}
+
 /** What a message shows: its text, only its sound, or its sound with the way to its words. */
 export function voiceView(msg: Pick<ChatMsg, 'voice'>, o: { on: boolean; hears: Hears; heard: boolean }): 'text' | 'sound' | 'heard' {
   if (!msg.voice || msg.voice.open || !o.on || o.hears === 'no') return 'text';
   return o.heard ? 'heard' : 'sound';
+}
+
+/**
+ * Whether a message that stands there as text counts as opened, on every machine: only when the learner turned voice messages
+ * off. A device with no voice says nothing about the others: the message is still there to be listened to.
+ */
+export function textMeansOpened(msg: Pick<ChatMsg, 'voice'>, o: { on: boolean }): boolean {
+  return !!msg.voice && !msg.voice.open && !o.on;
 }
 
 /**

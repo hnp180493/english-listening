@@ -12,7 +12,7 @@ import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { STORY_MAX } from './memory';
 import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, noTextAnswer, reactionLines, readReaction, type Ending, type Reaction } from './reactions';
-import { readVoice, saidWords, streamedVoice, VOICE_MAX, voiceLines, voiceTurnLines } from './voice';
+import { readVoice, saidWords, streamedVoice, tellsPhoto, VOICE_MAX, voiceLines, voiceTurnLines } from './voice';
 import { isRejected, undoPersonSwaps, type RejectedFix } from './reviewGuard';
 import { CHAT_MOODS, MISTAKE_CATS, readMood, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
 
@@ -401,6 +401,8 @@ function memoryLines(c: ChatContext, you: string): string[] {
   return out;
 }
 
+/** A line that is a photo described in words. */
+const PHOTO_LINE = /^\s*\[?\s*(?:(?:a\s+)?(?:selfie|photo|picture|pic)\s+(?:of|at|in|by|with)\b|(?:photo|picture|selfie)\s*:)/i;
 /**
  * A photo's description the model wrote into the message instead of the JSON (seen 2026-12-14 on gemini-3.5-flash-lite:
  * "Okay then… 😊\n\nselfie of Lily sitting on the park bench…"): a line of its own that reads like one ("selfie of…",
@@ -408,7 +410,7 @@ function memoryLines(c: ChatContext, you: string): string[] {
  */
 export function pullPhotoLine(reply: string): { reply: string; photo: string } | null {
   const lines = reply.split(/\n+/);
-  const at = lines.findIndex((l) => /^\s*\[?\s*(?:(?:a\s+)?(?:selfie|photo|picture|pic)\s+(?:of|at|in|by|with)\b|(?:photo|picture|selfie)\s*:)/i.test(l));
+  const at = lines.findIndex((l) => PHOTO_LINE.test(l));
   if (at < 0) return null;
   const photo = lines[at].replace(/^\s*\[?\s*(?:(?:photo|picture|selfie)\s*:\s*)?/i, '').replace(/\]\s*$/, '').trim();
   const rest = lines.filter((_, i) => i !== at).join('\n').trim();
@@ -690,7 +692,8 @@ export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly 
     if (r === undefined || end.wordless === 'no') return null;
     reaction = r;
   }
-  const said = end.voice && !withPhoto && readVoice(o.voice) ? saidWords(reply) : '';
+  // (a photo written as a line of the message is still in it: ./send makes it one, and with a photo the answer is a text)
+  const said = end.voice && !withPhoto && readVoice(o.voice) && !tellsPhoto(reply) && !reply.split('\n').some((l) => PHOTO_LINE.test(l)) ? saidWords(reply) : '';
   const voice = !!said && said.length <= VOICE_MAX;
   if (voice) reply = said;
   const mood: ChatMood = readMood(o.mood);
