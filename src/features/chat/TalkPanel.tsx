@@ -13,6 +13,7 @@ import PlayButton from '../../components/PlayButton';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { aiStatus, isAiError } from '../../core/ai';
 import { closingOf } from '../../core/chat/reactions';
+import { hasError } from '../../core/chat/notes';
 import { CHAT_UNUSABLE } from '../../core/chat/send';
 import { dismissWritingNote, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX } from '../../core/chat/threads';
@@ -211,7 +212,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
                   <FixWords text={n.text} fixed={n.fixed} />
                   <FixList mistakes={n.mistakes} />
                   <button type="button" className="btn btn-ghost btn-sm talk-review-drop" onClick={() => dismissWritingNote(n.id)}>
-                    Bỏ lỗi này
+                    {hasError(n) ? 'Bỏ lỗi này' : 'Bỏ gợi ý này'}
                   </button>
                 </li>
               ))}

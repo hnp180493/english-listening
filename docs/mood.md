@@ -84,7 +84,7 @@ The feeling is said twice in the chat prompt: in HOW YOU FEEL, and again at the 
 | Place | Upset (2+) | Mild (1) | Good (2+) |
 | --- | --- | --- | --- |
 | A talk in the street, from the list, as a guest | turned away with their voiced line, then why and the way to make up | a narrated line before the talk, their face | a narrated line, their face |
-| Making up without AI | the existing scenes; for texts and a jealousy while dating a sheet (`MakeUpSheet`): what do you say? Three English sentences (`data/townMakeUp.ts`, read, not voiced): one names what was wrong, one is lazy, one blames. Strength 3 asks a second time ("what about next time?"). A wrong one: ten minutes alone (kept while the page is open) | | |
+| Making up without AI | the existing scenes; for texts and a jealousy while dating a sheet (`MakeUpSheet`): what do you say? Three English sentences (`data/townMakeUp.ts`, read, not voiced): one names what was wrong, one is lazy, one blames. Strength 3 asks a second time ("what about next time?"). A wrong one: left alone about 17 hours of the game, or until a new story day (a sleep across midnight ends it), the card counting the hours down (`features/town/makeUpWait.ts`, kept while the page is open; owner 2026-12-21: it had been ten real minutes, so a sleep did nothing) | | |
 | Greeting | none | as before | sooner (3 min), with a heart |
 | Café customer | face, a narrated line, patience ×0.8 / 0.7 | face, ×0.9 | face and line, patience ×1.25, 2 xu tip (3 a shift, once a person a day), +2 friendship |
 | Present | loved: an anger over texts drops a level, never gone; others: half the points, put away without a word (no cheerful clip) | | lifts the mood for hours |
@@ -120,6 +120,7 @@ ends both.
 ## 7. Numbers that are guesses
 
 `BAD_DATE_DAYS` (3 story days, hurt only on the first: at most one game day, about 14 minutes of play). Every duration, strength, patience factor and bonus above, the ten minutes after a wrong word, the rhythm of the texts.
+Every duration, strength, patience factor and bonus above, the wait after a wrong word, the rhythm of the texts.
 
 ## 8. Missing faces
 

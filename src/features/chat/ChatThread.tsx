@@ -1,12 +1,13 @@
 // One chat of "Nhắn tin" (docs/chat.md): the messages with one person, a box to write in, and the quiet review. Each
 // "Gửi" is ONE AI request (core/chat/send.ts); nothing is sent by itself. The learner's bubble gets a small dot when
-// the AI noticed something; the dot opens "Câu tự nhiên hơn" under it. No red marks, no interruption.
+// the AI noticed something: an amber dot for a real error ("Lỗi cần sửa"), a pink one when it is only a suggestion
+// ("Gợi ý, câu này không sai"); the dot opens the card under the bubble. No red marks, no interruption.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ArrowLeft, BookHeart, Mic, SendHorizontal, SmilePlus, Square, Trash2, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
-import { reviewMatters } from '../../core/chat/notes';
+import { hasError, reviewMatters } from '../../core/chat/notes';
 import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
 import type { Reaction } from '../../core/chat/reactions';
 import { spokenText, textMeansOpened, voiceView } from '../../core/chat/voice';
@@ -42,6 +43,7 @@ import { useSpeakIn } from './speakIn';
 import { JustShown, VoiceMessage } from './VoiceMessage';
 import { markSilent, useHears, useVoiceMessagesOn, voiceMessagesNow } from './voiceOn';
 import { tl, tr } from '../../i18n';
+import { useLongPressCopy } from './longPress';
 
 /** What one visit to a chat did (the summary shown on leaving it). */
 export interface ChatVisit {
@@ -73,6 +75,8 @@ interface Pending {
 }
 
 const COUNT_FROM = 240;
+/** How long "Đã chép" stays after a long press copied a message. */
+const COPIED_MS = 1600;
 
 /** Voice messages heard to their end since the page was loaded (a new listen is all a reload costs). */
 const heardHere = new Set<string>();
@@ -95,6 +99,14 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const [showMemory, setShowMemory] = useState(false);
   const [visit, setVisit] = useState<ChatVisit>(() => ({ who, sent: 0, noted: 0, enrolled: 0, cats: {} }));
   const endRef = useRef<HTMLDivElement>(null);
+  // a long press on a message copies it (phones, ./longPress): "Đã chép" shows for a moment above the box
+  const [copied, setCopied] = useState<{ ok: boolean; at: number } | null>(null);
+  const copyPress = useLongPressCopy((ok) => setCopied({ ok, at: Date.now() }));
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(null), COPIED_MS);
+    return () => window.clearTimeout(t);
+  }, [copied]);
   const logRef = useRef<HTMLDivElement>(null);
   /** How far the view sits above the newest message (px): kept when the panel changes size. */
   const fromBottom = useRef(0);
@@ -232,7 +244,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
         setVisit((v) => {
           const cats = { ...v.cats };
           if (r.note) for (const c of new Set(r.note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))) cats[c] = (cats[c] ?? 0) + 1;
-          return { ...v, sent: v.sent + 1, noted: v.noted + (r.note ? 1 : 0), enrolled: v.enrolled + (r.enrolled ? 1 : 0), cats };
+          return { ...v, sent: v.sent + 1, noted: v.noted + (r.note && hasError(r.note) ? 1 : 0), enrolled: v.enrolled + (r.enrolled ? 1 : 0), cats };
         });
       },
       (e: unknown) => {
@@ -290,7 +302,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
       </header>
 
       {showMemory && <MemoryView who={who} name={name} />}
-      <div ref={logRef} hidden={showMemory} className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`} onClick={pending && !pending.error ? () => setPending((p) => (p ? { ...p, rhythm: AT_ONCE } : p)) : undefined}>
+      <div ref={logRef} hidden={showMemory} className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`} onClick={pending && !pending.error ? () => setPending((p) => (p ? { ...p, rhythm: AT_ONCE } : p)) : undefined} {...copyPress}>
         {msgs.length === 0 && !pending && (
           <div className="chat-empty">
             <Portrait placeId={who as PlaceId} name={name} size={72} />
@@ -347,7 +359,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
           <>
             {!pending.done && (
             <div className={'chat-row is-me' + (pending.react ? ' has-react' : '')}>
-              <p className={'chat-bubble' + (pending.error ? ' is-failed' : '')} lang="en">
+              <p className={'chat-bubble' + (pending.error ? ' is-failed' : '')} lang="en" data-copy={pending.text}>
                 {pending.text}
                 {pending.react && <TheirReaction r={pending.react} name={name} />}
               </p>
@@ -433,6 +445,11 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
           </p>
         )}
         {draft.length >= COUNT_FROM && <span className="chat-count meta tabular">{`${draft.length}/${MESSAGE_MAX}`}</span>}
+        {copied && (
+          <p key={copied.at} className={'chat-copied' + (copied.ok ? '' : ' is-failed')} role="status">
+            {copied.ok ? 'Đã chép tin nhắn' : 'Không chép được'}
+          </p>
+        )}
       </form>
     </div>
   );
@@ -459,6 +476,7 @@ function TheirBubble({ msg, name, picking, log, onPicking, onReact, children }: 
         <p
           className="chat-bubble is-pickable"
           lang="en"
+          data-copy={msg.text}
           // (words selected to copy, by a drag or a long press, are no tap)
           onClick={() => window.getSelection()?.isCollapsed !== false && toggle()}
         >
@@ -599,29 +617,41 @@ function TypedText({ text, cps: pace, onTick, onDone }: { text: string; /** Char
   return <>{text.slice(0, length)}</>;
 }
 
-/** The learner's bubble: a small dot when the AI noticed something; the dot opens the fix under it. */
+/**
+ * The learner's bubble: a small dot when the AI noticed something; the dot opens the card under it. A message with a
+ * real error keeps the amber dot; one with only suggestions (kind 'style') gets the soft pink dot and says it is not
+ * wrong. In a card with both, each suggestion is marked "Gợi ý" and not struck through.
+ */
 function MyBubble({ msg, name, open, dismissed, onToggle }: { msg: ChatMsg; name: string; open: boolean; dismissed: boolean; onToggle: () => void }) {
   const r = msg.review;
   const has = !dismissed && reviewMatters(msg.text, r);
+  const soft = has && !hasError(r);
   return (
     <div className={'chat-row is-me' + (msg.react?.r ? ' has-react' : '')}>
       <div className="chat-mine">
-        <p className="chat-bubble" lang="en">
+        <p className="chat-bubble" lang="en" data-copy={msg.text}>
           {msg.text}
           {has && (
-            <button type="button" className={'chat-dot' + (open ? ' is-open' : '')} onClick={onToggle} aria-expanded={open} aria-label="Xem câu tự nhiên hơn" title="Câu tự nhiên hơn" />
+            <button
+              type="button"
+              className={'chat-dot' + (soft ? ' is-suggest' : '') + (open ? ' is-open' : '')}
+              onClick={onToggle}
+              aria-expanded={open}
+              aria-label={soft ? 'Xem gợi ý cho câu tự nhiên hơn' : 'Xem lỗi cần sửa'}
+              title={soft ? 'Gợi ý, câu này không sai' : 'Lỗi cần sửa'}
+            />
           )}
           {msg.react?.r && <TheirReaction r={msg.react.r} name={name} />}
         </p>
         {has && open && r && (
-          <div className="chat-fix">
-            <p className="chat-fix-head">Câu tự nhiên hơn</p>
+          <div className={'chat-fix' + (soft ? ' is-suggest' : '')}>
+            <p className="chat-fix-head">{soft ? 'Gợi ý, câu này không sai' : 'Lỗi cần sửa'}</p>
             <FixWords text={msg.text} fixed={r.fixed} />
-            <FixList mistakes={r.mistakes} />
+            <FixList mistakes={r.mistakes} soft={soft} />
             <div className="chat-fix-foot">
               <span className="meta">AI phát hiện, có thể sai.</span>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => dismissWritingNote(msg.id)}>
-                Bỏ lỗi này
+                {soft ? 'Bỏ gợi ý này' : 'Bỏ lỗi này'}
               </button>
             </div>
           </div>

@@ -90,6 +90,14 @@ const chat: Record<string, string> = {
   'Nói chuyện kiểu này để làm gì?': 'What is this kind of talk for?',
   'Để tập nghĩ và trả lời bằng tiếng Anh. {} trả lời qua AI bằng key của bạn, mỗi lần gửi là một lượt gọi. Đóng bảng là cuộc nói chuyện mất, chỉ còn điều {} nhớ về bạn và những câu bạn nói chưa đúng.': 'To practise thinking and answering in English. {0} answers through the AI with your key, one request each time you send. Close the panel and the talk is gone; only what {1} remembers about you and the lines you got wrong are kept.',
   'Đây không phải bài luyện nghe nối âm: giọng trình duyệt đọc rõ từng từ hơn người thật. Micro nhận ra chữ cũng không có nghĩa là bạn phát âm đúng.': 'This is not practice for hearing connected speech: the browser\'s voice says each word more clearly than a real person does. And the mic getting your words does not mean your pronunciation is right.',
+  'Lỗi không hiện giữa cuộc trò chuyện. Tin có lỗi sẽ có một chấm cam nhỏ; tin không sai nhưng có thể viết tự nhiên hơn có chấm hồng: bấm vào để xem. Câu có lỗi thật vào mục Câu trong game để bạn viết lại (tối đa 4 câu mỗi ngày).': 'Mistakes are never shown in the middle of the chat. A message with a mistake gets a small orange dot; one that is not wrong but could sound more natural gets a pink dot: tap it to see. Sentences with real mistakes go to Sentences in the game for you to rewrite (at most 4 a day).',
+  'Xem gợi ý cho câu tự nhiên hơn': 'See a suggestion to sound more natural',
+  'Xem lỗi cần sửa': 'See the mistake to fix',
+  'Gợi ý, câu này không sai': 'A suggestion: this sentence isn\'t wrong',
+  'Lỗi cần sửa': 'Mistake to fix',
+  'Bỏ gợi ý này': 'Drop this suggestion',
+  'Đã chép tin nhắn': 'Message copied',
+  'Không chép được': 'Couldn\'t copy',
 };
 
 export default chat;
