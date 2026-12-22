@@ -859,6 +859,11 @@ export class TownEngine3D {
       }
       await nextFrame();
       if (!this.running) return;
+      // (the café, the first room there is, made while the card covers it: at once it is 140 ms, and made in idle time
+      // it was a stop just as the learner set off: docs/town.md §52. warmRooms compiles it)
+      this.roomSet('cafe');
+      await nextFrame();
+      if (!this.running) return;
       await this.precompile();
       if (!this.running) return;
       await this.firstDraws(this.town.scene, this.camera, nextFrame);
@@ -981,13 +986,17 @@ export class TownEngine3D {
     geo.dispose();
   }
 
+  /** warmRooms ran (once a stage). */
+  private roomsWarm = false;
+
   /**
    * Every room has the same light rig (three/interiors/build.ts finish): the café's room (made for it and kept) is
    * drawn once with a person and a pet while the loading card shows, so their shaders under those lights, the shadow
    * pass's and the room's buffers are ready and the dip into the first room is not held dark while the driver works.
    */
   private async warmRooms(): Promise<void> {
-    if (this.rooms.has('cafe')) return;
+    if (this.roomsWarm) return;
+    this.roomsWarm = true;
     const set = this.roomSet('cafe');
     // (a talk opened by a link may already be in the café: its room goes back where it was afterwards)
     const home = set.root.parent;
