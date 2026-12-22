@@ -2511,7 +2511,7 @@ Friendship points and the bouquet / ring stay in town-progress.
 |---|---|---|
 | Tỏ tình | 8 hearts and a bouquet (Tiệm quà, 30 xu; sold once you have a character) | +50 |
 | Hẹn hò lần 1–3 | one a day | +40 each |
-| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma, Kim, Mia): one a day, in order | its choice's points |
+| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma, Kim, Mia, Sarah): one a day, in order | its choice's points |
 | Cầu hôn | every date (3, or 10 on a longer route), 10 hearts, a ring (150 xu) | +60 |
 | Đám cưới | the next day | +60 |
 | Each day after | one exchange with the spouse; one play with each child | +10 / +5 |
@@ -2583,6 +2583,10 @@ already engaged or married is unchanged (its old dates are not asked for). No pi
   the one honest page of her speech. Date 8: boxes in the hall, she has agreed to move abroad because she could not
   refuse; date 9: her first "no", and page four read down the phone; date 10: a movie night with no movie and no
   jokes. "Fine, go" (date 8, option c) is remembered on date 9. 87 new spoken lines.
+- **Sarah** (`data/romance/office.ts`): everything true goes on tomorrow's list. Her yellow notebook is a children's
+  book, "Mr. Duck Is Busy", with no ending. Date 8: the learner finds their dinner moved to tomorrow nine times; date
+  9: her first day off in eight years, on the fence of her dad's farm; date 10: she has written the ending. "It's me
+  or the phone" (date 8, option c) is remembered on date 9. 86 new spoken lines.
 
 **On screen**:
 

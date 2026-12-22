@@ -98,6 +98,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'office-4', text: 'After eight years in the job she went for a team-leader interview; the learner helped her practise.' },
       { from: 'office-5', text: 'She survived a Friday deadline with the learner.' },
       { from: 'office-6', text: 'She got the team-leader job and moved to a desk upstairs.' },
+      // the longer route (data/romance/office.ts moreDates)
+      { from: 'office-date-4', until: 'office-date-7', text: 'She keeps a third, yellow notebook "for later" locked in a drawer and changes the subject when asked.' },
+      { from: 'office-date-7', until: 'office-date-10', text: 'The yellow notebook is a children\'s book she began eight years ago, "Mr. Duck Is Busy". It has no ending. The learner is the only person who has seen it.' },
+      { from: 'office-date-9', text: "After moving dinner with the learner nine times she took her first day off in eight years, at her dad's farm, and told her boss: no more meetings after five." },
+      { from: 'office-date-10', text: 'She finished "Mr. Duck Is Busy": he loses his briefcase and does not go back for it. She gave the book to the learner.' },
     ],
   },
   school: {
