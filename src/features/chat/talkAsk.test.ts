@@ -1,0 +1,121 @@
+// The one request of a talk face to face (./talkAsk): one press, one request; what closing keeps and gives up. And its voice
+// (./talkVoice): the browser's, always. A fake key and a mocked fetch.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GEMINI_KEY, mockFetch, stubStorage } from '../../core/ai/aiTestUtils';
+import type { ChatContext } from '../../core/chat/prompt';
+import src from './TalkPanel.tsx?raw';
+
+const speak = vi.hoisted(() => vi.fn((_text: string, _opts?: Record<string, unknown>) => Promise.resolve()));
+vi.mock('../../core/tts', async (orig) => ({ ...(await orig<typeof import('../../core/tts')>()), speak }));
+
+const face: ChatContext = { who: 'tess', name: 'Tess', persona: 'Tess runs a coffee cart.', player: { name: 'Nam', gender: 'male' }, hearts: 4, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'morning', medium: 'face', place: 'at your cart' };
+const ANSWER = JSON.stringify({
+  reaction: 'none',
+  reply: 'Do not talk to me like that.',
+  mood: 'angry',
+  forgive: 'no',
+  review: { mistakes: [{ wrong: 'you is', right: 'you are', cat: 'agreement', kind: 'error', why: 'you đi với are.' }], fixed: 'You are slow.' },
+  memory: { notes: [{ ref: '', kind: 'fact', text: 'was rude at the cart', weight: 1 }], summary: '', story: '' },
+  photo: '',
+});
+
+/** An answer that comes when the test says so; aborting the request breaks it off. */
+function slow() {
+  let out!: ReadableStreamDefaultController<Uint8Array>;
+  const seen: { signal?: AbortSignal | null } = {};
+  const enc = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({ start: (c) => void (out = c) });
+  const event = (text: string, end: boolean) => out.enqueue(enc.encode(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text }] }, ...(end ? { finishReason: 'STOP' } : {}) }] })}\r\n\r\n`));
+  const cut = ANSWER.indexOf('talk to me');
+  return {
+    seen,
+    answer: () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } }),
+    begin: () => event(ANSWER.slice(0, cut), false),
+    finish: () => {
+      event(ANSWER.slice(cut), true);
+      out.close();
+    },
+  };
+}
+
+async function load() {
+  vi.resetModules();
+  const config = await import('../../core/ai/config');
+  config.saveAiConfig({ v: 1, providers: [config.createProviderConfig('gemini', { id: 'gemini', apiKey: GEMINI_KEY })], defaultTextProvider: 'gemini', defaultTtsProvider: 'gemini' });
+  const { talkAsks } = await import('./talkAsk');
+  const { heldTurns } = await import('../../core/chat/turns');
+  const { CALM_MOOD } = await import('../../core/town/mood');
+  const store = await import('../../core/chat/store');
+  const mood = await import('../../core/town/moodStore');
+  const kept = () => ({ notes: store.loadWritingNotes().notes.length, memory: Object.keys(store.loadChatMemory().people), mood: Object.values(mood.loadMoodNotes().notes).map((n) => `${n.kind}:${n.o}`) });
+  return { asks: talkAsks(heldTurns()), calm: CALM_MOOD, kept };
+}
+const hears = () => ({ said: vi.fn(), done: vi.fn(), failed: vi.fn(), late: vi.fn() });
+const settle = () => new Promise((r) => setTimeout(r, 30));
+
+beforeEach(() => stubStorage());
+afterEach(() => vi.unstubAllGlobals());
+
+describe('one request at a time', () => {
+  it('a second press while one is in flight asks nothing; the next one may once it is over', async () => {
+    const m = await load();
+    const s = slow();
+    const calls = mockFetch(() => s.answer());
+    const h = hears();
+    expect(m.asks.ask(face, 'You is slow', m.calm, h)).toBe(true);
+    expect(m.asks.ask(face, 'You is slow', m.calm, h)).toBe(false);
+    s.begin();
+    s.finish();
+    await vi.waitFor(() => expect(h.done).toHaveBeenCalledTimes(1));
+    expect(calls).toHaveLength(1);
+    expect(h.said).toHaveBeenCalledTimes(1);
+    expect(m.asks.busy()).toBe(false);
+  });
+});
+
+describe('closing', () => {
+  it('before a word of the answer: given up, nothing kept', async () => {
+    const m = await load();
+    const s = slow();
+    const calls = mockFetch(() => s.answer());
+    const h = hears();
+    m.asks.ask(face, 'You is slow', m.calm, h);
+    await settle();
+    m.asks.letGo();
+    s.begin();
+    s.finish();
+    await settle();
+    expect(calls).toHaveLength(1);
+    expect(m.kept()).toEqual({ notes: 0, memory: [], mood: [] });
+    for (const f of Object.values(h)) expect(f).not.toHaveBeenCalled();
+  });
+
+  it('once the answer has begun: it finishes unseen and leaves the mistake, the memory and the mood, with no other request', async () => {
+    const m = await load();
+    const s = slow();
+    const calls = mockFetch(() => s.answer());
+    const h = hears();
+    m.asks.ask(face, 'You is slow', m.calm, h);
+    s.begin();
+    await settle();
+    m.asks.letGo();
+    s.finish();
+    await vi.waitFor(() => expect(h.late).toHaveBeenCalledTimes(1));
+    expect(calls).toHaveLength(1);
+    expect(m.kept()).toEqual({ notes: 1, memory: ['tess'], mood: ['talk:angry'] });
+    expect(h.said).not.toHaveBeenCalled();
+    expect(h.done).not.toHaveBeenCalled();
+  });
+});
+
+describe('the voice of a talk', () => {
+  it("is the browser's: the paid voice is never asked", async () => {
+    const { speakTalk } = await import('./talkVoice');
+    await speakTalk('tess', 'Morning, love!', {}, () => {});
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0][1]).toMatchObject({ browserOnly: true });
+  });
+  it('the panel speaks and asks through these two only', () => {
+    expect(src).not.toMatch(/\bspeak\(|\bspeak\b[^'\n]*from|prefetchSpeech|aiSpeak|sendChatMessage/);
+  });
+});

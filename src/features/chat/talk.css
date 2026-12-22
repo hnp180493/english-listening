@@ -64,6 +64,18 @@
 .talk-btns:empty {
   display: none;
 }
+/* a phone: the sheet is as tall as the talk, the person in sight above it; "Xem lại" may take the stage (they have gone) */
+@media (max-width: 720px) {
+  .city-talk-sheet .talk {
+    gap: var(--space-3);
+  }
+  .city-talk-sheet .talk-now {
+    min-height: 88px;
+  }
+  .town-build.town-activity-sheet.city-talk-sheet:has(.talk-review-head) {
+    max-height: calc(100% - 2 * var(--space-2));
+  }
+}
 .talk-review-head {
   margin: 0;
 }

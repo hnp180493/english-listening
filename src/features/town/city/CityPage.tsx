@@ -69,6 +69,7 @@ import { useTownUi } from '../townUi';
 import { useTownGrow } from '../growUi';
 import { useAiStatus } from '../../../core/ai';
 import { anyPing, useChatPings, usePartnerTextRunner } from '../../chat/pings';
+import { faceTalk } from '../../chat/partnerTexts';
 import { chatName } from '../../chat/context';
 import { canTalkWith, chatPeople, TALKERS } from '../../chat/access';
 import type { TalkPanelHandle } from '../../chat/TalkPanel';
@@ -405,6 +406,9 @@ export default function CityPage() {
     },
     [sheet, aiReady],
   );
+  // nobody texts by themselves meanwhile
+  const talkingTo = sheet?.kind === 'talk' ? sheet.id : null;
+  useEffect(() => (talkingTo ? faceTalk(talkingTo) : undefined), [talkingTo]);
   const endTalkStage = useCallback(() => stage.current?.endTalk(), []);
 
   // an outing with the one the learner is with (docs/town.md §20): at the host's place, the partner beside them
@@ -1342,7 +1346,7 @@ export default function CityPage() {
             onClose={() => {
               if (!talkPanel.current?.leave()) closeSheet();
             }}
-            talk
+            free
           >
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
               <TalkPanel key={talkUp.key} who={talkUp.id} onSpeaking={setSpeaking} onEnd={endTalkStage} onClose={closeSheet} ref={talkPanel} />
@@ -1505,9 +1509,10 @@ function CityActSheet({ sheet, sound, onReward, onClose, onOpen }: { sheet: { ke
 /**
  * A sheet over the stage (a side sheet on a wide stage, a bottom sheet on a phone): the town's build sheet's frame.
  * `floating`: the city goes on under it (the vehicle's radio: ../scenes/rideRadio.ts), so it does not take the keyboard
- * from the stage (`data-floating`, ../stageKeys BLOCKING).
+ * from the stage (`data-floating`, ../stageKeys BLOCKING). `free`: a free talk, as tall as what it holds on a phone, so the
+ * person stays in sight above it (../../chat/talk.css).
  */
-function CitySheet({ title, onClose, talk = false, floating = false, widen = false, children }: { title: string; onClose: () => void; talk?: boolean; floating?: boolean; widen?: boolean; children: React.ReactNode }) {
+function CitySheet({ title, onClose, talk = false, free = false, floating = false, widen = false, children }: { title: string; onClose: () => void; talk?: boolean; free?: boolean; floating?: boolean; widen?: boolean; children: React.ReactNode }) {
   const wide = useTownUi().chatWide && widen;
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1515,7 +1520,7 @@ function CitySheet({ title, onClose, talk = false, floating = false, widen = fal
   }, []);
   usePanelKeys(boxRef, onClose);
   return (
-    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '') + (widen ? ' is-chat' : '') + (wide ? ' is-wide' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
+    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '') + (free ? ' city-talk-sheet' : '') + (widen ? ' is-chat' : '') + (wide ? ' is-wide' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
       <header className="town-build-head">
         <h2 className="town-build-title">{title}</h2>
         {widen && <SheetWideButton />}

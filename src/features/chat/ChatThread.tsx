@@ -191,7 +191,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
     if (window.matchMedia?.('(pointer: fine)').matches) fieldRef.current?.focus({ preventScroll: true });
   }, []);
 
-  const send = (text: string) => {
+  const send = (text: string, again = false) => {
     const t = text.replace(/\s+/g, ' ').trim();
     if (!t || busy) return;
     mic.cancel();
@@ -207,7 +207,8 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
     const turn = { at, rhythm: prefersReducedMotion() ? AT_ONCE : rhythmOf(feeling.mood, feeling.strength) };
     setPending({ text: t, live: '', ...turn });
     setMended(null);
-    setDraft('');
+    // ("Thử lại": what was typed while waiting stays in the box)
+    if (!again) setDraft('');
     sendChatMessage(ctx, t, {
       ...(mendable(feeling) ? { upset: feeling } : {}),
       onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)),
@@ -354,7 +355,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
             )}
             {pending.error ? (
               <div className="chat-error">
-                <AiErrorLine message={pending.error.message} code={pending.error.code} onRetry={() => send(pending.text)} />
+                <AiErrorLine message={pending.error.message} code={pending.error.code} onRetry={() => send(pending.text, true)} />
               </div>
             ) : pending.quiet ? (
               !pending.react && <p className="chat-seen">Đã xem</p>

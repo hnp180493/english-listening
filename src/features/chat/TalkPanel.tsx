@@ -12,20 +12,17 @@ import { Icon } from '../../components/Icon';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { aiStatus, isAiError } from '../../core/ai';
 import { closingOf } from '../../core/chat/reactions';
-import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
+import { CHAT_UNUSABLE } from '../../core/chat/send';
 import { dismissWritingNote, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX } from '../../core/chat/threads';
 import { heldTurns } from '../../core/chat/turns';
-import { listenOutcome, spokenText } from '../../core/chat/voice';
-import { cityPerson } from '../../core/town/cityPeople';
+import { listenOutcome } from '../../core/chat/voice';
 import { loadTownCity } from '../../core/town/cityStore';
-import { cityVoice, westbaySpeakVoice } from '../../core/town/cityVoices';
 import { plainFace } from '../../core/town/faceMood';
 import { loadTownLife } from '../../core/town/lifeStore';
-import { mendable } from '../../core/town/moodEffects';
-import { moodNow, noteSorry, noteTalk } from '../../core/town/moodStore';
+import { moodNow } from '../../core/town/moodStore';
 import { loadTownProgress } from '../../core/town/store';
-import { currentUtteranceId, speak, speechSynthesisSupported, stopSpeakingIfOwner } from '../../core/tts';
+import { currentUtteranceId, speechSynthesisSupported, stopSpeakingIfOwner } from '../../core/tts';
 import type { PlaceId } from '../../data/townWorld';
 import { tl, tr } from '../../i18n';
 import { AiErrorLine } from '../ai/AiAction';
@@ -35,6 +32,8 @@ import { buildChatContext, chatName } from './context';
 import { FixList, FixWords } from './FixView';
 import { useSpeakIn } from './speakIn';
 import { TALK_START, talkReview, talkStep } from './talk';
+import { talkAsks } from './talkAsk';
+import { speakTalk } from './talkVoice';
 import { browserHearsNow, markBrowserSilent, useBrowserHears } from './voiceOn';
 import './chat.css';
 import './talk.css';
@@ -65,15 +64,15 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
   /** Playbacks in a row that made no sound (an online voice whose server did not answer): one is a hiccup, MISSES_MAX is no voice. */
   const [misses, setMisses] = useState(0);
   const missed = useRef(0);
-  const [turns] = useState(heldTurns);
+  const [asks] = useState(() => talkAsks(heldTurns()));
   const [owner] = useState<object>(() => ({}));
   const root = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
-  /** The request in flight. */
-  const asking = useRef<AbortController | null>(null);
   /** The playback in flight; null once it is over or stopped here. */
   const run = useRef<object | null>(null);
+  /** This answer was given to the voice already. */
+  const told = useRef(false);
   const notes = useWritingNotes();
   const mic = useSpeakIn(setDraft, MESSAGE_MAX);
   const cancelMic = mic.cancel;
@@ -97,18 +96,10 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
       const mine = {};
       run.current = mine;
       const sound = { on: false };
-      const text = spokenText(words);
-      const voice = westbaySpeakVoice(cityVoice(who), text, { voice: `scene-${who}`, gender: cityPerson(who)?.gender ?? 'female' });
       setPlaying(true);
-      await speak(text, {
-        mode: 'connected',
-        browserOnly: true,
-        owner,
-        ...(voice ? { voice } : {}),
-        onStart: () => {
-          sound.on = true;
-          if (run.current === mine) onSpeaking(who);
-        },
+      await speakTalk(who, words, owner, () => {
+        sound.on = true;
+        if (run.current === mine) onSpeaking(who);
       });
       if (run.current !== mine) return;
       const out = listenOutcome({ sounded: sound.on, stopped: false, replaced: currentUtteranceId() !== null });
@@ -126,15 +117,14 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
     [who, owner, onSpeaking, cancelMic],
   );
 
-  // closed any way (X, Esc, another page, the stage gone): the request is given up, her voice stops
+  // closed any way (X, Esc, another page, the stage gone): her voice stops, the request is let go (./talkAsk)
   useEffect(
     () => () => {
-      asking.current?.abort();
-      asking.current = null;
+      asks.letGo();
       run.current = null;
       stopSpeakingIfOwner(owner);
     },
-    [owner],
+    [asks, owner],
   );
   useEffect(() => {
     if (window.matchMedia?.('(pointer: fine)').matches) field.current?.focus({ preventScroll: true });
@@ -143,62 +133,48 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
     if (over) doneRef.current?.focus({ preventScroll: true });
   }, [over]);
 
-  const send = (raw: string) => {
+  const send = (raw: string, again = false) => {
     const text = raw.replace(/\s+/g, ' ').trim();
-    if (!text || busy || asking.current) return;
+    if (!text || busy || asks.busy()) return;
     const at = Date.now();
     if (!canTalkWith(who, loadTownCity().heard, aiStatus().configured)) return;
     const ctx = buildChatContext(who, loadTownProgress(), loadTownLife(), at, undefined, { medium: 'face', place: talkPlace(who) });
     if (!ctx) return;
     mic.cancel();
     hush();
-    const ask = new AbortController();
-    asking.current = ask;
-    const mine = () => asking.current === ask;
-    const feeling = moodNow(who, at);
-    step({ type: 'ask', text });
-    setDraft('');
-    let told = false;
     const tell = (words: string) => {
-      told = true;
+      told.current = true;
       // (the learner went to another tab meanwhile: it waits behind "Nghe lại")
       if (!document.hidden) void say(words);
     };
+    told.current = false;
     const mute = () => !speechSynthesisSupported() || browserHearsNow() === 'no';
-    sendChatMessage(ctx, text, {
-      signal: ask.signal,
-      turns,
-      ...(mendable(feeling) ? { upset: feeling } : {}),
-      onSaid: (words) => {
-        if (!mine()) return;
+    const went = asks.ask(ctx, text, moodNow(who, at), {
+      said: (words) => {
         step({ type: 'said', words, shown: mute() });
         tell(words);
       },
-    }).then(
-      (r) => {
-        const face = r.them?.mood ?? 'neutral';
-        noteTalk(who, face, r.at);
-        if (r.mend === 'ok' || r.mend === 'soft') noteSorry(who, r.mend, r.at + 1);
-        if (!mine()) return;
-        asking.current = null;
+      done: (r) => {
         const words = r.parts.map((m) => m.text).join(' ');
-        step({ type: 'done', words, shown: mute(), face, note: r.note?.id ?? null });
-        if (!told) tell(words);
+        step({ type: 'done', words, shown: mute(), face: r.them?.mood ?? 'neutral', note: r.note?.id ?? null });
+        if (!told.current) tell(words);
       },
-      (e: unknown) => {
-        if (!mine()) return;
-        asking.current = null;
+      failed: (e) => {
         hush();
         step({ type: 'failed', ...(isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE }) });
       },
-    );
+      late: (note) => step({ type: 'late', note }),
+    });
+    if (!went) return;
+    step({ type: 'ask', text });
+    // ("Thử lại": what was typed while waiting stays in the box)
+    if (!again) setDraft('');
   };
 
   /** The talk ends: nothing goes on, the person is let go. True when there is something to look back at. */
   const end = () => {
     if (over) return false;
-    asking.current?.abort();
-    asking.current = null;
+    asks.letGo();
     mic.cancel();
     hush();
     onEnd();
@@ -265,7 +241,7 @@ export default function TalkPanel({ who, onSpeaking, onEnd, onClose, ref }: Talk
           </p>
         )}
         {talk.error ? (
-          <AiErrorLine message={talk.error.message} code={talk.error.code} onRetry={() => send(talk.mine)} />
+          <AiErrorLine message={talk.error.message} code={talk.error.code} onRetry={() => send(talk.mine, true)} />
         ) : talk.phase === 'asked' ? (
           <p className="talk-wait">
             {tl`${name} đang nghĩ`}

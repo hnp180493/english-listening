@@ -29,6 +29,8 @@ export type TalkEvent =
   | { type: 'said'; words: string; shown: boolean }
   | { type: 'done'; words: string; shown: boolean; face: FaceMood; note: string | null }
   | { type: 'failed'; message: string; code?: AiErrorCode }
+  /** A turn that finished after the talk was closed: its note joins "Xem lại". */
+  | { type: 'late'; note: string }
   | { type: 'show' };
 
 export function talkStep(s: TalkState, e: TalkEvent): TalkState {
@@ -50,6 +52,8 @@ export function talkStep(s: TalkState, e: TalkEvent): TalkState {
     case 'failed':
       // nothing of a failed turn was kept: their half of it goes too, and the learner may send the line again
       return s.phase === 'ready' ? s : { ...s, phase: 'ready', theirs: '', shown: false, error: { message: e.message, ...(e.code ? { code: e.code } : {}) } };
+    case 'late':
+      return { ...s, noted: [...s.noted, e.note] };
     case 'show':
       return s.theirs ? { ...s, shown: true } : s;
   }
