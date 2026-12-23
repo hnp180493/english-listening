@@ -151,6 +151,33 @@ describe('sendChatMessage', () => {
     }
   });
 
+  it('after messages of a clock that is ahead, cleared or not, what is said now comes last and in its order', async () => {
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    for (const clear of [true, false]) {
+      stubStorage();
+      const { send, store } = await load();
+      store.appendMessages('park', [{ id: 'old-1', at: T0 + 300_000, from: 'them', text: 'How are you?' }]);
+      if (clear) store.clearChat('park', T0);
+      let n = 0;
+      mockChat(() => geminiStream(`Answer ${++n}\n@@REVIEW@@\n{"mood":"happy"}`));
+      for (const k of [1, 2, 3]) await send.sendChatMessage(ctx, `Message ${k}`, { now: () => T0 + k * 1000 });
+      // what they write first is kept as well (features/chat/partnerTexts.ts)
+      store.appendMessages('park', [{ id: 'own-1', at: T0 + 60_000, from: 'them', text: 'Still there?' }]);
+      const said = store.loadChatThreads().threads.park.msgs.map((m) => m.text);
+      expect(said, String(clear)).toEqual([...(clear ? [] : ['How are you?']), 'Message 1', 'Answer 1', 'Message 2', 'Answer 2', 'Message 3', 'Answer 3', 'Still there?']);
+    }
+  });
+
+  it('a note deleted soon after a "Quên hết" that is ahead of this clock stays deleted', async () => {
+    const { store } = await load();
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    store.rememberTurn('park', [{ kind: 'fact', text: 'Has a dog', weight: 2 }], '', T0 + 300_000, () => 'note-x');
+    store.forgetAll('park', T0);
+    store.rememberTurn('park', [{ kind: 'fact', text: 'Has an exam on Friday', weight: 2 }], '', T0 + 1000, () => 'note-y');
+    store.forgetNote('park', 'note-y', T0 + 2000);
+    expect(store.loadChatMemory().people.park.notes.filter((n) => !n.gone)).toEqual([]);
+  });
+
   it('"Xóa đoạn chat" while the answer is on its way: the message and its answer stay together, in order', async () => {
     const T0 = Date.UTC(2026, 11, 20, 12);
     // (the last clear is by another machine whose clock is ahead)

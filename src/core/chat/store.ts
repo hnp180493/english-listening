@@ -160,9 +160,16 @@ export function subscribeWritingNotes(fn: () => void): () => void {
   return notes.subscribe(fn);
 }
 
+/**
+ * What is said now comes last, in the order given and after a "Xóa đoạn chat", whatever this machine's clock says: a message
+ * or a clear stamped by a clock that is ahead would else swallow it, or put the talk out of order for good (it is sent to the
+ * model in this order). The learner's message was sent before a clear pressed while its answer was on its way: kept, whole.
+ */
 export function appendMessages(who: string, msgs: readonly ChatMsg[]): boolean {
   const before = threads.load();
-  const next = withMessages(before, who, msgs);
+  const th = threadOf(before, who);
+  const last = Math.max(th.cleared, ...th.msgs.map((m) => m.at));
+  const next = withMessages(before, who, msgs.map((m, i) => ({ ...m, at: Math.max(m.at, last + 1 + i) })));
   return next === before ? false : threads.write(next);
 }
 

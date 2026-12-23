@@ -178,8 +178,9 @@ copied as before.
 - **`chat-threads`** (`core/chat/threads.ts`): `{ version: 1, threads: { <who>: { msgs, cleared } } }`. The last
   `THREAD_MAX` (60) messages per person; the learner's message carries its review. Synced so a chat goes on from another
   machine and the person remembers it there. Merge: per person the later `cleared` ("Xóa đoạn chat": a time, so the
-  delete reaches every machine without per-message tombstones; messages at or before it are dropped; a turn whose answer
-  was still on its way then lands after it, whole: `turns.ts`), messages a union
+  delete reaches every machine without per-message tombstones; messages at or before it are dropped; what is said now is
+  stamped after it and after every message there, so it comes last also where another machine's clock is ahead, and a turn
+  whose answer was still on its way lands after it, whole: `store.ts appendMessages`), messages a union
   by id (the words never edited; a clash of two copies: the JSON that sorts last; the reaction on it by its own time, §14), the newest 60. Commutative, idempotent,
   associative.
 - **`writing-notes`** (`core/chat/notes.ts`): `{ version: 1, notes: [{ id, at, who, text, fixed, mistakes, gone? }] }`,
@@ -250,7 +251,8 @@ tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last mes
   - a rolling summary, 2–4 sentences, of what the two talked about lately (`{ text, at }`);
   - **the story so far** (`story: { text, at }`, 2026-12-18; owner: "nó không nhớ gì chuyện trước kia à"): the whole relationship in order (how they met, dates, fights, break-ups and reunions, big moments), at most `STORY_MAX` (1,800 chars, about 450 tokens added to EVERY request, system prompt only; the prompt budget grows by that and nothing else). It is written by the same answer (tail JSON `memory.story`, no extra call): `""` = nothing new, unchanged; otherwise the WHOLE extended story, which the model keeps, adds to and, near the cap, compresses at the oldest end. In code (`memory.ts`): `fitStory` drops whole sentences from the START until it fits (the newest always stays), `nextStory` refuses a "new" story under 60% of the old one unless the old was near the cap (a rewrite that lost the past) and keeps the old `at` when the text is the same. Merge like the summary (later `at`; "Quên hết" drops it); data without `story` loads. The prompt shows it as "THE STORY SO FAR" and says the store's relationship (WHAT YOU SHARE, `standing`) is the only authority on where the two stand now. UI: `MemoryView`, a closed `<details>` "Chuyện từ trước tới giờ" / "The story so far", only when there is a story. Also fixed (found by the merge laws): a note tombstone older than a "Quên hết" is dropped and its words fixed, so the merge stays associative.
   - `cleared` ("Quên hết", a time that travels). It covers everything that was there, also what a machine whose clock is ahead wrote, and
-    what is said afterwards is stamped after it (so is "Xóa đoạn chat" in the threads).
+    what is said, or deleted, afterwards is stamped after it (so is "Xóa đoạn chat" in the threads). Known gap: a machine that has not
+    seen it yet and talks on writes the story it still holds with a later time, and the whole story comes back.
   Merge: notes a union by id, the later `up` wins, a deleted note keeps its tombstone (the later `gone`); the later
   summary; the later `cleared` drops everything older. No cap inside the merge (it would break its laws); every local
   write keeps at most `MEMORY_MAX` (30) live notes, the least important then the oldest dropped first, and the newest

@@ -298,7 +298,9 @@ export function nextStory(cur: PersonMemory['story'], raw: string, now: number):
 export function withNoteForgotten(m: ChatMemory, who: string, id: string, now: number): ChatMemory {
   const cur = memoryOf(m, who);
   if (!cur.notes.some((n) => n.id === id && !n.gone)) return m;
-  const notes = cur.notes.map((n) => (n.id === id ? { ...n, gone: Math.floor(now) } : n));
+  // (later than a "Quên hết" stamped by a clock that is ahead: a deletion from before it is moot, and the note came back)
+  const gone = Math.max(Math.floor(now), cur.cleared + 1);
+  const notes = cur.notes.map((n) => (n.id === id ? { ...n, gone } : n));
   return { version: 1, people: { ...m.people, [who]: capped({ ...cur, notes }) } };
 }
 
