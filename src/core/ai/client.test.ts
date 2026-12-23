@@ -310,7 +310,11 @@ describe('testProvider / listProviderModels / subscribe', () => {
 });
 
 describe('registry', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('has an adapter + defaults for every kind, with consistent kinds and capabilities', async () => {
+    // before OpenAI stops its speech models (2027-01-06: from then on its adapter reports no voice)
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 1) });
     stubStorage();
     const l = await load();
     const { PROVIDER_DEFAULTS } = await import('./defaults');

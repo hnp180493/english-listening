@@ -55,7 +55,8 @@ describe('where a Westbay spouse stands in the town on Saturdays', () => {
   for (const life of [true, false]) {
     it(`away means away for as long as the town runs, not for one frame (life ${life ? 'on' : 'off'})`, () => {
       const away = { ...TOWN_WORLD, guests: [visitPlace('tess', true)] };
-      const sim = new TownSim(away, () => 0.5, away.start, { life });
+      // (noon: at night whoever is indoors mostly stays in, and the default clock is the game's own, whatever hour that is)
+      const sim = new TownSim(away, () => 0.5, away.start, { life, clock: () => 12 * 60 });
       sim.setState({ built: [...PLACE_IDS], decorations: [] });
       const run = () => {
         for (let i = 0; i < 90; i++) sim.update(1 / 30);

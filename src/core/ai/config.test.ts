@@ -55,7 +55,10 @@ describe('sanitizeAiConfig', () => {
 });
 
 describe('device-local storage', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   it('stores under a prefix that backup/sync ("nghe-noi-am:") never enumerate', async () => {
     const { map } = stubStorage();
@@ -89,6 +92,8 @@ describe('device-local storage', () => {
   });
 
   it('after the default provider is deleted, the one that took over stays in use when another is added or edited', async () => {
+    // before OpenAI stops its speech models (2027-01-06: from then on it is no voice provider)
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 1) });
     stubStorage();
     const cfg = await fresh();
     const { aiStatus } = await import('./client');

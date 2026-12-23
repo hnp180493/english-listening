@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OPENAI_KEY, OPENROUTER_KEY, json, mockFetch, sequence } from '../aiTestUtils';
 import { createProviderConfig } from '../config';
 import { AiError } from '../errors';
@@ -176,7 +176,12 @@ describe('openai-compatible (local servers)', () => {
 });
 
 describe('openai tts + models', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  // before OpenAI stops its speech models (2027-01-06: from then on nothing is sent)
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 1) }));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   it('posts /audio/speech with instructions and returns an mp3 blob', async () => {
     const calls = mockFetch(() => new Response(new Uint8Array([0xff, 0xfb, 1, 2]), { status: 200, headers: { 'content-type': 'audio/mpeg' } }));
