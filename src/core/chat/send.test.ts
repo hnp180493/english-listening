@@ -123,6 +123,34 @@ describe('sendChatMessage', () => {
     expect(store.loadChatMemory().people.park).toMatchObject({ notes: [{ text: 'has an exam on Friday' }], summary: { text: memory.summary }, story: { text: memory.story } });
   });
 
+  it('"Quên hết" and "Xóa đoạn chat" by a clock that is behind take what is there, and the next talk is kept', async () => {
+    const { send, store } = await load();
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    const AHEAD = T0 + 300_000; // the other machine's clock is five minutes ahead
+    store.rememberTurn('park', [{ kind: 'fact', text: 'Has a dog', weight: 2 }], 'You talked about dogs.', AHEAD, () => 'note-x', 'You met at the park.');
+    store.appendMessages('park', [{ id: 'old-1', at: AHEAD, from: 'me', text: 'hi' }]);
+    store.forgetAll('park', T0);
+    store.clearChat('park', T0);
+    expect(store.loadChatMemory().people.park).toMatchObject({ notes: [], summary: null, story: null });
+    expect(store.loadChatThreads().threads.park.msgs).toEqual([]);
+    const memory = { notes: [{ kind: 'fact', text: 'has an exam on Friday', weight: 2 }], summary: 'Nam has an exam.', story: 'Nam has an exam on Friday.' };
+    const answer = () => geminiStream(`Good luck!\n@@REVIEW@@\n${JSON.stringify({ mood: 'happy', memory })}`);
+    mockChat(answer);
+    await send.sendChatMessage(ctx, 'I have an exam', { now: () => T0 + 1000 });
+    const kept = () => store.loadChatMemory().people.park;
+    expect(kept()).toMatchObject({ notes: [{ text: 'has an exam on Friday' }], summary: { text: memory.summary }, story: { text: memory.story } });
+    expect(store.loadChatThreads().threads.park.msgs.map((m) => m.text)).toEqual(['I have an exam', 'Good luck!']);
+    // forgotten again within those minutes, also while an answer is on its way
+    mockChat(() => {
+      store.forgetAll('park', T0 + 1500);
+      return answer();
+    });
+    for (const before of ['something', 'nothing']) {
+      await send.sendChatMessage(ctx, 'I have an exam', { now: () => T0 + 1400 });
+      expect(kept(), before + ' was remembered').toMatchObject({ notes: [], summary: null, story: null });
+    }
+  });
+
   it('"Xóa đoạn chat" while the answer is on its way: the message and its answer stay together, in order', async () => {
     const T0 = Date.UTC(2026, 11, 20, 12);
     // (the last clear is by another machine whose clock is ahead)

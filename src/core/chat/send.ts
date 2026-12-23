@@ -105,6 +105,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   if (!text) throw new Error(CHAT_UNUSABLE);
   const clock = opts.now ?? Date.now;
   const sentAt = clock();
+  const forgotten = memoryOf(loadChatMemory(), ctx.who).cleared;
   const face = ctx.medium === 'face';
   // (an errand is acted out, ./task: a real quarrel is not in it, and nothing said in it is kept as true)
   const task = face ? ctx.task : undefined;
@@ -201,7 +202,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   countTurn(face ? 'face' : 'text', text, sentAt);
   // the notes and summary of this answer (a missing or broken part: nothing changes; "Quên hết" pressed since "Gửi": nothing
   // either, they were written from what is now forgotten)
-  if (tail && !task && memoryOf(loadChatMemory(), ctx.who).cleared < sentAt) {
+  if (tail && !task && memoryOf(loadChatMemory(), ctx.who).cleared === forgotten) {
     const { ops, summary, story } = parseMemoryOps(tail.memory, refs);
     if (ops.length || summary || story) rememberTurn(ctx.who, ops, summary, at, (k) => newMsgId(at + k), story);
   }

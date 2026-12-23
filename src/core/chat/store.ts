@@ -4,9 +4,9 @@
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withMark, withNote } from './notes';
-import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction, withReview, withVoiceOpened } from './threads';
+import { emptyThreads, mergeChatThreads, parseThreads, threadOf, withCleared, withMessages, withReaction, withReview, withVoiceOpened } from './threads';
 import type { Reaction } from './reactionKinds';
-import { emptyMemory, mergeChatMemory, parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
+import { emptyMemory, mergeChatMemory, parseMemory, memoryOf, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
 import { emptyProduced, mergeProduced, parseProduced, withDropped, withTurn, withVerdict, type ProducedStore, type Side } from './produced';
 import { dayOf, deviceId } from '../history';
 import type { ChatMistake, ChatMsg, ChatThreads, MessageReview, WritingNote, WritingNotes } from './types';
@@ -135,10 +135,11 @@ export function forgetNote(who: string, id: string, now: number = Date.now()): b
   return next === before ? false : memory.write(next);
 }
 
-/** "Quên hết": the person forgets everything until now. */
+/** "Quên hết": the person forgets everything there is, also what a machine whose clock is ahead has written. */
 export function forgetAll(who: string, now: number = Date.now()): boolean {
   const before = memory.load();
-  const next = withMemoryCleared(before, who, now);
+  const p = memoryOf(before, who);
+  const next = withMemoryCleared(before, who, Math.max(now, p.cleared + 1, p.summary?.at ?? 0, p.story?.at ?? 0, ...p.notes.map((n) => Math.max(n.up, n.gone ?? 0))));
   return next === before ? false : memory.write(next);
 }
 
@@ -186,10 +187,10 @@ export function openVoices(who: string, ids: readonly string[], now: number = Da
   return next === before ? false : threads.write(next);
 }
 
-/** "Xóa đoạn chat": the messages go; the notes (and their cards) stay. */
+/** "Xóa đoạn chat": every message there is goes (as in forgetAll); the notes (and their cards) stay. */
 export function clearChat(who: string, now: number = Date.now()): boolean {
   const before = threads.load();
-  const next = withCleared(before, who, now);
+  const next = withCleared(before, who, Math.max(now, ...threadOf(before, who).msgs.map((m) => m.at)));
   return next === before ? false : threads.write(next);
 }
 

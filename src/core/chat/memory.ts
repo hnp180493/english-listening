@@ -265,17 +265,19 @@ export function memoryRefs(p: PersonMemory): Map<string, string> {
 export function withTurnMemory(m: ChatMemory, who: string, ops: readonly MemoryOp[], summary: string, now: number, newId: (n: number) => string, story = ''): ChatMemory {
   if (!validWho(who)) return m;
   const cur = memoryOf(m, who);
+  // after a "Quên hết" made on a machine whose clock is ahead: what is said since then is not part of it
+  const at = Math.max(now, cur.cleared + 1);
   const notes = [...cur.notes];
   let k = 0;
   for (const op of ops.slice(0, MEMORY_OPS_MAX)) {
     const text = tidyNote(str(op.text, NOTE_MAX));
     if (!text) continue;
     const i = notes.findIndex((n) => !n.gone && (op.id ? n.id === op.id : sameNote(n.text, text)));
-    if (i >= 0) notes[i] = { ...notes[i], kind: op.kind, text, weight: op.weight, up: now };
-    else if (!op.id) notes.push({ id: newId(k++), kind: op.kind, text, weight: op.weight, at: now, up: now });
+    if (i >= 0) notes[i] = { ...notes[i], kind: op.kind, text, weight: op.weight, up: at };
+    else if (!op.id) notes.push({ id: newId(k++), kind: op.kind, text, weight: op.weight, at, up: at });
   }
   const s = str(summary, SUMMARY_MAX);
-  const next = capped({ ...cur, notes, summary: s ? { text: s, at: now } : cur.summary, story: nextStory(cur.story, story, now) });
+  const next = capped({ ...cur, notes, summary: s ? { text: s, at } : cur.summary, story: nextStory(cur.story, story, at) });
   return { version: 1, people: { ...m.people, [who]: next } };
 }
 
