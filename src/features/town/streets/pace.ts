@@ -78,6 +78,16 @@ export function wallSlam(prev: Pt, at: Pt, heading: number, peak: number, dt: nu
 /** Whether touching something now counts as hitting it. */
 export const hitting = (s: Pace, t: number): boolean => t < s.fastUntil;
 
+/**
+ * Whether the rider is touching something: their own circle (radius `body`) with its middle within `reach` of it, or, on
+ * a horse, a part of its body (TownSim.rideParts) as near. Its head stops at a car long before the rider's circle gets
+ * there, so without the parts a horse ridden straight into one never counted as hitting it (2026-12-23).
+ */
+export function touching(at: Pt, body: number, parts: readonly (Pt & { r: number })[], target: Pt, reach: number): boolean {
+  if (Math.hypot(target.x - at.x, target.y - at.y) < reach) return true;
+  return parts.some((q) => Math.hypot(target.x - q.x, target.y - q.y) < reach - body + q.r);
+}
+
 /** A hit is head-on when the way the learner was going points at what they hit (within about 40°). */
 export const HEAD_ON_COS = 0.77;
 export function headOn(prev: Pt | null, at: Pt, target: Pt): boolean {

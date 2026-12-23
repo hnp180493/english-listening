@@ -3,7 +3,7 @@
 // hit (the speed into the thing, harder head-on); a light scrape costs nothing. A worn car shows it (dents, white then
 // black smoke) and is slower; at 0 the engine dies and the learner steps out. Repair at the garage, a tow for the
 // wreck. No explosion, no fire, no injury in a car (Westbay stays non-violent). The hospital is for a fall off a
-// scooter, a motorbike or a horse, and (rarely) a car at its top speed head-on (./accident.ts hospitalAfter).
+// scooter or a motorbike (a horse never: only a scolding), and (rarely) a car at its top speed head-on (./accident.ts hospitalAfter).
 // Pure: ./carWearStore.ts keeps the learner's own cars' wear; the 3D side draws it (three/scene/carWear3d.ts).
 // Every number is a guess (AGENTS.md §9).
 
@@ -11,7 +11,7 @@ import type { VehicleKind } from '../../data/townWorld';
 
 /** A new car. */
 export const DURABILITY_MAX = 100;
-/** Only these wear: a scooter, a horse or a bike has no panels (the rider takes the fall, ./accident.ts). */
+/** Only these wear: a scooter, a horse or a bike has no panels (what its rider takes: ./accident.ts). */
 export const DURABLE_KINDS: readonly VehicleKind[] = ['car', 'sportscar'];
 export const isDurable = (kind: VehicleKind): boolean => DURABLE_KINDS.includes(kind);
 

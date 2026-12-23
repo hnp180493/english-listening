@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEYS, STORAGE_PREFIX, isDeviceLocalKey } from '../storage';
 import { GARAGE } from '../../data/townGarage';
-import { ACCIDENT_CAR_TOP, hospitalCrash } from './accident';
+import { ACCIDENT_CAR_TOP, hospitalCrash, onlyScolded } from './accident';
 import {
   BLACK_SMOKE_BELOW,
   DAMAGE_MAX_ONE_HIT,
@@ -124,11 +124,18 @@ describe('when the learner still goes to the hospital', () => {
   it('a bike never', () => {
     expect(hospitalCrash({ riding: true, kind: 'bike', speed: 12, top: 5.6, headOn: true })).toBe(false);
   });
-  it('a scooter, a motorbike or a horse: a hard crash, as before', () => {
-    for (const kind of ['scooter', 'motorbike', 'horse'] as const) {
+  it('a scooter or a motorbike: a hard crash, as before', () => {
+    for (const kind of ['scooter', 'motorbike'] as const) {
       expect(hospitalCrash({ riding: true, kind, speed: 7, top: 9, headOn: false })).toBe(true);
       expect(hospitalCrash({ riding: true, kind, speed: 6.9, top: 9, headOn: true })).toBe(false);
     }
+  });
+  it('a horse never, however fast or head-on: only a scolding (owner, 2026-12-23)', () => {
+    for (const speed of [7, 7.2, 8.8, 12])
+      for (const headOn of [true, false]) expect(hospitalCrash({ riding: true, kind: 'horse', speed, top: 8.8, headOn })).toBe(false);
+    expect(onlyScolded('horse')).toBe(true);
+    for (const kind of ['bike', 'scooter', 'motorbike', 'car', 'sportscar'] as const) expect(onlyScolded(kind), kind).toBe(false);
+    expect(onlyScolded(null)).toBe(false);
   });
   it('a car: a hard glancing crash, or a head-on at 9 tiles/s, is only damage', () => {
     expect(hospitalCrash({ riding: true, kind: 'car', speed: 9, top, headOn: false })).toBe(false);
