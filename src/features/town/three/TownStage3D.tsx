@@ -10,7 +10,7 @@ import { talkIsFar, TownEngine3D } from './scene/engine3d';
 import { SoftFpsCheck } from '../softStage';
 import { StageResize } from '../StageResize';
 import type { SoftPlace } from '../../../core/town/soft3d';
-
+import { DRAG_PX, StageTouch } from './stageTouch';
 
 /** What the map reads from the engine (engine/stage.ts MapSnapshot). */
 function snapshotOf(e: TownEngine3D | null, marker: Readonly<Record<string, Marker>>): MapSnapshot | null {
@@ -26,12 +26,8 @@ const LAYER = { position: 'absolute', inset: 0, width: '100%', height: '100%', p
 
 /** A lost graphics context gets this long (ms) to come back before the page is told the 3D town is gone. */
 const RESTORE_WAIT_MS = 3000;
-/** A finger held this long (ms) without moving walks the player towards it (shorter is a tap). */
-const HOLD_MS = 220;
-/** A finger moved this far (CSS px) before then is a drag: it walks at once. */
-const DRAG_PX = 12;
-/** A finger lifted within this (ms, by the events' own times) without moving is a tap, whatever the frames did. */
-const TAP_MS = 500;
+/** A click this soon after a finger's lift is that finger's (for a browser whose clicks do not say what made them). */
+const CLICK_AFTER_MS = 700;
 
 export interface TownStage3DProps extends TownStageProps {
   /**
@@ -217,68 +213,32 @@ export default function TownStage3D({
           const r = canvas.getBoundingClientRect();
           return { x: ev.clientX - r.left, y: ev.clientY - r.top };
         };
-        // pointers: a click walks; a left-button drag (past DRAG_PX) turns the view (middle / right too); two fingers pinch
+        // pointers: a click walks; a left-button drag (past DRAG_PX) turns the view (middle / right too); fingers: ./stageTouch.ts
+        const fingers = new StageTouch({ hold: (x, y) => e.holdAt(x, y), holdEnd: () => e.holdEnd(), pinch: (k) => e.zoomBy({ pinch: k }) });
+        // (cinema: a finger pans the view, two pinch; nothing walks)
         const touches = new Map<number, { x: number; y: number }>();
         let drag: { x: number; y: number; turned: number; button: number; turning: boolean } | null = null;
         let pinch = 0;
         let swallowClick = false;
         let swallowTimer = 0;
-        // one finger held still a moment, or dragged, walks the player towards it until it is lifted (owner, 2026-11-25:
-        // "phải click từng chút từng chút"); a quick tap still walks to the place tapped
-        let press: { id: number; x: number; y: number; at: number; moved: boolean; holding: boolean } | null = null;
-        let pressTimer = 0;
-        // the click a held finger causes when it is lifted is not a tap (kept apart from a pinch's)
-        let holdSwallow = false;
-        let holdTimer = 0;
-        const startHold = () => {
-          window.clearTimeout(pressTimer);
-          if (!press || press.holding || touches.size !== 1) return;
-          if (!e.holdAt(press.x, press.y)) {
-            // (a panel just closing, a dip to dark: the finger still down walks as soon as the town takes it)
-            pressTimer = window.setTimeout(startHold, HOLD_MS);
-            return;
-          }
-          press.holding = true;
-          holdSwallow = true;
-        };
-        /** `tap`: the finger was lifted quickly without moving: its click walks as a tap, even if a slow frame let the
-         * hold begin first. */
-        const endHold = (tap = false) => {
-          window.clearTimeout(pressTimer);
-          window.clearTimeout(holdTimer);
-          if (press?.holding) {
-            e.holdEnd();
-            if (tap) holdSwallow = false;
-            else holdTimer = window.setTimeout(() => (holdSwallow = false), 0);
-          }
-          press = null;
-        };
+        // this touch is ours whole (onTouch): no click follows it, its tap is told by its lift
+        let ours = false;
+        // the click after a hold or a pinch, where the browser still makes one, is not a tap
+        let notTap = false;
+        let liftedAt = -Infinity;
         const onDown = (ev: PointerEvent) => {
           const p = local(ev);
           if (ev.pointerType === 'touch') {
-            // the first finger of a new gesture: one whose lift never came would make every press after it a pinch
-            if (ev.isPrimary) touches.clear();
-            touches.set(ev.pointerId, p);
             if (latest.current.cinema) {
-              // (cinema: a finger pans the view, two pinch; nothing walks)
+              if (ev.isPrimary) touches.clear();
+              touches.set(ev.pointerId, p);
               if (touches.size === 2) {
                 const [a, b] = [...touches.values()];
                 pinch = Math.hypot(a.x - b.x, a.y - b.y);
               }
               return;
             }
-            if (touches.size === 1) {
-              press = { id: ev.pointerId, x: p.x, y: p.y, at: ev.timeStamp, moved: false, holding: false };
-              window.clearTimeout(pressTimer);
-              pressTimer = window.setTimeout(startHold, HOLD_MS);
-            } else {
-              // a second finger: a pinch, not a walk
-              endHold();
-            }
-            if (touches.size === 2) {
-              const [a, b] = [...touches.values()];
-              pinch = Math.hypot(a.x - b.x, a.y - b.y);
-            }
+            fingers.down(ev.pointerId, p, ev.timeStamp, ev.isPrimary);
             return;
           }
           // left / middle / right: drag to turn (left only turns after DRAG_PX so a click still walks)
@@ -295,41 +255,20 @@ export default function TownStage3D({
         const onMove = (ev: PointerEvent) => {
           const p = local(ev);
           if (ev.pointerType === 'touch') {
-            if (!touches.has(ev.pointerId)) return;
-            const was = touches.get(ev.pointerId)!;
-            touches.set(ev.pointerId, p);
-            if (latest.current.cinema) {
-              if (touches.size === 1) e.cinemaDrag(p.x - was.x, p.y - was.y, false);
-              else if (touches.size === 2 && pinch > 0) {
-                const [a, b] = [...touches.values()];
-                const d = Math.hypot(a.x - b.x, a.y - b.y);
-                if (d > 0) {
-                  e.zoomBy({ pinch: d / pinch });
-                  pinch = d;
-                }
-              }
+            if (!latest.current.cinema) {
+              fingers.move(ev.pointerId, p);
               return;
             }
-            if (press && press.id === ev.pointerId) {
-              if (press.holding) {
-                press.x = p.x;
-                press.y = p.y;
-                e.holdAt(p.x, p.y);
-              } else if (Math.hypot(p.x - press.x, p.y - press.y) > DRAG_PX) {
-                // a drag walks at once, towards where the finger is now
-                press.moved = true;
-                press.x = p.x;
-                press.y = p.y;
-                startHold();
-              }
-            }
-            if (touches.size === 2 && pinch > 0) {
+            const was = touches.get(ev.pointerId);
+            if (!was) return;
+            touches.set(ev.pointerId, p);
+            if (touches.size === 1) e.cinemaDrag(p.x - was.x, p.y - was.y, false);
+            else if (touches.size === 2 && pinch > 0) {
               const [a, b] = [...touches.values()];
               const d = Math.hypot(a.x - b.x, a.y - b.y);
               if (d > 0) {
                 e.zoomBy({ pinch: d / pinch });
                 pinch = d;
-                swallowClick = true;
               }
             }
             return;
@@ -357,15 +296,18 @@ export default function TownStage3D({
         const onUp = (ev: PointerEvent) => {
           if (ev.pointerType === 'touch') {
             touches.delete(ev.pointerId);
-            if (press && press.id === ev.pointerId) endHold(ev.type === 'pointerup' && !press.moved && ev.timeStamp - press.at < TAP_MS);
             if (touches.size < 2) pinch = 0;
-            if (latest.current.cinema) e.cinemaRelease();
-            // the gesture is over: a click it causes still lands in this task, the next tap walks
-            if (touches.size === 0 && swallowClick) {
-              window.clearTimeout(swallowTimer);
-              swallowTimer = window.setTimeout(() => {
-                swallowClick = false;
-              }, 0);
+            const tap = fingers.up(ev.pointerId, ev.timeStamp, ev.type === 'pointercancel');
+            if (latest.current.cinema) {
+              e.cinemaRelease();
+              return;
+            }
+            notTap = !tap;
+            liftedAt = ev.timeStamp;
+            if (tap && ours) {
+              // (as the click that no longer comes: the keyboard goes to the town, a field's own keyboard shuts)
+              canvas.focus({ preventScroll: true });
+              tapAt(local(ev));
             }
             return;
           }
@@ -383,12 +325,28 @@ export default function TownStage3D({
           }
         };
         const onLeave = () => e.pointerLeave();
-        const onClick = (ev: MouseEvent) => {
-          if (swallowClick || holdSwallow || latest.current.cinema) return;
-          const p = local(ev);
+        const tapAt = (p: { x: number; y: number }) => {
           // arranging the learner's house: a thing of the room clicked (home/HomePanel.tsx)
           if (homeClick.current?.(p.x, p.y)) return;
           e.click(p.x, p.y);
+        };
+        const onClick = (ev: MouseEvent) => {
+          if (swallowClick || latest.current.cinema) return;
+          // (a finger's click: told already, or the end of a hold or a pinch)
+          const kind = (ev as Partial<PointerEvent>).pointerType;
+          if ((ours || notTap) && (kind ? kind === 'touch' : ev.timeStamp - liftedAt < CLICK_AFTER_MS)) return;
+          tapAt(local(ev));
+        };
+        // where a finger has nothing to scroll (full screen, cinema) the touch is the town's whole: the browser's long
+        // press (a menu, a selection) never cancels a finger held still. In the page it stays the browser's, or the page
+        // could not be scrolled past the town.
+        const onTouch = (ev: TouchEvent) => {
+          ours = ev.cancelable && (latest.current.full || latest.current.cinema);
+          if (ours) ev.preventDefault();
+          if (!latest.current.cinema) fingers.count(ev.targetTouches.length, ev.timeStamp);
+        };
+        const onHidden = () => {
+          if (document.hidden) fingers.clear();
         };
         const onWheel = (ev: WheelEvent) => {
           // the wheel scrolls the page past the town, unless the town is the page (full screen), Ctrl / ⌘ is held, or the
@@ -427,6 +385,8 @@ export default function TownStage3D({
         canvas.addEventListener('pointerup', onUp);
         canvas.addEventListener('pointercancel', onUp);
         canvas.addEventListener('pointerleave', onLeave);
+        canvas.addEventListener('touchstart', onTouch, { passive: false });
+        document.addEventListener('visibilitychange', onHidden);
         canvas.addEventListener('click', onClick);
         canvas.addEventListener('wheel', onWheel, { passive: false });
         canvas.addEventListener('contextmenu', onMenu);
@@ -443,6 +403,8 @@ export default function TownStage3D({
           canvas.removeEventListener('pointerup', onUp);
           canvas.removeEventListener('pointercancel', onUp);
           canvas.removeEventListener('pointerleave', onLeave);
+          canvas.removeEventListener('touchstart', onTouch);
+          document.removeEventListener('visibilitychange', onHidden);
           canvas.removeEventListener('click', onClick);
           canvas.removeEventListener('wheel', onWheel);
           canvas.removeEventListener('contextmenu', onMenu);
@@ -450,8 +412,7 @@ export default function TownStage3D({
           canvas.removeEventListener('webglcontextrestored', onRestored);
           window.clearTimeout(lostTimer);
           window.clearTimeout(swallowTimer);
-          window.clearTimeout(pressTimer);
-          window.clearTimeout(holdTimer);
+          fingers.clear();
           window.removeEventListener('keydown', onKey);
           window.removeEventListener('keyup', onKey);
           window.removeEventListener('blur', onBlur);
