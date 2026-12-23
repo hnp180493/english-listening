@@ -72,13 +72,17 @@ export function scannerClipVoice(who: ScanLine['who']): CastVoice | null {
   return null;
 }
 
-let cache: ScannerClipLine[] | null = null;
+const caches: { decoded: ScannerClipLine[] | null; written: ScannerClipLine[] | null } = { decoded: null, written: null };
 
 const plain = (): Look => ({ on: 'foot', colour: null, outfit: null });
 
-/** Every connected line the scanner or the officer can say, once per text and voice. */
-export function scannerClipLines(): ScannerClipLine[] {
-  if (cache) return cache;
+/**
+ * Every connected line the scanner or the officer can say, once per text and voice. `written`: the same lines as they
+ * are written, not decoded, for a count on the screen (decoding the thousands of them blocks the page for seconds).
+ */
+export function scannerClipLines(form: 'decoded' | 'written' = 'decoded'): ScannerClipLine[] {
+  const done = caches[form];
+  if (done) return done;
   const roads = westbayNet().streets.map((s) => s.name);
   const places = DISPATCH_PLACES.map((p) => p.en);
   const things = Object.keys(THING_WORD);
@@ -87,7 +91,7 @@ export function scannerClipLines(): ScannerClipLine[] {
   const take = (line: ScanLine, ref: string) => {
     const voice = scannerClipVoice(line.who);
     if (!voice) return;
-    const text = spoken(line.text);
+    const text = form === 'decoded' ? spoken(line.text) : line.text.trim();
     const key = `${voice.voice}|${voice.accent ?? ''}|${text}`;
     if (!text || seen.has(key)) return;
     seen.add(key);
@@ -162,6 +166,6 @@ export function scannerClipLines(): ScannerClipLine[] {
     }
   }
 
-  cache = out;
+  caches[form] = out;
   return out;
 }

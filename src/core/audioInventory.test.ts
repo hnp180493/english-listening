@@ -150,14 +150,16 @@ describe('audio inventory: every play button of the built-in content is covered 
   it('"Thử giọng" (Cài đặt) with the Gemini clips plays the connected sample: the same clip as decoder example 0', () => {
     expect(defaultInventoryContent().settingsSample).toBe(DEFAULT_TEXT);
     const sample = connectedText(DEFAULT_TEXT, null, EXAMPLE_SAY[DEFAULT_TEXT]);
-    const clip = inv.clips.find((c) => c.key === audioKey('connected', sample));
+    const key = audioKey('connected', sample);
+    const clip = inv.clips.find((c) => c.key === key);
     expect(clip?.sources).toEqual(expect.arrayContaining(['decoder', 'settings']));
   });
 
   it('decoder: only the sample chips the page shows; the hidden examples (reachable only by typing) get no clip of their own', () => {
     expect(defaultInventoryContent().decoderExamples).toEqual(EXAMPLES.slice(0, EXAMPLES_SHOWN));
     for (const ex of EXAMPLES.slice(EXAMPLES_SHOWN)) {
-      const main = inv.clips.find((c) => c.key === audioKey('connected', connectedText(ex, safeDecode(ex), EXAMPLE_SAY[ex])));
+      const key = audioKey('connected', connectedText(ex, safeDecode(ex), EXAMPLE_SAY[ex])); // hashed once, not once per clip
+      const main = inv.clips.find((c) => c.key === key);
       expect(main?.refs.some((r) => r.startsWith('decoder:example')) ?? false, ex).toBe(false);
     }
   });
