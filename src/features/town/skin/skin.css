@@ -774,6 +774,27 @@
   right: var(--town-hud-pad);
   bottom: calc(var(--town-hud-pad) + var(--game-foot) + 108px);
 }
+/* Westbay, under the row at the top: the phone at the edge, the heat under it, the police scanner beside them (their old
+   places were made for smaller pills: the heat lay over the phone, 2026-12-24) */
+.town-page .phone-button,
+.town-page .str-scanner {
+  top: calc(var(--town-hud-pad) + var(--town-hud-row) + 12px);
+}
+.town-page .phone-button {
+  right: var(--town-hud-pad);
+  width: 46px;
+}
+.town-page .str-scanner {
+  right: calc(var(--town-hud-pad) + 56px);
+}
+.town-page .job-heat {
+  top: calc(var(--town-hud-pad) + var(--town-hud-row) + 68px);
+  right: var(--town-hud-pad);
+}
+/* (opened, the scanner is a panel as tall as both: clear of the wider of the two) */
+.town-page .town-stage:has(.job-heat) .str-scanner {
+  right: calc(var(--town-hud-pad) + 84px);
+}
 /* (full screen on a phone: the dock and the main button are lifted over the home bar, these with them) */
 .town-page .town-stage.is-full :is(.town-ride, .town-carradio, .town-ride-shout, .job-mine) {
   margin-bottom: var(--town-safe-b);
@@ -1891,8 +1912,8 @@
     right: var(--town-hud-pad);
   }
   .town-page .town-stage:has(.job-heat) .str-scanner {
-    right: calc(var(--town-hud-pad) + 72px);
-    max-width: min(360px, calc(100% - 2 * var(--town-hud-pad) - 72px));
+    right: calc(var(--town-hud-pad) + 84px);
+    max-width: min(360px, calc(100% - 2 * var(--town-hud-pad) - 84px));
   }
   .town-page.is-bay :is(.town-topleft, .town-stage > .town-quest) {
     max-width: calc(100% - 2 * var(--town-hud-pad) - 52px);

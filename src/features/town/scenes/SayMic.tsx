@@ -5,7 +5,7 @@
 // own service, so it needs the Internet.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, MessageCircle, Mic, Square } from 'lucide-react';
+import { Check, MessageCircle, Mic } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { createRecognizer, recognitionErrorInfo, secureContextOk, speechRecognitionSupported, type Recognizer } from '../../../core/speech';
 import { sayMatch } from './sayCheck';
@@ -122,7 +122,7 @@ export default function SayMic({ line, onSaid, onStop }: { line: string; onSaid:
         )}
         {can && st.k === 'listening' ? (
           <button type="button" className="btn btn-primary" onClick={done} autoFocus>
-            <Icon icon={Square} size={14} />
+            <Icon icon={Check} size={18} strokeWidth={2.5} />
             Nói xong
           </button>
         ) : can && !going ? (

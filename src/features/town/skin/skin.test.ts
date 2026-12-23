@@ -172,6 +172,17 @@ describe('the foot of the stage: nothing to press lies under something else', ()
     expect(said(phone, '.town-page .town-stage:has(.job-heat) .str-scanner', 'max-width')).toContain('min(360px,');
   });
 
+  it('a wide screen: the phone button under the row at the top, the heat under it, the scanner beside them', () => {
+    const from = (sel: string, prop: string) => at(wide, sel, big, prop);
+    const row = said(wide, '.town-page .town-stage', '--town-hud-row');
+    const button = from('.town-page .phone-button', 'top');
+    // (46px pills with an edge of 4px)
+    expect(button).toBeGreaterThanOrEqual(parseInt(big['--town-hud-pad'], 10) + parseInt(row, 10));
+    expect(from('.town-page .job-heat', 'top')).toBeGreaterThanOrEqual(button + 50);
+    expect(from('.town-page .str-scanner', 'right')).toBeGreaterThanOrEqual(from('.town-page .phone-button', 'right') + 46);
+    expect(from('.town-page .town-stage:has(.job-heat) .str-scanner', 'right')).toBeGreaterThanOrEqual(from('.town-page .job-heat', 'right') + 76);
+  });
+
   it('full screen under a notch: whatever hangs from the top moves down with the HUD', () => {
     const page = read('../town.css');
     const rule = page.slice(0, page.indexOf('margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);'));

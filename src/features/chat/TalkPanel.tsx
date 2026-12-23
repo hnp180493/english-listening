@@ -476,7 +476,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
             aria-label={mic.listening ? 'Nói xong' : 'Nói bằng micro'}
             title={mic.listening ? 'Nói xong' : 'Nói bằng micro (tiếng Anh)'}
           >
-            <Icon icon={mic.listening ? Square : Mic} size={mic.listening ? 14 : 18} />
+            <Icon icon={mic.listening ? Square : Mic} size={mic.listening ? 14 : 18} fill={mic.listening ? 'currentColor' : 'none'} />
           </button>
         )}
         <button type="submit" className="btn btn-primary btn-icon chat-send" disabled={busy || !draft.trim()} aria-label="Gửi" title="Gửi (Enter)">

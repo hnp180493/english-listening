@@ -12,7 +12,7 @@
 // said is in the browser's voice (Westbay's people and the new ones; the learner's own lines: PLAYER_VOICE).
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUp, CassetteTape, Ear, Flame, MessageCircle, MessageCircleQuestion, Phone, PhoneIncoming, Radio, Siren, Voicemail, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, CassetteTape, Ear, Eye, MessageCircle, MessageCircleQuestion, Phone, PhoneIncoming, Radio, Siren, Voicemail, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { useShortcuts } from '../../../components/useShortcuts';
@@ -1406,7 +1406,8 @@ export function useCityJob({ jobs, stage, isOpen, free, gone = false, nearId, so
   // ── what is drawn over the stage ──
   const pill = heatLevel(heat) !== 'none' && (
     <span className={'town-pill job-heat is-' + heatLevel(heat)} role="img" aria-label={tl`Độ nóng: ${heat}`} title="Độ nóng: Bayline để ý tới bạn cỡ nào">
-      <Icon icon={Flame} size={16} />
+      {/* (an eye, not a flame: the flame is the streak, in the row above) */}
+      <Icon icon={Eye} size={16} />
       <span className="tabular">{heat}</span>
     </span>
   );

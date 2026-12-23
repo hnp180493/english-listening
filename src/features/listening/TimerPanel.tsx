@@ -154,7 +154,7 @@ function TimerRunning({ timer, defaultSource }: { timer: ListeningTimer; default
                 stopTimer();
               }}
             >
-              <Icon icon={Square} size={15} />
+              <Icon icon={Square} size={15} fill="currentColor" strokeWidth={1.5} />
               Dừng và lưu
             </button>
             <button type="button" className="btn btn-lg" onClick={() => pauseTimer()}>
@@ -176,7 +176,7 @@ function TimerRunning({ timer, defaultSource }: { timer: ListeningTimer; default
                 stopTimer();
               }}
             >
-              <Icon icon={Square} size={15} />
+              <Icon icon={Square} size={15} fill="currentColor" strokeWidth={1.5} />
               Dừng và lưu
             </button>
           </>
