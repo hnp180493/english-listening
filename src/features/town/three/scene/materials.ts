@@ -2,11 +2,13 @@
 // geometry, the glass of windows and the bulbs of lamps (they glow at night), the swaying material of trees, tufts
 // and flowers, and the animated water. Time and sway come in as shared uniforms set once a frame.
 
-import { AdditiveBlending, Color, Vector2, Vector4, DoubleSide, LineBasicMaterial, MeshBasicMaterial, MeshStandardMaterial, type IUniform, type Material, type WebGLProgramParametersWithUniforms } from 'three';
+import { AdditiveBlending, BackSide, Color, Vector2, Vector4, DoubleSide, LineBasicMaterial, MeshBasicMaterial, MeshStandardMaterial, type IUniform, type Material, type WebGLProgramParametersWithUniforms } from 'three';
 import { C } from './palette3d';
 import { addWeather, makeWeatherUniforms, type WeatherUniforms } from './weather3d';
 import { makeSeaMaterial } from './sea';
 import { MOVE_VERTEX } from './motion';
+import { addSurface } from './surfaces';
+import { addGrassShade, addGround, makeGroundUniforms, type GroundUniforms } from './groundMap';
 
 export interface Shared {
   time: IUniform<number>;
@@ -81,13 +83,16 @@ export interface Materials {
   shared: Shared;
   /** Every merged thing: colours in the vertices. */
   std: MeshStandardMaterial;
+  /** The ground: grass, lanes, the square and the shade at the foot of things, painted over plain quads (groundMap.ts). */
+  ground: MeshStandardMaterial;
+  /** Its two textures and where the round square is (terrain.ts sets them). */
+  groundMap: GroundUniforms;
   /**
-   * The same again, for what is drawn as many instances (the traffic, the birds), and for instances with a colour each
-   * (the square's cobbles). One material on single meshes and on instances both made three look its program up again at
-   * every change between them, twice a frame and more (docs/town.md §52).
+   * The same again, for what is drawn as many instances (the traffic, the birds). One material on single meshes and on
+   * instances both made three look its program up again at every change between them, twice a frame and more
+   * (docs/town.md §52).
    */
   stdMany: MeshStandardMaterial;
-  stdTinted: MeshStandardMaterial;
   /** The same, a little brighter (under the pointer). */
   hot: MeshStandardMaterial;
   /** The same, see-through (a house in front of the player). */
@@ -96,13 +101,15 @@ export interface Materials {
   glass: (glow: number) => MeshStandardMaterial;
   /** Lamp bulbs, the cinema's marquee, string lights: glow at night. */
   bulb: MeshStandardMaterial;
-  /** Trees, bushes, tufts and flowers (instanced): sway with the wind. */
+  /** Plants in a mesh of their own (a bought blossom tree, flower beds): sway with the wind. */
   sway: MeshStandardMaterial;
   /**
    * The trees (nature.ts buildTrees): the sway, and each tree's own colour (its instance colour) on the crown only, the
    * trunk left brown (the geometry's `aBark` = 1), so a crown can turn gold or rust without a red trunk.
    */
   tree: MeshStandardMaterial;
+  /** Blades of grass and flowers (foliage.ts): one triangle thin, both sides lit as the ground they stand on. */
+  grass: MeshStandardMaterial;
   /** The small water of props (a fountain, a well, the creek above the falls). */
   water: MeshStandardMaterial;
   /** The sea and the lakes (terrain.ts, backdrop.ts): coloured by the distance from land in its vertex colour (sea.ts). */
@@ -369,7 +376,7 @@ function addMotion(shader: WebGLProgramParametersWithUniforms, shared: Shared): 
 }
 
 /** Add the wind to a material's vertex shader: higher vertices move more, each instance at its own moment. */
-function addSway(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
+function addSway(shader: WebGLProgramParametersWithUniforms, shared: Shared, more = 1): void {
   shader.uniforms.uTime = shared.time;
   shader.uniforms.uSway = shared.sway;
   shader.vertexShader = shader.vertexShader
@@ -384,7 +391,7 @@ function addSway(shader: WebGLProgramParametersWithUniforms, shared: Shared): vo
       #endif
       float swayH = max(0.0, position.y);
       // stronger crown sway (owner 2026-12-11 AFK palms)
-      float swayK = uSway * swayH * swayH * 0.055;
+      float swayK = uSway * swayH * swayH * ${glf(0.055 * more)};
       float swayP = uTime * 1.45 + swayAt.x * 0.7 + swayAt.y * 0.45;
       transformed.x += sin(swayP) * swayK;
       transformed.z += cos(swayP * 0.85 + 1.3) * swayK * 0.7;`,
@@ -435,6 +442,27 @@ export function isRedBulb(c: { r: number; g: number }): boolean {
   return c.r >= 0.7 && c.g < 0.24;
 }
 
+/**
+ * The village's lamp glass (bulbs of C.glow, and no other yellow; 2026-12-23): milky by day, not a mustard ball, and amber
+ * at night, not burnt out to white. Every other light keeps its own colour (string lights, paper lanterns, neon, the red
+ * ones), and so does all of Westbay (uWinVar 1). `isLampGlass` is the same test in TypeScript, for the tests.
+ */
+const LAMP_AMBER = [0.62, 0.42, 0.22] as const;
+const LAMP_GLOW = new Color(C.glow).toArray();
+const LAMP_GLASS = /* glsl */ `
+#include <color_fragment>
+float lampK = (1.0 - uWinVar) * (1.0 - smoothstep(0.03, 0.09, distance(vColor.rgb, vec3(${LAMP_GLOW.map(glf).join(', ')}))));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.88, 0.78), 0.7 * (1.0 - uNight) * lampK);
+`;
+/** How far a bulb (linear vertex colour) is warm lamp glass, 0 … 1. */
+export function isLampGlass(c: { r: number; g: number; b: number }): number {
+  const step = (a: number, b: number, x: number) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  return 1 - step(0.03, 0.09, Math.hypot(c.r - LAMP_GLOW[0], c.g - LAMP_GLOW[1], c.b - LAMP_GLOW[2]));
+}
+
 function addBulb(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
   shader.uniforms.uTime = shared.time;
   shader.uniforms.uSway = shared.sway;
@@ -444,6 +472,12 @@ function addBulb(shader: WebGLProgramParametersWithUniforms, shared: Shared): vo
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uSway;\nvarying vec3 vBulbW;')
     .replace('#include <emissivemap_fragment>', BULB_LIGHT);
+  shader.uniforms.uNight = shared.night;
+  shader.uniforms.uWinVar = shared.winVar;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uNight;\nuniform float uWinVar;')
+    .replace('#include <color_fragment>', LAMP_GLASS)
+    .replace('totalEmissiveRadiance *= vColor.rgb *', `totalEmissiveRadiance *= vColor.rgb * mix(vec3(1.0), vec3(${LAMP_AMBER.map(glf).join(', ')}), uNight * lampK) *`);
 }
 
 /**
@@ -548,20 +582,28 @@ export function makeMaterials(): Materials {
       addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
       addFacade(s, shared);
       addMotion(s, shared);
+      addSurface(s);
     };
-    m.customProgramCacheKey = () => 'town-std-nightflat8';
+    m.customProgramCacheKey = () => 'town-std-surfaces2';
     return m;
   };
   const std = makeStd();
+  const groundMap = makeGroundUniforms();
+  const ground = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, dithering: false });
+  ground.onBeforeCompile = (s) => {
+    addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
+    addGround(s, groundMap);
+  };
+  ground.customProgramCacheKey = () => 'town-ground1';
   const stdMany = makeStd();
-  const stdTinted = makeStd();
   const hot = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, emissive: '#fff4dc', emissiveIntensity: 0.14, dithering: false });
   hot.onBeforeCompile = (s) => {
     addHoles(s, shared);
     addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
     addFacade(s, shared);
+    addSurface(s);
   };
-  hot.customProgramCacheKey = () => 'town-hot-nightflat7';
+  hot.customProgramCacheKey = () => 'town-hot-surfaces2';
   const faded = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false, dithering: false });
   const glassList: { mat: MeshStandardMaterial; glow: number }[] = [];
   let night = 0;
@@ -586,7 +628,7 @@ export function makeMaterials(): Materials {
   // red lights on the tall things, which blink; addBulb)
   const bulb = new MeshStandardMaterial({ vertexColors: true, color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.2, roughness: 0.4 });
   bulb.onBeforeCompile = (s) => addBulb(s, shared);
-  bulb.customProgramCacheKey = () => 'town-bulb-colour1';
+  bulb.customProgramCacheKey = () => 'town-bulb-colour3';
   const sway = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   sway.onBeforeCompile = (s) => {
     addSway(s, shared);
@@ -595,15 +637,29 @@ export function makeMaterials(): Materials {
   };
   sway.dithering = false;
   sway.customProgramCacheKey = () => 'town-sway-nightflat7';
-  const tree = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  // a leaf and a blade are one triangle thin: seen from both sides, always lit by the normal they carry
+  const bothSides = (s: WebGLProgramParametersWithUniforms) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
+  };
+  // (only the far side of a crown casts: thin leaves would speckle themselves with their own shadow)
+  const tree = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: DoubleSide, shadowSide: BackSide, dithering: false });
   tree.onBeforeCompile = (s) => {
     addSway(s, shared);
     addBark(s);
     addHoles(s, shared);
     addWeather(s, shared.weather, { shade: true, mist: true });
+    bothSides(s);
   };
-  tree.dithering = false;
-  tree.customProgramCacheKey = () => 'town-tree-bark1';
+  tree.customProgramCacheKey = () => 'town-tree-leafy1';
+  const grass = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: DoubleSide, dithering: false });
+  grass.onBeforeCompile = (s) => {
+    addSway(s, shared, 1.6);
+    // (wet too: in the rain the lawn round it goes dark; no puddles on petals)
+    addWeather(s, shared.weather, { wet: true, puddles: false, shade: true, mist: true });
+    addGrassShade(s, groundMap);
+    bothSides(s);
+  };
+  grass.customProgramCacheKey = () => 'town-grass1';
   const water = new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.0, transparent: true, opacity: 1, depthWrite: false });
   water.onBeforeCompile = (s) => {
     addWater(s, shared);
@@ -634,18 +690,20 @@ export function makeMaterials(): Materials {
   fish.customProgramCacheKey = () => 'town-fish';
   const halo = new MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
   const cable = new LineBasicMaterial({ color: CABLE_DAY.clone(), transparent: true, opacity: CABLE_OPACITY_DAY, depthWrite: false });
-  const all: Material[] = [std, stdMany, stdTinted, hot, faded, bulb, sway, tree, water, sea, fish, halo, cable];
+  const all: Material[] = [std, ground, stdMany, hot, faded, bulb, sway, tree, grass, water, sea, fish, halo, cable];
   return {
     shared,
     std,
+    ground,
+    groundMap,
     stdMany,
-    stdTinted,
     hot,
     faded,
     glass,
     bulb,
     sway,
     tree,
+    grass,
     water,
     sea,
     fish,

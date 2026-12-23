@@ -52,6 +52,8 @@ export function pickAfloat(world: TownWorld, depth: SeaDepth): Afloat[] {
     const z = -reach + hash2(i, 2, 131) * (S + 2 * reach);
     const d = depth.depthAt(x, z);
     if (d < 2.5 || d > 8) continue;
+    // (a sea buoy has no business in the village pond)
+    if (x > 4 && z > 4 && x < S - 4 && z < S - 4 && world.roads !== 'asphalt') continue;
     if (!clear(x, z, 3, keep) || !clear(x, z, 7, out)) continue;
     out.push({ kind: 'buoy', x, z, r: 0, lamp: out.length % 3 });
   }

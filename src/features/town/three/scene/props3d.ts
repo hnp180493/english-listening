@@ -13,6 +13,7 @@ import { C } from './palette3d';
 import { gableRoof, onFace, pyramid, rel, walls, windowOn, type Kit } from './kit';
 import { BLOCK_INSET, SCENERY_SIZE } from '../../../../core/town/colliders';
 import { treeGeometry } from './nature';
+import { flower, hedgeShape, leafyBall } from './foliage';
 import { WATER_LEVEL } from './terrain';
 import { benchLookAt, lampLookAt } from '../../../../data/townFurniture';
 import { benchPiece, lampPiece } from './streetFurniture';
@@ -104,13 +105,12 @@ const FLOWER_COLS = ['#ff8fab', '#ffd166', '#ffffff', '#c3a6ff', '#ff9f68', '#f7
 function flowerBed(m: Merge, seed: number): void {
   m.add(shapes.cyl(0.4, 0.42, 0.12, 18), C.stone, { y: 0.06 });
   m.add(shapes.cyl(0.35, 0.35, 0.04, 18), C.soil, { y: 0.12 }, { ao: false });
-  for (let i = 0; i < 16; i++) {
+  // a low cushion of leaves, flowers standing out of it: two colours to a bed
+  m.addColored(leafyBall(0.385, 70), { y: 0.13, s: [1, 0.4, 1], ry: seed });
+  for (let i = 0; i < 22; i++) {
     const a = i * 2.39996 + seed;
-    const r = 0.06 + Math.sqrt(i / 16) * 0.27;
-    const x = Math.cos(a) * r;
-    const z = Math.sin(a) * r;
-    m.add(shapes.sphere(0.06, 8, 6), i % 3 ? C.leaf : C.leafDeep, { x, y: 0.17, z }, { ao: false });
-    m.add(shapes.sphere(0.045, 8, 6), FLOWER_COLS[(i + seed) % FLOWER_COLS.length], { x: x * 1.02, y: 0.23, z: z * 1.02 }, { ao: false });
+    const r = 0.03 + Math.sqrt(i / 22) * 0.29;
+    m.addColored(flower(), { x: Math.cos(a) * r, y: 0.17 - r * 0.2, z: Math.sin(a) * r, ry: a, s: 1.1 + hash2(i, seed, 8) * 0.3 }, FLOWER_COLS[(seed * 2 + (i % 3 === 0 ? 1 : 0)) % FLOWER_COLS.length]);
   }
 }
 
@@ -382,11 +382,11 @@ function propPiece(prop: WorldProp, i: number, world: TownWorld, stationBuilt: b
     case 'planter': {
       m.add(shapes.box(0.62, 0.26, 0.42, 0.04, 2), C.wood, { y: 0.13 });
       m.add(shapes.box(0.56, 0.04, 0.36, 0.02, 1), C.soil, { y: 0.27 }, { ao: false });
-      for (let k = 0; k < 8; k++) {
-        const x = -0.22 + (k % 4) * 0.15;
-        const z = k < 4 ? -0.08 : 0.08;
-        m.add(shapes.sphere(0.07, 8, 6), C.leaf, { x, y: 0.33, z }, { ao: false });
-        m.add(shapes.sphere(0.04, 6, 4), FLOWER_COLS[k % FLOWER_COLS.length], { x: x + 0.02, y: 0.4, z: z + 0.02 }, { ao: false });
+      m.addColored(leafyBall(0.21, 60), { y: 0.31, s: [1.4, 0.6, 0.92] });
+      for (let k = 0; k < 11; k++) {
+        const x = -0.23 + (k % 4) * 0.15 + (hash2(i, k, 9) - 0.5) * 0.06;
+        const z = ((k % 3) - 1) * 0.1;
+        m.addColored(flower(), { x, y: 0.31 - Math.abs(x) * 0.12, z, ry: k, s: 1.1 }, FLOWER_COLS[(i + (k % 3 === 0 ? 1 : 0)) % FLOWER_COLS.length]);
       }
       return piece('', i, at, p, 0.5, 0.33);
     }
@@ -455,9 +455,7 @@ export function buildDecorations(world: TownWorld, decorations: readonly string[
   if (has('blossom'))
     spots('blossom').forEach((s, i) => {
       const p = parts();
-      const g = treeGeometry('blossom');
-      p.sway.addColored(g, { s: 1.05 });
-      g.dispose();
+      p.sway.addColored(treeGeometry('blossom'), { s: 1.05 });
       out.push(piece('blossom', i, centre(s), p, 1.45, 0.45));
     });
   if (has('lights')) {
@@ -568,7 +566,7 @@ function stringLights(p: Parts, a: { x: number; y: number; z: number }, b: { x: 
   const len = Math.hypot(b.x - a.x, b.z - a.z);
   const n = Math.max(6, Math.round(len / 0.22));
   const sag = Math.min(0.45, len * 0.12);
-  const cols = ['#ffd27a', '#ff9fb2', '#a9e3ff', '#c8f59a'];
+  const cols = ['#ffc04a', '#ff9fb2', '#a9e3ff', '#c8f59a'];
   let prev: { x: number; y: number; z: number } | null = null;
   for (let k = 0; k <= n; k++) {
     const t = k / n;
@@ -743,7 +741,7 @@ function hut(p: Parts, i: number): void {
   m.add(shapes.box(1.58, 0.06, 1.5, 0.02, 1), C.woodLight, { y: fl });
   const y0 = fl + 0.03;
   const h = 0.8;
-  walls(k, h, wall, { y0 });
+  walls(k, h, wall, { y0, boards: false });
   // plank lines and corner boards
   for (let r = 1; r < 5; r++) m.add(shapes.box(k.W + 0.01, 0.012, k.D + 0.01, 0.004, 1), C.trim, { y: y0 + (h * r) / 5 }, { ao: false, shade: -0.02 });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.add(shapes.box(0.06, h, 0.06, 0.015, 1), C.trim, { x: (sx * k.W) / 2, y: y0 + h / 2, z: (sz * k.D) / 2 }, { ao: false });
@@ -947,10 +945,8 @@ export function buildScenery(world: TownWorld, keep?: (index: number) => boolean
         return;
       }
       case 'bush': {
-        const g = treeGeometry('bush');
-        // (the shape is centred on its foot and 0.3 round: ./nature.ts BUSH_FIT) SCENERY_SIZE.bush round
-        p.sway.addColored(g, { s: SCENERY_SIZE.bush / 0.3 });
-        g.dispose();
+        // (the shape is centred on its foot and 0.3 round: ./foliage.ts BUSH_FIT) SCENERY_SIZE.bush round
+        p.sway.addColored(treeGeometry('bush'), { s: SCENERY_SIZE.bush / 0.3 });
         out.push(piece('', i, at, p, 0.45, SCENERY_SIZE.bush));
         return;
       }
@@ -965,7 +961,7 @@ export function buildScenery(world: TownWorld, keep?: (index: number) => boolean
         const ry = along === 'x' ? 0 : Math.PI / 2;
         if (s.kind === 'hedge') {
           const t = SCENERY_SIZE.hedge * 2;
-          m.add(shapes.box(len - 0.02, 0.5, t, 0.14, 3), C.leafDeep, { y: 0.25, ry }, { top: C.leaf });
+          m.addColored(hedgeShape(len - 0.02, 0.5, t), { ry });
         } else {
           const n = Math.max(2, Math.round(len / 0.5) + 1);
           const c = Math.cos(ry);

@@ -5,6 +5,8 @@
 import { ConeGeometry, ExtrudeGeometry, Shape, type ColorRepresentation } from 'three';
 import { Merge, shapes, type Paint, type Place } from './merge';
 import { C } from './palette3d';
+import { flower, leafyBall } from './foliage';
+import { SURF } from './surfaces';
 
 export interface Kit {
   body: Merge;
@@ -50,10 +52,12 @@ export function rel(p: Place, along: number, up: number, out: number, extra: Pla
   };
 }
 
-/** The walls: a rounded box from y0 up by h, with a stone plinth. */
-export function walls(k: Kit, h: number, color: ColorRepresentation, o: { y0?: number; plinth?: ColorRepresentation; r?: number } = {}): void {
+/** The walls: a rounded box from y0 up by h, with a stone plinth. Boards are drawn on them (surfaces.ts) unless they are brick or stone. */
+export function walls(k: Kit, h: number, color: ColorRepresentation, o: { y0?: number; plinth?: ColorRepresentation; r?: number; boards?: boolean } = {}): void {
   const y0 = o.y0 ?? 0;
+  if (o.boards !== false) k.body.surf(SURF.board);
   k.body.add(shapes.box(k.W, h, k.D, o.r ?? 0.07, 2), color, { y: y0 + h / 2 });
+  k.body.surf(SURF.none);
   if (o.plinth !== undefined && y0 === 0) k.body.add(shapes.box(k.W + 0.08, 0.14, k.D + 0.08, 0.05, 2), o.plinth, { y: 0.07 });
 }
 
@@ -92,7 +96,9 @@ export function gableRoof(k: Kit, y: number, rise: number, color: ColorRepresent
   const mid = run / 2;
   const midY = y + rise - mid * Math.tan(a);
   // the gable ends (in the walls' colour)
+  k.body.surf(SURF.board);
   if (o.wall !== undefined) k.body.add(prism(half * 2, rise, ridge === 'x' ? k.W - 0.02 : k.D - 0.02), o.wall, { y, ry: ridge === 'x' ? 0 : Math.PI / 2 }, { ao: false });
+  k.body.surf(SURF.shingle);
   for (const side of [1, -1]) {
     // the slab's middle on the slope's middle, lifted by half its thickness along its normal
     const out = side * (mid + Math.sin(a) * (t / 2));
@@ -100,6 +106,7 @@ export function gableRoof(k: Kit, y: number, rise: number, color: ColorRepresent
     const place: Place = ridge === 'x' ? { x: 0, y: up, z: out, rx: side * a } : { x: out, y: up, z: 0, rz: -side * a };
     k.body.add(shapes.box(ridge === 'x' ? len : L, t, ridge === 'x' ? L : len, 0.035, 2), color, place, { ao: false });
   }
+  k.body.surf(SURF.none);
   // the ridge cap
   k.body.add(shapes.cyl(t * 0.75, t * 0.75, len + 0.02, 10), o.cap ?? color, ridge === 'x' ? { y: y + rise + t * 0.55, rz: Math.PI / 2 } : { y: y + rise + t * 0.55, rx: Math.PI / 2 }, { ao: false, shade: -0.08 });
   return y + rise + t;
@@ -112,7 +119,9 @@ export function pyramid() {
 
 /** A four-sided (hip) roof: a low pyramid with eaves. Returns its top. */
 export function hipRoof(k: Kit, y: number, rise: number, color: ColorRepresentation, over = 0.14): number {
+  k.body.surf(SURF.shingle);
   k.body.add(pyramid(), color, { y: y + rise / 2, s: [k.W + over * 2, rise, k.D + over * 2] }, { ao: false });
+  k.body.surf(SURF.none);
   k.body.add(shapes.box(k.W + over * 2, 0.08, k.D + over * 2, 0.035, 2), color, { y: y + 0.02 }, { ao: false, shade: -0.06 });
   return y + rise;
 }
@@ -180,8 +189,8 @@ export function flowerBox(k: Kit, f: Place, w: number, v: number): void {
   const n = Math.max(3, Math.round(w / 0.08));
   for (let i = 0; i < n; i++) {
     const a = -w / 2 + 0.05 + (i * (w - 0.1)) / Math.max(1, n - 1);
-    k.body.add(shapes.sphere(0.04, 6, 5), i % 2 ? C.leaf : C.leafDeep, rel(f, a, v + 0.06, 0.08), { ao: false });
-    if (i % 2 === 0) k.body.add(shapes.sphere(0.028, 6, 4), FLOWER_DOTS[(i / 2) % FLOWER_DOTS.length], rel(f, a + 0.01, v + 0.1, 0.11), { ao: false });
+    k.body.addColored(leafyBall(0.07, 10), rel(f, a, v + 0.06, 0.08, { ry: i }));
+    if (i % 2 === 0) k.body.addColored(flower(), rel(f, a + 0.01, v + 0.02, 0.1, { s: 0.75, rx: 0.35 }), FLOWER_DOTS[(i / 2) % FLOWER_DOTS.length]);
   }
 }
 
@@ -216,8 +225,8 @@ export function chimney(k: Kit, x: number, z: number, y: number, h = 0.5, color:
 /** A potted plant at a spot (on the ground beside a door). */
 export function pot(m: Merge, x: number, z: number, y = 0, color: ColorRepresentation = C.coral, paint: Paint = {}): void {
   m.add(shapes.cyl(0.09, 0.07, 0.14, 10), color, { x, y: y + 0.07, z }, paint);
-  m.add(shapes.sphere(0.12, 10, 8), C.leaf, { x, y: y + 0.2, z }, { ao: false });
-  m.add(shapes.sphere(0.035, 6, 4), '#ff8fab', { x: x + 0.05, y: y + 0.28, z: z + 0.04 }, { ao: false });
+  m.addColored(leafyBall(0.16), { x, y: y + 0.2, z, ry: x * 5 + z * 3 });
+  for (let i = 0; i < 3; i++) m.addColored(flower(), { x: x + Math.cos(i * 2.1 + x) * 0.07, y: y + 0.19, z: z + Math.sin(i * 2.1 + x) * 0.07 }, '#ff8fab');
 }
 
 /** A small wooden crate of fruit. */

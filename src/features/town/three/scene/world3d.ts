@@ -1,5 +1,5 @@
-// The whole 3D town as a three.js scene: the ground, nature and the fixed things built once; the places, lots,
-// decorations and projects rebuilt when what is built or bought changes (layoutKey); the light rig for day and
+// The whole 3D town as a three.js scene: the ground and the fixed things built once; the places, lots, decorations and
+// projects rebuilt when what is built or bought changes (layoutKey), the shade on the ground and the grass with them; the light rig for day and
 // night (a soft sun with shadows that follow the camera, a sky-and-ground fill, a few real lamp lights at night near
 // the camera, glowing halos and fireflies). Characters are added by the engine.
 
@@ -8,10 +8,10 @@ import { BUS_THING, groundHeight, type ActivitySpotId, type PlaceId, type TownWo
 import { extraDecorSpots } from '../../engine/extraDecor';
 import type { StageState } from '../../engine/sim';
 import { hash2, middleOf } from './coords';
-import { cropsKey, fireflySpots, lamps, layoutKey, lotState, mapTrees, mapTreeSteps, natureOf, nearestLamps, tufts, type Lamp, type TreeSpot } from './layout';
+import { cropsKey, fireflySpots, lamps, layoutKey, lotState, mapTrees, mapTreeSteps, natureOf, nearestLamps, standingOf, type Lamp, type TreeSpot } from './layout';
 import { CABLE_ORDER, makeMaterials, type Materials } from './materials';
 import { Merge, shapes } from './merge';
-import { buildTrees, buildTufts, type Nature } from './nature';
+import { buildTrees, freeTreeShapes, type Nature } from './nature';
 import { lightRig, windowGlow, C } from './palette3d';
 import type { Aabb } from './pick3d';
 import { buildInn, buildPlace, buildSite, type Thing } from './places3d';
@@ -32,6 +32,9 @@ import { cityLightLook, cityLightStrength, glintLook, seaSkyLook } from './seaLo
 import { gradeNow } from './gradeLook';
 import { emptySlots, LAMP_FADE_S, stepLampSlots, type LampSlot } from './lampSlots';
 import type { GfxFlags } from '../../../../core/town/graphics';
+import { projectColliders } from '../../engine/sim';
+import { buildGrowth, type Growth } from './growth';
+import { lampPools, villageGrade } from './villageLight';
 import { makeSkyDome, type DomeLook, type SkyDome } from './skyDome';
 
 /** Real point lights kept at the lamps nearest the camera's target (a fixed number: no shader rebuilds). */
@@ -84,6 +87,11 @@ export function shadowCenter(at: { x: number; z: number }, texel: number, basis:
   return { x: at.x + da * R.x + db * U.x, y: da * R.y + db * U.y, z: at.z + da * R.z + db * U.z };
 }
 export { SUN_DIR };
+
+/** How much a kind of tree's crown shades the grass under it (a bush stands on its own shade). */
+const CROWN_SHADE: Readonly<Record<TreeSpot['kind'], number>> = { round: 1, blossom: 1, pine: 0.9, palm: 0.4, bush: 0 };
+/** How strong the pools under the village's lamps are. */
+const VILLAGE_POOLS = 0.42;
 
 /** The shadow box's half size goes in steps of this many tiles (a zoom easing does not resize it every frame). */
 const SHADOW_REACH_STEP = 2;
@@ -158,8 +166,10 @@ export class TownScene {
   private terrain: Terrain;
   /** The sea round the island and the mountains behind it (a world with a coast only). */
   private backdrop: Backdrop | null = null;
-  private trees: Nature;
-  private tuftLayer: Nature;
+  /** The map's trees as far as the town has grown (growTrees: with the first layout). */
+  private trees: Nature | null = null;
+  /** Grass and flowers, round what stands (growth.ts; grown in backdropSteps, before the town is first drawn). */
+  private readonly growth: Growth;
   /** The sky round the camera (skyDome.ts): one draw call, after everything opaque. */
   readonly dome: SkyDome;
   /** Where the camera was and how far off trees turn to their far shape (setView), for nature made later. */
@@ -170,7 +180,7 @@ export class TownScene {
    * town has grown when the page opened (`treesFor`: the step they were built for, GROW_ALL = all of them), and the
    * trees of a corner rising now in a few clusters of their own (`risingTrees`, gone at the next layout).
    */
-  private treesFor = GROW_ALL;
+  private treesFor = -1;
   private treeSteps: number[] | null = null;
   private risingTrees: Nature[] = [];
   private layoutFor = '';
@@ -187,6 +197,8 @@ export class TownScene {
   readonly places = new Map<PlaceId, PlaceView>();
   readonly activities = new Map<ActivitySpotId, { box: Aabb; top: number; at: { x: number; z: number } }>();
   private lampList: Lamp[] = [];
+  /** The pools of light under the village's lamps ("Đồ họa": with nightGlow, as Westbay's `pools`). */
+  private villagePools: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
   private lightsAt = -1;
   /** The lamp lights' lamps and how far faded in (lampSlots.ts), the lamps nearest now, the last fade step's time. */
   private readonly lampSlots: LampSlot[] = emptySlots(LAMP_LIGHTS);
@@ -209,6 +221,8 @@ export class TownScene {
   private grown = GROW_ALL;
   private lightsFan: Searchlights | null = null;
   private gfxTrees = 1;
+  private gfxLeafy = true;
+  private gfxGlow = true;
   /** Westbay (asphalt streets): the city's own light and grade. */
   private readonly city: boolean;
   /** The light's direction as the shadows are drawn now (moved in small steps: setSun) and its strength (sunAt). */
@@ -240,10 +254,8 @@ export class TownScene {
     this.scene.add(this.dome.mesh);
     this.terrain = buildTerrain(world, this.mats);
     this.staticGroup.add(this.terrain.group);
-    this.trees = buildTrees([...mapTrees(world), ...avenueSpots(world).trees], this.mats, true, this.lift);
-    this.staticGroup.add(this.trees.group);
-    this.tuftLayer = buildTufts(tufts(world), this.mats, this.lift);
-    this.staticGroup.add(this.tuftLayer.group);
+    this.growth = buildGrowth(world, this.mats, this.lift, this.terrain.ground.laneAt);
+    this.staticGroup.add(this.growth.group);
 
     // the light rig
     this.hemi = new HemisphereLight('#ffffff', '#ffffff', 1);
@@ -327,6 +339,15 @@ export class TownScene {
     const p = new Points(g, mat);
     p.frustumCulled = false;
     return p;
+  }
+
+  /**
+   * The ground's painting and the grass for what the last layout stood on it, in steps of a few milliseconds. The engine
+   * runs them behind the loading card, before the town is first drawn; until then the lawn is bare and unpainted.
+   */
+  *groundSteps(): Generator<void, void, void> {
+    yield* this.terrain.ground.steps();
+    yield* this.growth.steps();
   }
 
   /**
@@ -441,9 +462,7 @@ export class TownScene {
       }
     }
     if (lotTrees.length > 0) {
-      this.lotTrees = buildTrees(lotTrees, this.mats, this.castShadows, this.lift);
-      this.lotTrees.setShare?.(this.gfxTrees);
-      if (this.view) this.lotTrees.lod?.(this.view.cam, this.view.far);
+      this.lotTrees = this.asSeen(buildTrees(lotTrees, this.mats, this.castShadows, this.lift, this.city));
       this.dynamicGroup.add(this.lotTrees.group);
     }
     const sg = stones.build();
@@ -571,6 +590,25 @@ export class TownScene {
         hp.push(b.obj.position.x, 1.5, b.obj.position.z);
       }
     }
+    if (!this.city) {
+      const g = lampPools(this.lampList, this.lift);
+      if (this.villagePools) {
+        this.villagePools.geometry.dispose();
+        this.villagePools.geometry = g;
+      } else {
+        this.villagePools = new Mesh(g, new MeshBasicMaterial({ color: '#ffb35c', map: this.glowTex, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending }));
+        this.villagePools.frustumCulled = false;
+        this.villagePools.renderOrder = 1;
+        this.villagePools.name = 'village-pools';
+        this.villagePools.visible = this.gfxGlow;
+        this.scene.add(this.villagePools);
+      }
+      this.villagePools.material.opacity = VILLAGE_POOLS * lightRig(this.night).lamps;
+    }
+    // the shade at the foot of what stands, and the grass round it
+    const st = standingOf(world, state, projectColliders(state.extraDecor));
+    this.terrain.ground.stand([...st.solid, ...st.trunks], st.trees.filter((t) => t.kind !== 'bush').map((t) => ({ x: t.x, z: t.z, k: CROWN_SHADE[t.kind] })));
+    this.growth.stand(st);
     this.haloGeo.dispose();
     this.haloGeo = new BufferGeometry();
     this.haloGeo.setAttribute('position', new Float32BufferAttribute(hp, 3));
@@ -580,23 +618,37 @@ export class TownScene {
     return true;
   }
 
+  /** Trees made now, drawn as "Đồ họa" and the camera have them (setGfx, setView). */
+  private asSeen(n: Nature): Nature {
+    n.setShare?.(this.gfxTrees);
+    if (this.view) n.lod?.(this.view.cam, this.view.far, this.gfxLeafy);
+    return n;
+  }
+
+  /** Every group of trees in the town now. */
+  private *woods(): Generator<Nature> {
+    if (this.trees) yield this.trees;
+    if (this.lotTrees) yield this.lotTrees;
+    yield* this.risingTrees;
+  }
+
   /**
-   * The map's trees as far as the town had grown when the page opened (`risen`): built again only when that cut
-   * changes what is drawn (never for Westbay, whose trees are always there). At full growth they are the very same
-   * cells as before: the draw calls are those of a town that does not grow.
+   * The map's trees as far as the town had grown when the page opened (`risen`): made with the first layout, and again
+   * only when that cut changes what is drawn (never for Westbay, whose trees are always there). At full growth they are
+   * the very same cells as before: the draw calls are those of a town that does not grow.
    */
   private growTrees(risen: number): void {
     const steps = (this.treeSteps ??= mapTreeSteps(this.world));
     const cut = steps.some((k) => k > risen) ? risen : GROW_ALL;
     if (cut === this.treesFor) return;
     this.treesFor = cut;
-    this.staticGroup.remove(this.trees.group);
-    this.trees.dispose();
+    if (this.trees) {
+      this.staticGroup.remove(this.trees.group);
+      this.trees.dispose();
+    }
     const all = mapTrees(this.world);
     const kept = cut < GROW_ALL ? all.filter((_, i) => steps[i] <= cut) : all;
-    this.trees = buildTrees([...kept, ...avenueSpots(this.world).trees], this.mats, true, this.lift);
-    this.trees.setShare?.(this.gfxTrees);
-    if (this.view) this.trees.lod?.(this.view.cam, this.view.far);
+    this.trees = this.asSeen(buildTrees([...kept, ...avenueSpots(this.world).trees], this.mats, true, this.lift, this.city));
     this.staticGroup.add(this.trees.group);
   }
 
@@ -621,8 +673,7 @@ export class TownScene {
 
   /** A cluster of trees rising with its step: its own few instanced meshes, under one object that grows up out of the ground. */
   private addGrove(g: { x: number; z: number; spots: TreeSpot[] }, pop: string, index: number): Built {
-    const nature = buildTrees(g.spots, this.mats, this.castShadows, this.lift);
-    nature.setShare?.(this.gfxTrees);
+    const nature = this.asSeen(buildTrees(g.spots, this.mats, this.castShadows, this.lift, this.city));
     this.risingTrees.push(nature);
     const y = this.lift(g.x, g.z);
     const obj = new Group();
@@ -729,13 +780,15 @@ export class TownScene {
     this.gfxSea = f.seaLandmarks;
     this.gfxFar = f.farCityReach;
     this.mats.shared.glowWin.value = f.nightGlow ? 1 : 0;
+    this.gfxGlow = f.nightGlow;
     if (this.pools) this.pools.visible = f.nightGlow;
+    if (this.villagePools) this.villagePools.visible = f.nightGlow;
     if (this.heroHalos) this.heroHalos.visible = f.nightGlow;
     this.gfxTrees = f.treeShare;
+    this.gfxLeafy = f.leafyNear;
     this.mats.shared.facadeLite.value = f.facadeLite ? 1 : 0;
-    this.trees.setShare?.(f.treeShare);
-    this.lotTrees?.setShare?.(f.treeShare);
-    for (const n of this.risingTrees) n.setShare?.(f.treeShare);
+    for (const n of this.woods()) this.asSeen(n);
+    this.growth.setShare?.(f.grassShare);
     this.applySea();
     // the grade is in the uniforms set by setWeather: set them again now
     this.setWeather(this.cloudNow, this.glowNow);
@@ -768,7 +821,7 @@ export class TownScene {
     this.night = k;
     this.paintMoon();
     this.paintGlint();
-    const rig = lightRig(k);
+    const rig = lightRig(k, this.city);
     this.hemi.color.set(rig.hemiSky);
     this.hemi.groundColor.set(rig.hemiGround);
     // (Westbay: less light from all round and a stronger sun, so the towers have a lit side and a dark side)
@@ -784,6 +837,7 @@ export class TownScene {
     // switching a light or an object on or off would rebuild every shader (a freeze of a second or more)
     (this.halos.material as PointsMaterial).opacity = 0.75 * rig.lamps;
     (this.fireflies.material as PointsMaterial).opacity = Math.max(0, (k - 0.5) * 2);
+    if (this.villagePools) this.villagePools.material.opacity = VILLAGE_POOLS * rig.lamps;
     if (this.pools) (this.pools.material as MeshBasicMaterial).opacity = 0.5 * rig.lamps;
     if (this.heroHalos) (this.heroHalos.material as PointsMaterial).opacity = 0.7 * rig.lamps;
     // the warm light round the walker: the town's small houses only. In Westbay it lit each tower's wall as the walker
@@ -808,9 +862,9 @@ export class TownScene {
     this.glowNow = glow;
     this.paintMoon();
     this.paintGlint();
-    const rig = lightRig(this.night);
+    const rig = lightRig(this.night, this.city);
     const day = 1 - this.night;
-    // (Westbay's own look: a deeper gold at dusk, a rose-lilac fill and the colour grade; the town keeps its old light)
+    // (Westbay's own look: a deeper gold at dusk and a rose-lilac fill)
     this.sun.color.set(rig.sunColor).lerp(this.city ? SKY_GOLD : SKY_GOLD_TOWN, Math.min(1, glow) * (this.city ? 0.85 : 0.8)).lerp(SKY_GREY, cloud * 0.6);
     // city day: hotter sun / clearer air so cinema doesn't read as a muddy diorama (owner 2026-12-11 "xấu vãi")
     this.sunBase = rig.sun * (this.city ? 1.45 : 1) * (1 - 0.62 * cloud * (0.4 + 0.6 * day)) * (1 - 0.18 * glow);
@@ -822,8 +876,8 @@ export class TownScene {
       this.hemi.color.lerp(NIGHT_BLUE, 0.55 * this.night);
       this.hemi.groundColor.lerp(NIGHT_BLUE_GROUND, 0.55 * this.night);
     }
-    // the colour grade of the hour (gradeLook.ts), in the shaders of everything that takes the mist
-    const gr = this.city && this.gfxGrade ? gradeNow(this.night, glow, cloud) : NO_GRADE;
+    // the colour grade of the hour (gradeLook.ts, villageLight.ts), in the shaders of everything that takes the mist
+    const gr = !this.city ? villageGrade(this.night, glow, cloud) : this.gfxGrade ? gradeNow(this.night, glow, cloud) : NO_GRADE;
     const w = this.mats.shared.weather;
     w.grade.value.set(gr.sat, gr.contrast);
     w.gradeHi.value.set(gr.hi.x, gr.hi.y, gr.hi.z);
@@ -879,7 +933,8 @@ export class TownScene {
 
   /**
    * Where the camera is and how far off a tree is drawn in its far shape (nature.ts treeLod): far cells of trees
-   * draw their lighter shape, far cells of grass and flowers nothing. Each frame, before the town is drawn.
+   * draw their lighter shape (at the lighter levels all of them do), far cells of grass and flowers nothing. Each
+   * frame, before the town is drawn.
    */
   setView(cam: { x: number; y: number; z: number }, far: number): void {
     if (this.view) {
@@ -888,9 +943,11 @@ export class TownScene {
       this.view.cam.z = cam.z;
       this.view.far = far;
     } else this.view = { cam: { x: cam.x, y: cam.y, z: cam.z }, far };
-    this.trees.lod?.(cam, far);
-    this.lotTrees?.lod?.(cam, far);
-    this.tuftLayer.lod?.(cam, far);
+    // (every frame: no `woods()`, which makes an object a tree group for the garbage collector)
+    this.trees?.lod?.(cam, far, this.gfxLeafy);
+    this.lotTrees?.lod?.(cam, far, this.gfxLeafy);
+    for (const n of this.risingTrees) n.lod?.(cam, far, this.gfxLeafy);
+    this.growth.lod?.(cam, far, this.gfxLeafy);
   }
 
   /** What the sky dome shows (skyDome.ts domeLook) and its clock (held still for a still stage). */
@@ -924,7 +981,8 @@ export class TownScene {
       w.haze.value = air.haze;
       w.fogColour.value.set(air.fog[0], air.fog[1], air.fog[2]);
     } else {
-      w.haze.value = a.haze;
+      // (a breath of haze by day even when it is clear, so the far trees stand behind the near ones)
+      w.haze.value = Math.max(a.haze, 0.2 * (1 - this.night));
       const [r0, g0, b0] = srgb01(a.mist);
       w.fogColour.value.set(r0, g0, b0);
     }
@@ -991,7 +1049,7 @@ export class TownScene {
       const dt = this.lampT < 0 ? LAMP_FADE_S : Math.min(0.25, Math.max(0, t - this.lampT));
       this.lampT = t;
       stepLampSlots(this.lampSlots, this.lampNear, dt);
-      const rig = lightRig(this.night);
+      const rig = lightRig(this.night, this.city);
       this.lights.forEach((l, i) => {
         const s = this.lampSlots[i];
         if (!s?.lamp || s.k <= 0) {
@@ -1041,8 +1099,11 @@ export class TownScene {
     this.kept.clear();
     this.terrain.dispose();
     this.backdrop?.dispose();
-    this.trees.dispose();
-    this.tuftLayer.dispose();
+    this.trees?.dispose();
+    freeTreeShapes();
+    this.growth.dispose();
+    this.villagePools?.geometry.dispose();
+    this.villagePools?.material.dispose();
     this.haloGeo.dispose();
     (this.halos.material as Material).dispose();
     this.pools?.geometry.dispose();

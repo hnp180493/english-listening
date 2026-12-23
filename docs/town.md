@@ -356,7 +356,7 @@ no picture file, nothing rendered offline.
 | `TownPage.tsx` | the page: wires the store to the stage, owns "a conversation is open / the build panel is open", plays the celebrations; tells the stage when there is no 3D (`flat`); draws the conversation portraits and makes the sound effects' audio context ahead in idle time; frees the offscreen renderer and the shared character materials, hats and props when it leaves |
 | `engine/` | what is not drawing: `sim.ts` (walking, everyday life, conversations, who stands near whom; tested), `life.ts`, `gait.ts`, `stage.ts` (the page ↔ stage contract: `TownStageProps`, `TownStageHandle`, `Near`, `SafeInsets`…), `draw/overlay.ts` (name tags, bubbles, emotes, the sky: Canvas 2D layers over and under the 3D canvas), `particles.ts`, `palette.ts` (the colours of those layers and `HUD_ART`), `spring.ts` (the camera's easing), `extraDecor.ts` (where the town projects stand). No game rule in it |
 | `three/TownStage3D.tsx` | the stage: the sky canvas (kept empty since the sky dome, 2026-12-18), the WebGL canvas, the overlay canvas, input (click / tap to walk, arrows / W A S D, E / Enter / Space, pinch zoom, wheel zoom in full screen, with Ctrl / ⌘ or once the canvas has the keyboard, right-button drag to turn), the handle; a lost graphics context gets 3 s to come back (the town is built again), else the page goes on without the world; with `flat` the same box without the canvases (no 3D): one component either way, so an open panel stays mounted when the world goes |
-| `three/scene/` | `engine3d.ts` (the loop: sim, people, camera, overlay, adaptive quality), `cameraRig.ts` (the camera as pure numbers, tested), `world3d.ts` (the scene: ground, nature, places, lots, props, decorations, projects, lights), `terrain.ts`, `places3d.ts` + `kit.ts` (the thirteen places, the boarding house, construction sites), `props3d.ts` (the fixed things, the decorations, the projects), `nature.ts`, `layout.ts`, `materials.ts`, `palette3d.ts` (colours and the day / night light rigs), `pick3d.ts` (what is under the pointer), `merge.ts`, `coords.ts` |
+| `three/scene/` | `engine3d.ts` (the loop: sim, people, camera, overlay, adaptive quality), `cameraRig.ts` (the camera as pure numbers, tested), `world3d.ts` (the scene: ground, nature, places, lots, props, decorations, projects, lights), `terrain.ts`, `places3d.ts` + `kit.ts` (the thirteen places, the boarding house, construction sites), `props3d.ts` (the fixed things, the decorations, the projects), `nature.ts` (where trees stand, near and far), `foliage.ts` (the shapes of everything with leaves), `growth.ts` (grass and flowers), `groundMap.ts` (the ground's painting), `surfaces.ts` (shingles and boards), `villageLight.ts` (the village's light), `layout.ts`, `materials.ts`, `palette3d.ts` (colours and the day / night light rigs), `pick3d.ts` (what is under the pointer), `merge.ts`, `coords.ts` |
 | `three/chars/`, `three/characters.ts` | the people and pets (contract `three/contracts.ts`): one skinned toon-shaded body each, faces from one shared atlas, hair styles, the nine hats, the eight pets and the cat, props (cup, can, rod, book), the animation brain (`anim.ts`, tested), portraits |
 | `three/offscreen.ts`, `three/thumbs.ts`, `three/loot3d.ts` | the 3D pictures shown outside the stage, all drawn by ONE shared offscreen renderer and copied onto 2D canvases (a browser keeps only a few WebGL contexts): portraits (`chars/portrait.ts`), the build panel's thumbnails, what an egg hatched and the wardrobe's live preview |
 | `three/webgl.ts` | can this browser draw the town (WebGL 2 on a real graphics card)? |
@@ -453,7 +453,7 @@ main button). Checked in headless Edge only (city and town, 1280×800 and 412×8
 street furniture are another session's work, so left alone here): Westbay's streets are asphalt (`TownWorld.roads`,
 `three/scene/terrain.ts`: a dark top a little different tile by tile, no cobbles, a dashed yellow line down the middle
 of every two-lane street, zebra crossings by every junction; the full map and the minimap draw them grey), the town
-keeps its cobbled lanes; two small flocks of birds circle high over the view by day (`three/scene/birds.ts`, one
+keeps its cobbled lanes (painted by the ground's material since 2026-12-23: §57); two small flocks of birds circle high over the view by day (`three/scene/birds.ts`, one
 instanced mesh, home before dark, still under reduced motion). Checked in headless Edge only.
 
 **The main story** (2026-11-26, owner: "thêm nhiệm vụ phong phú hấp dẫn hơn", "cốt truyện phải hay như GTA 6"):
@@ -765,8 +765,8 @@ pointer over a resting camera never changes it. It keeps its tile until the poin
 0.12 tile past the tile's edge (no flicker on a line between two tiles). It is hidden while the pointer is off the
 canvas (or over the HUD, or turning the view), while a direction key is held and until the mouse moves again, and while
 a conversation or a panel is open, and on the player's own tile. It floats `MARK_Y` 0.055 over the ground with a polygon offset (at 0.025 it
-z-fought the plaza's slabs, whose tops are at 0.025, and hid under the cobbles: the flicker the owner saw), and so does
-the goal ring.
+z-fought the plaza's slabs of then, and hid under the cobbles: the flicker the owner saw; both are painted on the ground
+since §57), and so does the goal ring.
 
 **Lots on offer** (`lotsOnOffer` in `shellModel.ts`, tested): only the next `LOTS_ON_OFFER` (3) lots the learner can
 work toward stand in the world as construction sites (fence, cones, wooden frame, planks: `buildSite`) with their
@@ -965,7 +965,7 @@ engine and off in the older sim tests):
   before): a smooth bump 1.6 high with a level top 1.25 tiles round its middle (the viewpoint's two benches stand
   level) falling to 0 at 5.5 tiles, never steeper than about 32°. Its grass and path tiles lie on the height field in
   finer cells with the field's own normals and a little lighter grass up top (`terrain.ts`, `Merge.quadField`); the
-  pebbles of its paths tilt with it; trees, tufts, the benches, the signpost, a lot's stone and the fireflies stand on it
+  path's stones lie on it (painted, §57); trees, grass, the benches, the signpost, a lot's stone and the fireflies stand on it
   (`TownScene.lift`); people, the cat and the pet walk on it (their feet at the ground's height), the goal ring and the
   hovered square lie along the slope (`onGround`), the camera follows the player's height, a talk framed there
   includes it, and the point under the pointer is found on the raised ground (`pick3d.ts rayGround`: marched along
@@ -1433,7 +1433,7 @@ returns focus to "Xây". Shortcuts are listed in `ShortcutsHelp`.
 near-white, and the day rig has less flat light from all round and a warmer sun, so colours no longer wash out.) Day
 in the light theme, night in the dark one (`Settings.theme`, the system scheme when it
 is "system"); a change of theme turns the town over about 1.6 s. The light rig (`palette3d.ts` `DAY_RIG` /
-`NIGHT_RIG`, blended by `lightRig`): a sky-and-ground hemisphere light and a soft sun from the viewer's left whose
+`NIGHT_RIG`, blended by `lightRig`; Westbay's own `CITY_DAY_RIG` / `CITY_NIGHT_RIG` and the village's new ones since §57): a sky-and-ground hemisphere light and a soft sun from the viewer's left whose
 shadow map (PCF, 2048², following the camera, snapped to its texels so shadows do not crawl) covers what is in view;
 ACES tone mapping; no fog (the island ends in the sky canvas behind it). At night the windows glow by each place's
 share of lines understood (`windowGlow(lit)`: a faint glow from the first day), the bulbs, the marquee and the string
@@ -3622,7 +3622,7 @@ in code again.
     (`anim.ts`, for the code body too; `gait-world-check.png`).
   - "cái nền gạch nó ăn mất chân": the path stones stood 0.04 of a tile up, the plaza's slabs 0.025, its curb 0.075,
     and an avatar's shoe is about 0.025 high. Everything laid on the ground is now flatter instead of lifting people
-    (`scene/terrain.ts PAVING_TOP` 0.012, `cobbleRise`, `CURB_H`; `paving.test.ts`): people, pets, vehicles, seats and
+    (`scene/terrain.ts PAVING_TOP` 0.012, `CURB_H`; `paving.test.ts`; since §57 the stones and the plaza are painted, with no height at all): people, pets, vehicles, seats and
     shadows already stand at the ground. Pictures `paving-*-after.png` (the stones by Grace's at night, the plaza).
   - "tóc … cứ chỉa chỉa": three-vrm keeps a spring bone's hit radius, its colliders' radii, its stiffness and gravity
     in the file's metres while only positions follow the scale; drawn at about 0.4 of its file's size, the sphere the
@@ -4405,9 +4405,9 @@ English strings were written by the same model that wrote the code.
   on a screen by an agent (no WebGL where it was made).
 - **Far-off trees are lighter** (`nature.ts treeGeometry(kind, far)`, `treeLod`, `lod`): each cell of trees has a
   second instanced mesh in a far shape (fewer sides to each lobe and trunk; no branches, blossom flowers, coconuts or
-  palm rings: 0.3 to 0.6 of the triangles) sharing the same matrices and colours, shown instead once the cell's nearest
+  palm rings: 0.3 to 0.6 of the triangles; since §57 fewer and bigger leaves, and at Thấp and Tối thiểu every leafy tree stands in it) sharing the same matrices and colours, shown instead once the cell's nearest
   edge is further off than where a tree is about 40 px tall (`treeLod(viewH, fov)`, with a little slack so a cell does
-  not flicker on the line). Grass tufts and flowers stop a little further out (`TUFT_LOD`). From the follow camera all
+  not flicker on the line). Grass tufts and flowers stop a little further out (`growth.ts`). From the follow camera all
   the trees in view are near (nothing changes there); a wide view of the whole map (counted in node, the scene built
   without a GPU) drew 41% fewer triangles in the town (962k → 563k) and 51% fewer in Westbay (1.28M → 633k), and 30%
   / 28% fewer draw calls (the far grass).
@@ -6233,3 +6233,72 @@ nearest one off to a free tile a moment after they arrived; a walk could also be
 out of that rule and of "no walking away from a talk", do not wait for each other, take up a walk that stopped, and are stood
 at their spot after `ASIDE_BY` 6 s at the latest. The spots are `engine/joinSpots.ts`; the test walks the scene at 60 places
 of the town (before: 98 of 240 checks off by up to ~1.5 tiles; now none by more than 0.35). Not watched in 3D.
+## 57. The scenery made anew: ground, plants, light, houses (2026-12-23)
+
+Owner, 2026-12-22: "nghiên cứu cảnh vật xung quanh nữa, hiện tại quá phèn". The research (sixteen findings, four trial packs,
+blind judges, prices) is docs/drafts/scenery-research/README.md; the answer to it was "Làm cả bốn", so the four packs are
+the game now, with no switch and the old code gone.
+
+- **The ground is painted** (`groundMap.ts`, `terrain.ts`). One texture over the walked map says where the lanes run and how
+  dark the ground is under what stands on it; the ground's material draws the rest from it: river stones with worn earth
+  at the lane's ragged edge, the round square as rings of slabs, a lawn with blades and patches. A small tiled detail (made once
+  a page, 66 ms in slices) carries the grain. No stone is a mesh any more: the lanes have no height, so nothing covers a foot.
+  Westbay's streets stay asphalt meshes; its lawns take the same grain.
+- **Shade at the foot of things**: `layout.ts standingOf(world, state, projects)` says what stands NOW (houses built or on
+  offer, grown corners, trees, street things, projects); the texture is darker round it. `TownScene.setLayout` tells the
+  ground and the grass, and they redo only what changed: a purchase costs 5 to 21 ms in all, the shade under 1 ms of it.
+- **Grass and flowers grow by rule** (`growth.ts`, pure `growth()`, tested): thick at the foot of walls and round trunks, in
+  drifts on open lawn, never on a lane as it is painted, a doorstep, the square, a thing, the pavement round Westbay's blocks or
+  past the rounded shore. Kept in cells of 12 tiles; a cell grows again only
+  when what stands in it changed. Colour: the lawn's own at that spot (`terrain.ts lawnAt`).
+- **Leaves** (`foliage.ts`): round trees, blossoms, firs, bushes, hedges, clipped balls and flower beds are clusters of leaf
+  shapes over a dark core, lit as one crown. Every bed, pot, planter and hedge of both worlds uses them. Colliders did not change.
+- **Houses** (`surfaces.ts`, `merge.ts surf()`): rounded shingles and boards drawn by the shader on the shapes there were: no
+  texture and no more triangles. The pattern is worked out per corner, so a street or a bench pays next to nothing for it.
+- **The village's light** (`villageLight.ts`, `palette3d.ts`): a warmer, lower-contrast day, a thin haze far off, a bluer night with
+  pools of light on the ground under the lamps. **Westbay keeps the light it had** (`CITY_DAY_RIG`, `CITY_NIGHT_RIG`): its grade was
+  tried twice before and the owner disliked both.
+- **Levels** (`core/town/graphics.ts`): `leafyNear` (Thấp and Tối thiểu draw every tree in its far shape) and `grassShare` (0.12 / 0.2 /
+  0.7 / 1 / 1 of the clumps).
+- **At opening** the ground, the shade and the grass are made in slices behind the loading card (`groundSteps`, before the sea and
+  the mountains).
+- **Glitter as the camera moves.** The first version of the grass and the firs glittered: many thin stripes of strong contrast,
+  thinner than a pixel. Counted with a camera slid 0.1 tile in 18 steps, pixels that turn from light to dark and back four times or
+  more: see the table. Fixed by wider and fewer blades, a soft step from root to tip, fewer and softer folds on a fir, leaf next to
+  leaf closer in tone. What is left is mostly the edges of crowns. **A new plant: no stripe thinner than about two pixels at the
+  usual zoom, no strong step between neighbours.**
+
+Measured on 2026-12-23 against the commit before (7cfdd1b0), same six spots at 1280 × 720, noon and night. Triangles of the scenery only
+(everybody hidden: who happens to walk by changes the whole count by a third):
+
+| Spot | Thấp, before → now | Cao, before → now |
+|---|---|---|
+| The square | 460k → 338k (−27%) | 675k → 811k (+20%) |
+| Homes | 487k → 361k (−26%) | 723k → 891k (+23%) |
+| A wood | 400k → 293k (−27%) | 638k → 899k (+41%) |
+| The square at night | 456k → 336k (−26%) | 494k → 592k (+20%) |
+| Westbay, a street | 609k → 539k (−11%) | 1,126k → 1,461k (+30%) |
+| Westbay, the park | 660k → 574k (−13%) | 1,327k → 1,783k (+34%) |
+
+Draw calls are about the same. Graphics card time at Cao on the PC of the owner's (RTX 3060 Laptop, another session's 3D page running
+beside it, two runs each in turn, median ms): homes 7.6 / 5.6 → 6.2 / 5.4, Westbay's street 7.5 / 8.4 → 7.0 / 6.0, **Westbay's park 6.4 / 6.9 →
+7.6 / 9.9: heavier there**. Drawn by the CPU alone at Thấp (a very weak machine's worst case, 640 × 360): the square 124 → 94 ms, homes 134 →
+108 ms, Westbay's street 135 → 138 ms. Opening: the same within the noise (town 3.1–3.4 s → 3.2–4.1 s, Westbay 2.7–3.7 s → 2.6–3.2 s).
+None of this says how a weak laptop or a phone runs it.
+
+Glitter (share of the picture's points that turn back and forth four times or more): homes 2.6% → 2.7%, a wood 0.6% → 2.0%, Westbay's street
+1.0% → 2.9%, its park 0.8% → 2.6%. So more than the smooth balls before, less than the first version (3.1–4.2%).
+
+Traps found on the way, each with a test or a comment where it bites:
+- A mesh's culling sphere is made BEFORE `count` is cut to the level's share, else beds of flowers blink out when the level is raised.
+- `mats.tree` throws its shadow from its far sides only: an open cone (a fir's skirt) throws none until it has an underside, and one that
+  follows the ragged hem glitters.
+- The tree shapes are shared by every group of trees: a group's `dispose` leaves them, `freeTreeShapes` lets them go with the stage.
+- `landmarks.ts` sits in the `town-land` chunk (vite.config.ts) because the far city reads it: outside it the chunks import each other
+  in a circle (`node scripts/smoke-build.mjs --circles`).
+- A lamp's milky glass is told from every other yellow bulb by `C.glow` itself: do not give another light that colour.
+
+Seen by an agent in still pictures only (day, night, dawn, dusk, rain, phone width, a new town and a full one, both worlds).
+**Nobody has watched it move, played it on a weak laptop or a phone.** Known and left: the pond, Westbay's box buildings, its lawn's
+strong green, the rain's flat grey, the park stage indoors (`interiors/recipes/d.ts`, still the old plants), and a hitch when day turns
+to night (the sun's shadow goes off and every lit shader is made again: it was so before).

@@ -864,7 +864,9 @@ export class TownEngine3D {
       this.roomSet('cafe');
       await nextFrame();
       if (!this.running) return;
-      // the sea, the mountains and the clouds, behind the card too: the first picture the learner sees has them
+      // the ground's painting and the grass, then the sea, the mountains and the clouds, behind the card too: the first
+      // picture the learner sees has them
+      if (!(await this.inSlices(this.town.groundSteps(), nextFrame))) return;
       if (!(await this.madeBackdrop(nextFrame))) return;
       await nextFrame();
       if (!this.running) return;
@@ -961,7 +963,8 @@ export class TownEngine3D {
       mesh.frustumCulled = false;
       warm.add(mesh);
     };
-    for (const mat of [m.std, m.hot, m.faded, m.glass(0), m.glass(1), m.bulb, m.water, m.sway, m.tree, m.halo]) put(new Mesh(geo, mat));
+    // (the trees' and the grass's materials are drawn as instances only, and are in the town already)
+    for (const mat of [m.std, m.hot, m.faded, m.glass(0), m.glass(1), m.bulb, m.water, m.sway, m.halo]) put(new Mesh(geo, mat));
     // the traffic's cars, their lights and lamps, the dents and the smoke of a worn car (each was compiled in the frame it
     // first showed: 200 ms at the wheel, docs/town.md §52)
     put(new InstancedMesh(geo, m.stdMany, 1));
@@ -3185,15 +3188,17 @@ export class TownEngine3D {
    * §52). False when the stage was stopped meanwhile.
    */
   private async madeBackdrop(nextFrame: () => Promise<void>): Promise<boolean> {
-    const steps = this.town.backdropSteps();
+    if (!(await this.inSlices(this.town.backdropSteps(), nextFrame))) return false;
+    this.town.showBackdrop();
+    return true;
+  }
+
+  /** Work given in small steps, as many between two frames as fit in a slice. False when the stage was stopped meanwhile. */
+  private async inSlices(steps: Iterator<void, unknown>, nextFrame: () => Promise<void>): Promise<boolean> {
     for (;;) {
       const until = performance.now() + BOOT_SLICE_MS;
-      do {
-        if (steps.next().done) {
-          this.town.showBackdrop();
-          return true;
-        }
-      } while (performance.now() < until);
+      do if (steps.next().done) return true;
+      while (performance.now() < until);
       await nextFrame();
       if (!this.running) return false;
     }
@@ -3367,7 +3372,7 @@ export class TownEngine3D {
     this.town.setNight(this.night);
     this.town.setWeather(this.sky.mix.cloud, this.sky.glow * (1 - this.night * 0.5));
     this.skyDirty = false;
-    const rig = lightRig(this.night);
+    const rig = lightRig(this.night, this.world.roads === 'asphalt');
     // Westbay day a touch hotter so soft-renderer / cinema still reads sunny (owner 2026-12-11)
     const cityDayBoost = this.world.roads === 'asphalt' && this.night < 0.4 ? 1.18 : 1;
     this.baseExposure = rig.exposure * cityDayBoost * (1 - 0.14 * this.sky.mix.cloud * (1 - this.night));

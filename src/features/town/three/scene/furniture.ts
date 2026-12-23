@@ -9,6 +9,7 @@ import type { BufferGeometry } from 'three';
 import { GLOBES_SCALE, LAMP_HEIGHT, LANTERN_SCALE } from './layout';
 import { Merge, shapes } from './merge';
 import { C } from './palette3d';
+import { flower as bloom, leafyBall } from './foliage';
 import { SEAT_TOP } from './props3d';
 
 export const FURNITURE_IDS = [
@@ -213,15 +214,15 @@ function pots(m: Merge, sway: Merge): void {
     m.add(shapes.cyl(r, r * 0.78, h, 14), col, { x, y: h / 2, z });
     m.add(shapes.cyl(r * 0.92, r * 0.92, 0.01, 14), C.soilDark, { x, y: h - 0.01, z });
     if (flower) {
-      sway.add(shapes.blob(r * 0.9, 1), C.leaf, { x, y: h + r * 0.55, z });
+      sway.addColored(leafyBall(0.1), { x, y: h + r * 0.55, z, s: r * 12.5 });
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
-        sway.add(shapes.sphere(r * 0.28, 8, 6), flower, { x: x + Math.cos(a) * r * 0.6, y: h + r * 0.9, z: z + Math.sin(a) * r * 0.6 });
+        sway.addColored(bloom(), { x: x + Math.cos(a) * r * 0.6, y: h + r * 0.35, z: z + Math.sin(a) * r * 0.6, s: r * 9 }, flower);
       }
     } else {
       // a little tree in a pot
       m.add(shapes.cyl(0.015, 0.02, 0.2, 6), C.trunk, { x, y: h + 0.1, z });
-      sway.add(shapes.blob(0.12, 1), C.leafDeep, { x, y: h + 0.27, z });
+      sway.addColored(leafyBall(0.155), { x, y: h + 0.27, z });
     }
   };
   pot(-0.18, 0.05, 0.09, 0.14, C.coral, C.butter);

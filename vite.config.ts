@@ -185,6 +185,10 @@ const webBuild: UserConfig['build'] = {
           // the game's own icons and where the drawn people are cut out (skin/GameIcon, portraitCuts.ts): data and pictures that
           // import nothing of the page, out of the TownRoute chunk, which the new look had taken to 518 kB (2026-12-22)
           { name: 'town-skin', test: /src[/\\]features[/\\]town[/\\](skin[/\\](GameIcon|iconOf|bustCell|talkStand)\.tsx?$|portraitCuts\.ts$)/, priority: 1 },
+          // the land round the walked map (the sea's floor, the mountains, the far city, clouds, birds) and what grows on
+          // the map itself: out of the TownRoute chunk, which had reached 500 kB again (2026-12-23). Only the 3D stage
+          // imports them; what they import (three.js, town-rooms, the props' chunk) imports none of them
+          { name: 'town-land', test: /src[/\\]features[/\\]town[/\\]three[/\\]scene[/\\](backdrop|birds|clouds|farCity|farCity3d|fields|growth|landmarks|rail|seaLife|villageLight)\.ts$/, priority: 1 },
           // what the town says about the learner's own life (data/gossip, docs/marriage-plan.md §17): data only, types imported
           { name: 'gossip', test: /src[/\\]data[/\\]gossip[/\\]/ },
           // Westbay's jobs and the dispatch office's calls (data/city/jobs, data/city/dispatch): read by Ôn tập's catalog

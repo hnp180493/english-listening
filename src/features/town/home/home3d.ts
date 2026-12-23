@@ -8,6 +8,7 @@
 import type { Tile } from '../../../data/townWorld';
 import { HOME_BUILT, HOME_FOR_SALE, HOME_SITE } from '../../../data/townHomeSite';
 import { chimney, door, gableRoof, onFace, pot, rel, walls, windowOn, type Kit } from '../three/scene/kit';
+import { flower } from '../three/scene/foliage';
 import { shapes } from '../three/scene/merge';
 import { C } from '../three/scene/palette3d';
 import { kitFor } from '../three/scene/places3d';
@@ -88,7 +89,7 @@ function saleLook(k: Kit, u: number): number {
   for (const [x, z, len, ry] of [[0, hd, hw * 2, 0], [0, -hd, hw * 2, 0], [hw, 0, hd * 2, Math.PI / 2], [-hw, 0, hd * 2, Math.PI / 2]] as const) m.add(shapes.box(len, 0.008, 0.008), C.orange, { x, y: 0.12, z, ry }, { ao: false });
   // wildflowers in the grass
   const flowers = [C.butter, C.rose, C.white, C.lilac];
-  for (let i = 0; i < 9; i++) m.add(shapes.sphere(0.03, 6, 4), flowers[i % 4], { x: -hw + ((i * 0.37) % (hw * 2)), y: 0.04, z: -hd + ((i * 0.61) % (hd * 2)) }, { ao: false });
+  for (let i = 0; i < 9; i++) m.addColored(flower(), { x: -hw + ((i * 0.37) % (hw * 2)), z: -hd + ((i * 0.61) % (hd * 2)), ry: i }, flowers[i % 4]);
   // the board by the lane, beside where the door will be: two posts, red, FOR SALE in white bars, a phone line
   const f = onFace(k, 'front', u, 0, 0.0);
   const b = rel(f, u > 0 ? -0.45 : 0.45, 0, 0.02);

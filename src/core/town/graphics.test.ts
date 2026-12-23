@@ -35,6 +35,8 @@ describe('what each level turns on', () => {
       expect(f[i].pixelRatioMin).toBeGreaterThanOrEqual(f[i - 1].pixelRatioMin);
       expect(f[i].shadowSize).toBeGreaterThanOrEqual(f[i - 1].shadowSize);
       expect(f[i].treeShare).toBeGreaterThanOrEqual(f[i - 1].treeShare);
+      expect(f[i].grassShare).toBeGreaterThanOrEqual(f[i - 1].grassShare);
+      expect(Number(f[i].leafyNear)).toBeGreaterThanOrEqual(Number(f[i - 1].leafyNear));
       expect(f[i].farCityReach).toBeGreaterThanOrEqual(f[i - 1].farCityReach);
       expect(Number(f[i].nightGlow)).toBeGreaterThanOrEqual(Number(f[i - 1].nightGlow));
       expect(Number(f[i].shadows)).toBeGreaterThanOrEqual(Number(f[i - 1].shadows));
@@ -143,6 +145,9 @@ describe('the software level: Tự động on a machine where the CPU draws', ()
     expect(min.pixelRatioMax).toBeLessThan(low.pixelRatioMin);
     expect(min.shadows || min.antialias || min.grade || min.seaLandmarks).toBe(false);
     expect(min.treeShare).toBeLessThan(low.treeShare);
+    expect(min.grassShare).toBeLessThan(low.grassShare);
+    // (the leaves of a near tree are the heavier shape: the two lightest levels go without)
+    expect(min.leafyNear || low.leafyNear).toBe(false);
     expect(min.farCityReach).toBeLessThan(low.farCityReach);
     expect(min.frameCap).toBe(30);
     expect(min.facadeLite).toBe(true);

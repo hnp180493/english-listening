@@ -101,6 +101,17 @@ export class Merge {
   private moves: { from: number; to: number; a: [number, number, number, number] }[] = [];
   private moveOpen: { from: number; a: [number, number, number, number] } | null = null;
 
+  /** Runs of vertices that are shingles or boards (surfaces.ts). */
+  private surfs: { from: number; to: number; k: number }[] = [];
+  private surfOpen: { from: number; k: number } | null = null;
+
+  /** The pieces added from now on are of this surface (surfaces.ts SURF; 0 ends it). */
+  surf(k: number): this {
+    if (this.surfOpen && this.vertexCount > this.surfOpen.from) this.surfs.push({ ...this.surfOpen, to: this.vertexCount });
+    this.surfOpen = k ? { from: this.vertexCount, k } : null;
+    return this;
+  }
+
   constructor(opts: { seed?: boolean } = {}) {
     this.seeded = !!opts.seed;
   }
@@ -169,21 +180,22 @@ export class Merge {
     return this;
   }
 
-  /** Add a geometry that carries its own vertex colours (a tree built by another merge), placed. */
-  addColored(geo: BufferGeometry, p: Place = {}): this {
+  /** Add a geometry that carries its own vertex colours (a tree, a hedge, a flower: foliage.ts), placed; `tint` goes over them. */
+  addColored(geo: BufferGeometry, p: Place = {}, tint: ColorRepresentation = '#ffffff'): this {
     const m = placeMatrix(p, tmpM);
     if (this.base) m.premultiply(this.base);
     nm.getNormalMatrix(m);
     const P = geo.getAttribute('position');
     const N = geo.getAttribute('normal');
     const K = geo.getAttribute('color');
+    colA.set(tint);
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(m);
       n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
       this.pos.push(v.x, v.y, v.z);
       this.norm.push(n.x, n.y, n.z);
-      if (K) this.col.push(K.getX(i), K.getY(i), K.getZ(i));
-      else this.col.push(1, 1, 1);
+      this.col.push(K.getX(i) * colA.r, K.getY(i) * colA.g, K.getZ(i) * colA.b);
+      if (this.seeded) this.sd.push(0.5);
     }
     return this;
   }
@@ -288,6 +300,12 @@ export class Merge {
       const a = new Float32Array(this.vertexCount * 4);
       for (const r of this.moves) for (let i = r.from; i < r.to; i++) a.set(r.a, i * 4);
       g.setAttribute('aMove', new Float32BufferAttribute(a, 4));
+    }
+    this.surf(0);
+    if (this.surfs.length) {
+      const a = new Float32Array(this.vertexCount);
+      for (const r of this.surfs) a.fill(r.k, r.from, r.to);
+      g.setAttribute('aSurf', new Float32BufferAttribute(a, 1));
     }
     g.computeBoundingSphere();
     g.computeBoundingBox();

@@ -5,7 +5,7 @@
 // Seen in a real browser (2026-12-19, scripts/town-look.mjs): the street camera sits about 7 units up and 12 back, the
 // height and reach the flocks flew at, so a bird crossing in front of the lens filled a quarter of the screen as a black
 // slab. They now fly under half the camera's height and shrink away within a few units of it (`flightHeight`,
-// `nearFade`), and are a soft grey instead of near black.
+// `nearFade`), and are small white birds instead of near black planks.
 
 import { InstancedMesh, Matrix4, Object3D, type BufferGeometry, type Material } from 'three';
 import { Merge, shapes } from './merge';
@@ -26,12 +26,15 @@ export function nearFade(dist: number): number {
   return k * k * (3 - 2 * k);
 }
 
-/** A bird: two thin wings in a shallow V and a small body, seen from below or from the side. */
+/** A small white bird: each wing in two parts that taper, in a shallow V, seen from below or from the side. */
 function birdGeometry(): BufferGeometry {
   const m = new Merge();
-  const ink = '#7b808c';
-  for (const s of [-1, 1]) m.add(shapes.box(0.07, 0.012, 0.2, 0.004, 1), ink, { x: 0, y: 0.02, z: s * 0.1, rx: s * 0.35 }, { ao: false });
-  m.add(shapes.box(0.12, 0.03, 0.035, 0.012, 1), ink, { x: 0.01, y: 0, z: 0 }, { ao: false });
+  for (const s of [-1, 1]) {
+    m.add(shapes.cone(0.05, 0.13, 4), '#fbf8f1', { x: 0, y: 0.022, z: s * 0.065, rx: s * 1.18, s: [1, 1, 0.16] }, { ao: false });
+    m.add(shapes.cone(0.032, 0.12, 4), '#c9c4c4', { x: -0.012, y: 0.045, z: s * 0.15, rx: s * 1.62, s: [1, 1, 0.16] }, { ao: false });
+  }
+  m.add(shapes.sphere(0.028, 8, 6), '#fffdf7', { x: 0.01, y: 0.012, s: [2.1, 0.9, 0.9] }, { ao: false });
+  m.add(shapes.cone(0.012, 0.035, 4), '#f2a65a', { x: 0.082, y: 0.012, rz: -Math.PI / 2 }, { ao: false });
   return m.build()!;
 }
 

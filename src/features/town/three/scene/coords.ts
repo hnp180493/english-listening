@@ -5,6 +5,16 @@
 import { hash2 } from '../../../../core/town/colliders';
 import type { Ground, Tile, TownWorld } from '../../../../data/townWorld';
 
+/**
+ * Westbay: the ground a block of flats or a warehouse stands on is pavement, not lawn (its walls stand a little in from
+ * the tile's edge). Tiles as y × size + x: drawn grey (terrain.ts), and no grass on them (layout.ts standingOf).
+ */
+export function pavedTiles(world: TownWorld): Set<number> {
+  const paved = new Set<number>();
+  if (world.roads === 'asphalt') for (const s of world.scenery ?? []) if (s.kind === 'block' || s.kind === 'warehouse') for (const t of s.tiles) paved.add(t.y * world.size + t.x);
+  return paved;
+}
+
 /** A stable pseudo-random number in [0, 1) for a pair of integers (and a seed): one source with core/town/colliders.ts. */
 export { hash2 };
 

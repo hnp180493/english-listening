@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { avenueSpots } from '../../../../core/town/avenueSpots';
+import { treeGeometry } from './nature';
 import { boundsOfCollider, collidersOf, distanceTo, TREE_R, walkWorld, type WalkState } from '../../../../core/town/colliders';
 import { canStep, findPath, NEIGHBOURS, shoreDistance, SHORE_STAND, walkable } from '../../../../core/town/map';
 import { CITY_DECOR_ON, CITY_PLACE_IDS, CITY_ROWS, CITY_SIZE, CITY_VISIT_SPOTS, cityWorldWith } from '../../../../data/cityWorld';
@@ -180,10 +181,18 @@ describe('colliders = what the 3D town shows (docs/town.md §7 "Moving about")',
   }
 
   it('a tree stops a body at its trunk (a bush at its ball), never out under the crown', () => {
-    // the trunk's foot as nature.ts draws it; a crown hides from above where a wider stop would be
-    const trunk = { round: 0.1, blossom: 0.1, pine: 0.09 };
+    // the trunk's foot as it is drawn; a crown hides from above where a wider stop would be
+    const foot = (k: 'round' | 'blossom' | 'pine') => {
+      const g = treeGeometry(k);
+      const [p, bark] = [g.getAttribute('position'), g.getAttribute('aBark')];
+      let r = 0;
+      for (let i = 0; i < p.count; i++) if (bark.getX(i) === 1 && p.getY(i) < 0.05) r = Math.max(r, Math.hypot(p.getX(i), p.getZ(i)));
+      return r;
+    };
+    const trunk = { round: foot('round'), blossom: foot('blossom'), pine: foot('pine') };
     for (const k of ['round', 'blossom', 'pine'] as const) {
-      expect(TREE_R[k]).toBeGreaterThanOrEqual(trunk[k]);
+      // (nature.ts buildTrees draws some up to 1.2 times as wide)
+      expect(TREE_R[k]).toBeGreaterThanOrEqual(trunk[k] * 1.2);
       expect(TREE_R[k]).toBeLessThanOrEqual(trunk[k] + 0.05);
     }
     expect(TREE_R.bush).toBeGreaterThan(0.2);

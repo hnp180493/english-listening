@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DECORATION_IDS, TOWN_WORLD } from '../../../../data/townWorld';
-import { fireflySpots, lampArm, lamps, layoutKey, lotState, mapTrees, natureOf, nearestLamps, occupiedTiles, tufts } from './layout';
+import { fireflySpots, lampArm, lamps, layoutKey, lotState, mapTrees, natureOf, nearestLamps } from './layout';
 import { towardViewer } from './coords';
 import { windowGlow, lightRig, mixHex } from './palette3d';
 
@@ -50,18 +50,6 @@ describe('3D town layout', () => {
     }
   });
 
-  it('puts tufts and flowers only on free grass', () => {
-    const busy = occupiedTiles(W);
-    const list = tufts(W);
-    expect(list.length).toBeGreaterThan(50);
-    for (const t of list) {
-      const x = Math.floor(t.x);
-      const y = Math.floor(t.z);
-      expect(W.rows[y][x]).toBe('.');
-      expect(busy.has(`${x},${y}`)).toBe(false);
-    }
-  });
-
   it('lights the lamps that are bought, and the fixed lanterns', () => {
     const none = lamps(W, { built: [], decorations: [] });
     const all = lamps(W, { built: [], decorations: [...DECORATION_IDS] });
@@ -96,7 +84,9 @@ describe('3D town layout', () => {
   it('blends the light rig from day to night', () => {
     expect(lightRig(0).lamps).toBe(0);
     expect(lightRig(1).lamps).toBe(1);
-    expect(lightRig(0.5).sun).toBeLessThan(lightRig(0).sun);
+    for (const city of [false, true]) expect(lightRig(0.5, city).sun).toBeLessThan(lightRig(0, city).sun);
+    // Westbay keeps the rig it was tuned with (its own grade sits on it), whatever the village's is
+    expect(lightRig(0, true)).toEqual({ hemiSky: '#d2e6ff', hemiGround: '#9fc27c', hemi: 1.2, sunColor: '#ffe9c6', sun: 2.7, exposure: 0.9, fog: '#e9f5ea', glow: 0.12, lamps: 0 });
     expect(mixHex('#000000', '#ffffff', 0.5)).toBe('#808080');
     expect(windowGlow(0)).toBeGreaterThan(0);
     expect(windowGlow(1)).toBe(1);

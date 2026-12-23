@@ -8,6 +8,8 @@ import { awning, chimney, crate, door, flatRoof, gableRoof, hipRoof, newKit, onF
 import { hash2 } from './coords';
 import { Merge, shapes } from './merge';
 import { C } from './palette3d';
+import { flower, hedgeShape } from './foliage';
+import { treeGeometry } from './nature';
 
 /** A built thing ready to become meshes: where it stands, its turn, its merged geometries and how tall it is. */
 export interface Thing {
@@ -359,7 +361,7 @@ const RECIPES: Readonly<Record<PlaceId, Recipe>> = {
     k.body.add(shapes.sphere(0.035, 6, 4), C.white, rel(s, -0.18, 0, 0.03), { ao: false });
     k.body.add(shapes.sphere(0.035, 6, 4), C.rose, rel(s, 0.18, 0, 0.03), { ao: false });
     // hedges round the edge, the front left open for the gate
-    const hedge = (x: number, z: number, w: number, d: number) => k.body.add(shapes.box(w, 0.34, d, 0.12, 3), C.leafDeep, { x, y: 0.17, z }, { top: C.leaf });
+    const hedge = (x: number, z: number, w: number, d: number) => k.body.addColored(hedgeShape(Math.max(w, d), 0.36, Math.min(w, d)), { x, z, ry: w < d ? Math.PI / 2 : 0 });
     hedge(0, -k.D / 2, k.W, 0.24);
     hedge(-k.W / 2, 0, 0.24, k.D);
     hedge(k.W / 2, 0, 0.24, k.D);
@@ -369,15 +371,13 @@ const RECIPES: Readonly<Record<PlaceId, Recipe>> = {
     if (leftW > 0.1) hedge(-k.W / 2 + leftW / 2, k.D / 2, leftW, 0.24);
     if (rightW > 0.1) hedge(k.W / 2 - rightW / 2, k.D / 2, rightW, 0.24);
     // a tree, a pond-blue birdbath and flowers inside
-    k.body.add(shapes.cyl(0.06, 0.08, 0.6, 8), C.trunk, { x: -k.W * 0.18, y: 0.3, z: -k.D * 0.12 });
-    k.body.add(shapes.sphere(0.4, 14, 10), C.leafDeep, { x: -k.W * 0.18, y: 0.92, z: -k.D * 0.12 }, { top: C.leaf });
-    k.body.add(shapes.sphere(0.26, 12, 9), C.leafDeep, { x: -k.W * 0.02, y: 0.78, z: -k.D * 0.2 }, { top: C.leaf });
+    k.body.addColored(treeGeometry('round'), { x: -k.W * 0.16, z: -k.D * 0.14, s: 0.82, ry: 0.6 });
     k.body.add(shapes.cyl(0.05, 0.07, 0.3, 8), C.stone, { x: k.W * 0.2, y: 0.15, z: -k.D * 0.05 });
     k.body.add(shapes.cyl(0.16, 0.1, 0.07, 14), C.stone, { x: k.W * 0.2, y: 0.32, z: -k.D * 0.05 });
     k.body.add(shapes.cyl(0.13, 0.13, 0.02, 14), C.waterShallow, { x: k.W * 0.2, y: 0.355, z: -k.D * 0.05 }, { ao: false });
     for (let i = 0; i < 9; i++) {
       const a = i * 2.39;
-      k.body.add(shapes.sphere(0.05, 6, 5), ['#ff8fab', '#ffd166', '#ffffff', '#c3a6ff'][i % 4], { x: k.W * 0.12 + Math.cos(a) * 0.3, y: 0.06, z: k.D * 0.18 + Math.sin(a) * 0.18 }, { ao: false });
+      k.body.addColored(flower(), { x: k.W * 0.12 + Math.cos(a) * 0.3, z: k.D * 0.18 + Math.sin(a) * 0.18, s: 1.2, ry: a }, ['#ff8fab', '#ffd166', '#ffffff', '#c3a6ff'][i % 4]);
     }
     return 1.4;
   },

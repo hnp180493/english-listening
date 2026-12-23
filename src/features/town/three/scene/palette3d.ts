@@ -3,20 +3,19 @@
 // numbers for day and night, blended by `night` 0..1.
 
 export const C = {
-  grass: '#9ad46b',
-  grassDeep: '#7cc25a',
-  grassLight: '#bfe57c',
+  // (2026-12-23: a meadow a step deeper and warmer than the lime it was, so the lanes and the houses sit on it)
+  grass: '#84b963',
+  grassDeep: '#6ba556',
+  grassLight: '#a3c873',
   earth: '#c99b6d',
   earthDeep: '#9c7354',
   rock: '#a9a3b5',
   sand: '#f3deac',
   sandDeep: '#e2c690',
-  path: '#ead9b8',
+  path: '#dcc193',
   cobble: ['#d4bc94', '#ead4b0', '#c9ae88', '#e0c8a2'] as const,
   plazaA: '#f8e4c4',
   plazaB: '#e8c4a0',
-  plazaC: '#d4a08c',
-  plazaRim: '#c9ae8e',
   waterDeep: '#4fb8c4',
   waterShallow: '#bff0e8',
   pondBed: '#d9c48f',
@@ -47,12 +46,16 @@ export const C = {
   lilac: '#cdb9ef',
   plum: '#9b7cc6',
   cream: '#fff2dc',
-  leaf: '#7cc36b',
-  leafDeep: '#5aa65a',
-  pine: '#4f9c6b',
-  pineDeep: '#3e8660',
-  blossom: '#f8bfd3',
-  trunk: '#9b6b4c',
+  leaf: '#8cc458',
+  leafDeep: '#5c9e48',
+  /** A round tree's crown: under it, its side, its top (foliage.ts). */
+  crownDeep: '#528f47',
+  crown: '#6ba84c',
+  crownTop: '#93c25c',
+  pine: '#5c9f63',
+  pineDeep: '#3f7f57',
+  blossom: '#f7b3c8',
+  trunk: '#a0714f',
   soil: '#a8764f',
   soilDark: '#8a5d3d',
   crop: '#86cf5c',
@@ -62,9 +65,6 @@ export const C = {
   palmLeafDeep: '#4aa35a',
   coconut: '#7a5238',
 } as const;
-
-/** Flower colours scattered on the grass. */
-export const FLOWERS = ['#ffffff', '#ffd8e4', '#ffe38a', '#f6a6c1', '#c9b6ff', '#ffb38a'] as const;
 
 /** The light rig at one end of the day; `lightRig(night)` blends them. */
 export interface Rig {
@@ -81,8 +81,8 @@ export interface Rig {
   lamps: number;
 }
 
-export const DAY_RIG: Rig = {
-  // a warm, clear afternoon: less flat light from all round (it washed the colours out), more of a golden sun
+/** Westbay's light (tuned to the owner's city references): the village's was changed on 2026-12-23, this one was not. */
+export const CITY_DAY_RIG: Rig = {
   hemiSky: '#d2e6ff',
   hemiGround: '#9fc27c',
   hemi: 1.2,
@@ -94,15 +94,42 @@ export const DAY_RIG: Rig = {
   lamps: 0,
 };
 
-export const NIGHT_RIG: Rig = {
-  // a soft, warm-leaning moonlit night: lavender from above, a mauve bounce from the ground (trees stay readable,
-  // grass is not a dark saturated green), the lamps' amber pools on top
+export const CITY_NIGHT_RIG: Rig = {
+  // lavender from above, a mauve bounce from the ground, the lamps' amber pools on top
   hemiSky: '#7c82c4',
   hemiGround: '#5c4658',
   hemi: 1.2,
   sunColor: '#b7c2ff',
   sun: 0.8,
   exposure: 1.08,
+  fog: '#2c2752',
+  glow: 1,
+  lamps: 1,
+};
+
+export const DAY_RIG: Rig = {
+  // a warm, clear afternoon: a honey sun, a lavender shade (the eye reads the two as sunlight), the bounce off a sandy
+  // lane rather than off a green one
+  hemiSky: '#d3dafa',
+  hemiGround: '#cdbb8c',
+  hemi: 1.4,
+  sunColor: '#ffe6c0',
+  sun: 2.7,
+  exposure: 0.9,
+  fog: '#e9f5ea',
+  glow: 0.12,
+  lamps: 0,
+};
+
+export const NIGHT_RIG: Rig = {
+  // a clear blue night, not the day turned down: moonlight enough to read the trees and the lanes by, a mauve bounce
+  // from the ground, the lamps' amber pools on top
+  hemiSky: '#8794e6',
+  hemiGround: '#5d4f78',
+  hemi: 1.5,
+  sunColor: '#c2ceff',
+  sun: 1,
+  exposure: 1.12,
   fog: '#2c2752',
   glow: 1,
   lamps: 1,
@@ -120,23 +147,27 @@ export function mixHex(a: string, b: string, t: number): string {
   return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
 }
 
-/** The light rig `night` of the way from day (0) to night (1). */
-export function lightRig(night: number): Rig {
+/** The light rig `night` of the way from day (0) to night (1): the village's, or Westbay's (`city`). */
+export function lightRig(night: number, city = false): Rig {
   const t = Math.max(0, Math.min(1, night));
   const n = (a: number, b: number) => a + (b - a) * t;
+  const [D, N] = city ? [CITY_DAY_RIG, CITY_NIGHT_RIG] : [DAY_RIG, NIGHT_RIG];
   return {
-    hemiSky: mixHex(DAY_RIG.hemiSky, NIGHT_RIG.hemiSky, t),
-    hemiGround: mixHex(DAY_RIG.hemiGround, NIGHT_RIG.hemiGround, t),
-    hemi: n(DAY_RIG.hemi, NIGHT_RIG.hemi),
-    sunColor: mixHex(DAY_RIG.sunColor, NIGHT_RIG.sunColor, t),
-    sun: n(DAY_RIG.sun, NIGHT_RIG.sun),
-    exposure: n(DAY_RIG.exposure, NIGHT_RIG.exposure),
-    fog: mixHex(DAY_RIG.fog, NIGHT_RIG.fog, t),
-    glow: n(DAY_RIG.glow, NIGHT_RIG.glow),
+    hemiSky: mixHex(D.hemiSky, N.hemiSky, t),
+    hemiGround: mixHex(D.hemiGround, N.hemiGround, t),
+    hemi: n(D.hemi, N.hemi),
+    sunColor: mixHex(D.sunColor, N.sunColor, t),
+    sun: n(D.sun, N.sun),
+    exposure: n(D.exposure, N.exposure),
+    fog: mixHex(D.fog, N.fog, t),
+    glow: n(D.glow, N.glow),
     // the lamps come on in the second half of dusk
     lamps: Math.max(0, Math.min(1, (t - 0.35) / 0.5)),
   };
 }
+
+/** The colours of the little flowers in the park's room (interiors/recipes/d.ts). */
+export const FLOWERS = ['#ffffff', '#ffd8e4', '#ffe38a', '#f6a6c1', '#c9b6ff', '#ffb38a'] as const;
 
 /** How brightly a place's windows glow at night for its share of lines understood (a faint glow from the first day). */
 export function windowGlow(lit: number): number {

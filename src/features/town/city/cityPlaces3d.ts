@@ -20,6 +20,7 @@ import { CylinderGeometry, ExtrudeGeometry, Matrix4, Shape, TorusGeometry, type 
 import { awning, chimney, door, flatRoof, flowerBox, gableRoof, hipRoof, onFace, pot, pyramid, rel, signBoard, walls, windowOn, type Kit } from '../three/scene/kit';
 import { shapes, type Merge, type Place } from '../three/scene/merge';
 import { C } from '../three/scene/palette3d';
+import { leafyBall } from '../three/scene/foliage';
 import { registerRecipes, type Recipe } from '../three/scene/places3d';
 // the harbour's warehouses (scenery of their own kind, registered on import: docs/town.md §32)
 import './warehouses3d';
@@ -213,7 +214,7 @@ function planter(k: Kit, x: number, z: number, w = 0.4, color: ColorRepresentati
   for (let i = 0; i < Math.max(1, Math.round(w / 0.22)); i++) {
     const n = Math.max(1, Math.round(w / 0.22));
     const sx = x - w / 2 + (w / n) * (i + 0.5);
-    k.body.add(shapes.blob(0.12, 1), i % 2 ? C.leaf : C.leafDeep, { x: sx, y: 0.34, z, s: [1, 0.9, 0.9] }, { ao: false });
+    k.body.addColored(leafyBall(0.16), { x: sx, y: 0.33, z, ry: i });
   }
 }
 
@@ -658,7 +659,7 @@ export const CITY_RECIPES: Readonly<Record<string, Recipe>> = {
         if (Math.abs(x) > k.W / 2 - 0.15) continue;
         k.body.add(shapes.cyl(0.11, 0.08, 0.18, 10), C.coral, { x, y: 0.09, z });
         k.body.add(shapes.cyl(0.018, 0.022, 0.3, 5), C.trunk, { x, y: 0.32, z }, { ao: false });
-        k.body.add(shapes.sphere(0.15, 10, 8), C.leafDeep, { x, y: 0.56, z }, { top: C.leaf, ao: false });
+        k.body.addColored(leafyBall(0.19, 60), { x, y: 0.56, z, ry: sd });
         for (let i = 0; i < 4; i++) {
           const a = i * 1.7 + sd;
           k.body.add(shapes.sphere(0.03, 6, 4), C.mustard, { x: x + Math.cos(a) * 0.13, y: 0.54 + (i % 2) * 0.06, z: z + Math.sin(a) * 0.1 + 0.03 }, { ao: false });
@@ -1073,7 +1074,7 @@ export const CITY_RECIPES: Readonly<Record<string, Recipe>> = {
         const stone = '#ece7dd';
         const mull = '#5a6f95';
         const H = 2.7;
-        walls(s, H, stone, { plinth: C.stoneDark });
+        walls(s, H, stone, { plinth: C.stoneDark, boards: false });
         for (const y of [0.92, 1.8]) k.body.add(shapes.box(s.W + 0.05, 0.07, s.D + 0.05, 0.02, 1), C.trim, { y }, { ao: false });
         // the glass: a curtain wall on the front and a band per storey on the sides
         const band = (face: 'front' | 'left' | 'right', len: number) => {
@@ -1189,7 +1190,7 @@ export const CITY_RECIPES: Readonly<Record<string, Recipe>> = {
   vivian: (k, u) => {
     const brick = '#c47a62';
     const H = 1.32;
-    walls(k, H, brick, { plinth: C.stoneDark });
+    walls(k, H, brick, { plinth: C.stoneDark, boards: false });
     // darker bricks here and there on the two walls seen
     for (const face of ['front', 'right'] as const) {
       const len = face === 'front' ? k.W : k.D;
@@ -1552,7 +1553,7 @@ export const CITY_RECIPES: Readonly<Record<string, Recipe>> = {
         const brick = '#b9654f';
         const cream = '#f1e4c8';
         const H = 1.92;
-        walls(s, H, brick, { plinth: C.stoneDark });
+        walls(s, H, brick, { plinth: C.stoneDark, boards: false });
         k.body.add(shapes.box(s.W + 0.06, 0.07, s.D + 0.06, 0.02, 1), cream, { y: 1.13 }, { ao: false });
         // stone corners on the two front corners and the back right one
         for (const [cx, cz] of [
@@ -1632,7 +1633,7 @@ export const CITY_RECIPES: Readonly<Record<string, Recipe>> = {
     Math.max(
       setBack(k, 0.6, (s) => {
         const stone = '#efe6d4';
-        walls(s, 1.5, stone, { plinth: C.stoneDark });
+        walls(s, 1.5, stone, { plinth: C.stoneDark, boards: false });
         door(s, u, { color: C.woodDark, glass: true, w: 0.42, h: 0.74 });
         const f = onFace(s, 'front', u, 0, 0);
         for (const sd of [-1, 1]) {

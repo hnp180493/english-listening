@@ -547,7 +547,7 @@ function drawTree(ctx: CanvasRenderingContext2D, v: MapView, t: Tree, foot: Pt, 
     ctx.fillStyle = ink(C.trunk);
     ctx.fillRect(foot.x - Math.max(1, s * 0.06), foot.y - lift, Math.max(2, s * 0.12), lift);
   }
-  const base = t.kind === 'pine' ? C.pine : t.kind === 'blossom' ? C.blossom : t.kind === 'palm' ? C.palmLeaf : C.leaf;
+  const base = t.kind === 'pine' ? C.pine : t.kind === 'blossom' ? C.blossom : t.kind === 'palm' ? C.palmLeaf : C.crown;
   const light = t.kind === 'pine' ? C.leafDeep : t.kind === 'blossom' ? C.pink : C.grassLight;
   ctx.beginPath();
   ctx.arc(foot.x, foot.y - lift, r, 0, Math.PI * 2);

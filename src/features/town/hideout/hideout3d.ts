@@ -20,7 +20,7 @@ const WALL_H = 1.18;
 
 /** The shell both looks share: brick walls, a stone plinth, a lintel course, a flat roof with a parapet. */
 function shell(k: Kit): number {
-  walls(k, WALL_H, BRICK, { plinth: C.stoneDark });
+  walls(k, WALL_H, BRICK, { plinth: C.stoneDark, boards: false });
   // a darker course of brick under the roof and over the openings
   k.body.add(shapes.box(k.W + 0.03, 0.07, k.D + 0.03, 0.02, 1), BRICK_DARK, { y: WALL_H - 0.12 }, { ao: false });
   return flatRoof(k, WALL_H, C.stoneDark, { ledge: C.stone, h: 0.1 });

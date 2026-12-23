@@ -2,8 +2,10 @@
 // lit by the facade shader. The shaders compile in the browser only: these check what is wired and what is decided.
 import { describe, expect, it } from 'vitest';
 import { Color } from 'three';
-import { ACCENT_STRIP, BULB_LIGHT, isRedBulb, makeMaterials, RED_PULSE_HIGH, RED_PULSE_LOW, RED_PULSE_S, redPulse } from './materials';
+import { ACCENT_STRIP, BULB_LIGHT, isLampGlass, isRedBulb, makeMaterials, RED_PULSE_HIGH, RED_PULSE_LOW, RED_PULSE_S, redPulse } from './materials';
 import { ACCENT_H } from './midrise';
+import { LANTERN_PAPER } from '../../motivation3d';
+import { C } from './palette3d';
 
 const stub = () => ({
   uniforms: {} as Record<string, unknown>,
@@ -21,6 +23,11 @@ describe('bulbs glow in their own colours', () => {
     expect(s.uniforms.uSway).toBe(mats.shared.sway);
     expect(s.fragmentShader).toContain('totalEmissiveRadiance *= vColor.rgb');
     expect(s.vertexShader).toContain('vBulbW =');
+  });
+  it('only warm lamp glass is milky by day and amber at night: a string of coloured lights keeps its colours', () => {
+    expect(isLampGlass(new Color(C.glow))).toBe(1);
+    // (the paper lanterns', the string lights' gold and the taxi's sign among them)
+    for (const other of [...LANTERN_PAPER, '#ffc04a', '#ffd84a', '#ffd9a0', '#ff6a5a', '#ff9fb2', '#bfe3ff', '#c8f59a', '#7fd6ff', '#ffffff']) expect(isLampGlass(new Color(other))).toBeLessThan(0.1);
   });
   it('only the red lights blink: aviation red yes; gold, amber, pink and cool white no', () => {
     const lin = (hex: string) => new Color(hex);

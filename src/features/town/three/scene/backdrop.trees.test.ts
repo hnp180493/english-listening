@@ -38,8 +38,8 @@ describe('the range: mixed woods with their shadows', () => {
   for (const [name, world] of [['the town', TOWN_WORLD], ['Westbay', CITY_WORLD]] as const) {
     it(`${name}: broadleaf clumps among the pines, a few autumn ones, a dark patch under every tree`, () => {
       const k = census(world);
-      // 18 vertices of patch a tree; a broadleaf 36 crown vertices
-      const trees = k.blob / 18;
+      // the middle of a patch: 6 vertices a tree (its edge is the ground's own colour); a broadleaf 36 crown vertices
+      const trees = k.blob / 6;
       expect(trees).toBeGreaterThan(150);
       const broadTrees = (k.broad + k.autumn) / 36;
       expect(broadTrees / trees).toBeGreaterThan(0.08);

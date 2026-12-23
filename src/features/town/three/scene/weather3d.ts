@@ -51,6 +51,8 @@ export function makeWeatherUniforms(): WeatherUniforms {
 export interface WeatherParts {
   /** Wet ground and puddles (the vertex-coloured standard material: the ground, buildings, props). */
   wet?: boolean;
+  /** With `wet`: puddles on it (left out = yes); not on the blades and petals that stand on the ground. */
+  puddles?: boolean;
   /** Cloud shadows. */
   shade?: boolean;
   /** Mist. */
@@ -158,7 +160,7 @@ export function addWeather(shader: WebGLProgramParametersWithUniforms, w: Weathe
     }`,
   );
   let f = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON);
-  if (parts.wet) f = f.replace('#include <lights_physical_fragment>', WET + '\n#include <lights_physical_fragment>');
+  if (parts.wet) f = f.replace('#include <lights_physical_fragment>', (parts.puddles === false ? WET.replace('float wxPud = ', 'float wxPud = 0.0 * ') : WET) + '\n#include <lights_physical_fragment>');
   if (parts.shade) f = f.replace('#include <aomap_fragment>', SHADE + '\n#include <aomap_fragment>');
   if (parts.mist) f = f.replace('#include <fog_fragment>', '#include <fog_fragment>\n' + GRADE + '\n' + MIST);
   shader.fragmentShader = f;

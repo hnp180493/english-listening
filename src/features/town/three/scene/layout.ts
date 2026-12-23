@@ -1,14 +1,15 @@
 // What stands where in the 3D town, worked out from the world (data/townWorld.ts) and the stage state, without any
-// three.js: which lots are built, construction sites or nature, the trees, the tufts and flowers on free grass, the
-// lamps that light the night, the fireflies. Pure and tested; the scene builders only turn it into meshes.
+// three.js: which lots are built, construction sites or nature, the trees, what stands on the ground now (the shade and
+// the grass follow it), the lamps that light the night, the fireflies. Pure and tested; the scene builders only turn it into meshes.
 
-import { lotNature, lotOf, treesOf } from '../../../../core/town/colliders';
-import type { DecorationId, PlaceId, Tile, TownWorld, WorldPlace } from '../../../../data/townWorld';
+import { lotNature, lotOf, treesOf, walkWorld } from '../../../../core/town/colliders';
+import type { Collider, DecorationId, PlaceId, Tile, TownWorld, WorldPlace } from '../../../../data/townWorld';
+import { HOME_FOR_SALE } from '../../../../data/townHomeSite';
 import { lampLookAt, type LampLook } from '../../../../data/townFurniture';
 import type { StageState } from '../../engine/sim';
 import { avenueSpots } from '../../../../core/town/avenueSpots';
-import { GROW_ALL, propStepsOf, treeStep } from '../../../../core/town/grow';
-import { hash2, middleOf } from './coords';
+import { furnitureStepsOf, GROW_ALL, propStepsOf, treeStep } from '../../../../core/town/grow';
+import { hash2, middleOf, pavedTiles } from './coords';
 
 export type LotState = 'built' | 'site' | 'nature';
 
@@ -56,60 +57,63 @@ export function natureOf(p: Pick<WorldPlace, 'id' | 'x' | 'y' | 'w' | 'd'>): { t
   return { trees: n.trees.map((t) => ({ x: t.x, z: t.y, kind: t.kind, scale: t.scale, seed: t.seed })), stones: n.stones.map((s) => ({ x: s.x, z: s.y, s: s.s })) };
 }
 
-/** Tiles where nothing stands (no place, prop or solid decoration), as a set of "x,y". */
-export function occupiedTiles(world: TownWorld): Set<string> {
-  const out = new Set<string>();
-  const add = (t: Tile) => out.add(`${Math.floor(t.x)},${Math.floor(t.y)}`);
-  for (const p of world.places) for (let y = p.y; y < p.y + p.d; y++) for (let x = p.x; x < p.x + p.w; x++) add({ x, y });
-  for (const prop of world.props) prop.tiles.forEach(add);
-  for (const spots of Object.values(world.decorations)) for (const s of spots) if (s.solid) add(s);
-  if (world.activities) for (const a of Object.values(world.activities)) add(a.stand);
-  for (const f of world.furniture ?? []) add(f);
-  return out;
+/** What stands on the ground in a state: the shade round it (groundMap.ts) and the grass (growth.ts) follow this one list. */
+export interface Standing {
+  /** Walls, posts, fences, bushes and things (core/town/colliders.ts), as big as they are drawn; no trunks. */
+  solid: readonly Collider[];
+  /** The trees that stand, wherever they come from: the map's, an avenue's, an empty lot's, the blossoms bought. */
+  trees: readonly TreeSpot[];
+  /** Their trunks. */
+  trunks: readonly Collider[];
+  /** Tiles ("x,y") no grass grows on whatever stands beside them: a doorstep, a thing's own tile, where people stand. */
+  bare: ReadonlySet<string>;
 }
 
-export interface Tuft {
-  x: number;
-  z: number;
-  /** 'grass' a tuft; 'flower' a small flower of colour `c` (index into FLOWERS). */
-  kind: 'grass' | 'flower';
-  c: number;
-  s: number;
-  rot: number;
-}
+const isTrunk = (what: string) => /^(tree|avenue-tree|lot|decor:blossom):/.test(what);
 
 /**
- * Grass tufts and little flowers on free grass ('.' tiles nothing stands on), a few per tile, sparser on a big
- * map; none on a tile somebody stands at for an activity.
+ * What stands now. `projects`: the colliders of the town projects bought (engine/sim.ts projectColliders, which this
+ * module leaves to its caller).
  */
-export function tufts(world: TownWorld, density = 1): Tuft[] {
-  const busy = occupiedTiles(world);
-  const life = world.life;
-  if (life) {
-    for (const s of life.seats) busy.add(`${Math.floor(s.x)},${Math.floor(s.y)}`);
-  }
-  const out: Tuft[] = [];
-  const per = Math.max(0.6, Math.min(2.2, (2.2 * 21 * 21) / (world.size * world.size))) * density;
-  for (let y = 0; y < world.size; y++) {
-    const row = world.rows[y] ?? '';
-    for (let x = 0; x < world.size; x++) {
-      if (row[x] !== '.' || busy.has(`${x},${y}`)) continue;
-      const n = Math.floor(per + hash2(x, y, 21));
-      for (let i = 0; i < n; i++) {
-        // a few more wildflowers so the lanes read less bare (owner 2026-12-11, thị trấn)
-        const flower = hash2(x, y, 30 + i) < 0.36;
-        out.push({
-          x: x + 0.12 + hash2(x, y, 40 + i) * 0.76,
-          z: y + 0.12 + hash2(x, y, 50 + i) * 0.76,
-          kind: flower ? 'flower' : 'grass',
-          c: Math.floor(hash2(x, y, 60 + i) * 6),
-          s: 0.75 + hash2(x, y, 70 + i) * 0.5,
-          rot: hash2(x, y, 80 + i) * Math.PI * 2,
-        });
-      }
+export function standingOf(world: TownWorld, state: Pick<StageState, 'built' | 'sites' | 'decorations' | 'extraDecor' | 'grown'>, projects: readonly Collider[] = []): Standing {
+  const grown = state.grown ?? GROW_ALL;
+  const solid: Collider[] = [];
+  const trunks: Collider[] = [];
+  const bare = new Set<string>();
+  const add = (t: Tile) => bare.add(`${Math.floor(t.x)},${Math.floor(t.y)}`);
+  for (const c of walkWorld(world, state, projects).walk!.colliders) {
+    if (isTrunk(c.what)) trunks.push(c);
+    else if (c.kind === 'box' && c.what.startsWith(`proj:${HOME_FOR_SALE}:`)) {
+      // the lot for sale is a lawn inside a picket fence (home/home3d.ts), though a body stops at all of it
+      const f = 0.05;
+      solid.push({ ...c, y1: c.y0 + f }, { ...c, y0: c.y1 - f }, { ...c, x1: c.x0 + f }, { ...c, x0: c.x1 - f });
+    } else {
+      solid.push(c);
+      if (c.kind === 'box' && c.what.startsWith('proj:')) for (let y = Math.floor(c.y0); y < c.y1; y++) for (let x = Math.floor(c.x0); x < c.x1; x++) add({ x, y });
     }
   }
-  return out;
+  const trees: TreeSpot[] = mapTrees(world).filter((t) => grown >= GROW_ALL || treeStep(world, t.x, t.z) <= grown);
+  trees.push(...avenueSpots(world).trees);
+  for (const p of world.places) {
+    if (lotState(p.id, state) === 'nature') {
+      for (const t of natureOf(p).trees) trees.push(t);
+      continue;
+    }
+    // (grass may stand at the foot of its walls, inside the lot too; not on the way to its door)
+    add(p.door);
+    add(p.spot);
+  }
+  for (const t of pavedTiles(world)) add({ x: t % world.size, y: Math.floor(t / world.size) });
+  if (state.decorations.includes('blossom')) for (const s of world.decorations.blossom ?? []) trees.push({ x: s.x + 0.5, z: s.y + 0.5, kind: 'blossom', scale: 1.05, seed: 0.5 });
+  const propSteps = propStepsOf(world);
+  world.props.forEach((q, i) => propSteps[i] <= grown && q.tiles.forEach(add));
+  for (const id of Object.keys(world.decorations) as DecorationId[]) if (state.decorations.includes(id)) for (const s of world.decorations[id]) if (s.solid) add(s);
+  const furnitureSteps = furnitureStepsOf(world);
+  world.furniture?.forEach((f, i) => furnitureSteps[i] <= grown && add(f));
+  for (const a of Object.values(world.activities ?? {})) add(a.stand);
+  for (const s of world.life?.seats ?? []) add(s);
+  for (const v of world.vehicles ?? []) add(v.at);
+  return { solid, trees, trunks, bare };
 }
 
 export interface Lamp {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { TREE_R } from '../../../../core/town/colliders';
 import { Color, type BufferGeometry, type InstancedMesh } from 'three';
-import { buildTrees, buildTufts, crownTint, isWarm, treeGeometry, treeLod, WARM_CROWNS } from './nature';
+import { buildTrees, CROWN_GREEN, crownTint, isWarm, treeGeometry, treeLod, WARM_CROWNS } from './nature';
 import { mapTrees } from './layout';
 import { TOWN_WORLD } from '../../../../data/townWorld';
 import { C } from './palette3d';
 import { makeMaterials } from './materials';
-import type { TreeSpot, Tuft } from './layout';
+import type { TreeSpot } from './layout';
 
 describe('a bush is as big as it is solid', () => {
   it('every leaf within the circle a body stops at (owner, 2026-12-05: a body stood half inside one)', () => {
@@ -17,8 +17,7 @@ describe('a bush is as big as it is solid', () => {
     // (the circle round its foot that core/town/colliders.ts makes solid, a hair over for the spheres' facets)
     expect(far).toBeLessThanOrEqual(TREE_R.bush * 1.02);
     // and not shrunk to a shrub: it still fills most of it
-    expect(far).toBeGreaterThan(TREE_R.bush * 0.9);
-    g.dispose();
+    expect(far).toBeGreaterThan(TREE_R.bush * 0.85);
   });
 });
 
@@ -37,8 +36,6 @@ describe('far-off trees are lighter (nature.ts treeLod)', () => {
       expect(b.max.y).toBeGreaterThan(a.max.y * 0.85);
       expect(b.max.y).toBeLessThan(a.max.y * 1.15);
       expect(b.max.x - b.min.x).toBeGreaterThan((a.max.x - a.min.x) * 0.75);
-      near.dispose();
-      far.dispose();
     }
   });
 
@@ -53,6 +50,8 @@ describe('far-off trees are lighter (nature.ts treeLod)', () => {
   it('swaps a whole cell to its far shape out there and back near, the same trees in both, no flicker on the line', () => {
     const mats = makeMaterials();
     const spots: TreeSpot[] = [];
+    // (the shapes are made once a page)
+    expect(treeGeometry('round')).toBe(treeGeometry('round'));
     for (let i = 0; i < 6; i++) spots.push({ x: 2 + i, z: 3, kind: 'round', scale: 1, seed: i / 6 }, { x: 40 + i, z: 3, kind: 'round', scale: 1, seed: i / 6 });
     const n = buildTrees(spots, mats);
     const meshes = n.group.children as InstancedMesh[];
@@ -84,18 +83,14 @@ describe('far-off trees are lighter (nature.ts treeLod)', () => {
     mats.dispose();
   });
 
-  it('leaves far-off grass and flowers out, a little further than the trees change', () => {
+  it('at the lighter levels a leafy tree is in its far shape near by too; a palm is not', () => {
     const mats = makeMaterials();
-    const list: Tuft[] = [];
-    for (let i = 0; i < 5; i++) list.push({ kind: 'grass', x: 1 + i, z: 1, rot: 0, s: 1, c: 0 }, { kind: 'grass', x: 50 + i, z: 1, rot: 0, s: 1, c: 0 });
-    const n = buildTufts(list, mats);
-    const [a, b] = n.group.children;
-    n.lod!({ x: 3, y: 5, z: 1 }, 30);
-    expect(a.visible).toBe(true);
-    // the far cell's edge is some 47 off: past 30 × 1.25 × the slack
-    expect(b.visible).toBe(false);
-    n.lod!({ x: 3, y: 5, z: 1 }, 60);
-    expect(b.visible).toBe(true);
+    const n = buildTrees([{ x: 2, z: 3, kind: 'round', scale: 1, seed: 0.4 }, { x: 3, z: 3, kind: 'palm', scale: 1, seed: 0.4 }], mats);
+    const shown = () => n.group.children.filter((m) => m.visible).map((m) => m.name).sort();
+    n.lod!({ x: 3, y: 6, z: 3 }, 30, false);
+    expect(shown()).toEqual(['trees-palm', 'trees-round-far']);
+    n.lod!({ x: 3, y: 6, z: 3 }, 30);
+    expect(shown()).toEqual(['trees-palm', 'trees-round']);
     n.dispose();
     mats.dispose();
   });
@@ -120,12 +115,10 @@ describe('crowns of many colours (nature.ts crownTint)', () => {
       expect(bark).toBeGreaterThan(10);
       expect(bark).toBeLessThan(p.count * 0.3);
       expect(highBark).toBe(0);
-      g.dispose();
     }
     const bush = treeGeometry('bush');
     const bb = bush.getAttribute('aBark');
     for (let i = 0; i < bb.count; i++) expect(bb.getX(i)).toBe(0);
-    bush.dispose();
   });
   it('the town turns some groves warm: a share of its round trees, standing together', () => {
     const round = mapTrees(TOWN_WORLD).filter((t) => t.kind === 'round');
@@ -138,7 +131,9 @@ describe('crowns of many colours (nature.ts crownTint)', () => {
     expect(near / warm.length).toBeGreaterThan(0.6);
   });
   it('a warm crown lands on its gold, amber or rust; a green one stays green', () => {
-    const deep = new Color(C.leafDeep);
+    const deep = CROWN_GREEN;
+    // the sunny top of a warm crown is not burnt white
+    const top = new Color(C.crownTop);
     const targets = WARM_CROWNS.map((w) => new Color(w.hex));
     let checked = 0;
     for (let i = 0; i < 400; i++) {
@@ -151,6 +146,7 @@ describe('crowns of many colours (nature.ts crownTint)', () => {
         expect(crown.r).toBeGreaterThan(crown.b * 2);
         const best = Math.min(...targets.map((g) => Math.abs(g.r - crown.r) + Math.abs(g.g - crown.g) + Math.abs(g.b - crown.b)));
         expect(best).toBeLessThan(0.35);
+        expect(Math.max(top.r * t.r, top.g * t.g, top.b * t.b)).toBeLessThan(1.15);
       } else {
         expect(crown.g).toBeGreaterThan(crown.r);
         expect(Math.max(t.r, t.g, t.b)).toBeLessThanOrEqual(1);

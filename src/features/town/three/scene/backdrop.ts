@@ -29,7 +29,7 @@ export const BROAD_BELOW = 7;
 export const BROAD_DEEP = '#5d8c3c';
 export const BROAD_LIGHT = '#9db54c';
 export const BROAD_AUTUMN = '#c98a3a';
-export const TREE_BLOB = '#22301d';
+export const TREE_BLOB = '#3f5232';
 
 /** How far the sea is drawn in fine cells round the island (tiles); beyond, four wide planes run on to SEA_FAR. */
 const SEA_REACH = 96;
@@ -195,6 +195,8 @@ export function* backdropSteps(world: TownWorld, mats: Materials): Generator<voi
     return Math.hypot(heightAt(x + e, z) - heightAt(x - e, z), heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
   };
   const paint = (x: number, z: number, h: number, out: Color) => colourAt(h, slopeAt(x, z), x, z, out);
+  /** The colour of the land at a point, as its mesh has it. */
+  let landPaint = paint;
   const inIsland = (cx: number, cz: number) => cx >= 0 && cz >= 0;
   // (a city's far ground is flat but for the hills at its horizon: cells of two tiles out to CITY_REACH, the far city on it)
   if (shape.city) {
@@ -218,8 +220,11 @@ export function* backdropSteps(world: TownWorld, mats: Materials): Generator<voi
       if (fd.k > 0) out.lerp(fieldTint[fd.colour], fd.k * (0.85 + 0.15 * n));
       return h > 0.3 ? out.lerp(colourAt(h, slopeAt(x, z), x, z, new Color()), smooth(0.3, 1.8, h)) : out;
     };
+    landPaint = cityPaint;
     add(yield* axisGeometry(axis, axis, heightAt, cityPaint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
-  } else add(yield* gridGeometry(-R, -R, S + 8, S + 8, 0.75, heightAt, paint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
+  }
+  // (the village's meadow runs on past the edge of its map: the same brush strokes, groundMap.ts)
+  else add(yield* gridGeometry(-R, -R, S + 8, S + 8, 0.75, heightAt, paint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.ground);
   const farCity = shape.city ? buildFarCity(world, mats) : null;
   if (farCity) group.add(farCity.group);
   yield;
@@ -236,6 +241,7 @@ export function* backdropSteps(world: TownWorld, mats: Materials): Generator<voi
     const broadLight = new Color(BROAD_LIGHT);
     const autumn = new Color(BROAD_AUTUMN);
     const blob = new Color(TREE_BLOB);
+    const [edge0, edge1] = [new Color(), new Color()];
     const bark = new Color('#5a4434');
     let n = 0;
     // city pines only on the far horizon hills (CITY_HILLS_FROM), not a pine wall on the fringe
@@ -260,15 +266,19 @@ export function* backdropSteps(world: TownWorld, mats: Materials): Generator<voi
       // lighter, warmer green, now and then an autumn one, standing among the pines in clumps
       const broad = h < BROAD_BELOW && valueNoise(x * 0.12, z * 0.12, 61) + hash2(i, 6, 71) * 0.35 > 0.78;
       // a soft dark patch under each tree on the slope (its shadow, which the backdrop's mountains do not cast)
-      const br = (broad ? 0.62 : 0.5) * s;
+      // (it fades to the ground's own colour at its edge: six hard corners read as a cut-out under each tree)
+      const br = (broad ? 0.78 : 0.64) * s;
       for (let k = 0; k < 6; k++) {
         const a0 = (k / 6) * Math.PI * 2;
         const a1 = ((k + 1) / 6) * Math.PI * 2;
         const ox = 0.18 * s, oz = 0.12 * s;
         const p0x = x + ox + Math.cos(a1) * br, p0z = z + oz + Math.sin(a1) * br;
         const p1x = x + ox + Math.cos(a0) * br, p1z = z + oz + Math.sin(a0) * br;
-        pos.push(x + ox, heightAt(x + ox, z + oz) + 0.04, z + oz, p0x, heightAt(p0x, p0z) + 0.04, p0z, p1x, heightAt(p1x, p1z) + 0.04, p1z);
-        for (let v = 0; v < 3; v++) cols.push(blob.r, blob.g, blob.b);
+        const [h0, h1] = [heightAt(p0x, p0z), heightAt(p1x, p1z)];
+        pos.push(x + ox, heightAt(x + ox, z + oz) + 0.04, z + oz, p0x, h0 + 0.04, p0z, p1x, h1 + 0.04, p1z);
+        landPaint(p0x, p0z, h0, edge0);
+        landPaint(p1x, p1z, h1, edge1);
+        cols.push(blob.r, blob.g, blob.b, edge0.r, edge0.g, edge0.b, edge1.r, edge1.g, edge1.b);
       }
       if (broad) {
         const pick = hash2(i, 7, 71);

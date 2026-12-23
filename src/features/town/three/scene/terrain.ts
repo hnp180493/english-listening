@@ -1,50 +1,61 @@
 // The ground of the 3D town, built once from the map's rows: the island (a soft grass top over layered earth, a
-// diorama floating in the sky), grass with gentle colour variation and a sandy shore, cobbled paths, the plaza's
-// patterned paving with its curb, the pond (sandy bed, earthen banks, an animated surface). Chunked so the camera
-// culls what it does not see.
+// diorama floating in the sky), grass with gentle colour variation and a sandy shore, the pond (sandy bed, earthen
+// banks, an animated surface). The village's lanes and round square and Westbay's forecourts are painted over the grass
+// by the ground's own material (groundMap.ts). Chunked so the camera culls what it does not see.
 
-import { Color, CylinderGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, Object3D, type BufferGeometry } from 'three';
+import { Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, type BufferGeometry } from 'three';
 import { groundHeight, type TownWorld } from '../../../../data/townWorld';
-import { groundOf, hash2, valueNoise } from './coords';
+import { groundOf, hash2, pavedTiles, valueNoise } from './coords';
 import type { Materials } from './materials';
 import { Merge, shadeColor, shapes } from './merge';
 import { C } from './palette3d';
 import { seaDepthOf } from './seaDepth';
 import { streetRects, type TileKind } from './streetPaint';
 import { depthCode } from './seaLook';
+import { makeGroundMap, type GroundMap } from './groundMap';
 
-/** Paving slabs per tile side on the plaza, pebbles per tile side on a path. */
-const PLAZA_N = 2;
-const COBBLE_N = 2;
-/** A path stone's height (a low pebble of eight sides) and how much of it each stands up: tops at most PAVING_TOP. */
-const COBBLE_H = 0.055;
-export const cobbleRise = (i: number): number => (PAVING_TOP * 2 * (0.75 + (i % 3) * 0.125)) / COBBLE_H;
-/** The plaza's curb stones (centred on the ground, a little sunk). */
+/** The curb stones of Westbay's square (centred on the ground, a little sunk). */
 export const CURB_H = 0.02;
 /** Cells per tile side along the rounded shore. */
 const SHORE_N = 4;
 /** Tiles per side of a ground chunk (frustum culling works per chunk). */
 const CHUNK = 11;
-/** The pond: its bed this deep, its surface this low. */
 /**
- * How high the top of anything laid on the ground stands (tiles): the plaza's slabs, the paths' stones, the plaza's
- * curb. People, pets and vehicles stand at the ground (0, or the hill's lift), and an avatar's shoe is about 0.025
- * high: stones 0.04 up covered the feet (owner, 2026-11-27: "cái nền gạch nó ăn mất chân rồi kìa nhìn bị chìm").
- * Laid flatter instead of lifting everybody: a body on the grass beside them stands at 0 all the same.
+ * How high the top of anything laid on the ground may stand (tiles): Westbay's street paint and curb; the village's
+ * lanes are painted, not laid. People, pets and vehicles stand at the ground (0, or the hill's lift), and an avatar's
+ * shoe is about 0.025 high: stones 0.04 up covered the feet (owner, 2026-11-27: "cái nền gạch nó ăn mất chân rồi kìa
+ * nhìn bị chìm").
  */
 export const PAVING_TOP = 0.012;
 
+/** The pond: its bed this deep, its surface this low. */
 export const POND_BED = -0.34;
 export const WATER_LEVEL = -0.1;
 
 const col = (hex: string) => new Color(hex);
 
-/** A paving slab of side 1, height 1, with sloped edges (16 triangles), centred. */
-const slab = () => shapes.custom('slab', () => new CylinderGeometry(0.62, Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4), true);
-
 export interface Terrain {
   group: Group;
+  /** The painted ground: told what stands on it, for the shade at its foot (world3d.ts setLayout). */
+  ground: GroundMap;
   dispose: () => void;
+}
+
+/** A world's lawn, from its deep patches to its light ones (Westbay's is a city park's, a calmer green than the meadow). */
+export const lawnOf = (world: Pick<TownWorld, 'roads'>) => (world.roads === 'asphalt' ? { deep: '#3f8a38', mid: '#58a844', light: '#7ec45a' } : { deep: C.grassDeep, mid: C.grass, light: C.grassLight });
+
+/** The lawn's colour at a point `up` high, into `out`: gentle large patches and a little fine noise (the grass that grows on it is this colour too: growth.ts). */
+export function lawnAt(world: Pick<TownWorld, 'roads'>): (x: number, z: number, out: Color, up?: number) => Color {
+  const l = lawnOf(world);
+  const [deep, mid, light] = [col(l.deep), col(l.mid), col(l.light)];
+  return (x, z, out, up = 0) => {
+    const n = valueNoise(x * 0.33, z * 0.33, 1) * 0.75 + valueNoise(x * 1.7, z * 1.7, 2) * 0.25;
+    if (n < 0.5) out.copy(deep).lerp(mid, n * 2);
+    else out.copy(mid).lerp(light, (n - 0.5) * 2);
+    // the hill: a little lighter up towards its sunny top (the slope reads at a glance from the camera's height)
+    if (up > 0) out.lerp(light, Math.min(0.32, up * 0.2));
+    return out;
+  };
 }
 
 export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
@@ -61,6 +72,13 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
     return m;
   };
   const S = world.size;
+  // Westbay's streets are asphalt with road markings (TownWorld.roads; owner, 2026-11-26: "đồ hoạ … giờ hơi đơn điệu"):
+  // the town keeps its cobbled lanes and its round square, painted by the ground's material
+  const asphalt = world.roads === 'asphalt';
+  const groundMap = makeGroundMap(world, !asphalt);
+  mats.groundMap.map.value = groundMap.texture;
+  mats.groundMap.detail.value = groundMap.detail;
+  mats.groundMap.plaza.value.set(world.plaza.x, world.plaza.y, asphalt ? 0 : world.plaza.r, 1 / S);
   const ground = (x: number, y: number) => groundOf(world, x, y);
   // the hill: its tiles lie on the height field (finer cells, smooth normals); the rest of the town is flat
   // (kept per point: a vertex of the hill's fine cells is asked for by every cell round it, and its normal by the
@@ -130,43 +148,24 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
 
   // ── grass, paths and plaza tops, per chunk ──
   // Westbay's ground is a city's: a calmer, deeper green than the town's meadow (owner, 2026-12-10: AFK City's parks)
-  const cityGround = world.roads === 'asphalt';
   // Westbay grass closer to AFK's saturated park green (owner 2026-12-11: muddy olive read as "xấu")
-  const gDeep = col(cityGround ? '#3f8a38' : C.grassDeep);
-  const gLight = col(cityGround ? '#7ec45a' : C.grassLight);
-  const gMid = col(cityGround ? '#58a844' : C.grass);
+  const lawn = lawnAt(world);
   const sand = col(C.sand);
   const sandDeep = col(C.sandDeep);
-  const pathC = col(C.path);
   const grassOf = (vx: number, vz: number): Color => {
-    // gentle large patches + a little fine noise
-    const n = valueNoise(vx * 0.33, vz * 0.33, 1) * 0.75 + valueNoise(vx * 1.7, vz * 1.7, 2) * 0.25;
-    const c = n < 0.5 ? gDeep.clone().lerp(gMid, n * 2) : gMid.clone().lerp(gLight, (n - 0.5) * 2);
-    // the hill: a little lighter up towards its sunny top (the slope reads at a glance from the camera's height)
-    const up = lift(vx, vz);
-    if (up > 0) c.lerp(gLight, Math.min(0.32, up * 0.2));
-    // a sandy shore where the grass meets the pond, a worn edge along the paths
+    const c = lawn(vx, vz, new Color(), lift(vx, vz));
     const tx = Math.round(vx);
     const tz = Math.round(vz);
-    let water = 0;
-    let path = 0;
     let beach = 0;
     for (const [dx, dz] of [
       [-1, -1],
       [0, -1],
       [-1, 0],
       [0, 0],
-    ]) {
-      const g = ground(tx + dx, tz + dz);
-      if (g === 'water') water++;
-      else if (g === 'path' || g === 'plaza') path++;
-      else if (g === 'sand') beach++;
-    }
+    ])
+      if (ground(tx + dx, tz + dz) === 'sand') beach++;
     // the coast's sand: blended over the grass by how many of the vertex's tiles are sand, with soft patches of darker sand
     if (beach > 0) c.lerp(sand.clone().lerp(sandDeep, valueNoise(vx * 0.45, vz * 0.45, 7) * 0.7), beach === 4 ? 1 : beach * 0.24);
-    const exact = Math.abs(vx - tx) < 1e-6 && Math.abs(vz - tz) < 1e-6;
-    if (water > 0 && exact) c.lerp(sand, 0.9);
-    else if (path > 0 && exact) c.lerp(pathC, 0.18);
     return c;
   };
   // (kept per vertex, shared: a vertex belongs to the four cells round it; never changed in place by the callers)
@@ -178,17 +177,9 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
     return c;
   };
   const plazaA = col(C.plazaA);
-  const plazaB = col(C.plazaB);
-  const plazaC = col(C.plazaC);
-  const pathBase = col('#cdb996');
-  // Westbay's streets are asphalt with road markings (TownWorld.roads; owner, 2026-11-26: "đồ hoạ … giờ hơi đơn điệu"):
-  // the town keeps its cobbled lanes
-  const asphalt = world.roads === 'asphalt';
   // cooler blue-grey asphalt (warm slate + soft renderer read as dirty mud)
   const asphaltBase = col('#6a7080');
-  // Westbay: the ground a block of flats or offices stands on is pavement, not lawn (its walls stand a little in from the tile's edge)
-  const paved = new Set<number>();
-  if (asphalt) for (const sc of world.scenery ?? []) if (sc.kind === 'block' || sc.kind === 'warehouse') for (const t of sc.tiles) paved.add(t.y * S + t.x);
+  const paved = pavedTiles(world);
   const pavement = col('#8d8f94');
   const P = world.plaza;
   for (let cz = 0; cz < S; cz += CHUNK) {
@@ -205,8 +196,17 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
             const c = pavement.clone();
             shadeColor(c, (hash2(x, y, 52) - 0.5) * 0.07);
             m.quadUp(x, y, x + 1, y + 1, 0.003, c);
-          } else if (g === 'grass' || g === 'sand') {
-            // two by two cells a tile (four by four on the hill): the colour varies inside a tile too
+          } else if (g === 'plaza' && asphalt) {
+            // a forecourt: pavers, painted over this
+            m.quadUp(x, y, x + 1, y + 1, 0.002, plazaA);
+          } else if (g === 'path' && asphalt) {
+            // a city street: asphalt, a little lighter or darker tile by tile (no cobbles on it)
+            const c = asphaltBase.clone();
+            shadeColor(c, (hash2(x, y, 51) - 0.5) * 0.05);
+            m.quadUp(x, y, x + 1, y + 1, 0.004, c);
+          } else {
+            // lawn or sand, and the lawn that runs on under a lane and the round square (painted over it): two by two
+            // cells a tile (four by four on the hill), so the colour varies inside a tile too
             const n = onHill ? 4 : 2;
             for (let sy = 0; sy < n; sy++) {
               for (let sx = 0; sx < n; sx++) {
@@ -218,84 +218,11 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
                 else m.quadUp(x0, z0, x1, z1, 0, grassAt(x0, z0), grassAt(x1, z0), grassAt(x1, z1), grassAt(x0, z1));
               }
             }
-          } else if (g === 'path' && asphalt) {
-            // a city street: asphalt, a little lighter or darker tile by tile (no cobbles on it)
-            const c = asphaltBase.clone();
-            shadeColor(c, (hash2(x, y, 51) - 0.5) * 0.05);
-            m.quadUp(x, y, x + 1, y + 1, 0.004, c);
-          } else if (g === 'path') {
-            if (onHill) {
-              for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) m.quadField(x + sx / 4, y + sy / 4, x + (sx + 1) / 4, y + (sy + 1) / 4, 0.004, lift, pathBase);
-            } else m.quadUp(x, y, x + 1, y + 1, 0.004, pathBase);
-          } else {
-            // the plaza: rings of paving round its middle, every other ring in sectors
-            for (let sy = 0; sy < PLAZA_N; sy++) {
-              for (let sx = 0; sx < PLAZA_N; sx++) {
-                const mx = x + (sx + 0.5) / PLAZA_N;
-                const mz = y + (sy + 0.5) / PLAZA_N;
-                const d = Math.hypot(mx - P.x, mz - P.y);
-                const ring = Math.floor(d / 0.75);
-                const sector = Math.floor(((Math.atan2(mz - P.y, mx - P.x) + Math.PI) / (Math.PI * 2)) * (8 + ring * 4));
-                const c = d < 0.9 ? plazaC : ring % 2 === 0 ? plazaA : sector % 2 === 0 ? plazaB : plazaA;
-                // thin joints and low slabs: the plaza reads as one calm floor, not a grid of lines
-                const k = 0.022;
-                const tile = c.clone();
-                shadeColor(tile, (hash2(x * PLAZA_N + sx, y * PLAZA_N + sy, 9) - 0.5) * 0.08);
-                m.add(slab(), tile, { x: x + (sx + 0.5) / PLAZA_N, y: PAVING_TOP / 2, z: y + (sy + 0.5) / PLAZA_N, s: [1 / PLAZA_N - k, PAVING_TOP, 1 / PLAZA_N - k] }, { ao: false });
-              }
-            }
-            m.quadUp(x, y, x + 1, y + 1, 0.002, col(C.plazaRim));
           }
         }
       }
-      mesh(m.build());
+      mesh(m.build(), undefined, mats.ground);
     }
-  }
-
-  // ── cobbles on the paths (one instanced mesh) ──
-  const cobbleSpots: { x: number; z: number; s: number; r: number; c: number }[] = [];
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      if (ground(x, y) !== 'path' || asphalt) continue;
-      for (let sy = 0; sy < COBBLE_N; sy++) {
-        for (let sx = 0; sx < COBBLE_N; sx++) {
-          const h = hash2(x * COBBLE_N + sx, y * COBBLE_N + sy, 33);
-          // no pebble over the rounded water's edge
-          if (nearShore(x, y) && shore.signed(x + (sx + 0.5) / COBBLE_N, y + (sy + 0.5) / COBBLE_N) < 0.2) continue;
-          cobbleSpots.push({
-            x: x + (sx + 0.5) / COBBLE_N + (h - 0.5) * 0.05,
-            z: y + (sy + 0.5) / COBBLE_N + (hash2(x * COBBLE_N + sx, y * COBBLE_N + sy, 34) - 0.5) * 0.04,
-            s: 0.9 + h * 0.18,
-            r: h * Math.PI * 2,
-            c: Math.floor(hash2(x * COBBLE_N + sx, y * COBBLE_N + sy, 35) * C.cobble.length),
-          });
-        }
-      }
-    }
-  }
-  if (cobbleSpots.length > 0) {
-    // a low pebble of seven sides: cheap (28 triangles) and irregular enough
-    const geo = new Merge().add(shapes.cyl(0.2, 0.225, COBBLE_H, 8), '#ffffff', {}, { ao: false }).build()!;
-    geos.push(geo);
-    const inst = new InstancedMesh(geo, mats.stdTinted, cobbleSpots.length);
-    const m4 = new Matrix4();
-    const o = new Object3D();
-    cobbleSpots.forEach((s, i) => {
-      // on the hill a pebble lies along the slope
-      const e = 0.05;
-      const hx = (lift(s.x + e, s.z) - lift(s.x - e, s.z)) / (2 * e);
-      const hz = (lift(s.x, s.z + e) - lift(s.x, s.z - e)) / (2 * e);
-      o.position.set(s.x, lift(s.x, s.z), s.z);
-      o.rotation.set(-Math.atan(hz), s.r, Math.atan(hx), 'ZXY');
-      o.scale.set(s.s, cobbleRise(i), s.s * (0.92 + (i % 4) * 0.04));
-      o.updateMatrix();
-      m4.copy(o.matrix);
-      inst.setMatrixAt(i, m4);
-      inst.setColorAt(i, col(C.cobble[s.c]));
-    });
-    inst.receiveShadow = true;
-    inst.computeBoundingSphere();
-    group.add(inst);
   }
 
   // ── Westbay's street paint (streetPaint.ts): sidewalks and gutters along the land, a double yellow line and white
@@ -315,9 +242,9 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
     mesh(paint.build());
   }
 
-  // ── the plaza's curb: low rounded stones round its circle where it meets grass ──
+  // ── the curb of Westbay's square: low rounded stones round its circle where it meets grass ──
   const curb = new Merge();
-  const steps = Math.round(P.r * 2 * Math.PI * 3);
+  const steps = asphalt ? Math.round(P.r * 2 * Math.PI * 3) : 0;
   for (let i = 0; i < steps; i++) {
     const a = (i / steps) * Math.PI * 2;
     const x = P.x + Math.cos(a) * (P.r + 0.18);
@@ -390,7 +317,7 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
     return v;
   };
   const landAt = (px: number, pz: number, g: ReturnType<typeof ground>, d: number) => {
-    const c = g === 'path' ? pathBase.clone() : grassAt(px, pz).clone();
+    const c = grassAt(px, pz).clone();
     // the beach: sand at the water's edge, fading into the grass (a path keeps a little of its own colour), and the
     // sand darker and wet along the waterline itself
     c.lerp(sand, Math.max(0, Math.min(1, 1 - d / 0.32)) * (g === 'path' ? 0.55 : 0.9));
@@ -494,7 +421,7 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
       if (plain(x + 1, y)) strip(x + 1 - k, y, x + 1 + k, y + 1);
     }
   }
-  mesh(beach.build());
+  mesh(beach.build(), undefined, mats.ground);
   mesh(bed.build(), { cast: false, receive: true });
   mesh(pebbles.build(), { cast: false, receive: true });
   buildPondLife(S, isWater, (x, z) => shore.signed(x, z, 3), group, mats, geos);
@@ -503,7 +430,9 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
 
   return {
     group,
+    ground: groundMap,
     dispose: () => {
+      groundMap.dispose();
       for (const g of geos) g.dispose();
       group.traverse((o) => {
         if (o instanceof InstancedMesh) o.dispose();
