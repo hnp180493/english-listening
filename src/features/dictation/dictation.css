@@ -166,6 +166,10 @@
   align-items: baseline;
   max-width: 100%;
 }
+/* the second half of "well-known": no space before it */
+.dict-cz > .is-glued {
+  margin-left: -0.26em;
+}
 .dict-cz-input {
   box-sizing: content-box;
   min-width: 2.4ch;

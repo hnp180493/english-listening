@@ -31,5 +31,10 @@ export function gapMarks(text: string, typed: string): GapMarks {
     if (u.kind === 'wrong' || u.kind === 'typo') marks.set(last, { kind: u.kind, answer: u.answer });
     else if (u.kind === 'missing') marks.set(last, { kind: 'missing' });
   }
+  // The answer was refused, so a word is marked wrong: a spelling lesson takes no slip ("dout"), no other spelling ("cannot").
+  if (extras.size === 0 && [...marks.values()].every((m) => m.kind === 'typo')) {
+    if (marks.size === 0) marks.set(first, { kind: 'wrong', answer: answer.join(' ') });
+    for (const [i, m] of marks) if (m.kind === 'typo') marks.set(i, { kind: 'wrong', answer: m.answer });
+  }
   return { marks, extras };
 }

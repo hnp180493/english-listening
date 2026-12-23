@@ -147,7 +147,7 @@ export default function ReportView({ period, onPeriod, stats, reviewStore, now }
   return (
     <div className={'stats-cols rep-view' + (measured ? ' has-figures' : '')}>
       <div className="stats-col rep-main">
-        {known && <Segmented block ariaLabel="Khoảng thời gian" value={period} options={PERIOD_OPTIONS} onChange={onPeriod} />}
+        {(known || report.overview.olderData) && <Segmented block ariaLabel="Khoảng thời gian" value={period} options={PERIOD_OPTIONS} onChange={onPeriod} />}
         {known ? <Headline report={report} logNow={!due} /> : <Start report={report} logNow={!due} />}
 
         {due && (

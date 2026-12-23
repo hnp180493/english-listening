@@ -60,6 +60,11 @@ describe('spellings of what is heard', () => {
     ["Here's your bag.", 'heres your bag'],
     ['Give them a call.', 'give em a call'],
     ['I left because it was late.', 'I left cause it was late'],
+    ['Cause I love you.', 'because I love you'],
+    ["I left cause it's late.", "I left 'cause it's late"],
+    ["I'm happy, cause you came.", "I'm happy because you came"],
+    ['I called cause he was late.', 'I called because he was late'],
+    ['I took the day off, cause I was sick.', 'I took the day off because I was sick'],
     ['Mr. Brown is here.', 'Mister Brown is here'],
     ['Mrs. Brown is here.', 'missus Brown is here'],
     ['Dr. Brown is here.', 'doctor Brown is here'],
@@ -69,6 +74,15 @@ describe('spellings of what is heard', () => {
   });
   it('another word stays another word', () => {
     expect(score('What was the cause?', 'what was the because')).toBeLessThan(1);
+    expect(score('That is the cause he died for.', 'that is the because he died for')).toBeLessThan(1);
+    expect(score('It was a good cause I believed in.', 'it was a good because I believed in')).toBeLessThan(1);
+    expect(score('It is a really good cause I believe in.', 'it is a really good because I believe in')).toBeLessThan(1);
+    expect(score('Every cause she supports is good.', 'every because she supports is good')).toBeLessThan(1);
+    expect(score('There is one cause I love.', 'there is one because I love')).toBeLessThan(1);
+    expect(score("It was Tom's cause he fought for.", "it was Tom's because he fought for")).toBeLessThan(1);
+    expect(score('They will cause you trouble.', 'they will because you trouble')).toBeLessThan(1);
+    expect(score('What would cause it to stop?', 'what would because it to stop')).toBeLessThan(1);
+    expect(score('Cause of death unknown.', 'because of death unknown')).toBeLessThan(1);
     expect(score('I should have known.', 'I should known')).toBeLessThan(1);
     expect(score('Give them a call.', 'give him a call')).toBeLessThan(1);
     expect(score('Mr. Brown is here.', 'sister Brown is here')).toBeLessThan(1);
@@ -126,6 +140,8 @@ describe("a noun's 's is is / has where a verb must stand, and a possessive else
     ["Tom's wedding was great.", 'Tom is wedding was great'],
     ["I went to Tom's on Friday.", 'I went to Tom is on Friday'],
     ["It's not Gus's to give.", "it's not Gus is to give"],
+    ["I like the street outside Emma's on Thursday.", 'I like the street outside Emma is on Thursday'],
+    ["We parked behind Tom's on Friday.", 'we parked behind Tom is on Friday'],
     ["I ran into Emma's to ask.", 'I ran into Emma is to ask'],
     ["The vet looked at the dog's back.", 'the vet looked at the dog is back'],
     ["Mom's here.", 'Mom was here'],
@@ -166,6 +182,17 @@ describe('two words typed as one', () => {
     expect(score('Look at me', 'look atme')).toBe(1);
     expect(score('I am up', 'I amu')).toBeLessThan(1);
     expect(score('Is it a no?', 'is it ano')).toBeLessThan(1);
+  });
+  it('a blank and a lesson gap say the same, one word typed as two included', () => {
+    for (const [t, a] of [['want to', 'wantto'], ['every day', 'everyday'], ['well-known', 'wellknown'], ['today', 'to day']]) {
+      expect(checkBlank(t, a)).toBe('typo');
+      expect(checkTyped(t, a)).toEqual({ correct: true, typo: true, empty: false });
+    }
+    for (const [t, a] of [['want to', 'want'], ['want to', 'wanto'], ['a no', 'ano'], ['a nice', 'an ice'], ['want to', 'wantto go'], ['want to', 'want need']]) {
+      expect(checkBlank(t, a)).toBe('wrong');
+      expect(checkTyped(t, a).correct).toBe(false);
+    }
+    expect(checkTyped('ice cream', 'icecream', true).correct).toBe(false); // a spelling course: the very letters and spaces
   });
   it('an extra word beside it is still extra', () => {
     expect(check('I run every day.', 'I run everyday now').extra).toBe(1);

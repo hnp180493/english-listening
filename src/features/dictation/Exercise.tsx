@@ -203,7 +203,7 @@ export default function Exercise({
   };
   useDictationKeys({ player, rootRef, checked, checkedAtRef, hint: hintShown ? undefined : showHint, onSkip, onNext });
 
-  const hint = useMemo(() => makeHint(targetRaw), [targetRaw]);
+  const hint = useMemo(() => makeHint(splitWords(sentence.text)), [sentence.text]);
   // one honey button at a time: "Nghe" until the learner has listened or typed, then "Kiểm tra"
   const typed = !!answer.trim();
   const listenFirst = plays === 0 && !typed;

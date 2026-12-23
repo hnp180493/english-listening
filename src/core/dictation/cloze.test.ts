@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { decode } from '../decoder';
 import { SENTENCES } from '../../data/sentences';
 import type { Annotation, DecodeResult, Phenomenon, Token } from '../types';
+import { makeHint } from './hint';
+import { splitWords } from './normalize';
 import { blankBudget, buildCloze, checkBlank, clozeBlanks, clozeDiff, gradeCloze, selectClozeTokens } from './cloze';
 
 function mk(text: string, anns: [Phenomenon, number, number][]): DecodeResult {
@@ -109,6 +111,28 @@ describe('buildCloze', () => {
     const blanks = clozeBlanks(buildCloze(mk('I want to go out today', [['reduction', 1, 2]])));
     expect(blanks[0].phenomena).toEqual(['reduction']);
     expect(blanks[0].annotationIds).toEqual(['a0']);
+  });
+});
+
+describe('a hyphenated word in the blanks', () => {
+  const r = { ...decode('He is a well-known man.'), annotations: [] };
+  const tok = (raw: string) => r.tokens.find((t) => t.raw === raw)!.index;
+  const ann = (from: number, to: number): Annotation => ({ id: 'a', type: 'linking', from, to, original: '', spoken: '', rule: '' });
+
+  it('is one word in the target and in the hint, and right however it is typed', () => {
+    const [b] = clozeBlanks(buildCloze({ ...r, annotations: [ann(tok('well-'), tok('known'))] }));
+    expect(b.target).toBe('well-known');
+    expect(makeHint(splitWords(b.target))).toBe('w___-k____');
+    for (const a of ['well-known', 'well known', 'wellknown']) expect(['ok', 'typo']).toContain(checkBlank(b.target, a));
+    expect(checkBlank(b.target, 'well-knew')).toBe('wrong');
+  });
+  it('real decoder output: a blank is cut out of the sentence as it is written', () => {
+    for (const s of ['Where is the check-in desk?', 'I need a follow-up on it.', 'It was a made-up story.', 'He got a last-minute invitation.', 'Meet me at the drive-in at 7:30.'])
+      for (const b of clozeBlanks(buildCloze(decode(s)))) expect(s).toContain(b.target);
+  });
+  it('a half of it knows that no space stands before it', () => {
+    const units = buildCloze({ ...r, annotations: [ann(tok('known'), tok('known'))] });
+    expect(units.map((u) => !!u.glued)).toEqual(r.tokens.map((t) => t.raw === 'known'));
   });
 });
 

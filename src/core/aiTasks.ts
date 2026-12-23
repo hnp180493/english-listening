@@ -9,10 +9,18 @@
 // Nothing here ever sees an API key.
 
 import type { JsonSchema } from './ai';
-import { trendCheckups, type CheckupResult } from './benchmark';
+import { combinedScore, DRAW_QUESTIONS, trendCheckups, type CheckupResult } from './benchmark';
 import type { DiffUnit } from './dictation/diff';
 import { PHENOMENON_INFO } from './phenomena';
-import { pooledPhenomena, understoodProse, type ProgressReport } from './progressReport';
+import {
+  MIN_TREND_CHECKUPS,
+  pooledPhenomena,
+  SCORE_CLEAR_FEW,
+  SCORE_CLEAR_MEAN,
+  SCORE_NOISE,
+  understoodProse,
+  type ProgressReport,
+} from './progressReport';
 import { PHENOMENA, type Annotation, type Level, type Phenomenon } from './types';
 import { getLang, tl, tr } from '../i18n';
 
@@ -1046,6 +1054,10 @@ export const COACH_FEATURES = [
   'Nhật ký nghe', 'Kiểm tra định kỳ',
 ] as const;
 
+/** When a checkup change means something: the report's own numbers, so the coach never calls noise a rise. */
+const coachScoreRule = (unclear: string): string =>
+  `fewer than ${MIN_TREND_CHECKUPS} trend tests is not a trend; a checkup score change of ${SCORE_CLEAR_FEW} points or less between two tests, or of ${SCORE_CLEAR_MEAN} points or less between the average of the first two and of the last two of ${MIN_TREND_CHECKUPS}+ trend tests, is "${unclear}" (two tests of a learner who has not changed are often about ${SCORE_NOISE} points apart; one comprehension answer alone is worth ${combinedScore(0, 100 / DRAW_QUESTIONS)} points, more in the old short tests)`;
+
 export const COACH_SYSTEM = [
   'You are a warm but strictly honest coach for a Vietnamese adult learning to understand spoken American English with a listening-practice app.',
   'You get ONLY aggregate numbers from the learner\'s progress report for the chosen period, plus "alreadyShown": the app\'s own comments that the learner sees right above yours. Comment in Vietnamese.',
@@ -1053,7 +1065,9 @@ export const COACH_SYSTEM = [
   'Honesty rules (never break them):',
   '- Never claim or promise native-like listening, fluency or understanding "everything"/100%. Never use the words "bản ngữ", "bản xứ", "như người Mỹ", "native", "trôi chảy", "hoàn hảo".',
   '- Only talk about the chosen period, using numbers that are in the data. Do not invent numbers, dates or causes; do not compute new percentages.',
-  '- Small samples must be hedged ("mới có N lần đo", "ít dữ liệu", "có vẻ"): fewer than 4 trend tests is not a trend; a checkup score change of 10 points or less is "chưa thay đổi rõ" (one comprehension answer is worth 10 points); a phenomenon marked lowSample is not evidence; a test with repeatForm true was seen before, so its score may be too high; practice accuracy depends on which exercises the learner chose. Respect checkups.caveats.',
+  '- Small samples must be hedged ("mới có N lần đo", "ít dữ liệu", "có vẻ"): ' +
+    coachScoreRule('chưa thay đổi rõ') +
+    '; a phenomenon marked lowSample is not evidence; a test with repeatForm true was seen before, so its score may be too high; practice accuracy depends on which exercises the learner chose. Respect checkups.caveats.',
   '- Self-rated understanding is always called "tự đánh giá" and depends on how hard the chosen content was. Its scale: 1 = under 30%, 2 = 30–50%, 3 = 50–70%, 4 = 70–90%, 5 = over 90% understood; quote it as the range, never as a single %.',
   '- Listening: durations are minutes; write them like the app ("2 giờ 15 phút", "45 phút"). A bucket with partial true is still running (elapsedDays so far): never call it lower than the others. More real listening is the main driver of progress; praise consistency, not perfection. Only "Nhật ký nghe" (real English content outside the app) and "Video thật" add listening hours; the other sections are exercises, so never suggest them as a way to raise listening time.',
   `Output: "headline" one short sentence; "points" 0 to ${COACH_MAX_POINTS} short bullets with something NEW (not in alreadyShown), each at most 2 sentences — leave it empty rather than restating; "nextWeek" 1 to ${COACH_MAX_ACTIONS} concrete actions for next week, each naming one app section by its exact Vietnamese name: ` +
@@ -1088,7 +1102,9 @@ export const COACH_SYSTEM_EN = [
   'Honesty rules (never break them):',
   '- Never claim or promise native-like listening, fluency or understanding "everything"/100%. Never use the words "native", "native-like", "fluent", "fluency", "perfect", "flawless", "mastered", "like an American".',
   '- Only talk about the chosen period, using numbers that are in the data. Do not invent numbers, dates or causes; do not compute new percentages.',
-  '- Small samples must be hedged ("only N tests so far", "little data", "seems to"): fewer than 4 trend tests is not a trend; a checkup score change of 10 points or less is "no clear change yet" (one comprehension answer is worth 10 points); a phenomenon marked lowSample is not evidence; a test with repeatForm true was seen before, so its score may be too high; practice accuracy depends on which exercises the learner chose. Respect checkups.caveats.',
+  '- Small samples must be hedged ("only N tests so far", "little data", "seems to"): ' +
+    coachScoreRule('no clear change yet') +
+    '; a phenomenon marked lowSample is not evidence; a test with repeatForm true was seen before, so its score may be too high; practice accuracy depends on which exercises the learner chose. Respect checkups.caveats.',
   '- Self-rated understanding is always called "self-rated" and depends on how hard the chosen content was. Its scale: 1 = under 30%, 2 = 30–50%, 3 = 50–70%, 4 = 70–90%, 5 = over 90% understood; quote it as the range, never as a single %.',
   '- Listening: durations are minutes; write them like the app ("2 h 15 min", "45 min"). A bucket with partial true is still running (elapsedDays so far): never call it lower than the others. More real listening is the main driver of progress; praise consistency, not perfection. Only "Listening log" (real English content outside the app) and "Real videos" add listening hours; the other sections are exercises, so never suggest them as a way to raise listening time.',
   `Output: "headline" one short sentence; "points" 0 to ${COACH_MAX_POINTS} short bullets with something NEW (not in alreadyShown), each at most 2 sentences — leave it empty rather than restating; "nextWeek" 1 to ${COACH_MAX_ACTIONS} concrete actions for next week, each naming one app section by its exact English name: ` +

@@ -2,13 +2,14 @@
 // connected-speech event happens turned into blanks. Pure functions.
 
 import type { Annotation, DecodeResult, Phenomenon } from '../types';
+import { spaceAfter } from '../../components/bigSentenceParts';
 import { align } from './align';
 import { buildDiff, type DiffUnit } from './diff';
 import { isTypo, splitWords, wordsEqual } from './normalize';
 import { canonicalPair } from './reconcile';
 
 export type ClozeUnit =
-  | { kind: 'text'; index: number; raw: string }
+  | { kind: 'text'; index: number; raw: string; glued?: true }
   | {
       kind: 'blank';
       id: number; // 0-based blank number
@@ -20,6 +21,7 @@ export type ClozeUnit =
       annotationIds: string[]; // annotations overlapping the blank
       phenomena: Phenomenon[]; // their types, deduped
       fallback: boolean; // true when the blank is a plain function word (sentence without annotations)
+      glued?: true; // no space before it: the second half of "well-known" (two tokens)
     };
 
 export type ClozeBlank = Extract<ClozeUnit, { kind: 'blank' }>;
@@ -153,8 +155,9 @@ export function buildCloze(result: DecodeResult | null | undefined, opts: ClozeO
   const units: ClozeUnit[] = [];
   let blankId = 0;
   for (let i = 0; i < tokens.length; i++) {
+    const glued = result && i > 0 && !spaceAfter(result, i - 1) ? { glued: true as const } : {};
     if (!hidden.has(i)) {
-      units.push({ kind: 'text', index: i, raw: tokens[i].raw });
+      units.push({ kind: 'text', index: i, raw: tokens[i].raw, ...glued });
       continue;
     }
     let j = i;
@@ -162,8 +165,8 @@ export function buildCloze(result: DecodeResult | null | undefined, opts: ClozeO
     const { lead, core, trail } = edgePunct(
       tokens
         .slice(i, j + 1)
-        .map((t) => t.raw)
-        .join(' '),
+        .map((t, k) => (k > 0 && result && spaceAfter(result, i + k - 1) ? ' ' : '') + t.raw)
+        .join(''),
     );
     const overlapping = annotations.filter((a) => a.from <= j && a.to >= i);
     units.push({
@@ -177,6 +180,7 @@ export function buildCloze(result: DecodeResult | null | undefined, opts: ClozeO
       annotationIds: overlapping.map((a) => a.id),
       phenomena: [...new Set(overlapping.map((a) => a.type))],
       fallback: overlapping.length === 0,
+      ...glued,
     });
     i = j;
   }
@@ -191,14 +195,15 @@ export type BlankVerdict = 'ok' | 'typo' | 'wrong' | 'empty';
 
 /**
  * Compare one blank. Equivalent spellings count ("I'm" = "I am", "gonna" = "going to",
- * "2" = "two"); a one-letter slip in a long word is a 'typo' (still correct).
+ * "2" = "two"); a one-letter slip in a long word is a 'typo' (still correct), so is a slip of the space bar
+ * ("wantto", "to day"), as `align` has it.
  */
 export function checkBlank(target: string, answer: string): BlankVerdict {
   const pair = canonicalPair(splitWords(target ?? ''), splitWords(answer ?? ''));
   const a = pair.answer.words;
   if (a.length === 0) return 'empty';
   const t = pair.target.words;
-  if (t.length !== a.length) return 'wrong';
+  if (t.length !== a.length) return align(target, answer).ops.every((op) => op.kind === 'match') ? 'typo' : 'wrong';
   let typo = false;
   for (let k = 0; k < t.length; k++) {
     if (wordsEqual(t[k], a[k])) continue;

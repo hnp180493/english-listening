@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { CheckupResult } from './benchmark';
 import { emptyByPhenomenon } from './benchmark';
 import { emptyHistory, type HistoryStore } from './history';
-import type { ListeningEntry } from './listening';
+import { addDays, type ListeningEntry } from './listening';
+import { localDay } from './stats';
 import { AUDIO_MODE_NOTE, buildInsights, DRAWN_REPEAT_NOTE, buildReport, decimalVi, parseReportPeriod, understoodProse, type ReportInput } from './progressReport';
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
@@ -68,6 +69,17 @@ function input(over: Partial<ReportInput> = {}): ReportInput {
 }
 
 const NATIVE = /bản ngữ|như người bản xứ|native/i;
+
+describe('a period with nothing in it', () => {
+  const stats = (day: string) => ({ attempts: [], activeDays: [day] });
+  it('says so when there is older practice, and that a longer period has it', () => {
+    const old = buildReport(input({ stats: stats(addDays(localDay(NOW), -60)) }));
+    expect(old.overview.olderData).toBe(true);
+    expect(old.overview.empty).toMatch(/trong kỳ này/);
+    expect(buildReport(input({ stats: stats(addDays(localDay(NOW), -60)), period: 'all' })).overview.empty).toBeNull();
+    expect(buildReport(input()).overview).toMatchObject({ olderData: false });
+  });
+});
 
 describe('empty report', () => {
   it('has a muted line per section that says what to do', () => {

@@ -125,10 +125,13 @@ export default function DecoderPage() {
     return () => window.clearTimeout(t);
   }, [text, query]);
 
-  // History is saved through storage.ts whenever it changes.
-  useEffect(() => {
-    saveJSON(HISTORY_KEY, history);
-  }, [history]);
+  // Each change starts from the stored list: another tab may have added to it since this page read it.
+  const changeHistory = useCallback((change: (list: string[]) => string[]) => {
+    const list = loadHistory();
+    const next = change(list);
+    if (next === list || saveJSON(HISTORY_KEY, next)) setHistory(next);
+    else setHistory(change); // storage is full or blocked: the list still works on this page
+  }, []);
 
   // Notices fade out on their own (a failed copy stays longer so the link can be copied by hand).
   useEffect(() => {
@@ -137,7 +140,15 @@ export default function DecoderPage() {
     return () => window.clearTimeout(t);
   }, [notice]);
 
-  const remember = useCallback((value: string) => setHistory((h) => addToHistory(h, value)), []);
+  const remember = useCallback((value: string) => changeHistory((h) => addToHistory(h, value)), [changeHistory]);
+
+  // A sentence that came with the link is a recent one too (shown above, stored here).
+  useEffect(() => {
+    if (!routeText) return;
+    const list = loadHistory();
+    const next = addToHistory(list, routeText);
+    if (next !== list) saveJSON(HISTORY_KEY, next);
+  }, [routeText]);
 
   const result = useMemo(() => safeDecode(query), [query]);
 
@@ -280,9 +291,9 @@ export default function DecoderPage() {
     );
   };
 
-  const forget = (item: string) => setHistory((h) => removeFromHistory(h, item));
+  const forget = (item: string) => changeHistory((h) => removeFromHistory(h, item));
   const clearHistory = () => {
-    setHistory([]);
+    changeHistory(() => []);
     textareaRef.current?.focus(); // the history block disappears with its buttons
   };
 

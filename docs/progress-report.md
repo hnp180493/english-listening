@@ -278,7 +278,8 @@ The constants live in `core/progressReport.ts`; weakening one needs a reason wri
   a rise or fall is said only beyond `scoreClearGap(n)`: `SCORE_CLEAR_FEW` (25) with fewer than 4 tests ("mới có N lần
   đo, chưa đủ để nói tăng hay giảm" below it), `SCORE_CLEAR_MEAN` (20) from 4 tests, where means of two are
   compared. The latest test against the first or the previous one (the report's tile, the result screen) is one test
-  against one test at any count, so always 25 (2026-12-23). A test (`progressReport.test.ts`)
+  against one test at any count, so always 25 (2026-12-23). The AI coach's prompt is written from the same constants
+  (`aiTasks.ts coachScoreRule`). A test (`progressReport.test.ts`)
   runs 1,500 flat learners per n = 2, 3, 4, 6 and asserts ≤ 10% get "tăng"/"giảm" (it was ~45% for 2–3 tests). A
   steady fall is "giảm đều qua N lần đo", "một lần thấp" only when the last step is most of the fall; with practice
   ≥ 85% the Nhận xét adds that practice is easier than the checkup. The Nhận xét says "đến lúc làm bài mới" whenever

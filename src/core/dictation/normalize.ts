@@ -367,7 +367,7 @@ function isInflectionPair(a: string, b: string): boolean {
 }
 
 /** "liked" vs "likes", "sent" vs "send": one ending for another, the same kind of listening error. */
-function isEndingSwap(a: string, b: string): boolean {
+export function isEndingSwap(a: string, b: string): boolean {
   return a.length === b.length && a.slice(0, -1) === b.slice(0, -1) && /[sdt]$/.test(a) && /[sdt]$/.test(b);
 }
 

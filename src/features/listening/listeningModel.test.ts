@@ -15,6 +15,7 @@ import {
   readForm,
   urlError,
   recentEntries,
+  saveDay,
   todayHead,
   weekLine,
 } from './listeningModel';
@@ -96,6 +97,14 @@ describe('form', () => {
     expect(entryDay('', '2026-11-07')).toBe('2026-11-07');
     expect(entryDay('2026-11-05', '2026-11-06')).toBe('2026-11-05'); // picked "Hôm qua"
     expect(entryDay('2026-11-05', '2026-11-07')).toBe('2026-11-07'); // no longer in the list: what the select shows
+  });
+
+  it('Ghi nhanh saves the day the select showed, and the clock\'s day when none was picked', () => {
+    // the page still says Monday 6/11 a moment after midnight
+    expect(saveDay('2026-11-05', '2026-11-06', '2026-11-07')).toBe('2026-11-05'); // "Hôm qua" was on screen
+    expect(saveDay('2026-11-06', '2026-11-06', '2026-11-07')).toBe('2026-11-06');
+    expect(saveDay('', '2026-11-06', '2026-11-07')).toBe('2026-11-07');
+    expect(saveDay('2026-11-01', '2026-11-06', '2026-11-07')).toBe('2026-11-07'); // left the list: "Hôm nay" was shown
   });
 
   it('marks a chip as selected only when the typed minutes equal it', () => {

@@ -6,7 +6,7 @@ import { Icon } from '../../components/Icon';
 import { addListeningEntry, type ListeningEntry, type ListeningSource } from '../../core/listening';
 import { localDay } from '../../core/stats';
 import EntryFields from './EntryFields';
-import { entryDay, entryTitle, readForm, type EntryForm, type FormErrors } from './listeningModel';
+import { entryDay, entryTitle, readForm, saveDay, type EntryForm, type FormErrors } from './listeningModel';
 import { tl } from '../../i18n';
 
 interface Props {
@@ -27,7 +27,7 @@ export default function QuickAdd({ defaultSource, now, onSaved }: Props) {
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
-    const { input, errors: errs } = readForm({ ...form, day: entryDay(form.day, localDay(Date.now())) });
+    const { input, errors: errs } = readForm({ ...form, day: saveDay(form.day, today) });
     setErrors(errs);
     if (!input) return;
     const e = addListeningEntry(input);

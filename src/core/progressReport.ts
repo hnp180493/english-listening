@@ -160,6 +160,8 @@ export type ChartUnit = 'day' | 'week' | 'month';
 
 export interface OverviewSection {
   empty: string | null;
+  /** There was practice at some time, in this period or before it: another period can be picked. */
+  olderData: boolean;
   periodLabel: string; // "Từ 19/10" | "Từ 10/08" | "Từ đầu đến nay"
   fromDay: string;
   toDay: string;
@@ -552,10 +554,17 @@ export function buildReport(input: ReportInput): ProgressReport {
   const pDays = new Set(practiceDays(days, fromDay, today));
   const ad = input.stats?.activeDays;
   if (Array.isArray(ad)) for (const d of ad) if (typeof d === 'string' && d >= fromDay && d <= today) pDays.add(d);
+  const olderData = practiceDays(days).length > 0 || (Array.isArray(ad) && ad.length > 0);
   const active = new Set([...lDays, ...pDays]);
   const checkupsInPeriod = checkups.filter((c) => localDay(c.at) >= fromDay);
   const overview: OverviewSection = {
-    empty: total === 0 && pDays.size === 0 && checkups.length === 0 ? 'Chưa có dữ liệu. Hãy ghi giờ nghe hoặc luyện một bài để báo cáo bắt đầu có số liệu.' : null,
+    empty:
+      total > 0 || pDays.size > 0 || checkups.length > 0
+        ? null
+        : olderData
+          ? 'Bạn không luyện bài nào trong kỳ này. Chọn kỳ dài hơn để xem số liệu trước đó.'
+          : 'Chưa có dữ liệu. Hãy ghi giờ nghe hoặc luyện một bài để báo cáo bắt đầu có số liệu.',
+    olderData,
     periodLabel,
     fromDay,
     toDay: today,

@@ -11,6 +11,8 @@ import {
   cleanTopic,
   clearAiTaskCache,
   COACH_SCHEMA,
+  COACH_SYSTEM,
+  COACH_SYSTEM_EN,
   dropSummaryVi,
   EXPLAIN_SCHEMA,
   explainInputFrom,
@@ -23,11 +25,12 @@ import {
   stripDishonest,
   validateGenerated,
 } from './aiTasks';
+import { combinedScore, DRAW_QUESTIONS } from './benchmark';
 import { decode } from './decoder';
 import { align } from './dictation/align';
 import { buildDiff } from './dictation/diff';
 import { splitWords } from './dictation/normalize';
-import { buildReport } from './progressReport';
+import { buildReport, MIN_TREND_CHECKUPS, SCORE_CLEAR_FEW, SCORE_CLEAR_MEAN, SCORE_NOISE } from './progressReport';
 import type { ListeningEntry } from './listening';
 import type { CheckupResult } from './benchmark';
 import { emptyByPhenomenon } from './benchmark';
@@ -272,6 +275,16 @@ describe('coach: input, prompt, honesty filter', () => {
     expect(p.system).toContain('tự đánh giá');
     expect(p.system).toContain('"Chép chính tả"');
     expect(p.system).toContain('"Nhật ký nghe"');
+    // the report's own numbers, in both languages: a smaller change must not be called a rise here either
+    for (const s of [COACH_SYSTEM, COACH_SYSTEM_EN]) {
+      expect(s).toContain(`fewer than ${MIN_TREND_CHECKUPS} trend tests`);
+      expect(s).toContain(`${SCORE_CLEAR_FEW} points or less between two tests`);
+      expect(s).toContain(`${SCORE_CLEAR_MEAN} points or less`);
+      expect(s).toContain(`about ${SCORE_NOISE} points apart`);
+      expect(s).toContain(`worth ${combinedScore(0, 100 / DRAW_QUESTIONS)} points`);
+      expect(s).not.toMatch(/\b10 points or less/);
+    }
+    expect(combinedScore(0, 100 / DRAW_QUESTIONS)).toBe(5);
     expect(validateJson({ headline: 'a', points: ['b'], nextWeek: ['c'] }, COACH_SCHEMA)).toEqual([]);
     expect(validateJson({ headline: 'a', points: ['1', '2', '3', '4', '5'], nextWeek: ['c'] }, COACH_SCHEMA).length).toBeGreaterThan(0);
   });

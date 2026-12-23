@@ -100,6 +100,8 @@ describe('judgeTyped: the typed words against the gap (the dictation rules)', ()
 
   it('a close miss: half the words, or a dropped ending (what elision hides): worth a hint', () => {
     expect(judgeTyped('picked it up', 'pick it up')).toMatchObject({ verdict: 'close', correct: false, ending: true });
+    expect(judgeTyped('liked', 'likes')).toMatchObject({ verdict: 'close', correct: false, ending: true }); // one ending for another
+    expect(judgeTyped('is it', 'it it')).toMatchObject({ correct: false, ending: false }); // a small word has no ending
     expect(judgeTyped('turn it off', 'turn off')).toMatchObject({ verdict: 'close', correct: false });
     expect(judgeTyped('meet you', 'meet')).toMatchObject({ verdict: 'close', matched: 1, total: 2 });
     expect(judgeTyped('Tell him', 'tell them')).toMatchObject({ verdict: 'close' });

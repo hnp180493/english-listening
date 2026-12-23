@@ -10,8 +10,11 @@ export interface CanonPair {
 }
 
 const DETERMINERS = new Set(['a', 'an', 'the', 'my', 'your', 'his', 'her', 'our', 'their', 'this', 'that']);
-/** "I went to Tom's on Friday": Tom's place, a possessive with nothing after it. */
-const BEFORE_OWNER = new Set(['at', 'to', 'from', 'by', 'of', 'in', 'into', 'near', 'with', 'than', 'like', 'not']);
+/** "I went to Tom's on Friday": Tom's place, a possessive with nothing after it. (No "until", "up": a clause follows.) */
+const BEFORE_OWNER = new Set([
+  ...['at', 'to', 'from', 'by', 'of', 'in', 'into', 'near', 'with', 'than', 'like', 'not'],
+  ...['outside', 'inside', 'behind', 'beside', 'opposite', 'past', 'around', 'about', 'for'],
+]);
 /** Words that begin a clause: "because the dog's barking". */
 const CLAUSE_OPENERS = new Set(['and', 'but', 'so', 'because', 'if', 'when', 'while', 'then', 'now']);
 
@@ -58,6 +61,29 @@ function isVerbS(c: Canon, raw: readonly string[], k: number): boolean {
   // "The dog's barking" is a sentence of its own; "I love Mom's cooking" and "Mom's cooking is great" are not
   const opens = before < 0 || ends(before) || CLAUSE_OPENERS.has(c.words[before]);
   return opens && (closes || AFTER_VERB.has(c.words[x + 1]) || ADVERBS.has(c.words[x + 1]));
+}
+
+/** Subjects that are never an object: "cause he …" is no "cause him …". */
+const SUBJECTS = new Set(['i', 'he', 'she', 'we', 'they']);
+/** Subjects too, but "it'll cause you trouble", "to cause it": said only at the head of a clause or in a contraction. */
+const LOOSE_SUBJECTS = new Set(['you', 'it', 'that', 'there']);
+/** Words that make a "cause" after them the noun. */
+const BEFORE_NOUN = new Set([
+  ...DETERMINERS,
+  ...['no', 'what', 'which', 'whose', 'whatever', 'whichever', 'its', 'every', 'each', 'some', 'any', 'one', 'another', 'either', 'neither'],
+]);
+
+/** Is the "cause" of words[k] "because" with its first letters dropped? Only when neither the noun nor the verb can stand there. */
+function isBecause(c: Canon, raw: readonly string[], k: number): boolean {
+  if (c.words[k] !== 'cause') return false;
+  const last = k === 0 ? '' : (raw[c.origin[k - 1]] ?? '');
+  // "the cause he died for", "a really good cause I believed in", "Tom's cause he fought for"; no noun after a comma: "the day off, cause I …"
+  const noun = c.words.slice(Math.max(0, k - 3), k).some((w) => BEFORE_NOUN.has(w)) || nounOf(c.words[k - 1] ?? '') !== null;
+  if (noun && !/,["'”’)]*$/.test(last)) return false;
+  const next = c.words[k + 1];
+  if (SUBJECTS.has(next)) return true;
+  const opens = k === 0 || /[.,;:!?…—]["'”’)]*$/.test(last);
+  return LOOSE_SUBJECTS.has(next) && (opens || c.origin[k + 1] === c.origin[k + 2]);
 }
 
 /** The canon with words[k] replaced by `words`, all of the same written token. */
@@ -133,6 +159,10 @@ export function canonicalPair(targetRaw: readonly string[], answerRaw: readonly 
 
   if (target.words.includes('because') && !target.words.includes('cause')) {
     answer = { ...answer, words: answer.words.map((w) => (w === 'cause' ? 'because' : w)) };
+  }
+  // the other way round, a caption's "cause I love you"
+  if (answer.words.includes('because') && !answer.words.includes('cause')) {
+    target = { ...target, words: target.words.map((w, k) => (isBecause(target, targetRaw, k) ? 'because' : w)) };
   }
 
   target = withDollars(target, targetRaw, answer);

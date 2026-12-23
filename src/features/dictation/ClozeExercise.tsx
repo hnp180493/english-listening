@@ -147,14 +147,14 @@ export default function ClozeExercise({
             {units.map((u) => {
               if (u.kind === 'text') {
                 return (
-                  <span key={`t${u.index}`} className="dict-cz-word">
+                  <span key={`t${u.index}`} className={'dict-cz-word' + (u.glued ? ' is-glued' : '')}>
                     {u.raw}
                   </span>
                 );
               }
               const k = u.id;
               return (
-                <span key={`b${u.id}`} className="dict-cz-slot">
+                <span key={`b${u.id}`} className={'dict-cz-slot' + (u.glued ? ' is-glued' : '')}>
                   {u.lead && <span className="dict-cz-punct">{u.lead}</span>}
                   <input
                     ref={(el) => {
