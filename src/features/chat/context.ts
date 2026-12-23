@@ -269,12 +269,16 @@ export function standingOf(life: TownLife, who: string, now: number, daysSince: 
   if (!u) return {};
   const you = life.profile?.name || 'the learner';
   const before = unions.length > 1 ? unions[unions.length - 2] : null;
+  // (a divorce, and a courtship an engagement to somebody else ended, have no 'broke-up' event: counted from their end)
+  const partedDays = (x: Union) => {
+    const ev = Object.values(life.events).find((e) => e.kind === 'broke-up' && e.who === who && e.at === x.ended!.at);
+    return ev ? daysSince(ev) : storyDaysOld(x.ended!.at, now);
+  };
+  const parted = (x: Union) => (x.ended!.how === 'divorced' ? 'divorced' : 'broke up');
   if (u.stage === 'over' && u.ended) {
-    const ev = Object.values(life.events).find((e) => e.kind === 'broke-up' && e.who === who && e.at === u.ended!.at);
-    const days = ev ? daysSince(ev) : 0;
     const why = who === ZOE && leftOverExposure(life) && exposedOther(life) ? ` It ended because Max told you in the street that ${you} was also seeing ${nameOfPerson(exposedOther(life)!)}.` : '';
-    const text = `You and ${you} are NOT together any more: you broke up ${gameAgo(days)} (${u.ended.by === 'them' ? 'you ended it' : `${you} ended it`}).${why} Everything earlier in this chat and in your notes about dates, plans, "tonight" or being a couple is from BEFORE the break-up: it is history, not now. If ${you} talks as if you are still together, say plainly that you broke up. If they ask to get back together, that is not automatic: answer as you honestly would after what happened, hurt or guarded, never "we never broke up".`;
-    return { standing: text, since: { at: u.ended.at, label: 'you broke up' } };
+    const text = `You and ${you} are NOT together any more: you ${parted(u)} ${gameAgo(partedDays(u))} (${u.ended.by === 'them' ? 'you ended it' : `${you} ended it`}).${why} Everything earlier in this chat and in your notes about dates, plans, "tonight" or being a couple is from BEFORE the break-up: it is history, not now. If ${you} talks as if you are still together, say plainly that you ${parted(u)}. If they ask to get back together, that is not automatic: answer as you honestly would after what happened, hurt or guarded, never "we never ${parted(u)}".`;
+    return { standing: text, since: { at: u.ended.at, label: `you ${parted(u)}` } };
   }
   if (u.stage === 'dating' && who === ZOE && d3Pending(life)) {
     const told = d3Pending(life)!;
@@ -282,9 +286,9 @@ export function standingOf(life: TownLife, who: string, now: number, daysSince: 
     return { standing: `Max told you what ${you} was hiding: they are seeing ${told.other ? nameOfPerson(told.other) : 'somebody else'} too. You gave ${you} ${D3_DAYS} game days to end it with the other one (${left} left) or end it with you. You are hurt and wary, not carefree: no cosy talk about dates, no "everything is fine".`, ...(before?.ended ? { since: { at: u.start, label: 'you got back together' } } : {}) };
   }
   if (before?.ended) {
-    const ev = Object.values(life.events).find((e) => e.kind === 'broke-up' && e.who === who && e.at === before.ended!.at);
+    const nowThey = u.stage === 'married' ? 'are married now' : u.stage === 'engaged' ? 'are engaged now' : u.stage === 'separated' ? 'are married but living apart for now' : 'date again now';
     return {
-      standing: `You and ${you} broke up ${gameAgo(ev ? daysSince(ev) : 0)} and later got back together; you date again now. What was said before the reunion is history.`,
+      standing: `You and ${you} ${parted(before)} ${gameAgo(partedDays(before))} and later got back together; you ${nowThey}. What was said before the reunion is history.`,
       since: { at: u.start, label: 'you got back together' },
     };
   }

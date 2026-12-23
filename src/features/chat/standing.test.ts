@@ -117,6 +117,36 @@ describe('standingOf', () => {
     expect(standingOf(emptyTownLife(), 'park', NOW, () => 0)).toEqual({});
   });
 
+  it('a divorce, or a courtship ended by an engagement to somebody else, has its age though the book has no event for it', () => {
+    let life = withStep(withStep(withStep(emptyTownLife(), 'park', 'dating', T0), 'park', 'engaged', T0 + DAY), 'park', 'married', T0 + 2 * DAY);
+    life = withEvent(life, { kind: 'filed', who: 'park', at: T0 + 5 * DAY, o: 'you' });
+    const now = T0 + 40 * DAY;
+    expect(relationsOf(life, now).unions[0].ended?.how).toBe('divorced');
+    const s = standingOf(life, 'park', now, () => 0);
+    expect(s.standing).toMatch(/you divorced \d+ game days ago/);
+    expect(s.standing).not.toMatch(/broke up|today/);
+    expect(s.since?.label).toBe('you divorced');
+    const again = standingOf(withStep(life, 'park', 'dating', T0 + 30 * DAY), 'park', now, () => 0);
+    expect(again.standing).toMatch(/divorced \d+ game days ago and later got back together; you date again now/);
+
+    const two = withStep(withStep(datingBoth(), 'park', 'engaged', T0 + 6 * DAY), 'park', 'married', T0 + 7 * DAY);
+    expect(standingOf(two, ZOE, T0 + 26 * DAY, () => 0).standing).toContain('you broke up 20 game days ago');
+  });
+
+  it('after a reunion it says what they are now, not that they only date', () => {
+    let life = withStep(emptyTownLife(), 'park', 'dating', T0);
+    life = withEvent(life, { kind: 'broke-up', who: 'park', at: T0 + DAY, o: 'you' });
+    life = withStep(life, 'park', 'dating', T0 + 3 * DAY);
+    const at = (l: TownLife) => standingOf(l, 'park', NOW, () => 2).standing;
+    expect(at(life)).toContain('you date again now');
+    life = withStep(life, 'park', 'engaged', T0 + 4 * DAY);
+    expect(at(life)).toContain('got back together; you are engaged now');
+    life = withStep(life, 'park', 'married', T0 + 5 * DAY);
+    expect(at(life)).toContain('got back together; you are married now');
+    life = withEvent(life, { kind: 'separated', who: 'park', at: NOW - 1000 });
+    expect(at(life)).toContain('got back together; you are married but living apart for now');
+  });
+
   it('is in the prompt', () => {
     const life = afterScene(datingBoth(), SCENE.s8, PUNCH, T0 + 5 * DAY);
     expect(chatSystem(buildChatContext(ZOE, emptyTownProgress(), life, NOW)!)).toContain('NOT together any more');

@@ -113,7 +113,7 @@ of `MISTAKE_CATS`: tense, agreement, article, plural, preposition, word-choice, 
 naturalness, grammar.
 
 `sanitizeReview` keeps a mistake only when its `wrong` really occurs in the learner's message (case and punctuation
-aside), drops mistakes that change nothing and duplicates, makes an unknown mood 'neutral', and uses the message itself
+aside), drops mistakes that change nothing and duplicates, shows an extra word with the word beside it ("must to" → "must"), makes an unknown mood 'neutral', and uses the message itself
 when there is no fix.
 
 **No guessing who they mean (owner 2026-12-19: "AI nó cứ suggest mấy cái đần độn này").** Lily wrote "Pip's asleep on my
@@ -122,8 +122,8 @@ you"). The prompt now says: keep their pronouns and possessives, never "fix" cor
 they meant, "why" is the English rule said to them ("bạn" / "you"), and "fixed" keeps their capitals and end punctuation.
 `core/chat/reviewGuard.ts` checks it in code, whatever the model says: `undoPersonSwaps` puts the learner's own pronoun
 back where a fix only changed the person (my → your, I → you, him → her, it → him), in "fixed" and in each mistake's
-"right"; a mistake left with nothing to change is dropped. Kept: a wrong form of the same person ("I like she" → "her"),
-pronouns that only moved ("me and him" → "he and I"), and he ↔ she when the message names a woman or a man ("my sister …
+"right", with the verb said of it ("I am" → "you are" is "I am" again, and "I am" → "you were" is "I was": the tense is kept); a mistake left with nothing to change is dropped. Kept: a wrong form of the same person ("I like she" → "her"),
+pronouns that only moved ("me and him" → "he and I"), it ↔ they ("new shoes, it is nice" → "they are": a slip of number), and he ↔ she when the message names a woman or a man ("my sister …
 he" → "she"). Not caught: a whole sentence with its people swapped ("I come with you" → "you come with me").
 A correction dismissed with "Bỏ lỗi này" / "AI sai, bỏ lỗi này" (`gone` in `writing-notes`, already synced: no new key)
 is remembered: the newest `REJECTED_MAX` (8) are named in the prompt ("never suggest them again"), and one of two words

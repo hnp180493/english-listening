@@ -50,6 +50,61 @@ describe('a change of who they mean is never a correction', () => {
   });
 });
 
+describe('a fix is never left half undone', () => {
+  const right = (text: string, fixed: string, wrong: string, to: string) => review(text, fixed, [mk(wrong, to, 'agreement')]);
+
+  it('it ↔ they is one thing or more of them, not somebody else: the fix is kept whole', () => {
+    const r = right('I bought new shoes, it is very nice', 'I bought new shoes, they are very nice', 'it is', 'they are');
+    expect(r).toMatchObject({ fixed: 'I bought new shoes, they are very nice', mistakes: [{ right: 'they are' }] });
+    expect(right('I love these flowers, it looks beautiful', 'I love these flowers, they look beautiful', 'it looks', 'they look').mistakes.map((m) => m.right)).toEqual(['they look']);
+    expect(right('I have two cats and I love it', 'I have two cats and I love them', 'it', 'them').mistakes.map((m) => m.right)).toEqual(['them']);
+    expect(right('Dogs love its owners', 'Dogs love their owners', 'its', 'their').mistakes.map((m) => m.right)).toEqual(['their']);
+  });
+
+  it('with their own pronoun back, the verb goes with it', () => {
+    expect(right('I am late again', 'You are late again', 'I am', 'you are')).toEqual({ fixed: 'I am late again', mistakes: [] });
+    // [what they wrote, a fix that swaps the person, what is left of it]
+    for (const [from, fixed, left] of [
+      ['am I late?', 'Are you late?', 'Am I late?'],
+      ['I was tired', 'You were tired', 'I was tired'],
+      ["I don't like tea", "He doesn't like tea", "I don't like tea"],
+      ['she likes it', 'I like it', 'She likes it'],
+      ['I always am late', 'You always are late', 'I always am late'],
+      ['do you like tea', 'Does she like tea', 'Do you like tea'],
+    ]) expect(undoPersonSwaps(fixed, from), from).toBe(left);
+  });
+
+  it('a real slip in that verb is still put right, for the person they meant', () => {
+    for (const [from, fixed, left] of [
+      ['she are late', 'I am late', 'She is late'],
+      ['I goes home', 'You go home', 'I go home'],
+      ['does he likes tea', 'Do you like tea', 'Does he like tea'],
+      ['can he comes', 'Can you come', 'Can he come'],
+      ['you and I am late', 'You and he are late', 'You and I are late'],
+      ['I go home', 'You went home', 'I went home'],
+      ['she love you', 'She loves me', 'She loves you'],
+    ]) expect(undoPersonSwaps(fixed, from), from).toBe(left);
+  });
+
+  it('a tense put right together with the swap keeps the tense, in the form of the person they meant', () => {
+    expect(right('I am sick yesterday', 'You were sick yesterday', 'I am', 'You were')).toMatchObject({ fixed: 'I was sick yesterday', mistakes: [{ wrong: 'I am', right: 'I was' }] });
+    for (const [from, fixed, left] of [
+      ['I am there', "You weren't there", "I wasn't there"],
+      ['I am home', 'you were home', 'I was home'],
+      ['you are late yesterday', 'I was late yesterday', 'you were late yesterday'],
+      ['are you sick yesterday?', 'Was he sick yesterday?', 'Were you sick yesterday?'],
+      ['she have a cold yesterday', 'I had a cold yesterday', 'she had a cold yesterday'],
+      ['he make homework', 'I do homework', 'he does homework'],
+      ['I always late', 'You always are late', 'I always am late'],
+      // "I aren't" is no English; "aren't I" is
+      ["I isn't late", "You aren't late", 'I am not late'],
+      ["isn't I late?", "Aren't you late?", "Aren't I late?"],
+      // "if I were you": a form that is not the fix's own agreement is not touched
+      ['if I am you', 'if he were you', 'if I were you'],
+    ]) expect(undoPersonSwaps(fixed, from).toLowerCase(), from).toBe(left.toLowerCase());
+  });
+});
+
 describe('dismissed corrections', () => {
   const note = (id: string, gone: number | undefined, mistakes: ChatMistake[]): WritingNote => ({ id, at: 1, who: 'park', text: 'x', fixed: 'y', mistakes, ...(gone ? { gone } : {}) });
   const notes = {

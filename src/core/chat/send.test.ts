@@ -159,6 +159,14 @@ describe('sendChatMessage', () => {
     expect(store.loadWritingNotes().notes).toHaveLength(0);
   });
 
+  it('a contraction the AI calls a mistake is none anywhere: no note, no card', async () => {
+    const { send, store } = await load();
+    mockChat(() => gemini(turn()), () => found({ fixed: "you're so kind to me today", mistakes: [{ wrong: 'you are', right: "you're", cat: 'grammar', kind: 'error', why: 'x' }] }));
+    const r = await send.sendChatMessage(ctx, 'you are so kind to me today');
+    expect(await r.reviewed).toEqual({ note: null, enrolled: false });
+    expect(store.loadWritingNotes().notes).toHaveLength(0);
+  });
+
   it('no message at all: unusable, NOT asked again, nothing stored', async () => {
     const { send, store } = await load();
     const { turns: calls } = mockChat(() => gemini('@@REVIEW@@\n{"mood":"happy"}'));

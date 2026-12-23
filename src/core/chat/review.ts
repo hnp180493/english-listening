@@ -14,6 +14,7 @@ import { REVIEW_MAX_TOKENS, reviewMessages, reviewSchema, reviewSystem, sanitize
 import { speaksEnglish } from './englishWords';
 import { oldVerdict, sameDay, type OldVerdict } from './returning';
 import { settleOldMistake } from './returningStore';
+import { unContracted } from './threads';
 import { addWritingNote, countVerdict, loadWritingNotes } from './store';
 import { doneNow } from './task';
 import type { TurnStore } from './turns';
@@ -70,14 +71,17 @@ export async function reviewMessage(who: string, me: ChatMsg, ask: Omit<ReviewAs
     );
     const theirs = [...ask.before].reverse().find((m) => m.from === 'them')?.text;
     const raw = parseJsonLoose(res.text);
-    const review = sanitizeReview(raw, me.text, theirs, rejected);
-    if (!review) return { note: null, enrolled: false, failed: true };
+    const kept = sanitizeReview(raw, me.text, theirs, rejected);
+    if (!kept) return { note: null, enrolled: false, failed: true };
+    // a contraction is never a mistake: the thread drops it (./threads parseReview), so the note, the card and the count do too
+    const mistakes = kept.mistakes.filter((m) => unContracted(m.wrong) !== unContracted(m.right));
+    const review = { fixed: mistakes.length ? kept.fixed : me.text, mistakes };
     const at = Math.max(clock(), me.at + 1);
     const json = raw as Record<string, unknown>;
     const done: Pick<Reviewed, 'done'> = ask.task && speaksEnglish(me.text) ? { done: doneNow(ask.task, json.done, me.text, [...ask.before.filter((m) => m.from === 'them').map((m) => m.text), ask.reply ?? ''].join(' ')) } : {};
     // a message with no English in it, or an answer that says nothing about it: no verdict, never "clean" (./produced)
     const english = speaksEnglish(me.text);
-    const looked = saysSomething(raw, me.text, review, rejected);
+    const looked = saysSomething(raw, me.text, kept, rejected);
     const day = english && looked ? countVerdict(ask.face ? 'face' : 'text', review.mistakes, me.at) : undefined;
     let note: WritingNote | null = null;
     let enrolled = false;

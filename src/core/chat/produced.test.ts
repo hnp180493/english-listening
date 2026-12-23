@@ -85,6 +85,11 @@ describe('one turn, one count', () => {
   it('clean is only what was looked at and found clean', async () => {
     expect((await send({ fixed: 'I go home yesterday', mistakes: [] })).today().text).toMatchObject({ n: 1, judged: 1, bad: 0 });
   });
+  it('a contraction called an error is no error: looked at, and clean', async () => {
+    const { x, today } = await send({ fixed: "I'm home now", mistakes: [{ ...err('grammar'), wrong: 'I am', right: "I'm" }] }, 'I am home now');
+    expect(x.failed).toBeUndefined();
+    expect(today().text).toMatchObject({ n: 1, judged: 1, bad: 0 });
+  });
   it.each([
     ['a review that failed', undefined, 'I go home yesterday', true],
     ['a list of broken entries', { fixed: '', mistakes: [{ oops: 1 }, 'go'] }, 'I go home yesterday', true],

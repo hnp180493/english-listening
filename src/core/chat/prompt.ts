@@ -142,7 +142,7 @@ function relationLine(c: ChatContext): string {
     case 'separated':
       return `You and ${you} are married but living apart for now after a hard time: careful, hurt, still caring.`;
     case 'ex':
-      return `You and ${you} used to date; it ended. Be kind but keep a friendly distance.`;
+      return `You and ${you} used to be together; it ended. Be kind but keep a friendly distance.`;
     default:
       return c.hearts >= 7 ? `${you} is one of your closest friends.` : c.hearts >= 3 ? `${you} is a friend.` : c.hearts >= 1 ? `You know ${you} a little.` : `You have barely met ${you}; they are new in town.`;
   }
