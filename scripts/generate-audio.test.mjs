@@ -3,11 +3,13 @@
  * synthetic PCM). Never calls the real API; the key is a fake. Run: npm run audio:test (node --test).
  */
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
-import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { existsSync, renameSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { after, before, describe, test } from 'node:test'
 import { attachBreaths, createLimiter, encodeMp3, findBreaths, importApp, loadAppModules, msPerCharOk, packEndLevelDb, packEndsAbruptly, parseWav, partitionRegionsByDuration, planBundleSplit, redact, resolveBaseUrl, scanMp3, splitBundleSpeech, splitOnLongSilence, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
 import {
@@ -29,6 +31,7 @@ import {
   playOrder,
   FIRST_VOICES,
   parseArgs,
+  removeTempFiles,
   run,
   ttsRequestFor,
 } from './generate-audio.mjs'
@@ -417,8 +420,10 @@ describe('generate-audio (mock Gemini on 127.0.0.1)', () => {
     const out = join(dir, 'tmp-out')
     const work = join(dir, 'tmp-work')
     await mkdir(out, { recursive: true })
-    await writeFile(join(out, 'manifest.json.1234.tmp'), '{')
-    await writeFile(join(out, `${clips[0].key}.mp3.1234.tmp`), 'half')
+    for (const [f, text] of [['manifest.json.1234.tmp', '{'], [`${clips[0].key}.mp3.1234.tmp`, 'half']]) {
+      await writeFile(join(out, f), text)
+      await utimes(join(out, f), new Date('2026-01-01T00:00:00Z'), new Date('2026-01-01T00:00:00Z'))
+    }
     assert.equal(await run(args(path, out, work, ['--mode', 'sequential']), env()), 0)
     const files = await readdir(out)
     assert.ok(!files.some((f) => f.endsWith('.tmp')), files.join(', '))
@@ -426,6 +431,19 @@ describe('generate-audio (mock Gemini on 127.0.0.1)', () => {
     // two writes of one file never share a temp name (the generator also serializes its manifest writes)
     const names = new Set(Array.from({ length: 50 }, () => tmpNameFor(join(out, 'manifest.json'))))
     assert.equal(names.size, 50)
+  })
+
+  test('a temp file another run is writing right now is not removed', async () => {
+    const at = Date.parse('2026-01-01T12:00:00Z')
+    const folder = join(dir, 'tmp-age')
+    await mkdir(folder, { recursive: true })
+    for (const [f, minutes] of [['left.mp3.1.tmp', 60], ['writing.mp3.2.tmp', 0], ['old.mp3', 60]]) {
+      await writeFile(join(folder, f), 'x')
+      await utimes(join(folder, f), new Date(at - minutes * 60_000), new Date(at - minutes * 60_000))
+    }
+    assert.equal(await removeTempFiles(folder, at), 1)
+    assert.deepEqual((await readdir(folder)).sort(), ['old.mp3', 'writing.mp3.2.tmp'])
+    assert.equal(await removeTempFiles(join(dir, 'no-such-folder'), at), 0)
   })
 
   test('daily quota: stops at once with exit 2, keeps what exists', async () => {
@@ -1080,6 +1098,57 @@ test('--raw: a run waiting for its answer never drops the clips a --cut-packs ru
   await run(raw, env())
   assert.equal(Object.keys(cut.clips).length, 2)
   assert.deepEqual(await readManifest(out), cut)
+})
+
+test('--raw: a pack that --cut-packs cuts while the run is still reading the clips is not asked for again', async (t) => {
+  const { path, clips, out, work } = await connectedInv('rawscan', ['Raw scan line one is about the harbour', 'Raw scan line two is about the market'])
+  const raw = args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1'])
+  await run(raw, env())
+  assert.equal((await readdir(join(work, 'packs'))).length, 2, 'one pack waits: its .wav and .json')
+  // a file of no line: the run says so when it has read the clips, and that is when the whole cut (another process) happens
+  await writeFile(join(out, 'no-line.mp3'), 'x')
+  const print = console.log
+  let cuts = 0
+  t.mock.method(console, 'log', (line) => {
+    print(line)
+    if (cuts || !/không còn trong inventory/.test(line)) return
+    cuts++
+    execFileSync(process.execPath, [fileURLToPath(new URL('./generate-audio.mjs', import.meta.url)), ...args(path, out, work, ['--cut-packs'])], {
+      env: { ...process.env, ...env(), GEMINI_API_KEY: '' },
+      stdio: 'ignore',
+    })
+  })
+  const before = genCalls()
+  await run(raw, env())
+  assert.equal(cuts, 1)
+  assert.equal(genCalls() - before, 0, 'its lines are not requested a second time')
+  const man = await readManifest(out)
+  assert.ok(man.clips[clips[0].key] && man.clips[clips[1].key], 'the pack was cut and kept')
+})
+
+test('--raw: a pack another --raw run saves while the run is still reading the clips is not asked for again', async (t) => {
+  const { path, out, work } = await connectedInv('rawtwo', ['Raw two line one is about the harbour', 'Raw two line two is about the market'])
+  const raw = args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1'])
+  await run(raw, env())
+  // the other run's pack: out of sight at the start, in its place when the run has read the clips (it says so then, for
+  // the file of no line)
+  const packs = join(work, 'packs')
+  const aside = join(work, 'packs-aside')
+  renameSync(packs, aside)
+  await writeFile(join(out, 'no-line.mp3'), 'x')
+  const print = console.log
+  let saved = 0
+  t.mock.method(console, 'log', (line) => {
+    print(line)
+    if (saved || !/không còn trong inventory/.test(line)) return
+    saved++
+    renameSync(aside, packs)
+  })
+  const before = genCalls()
+  await run(raw, env())
+  assert.equal(saved, 1)
+  assert.equal(genCalls() - before, 0, 'its lines are not requested a second time')
+  assert.equal((await readdir(packs)).length, 2, 'still the one pack: its .wav and .json')
 })
 
 test('--solo-after: a line refused twice in packs is asked for alone, without the pause rule, and cuts', async () => {

@@ -236,8 +236,8 @@ into one clip per line. Westbay over-splits at `--bundle 20`; start at 5.
 - **`--limit` with `--bundle`** caps TTS **requests**, not clips: each pack, each half of a refused pack, a single
   line and (with `--no-halt-on-pack-fail`) each one-by-one line counts one; what does not fit waits for the next run.
 - **`--raw`** (with `--bundle`): only speak. Each reply is saved whole as `<work>/packs/<time>-<voice>-<n>.wav` + `.json`
-  (its keys and texts) and nothing is cut; a later `--raw` run does not ask again for lines waiting there. It writes no manifest, so a
-  `--cut-packs` run may work meanwhile. **Several `--raw` runs at the same time** (one per key): each reads what is
+  (its keys and texts) and nothing is cut; a later `--raw` run does not ask again for lines waiting there. It writes no manifest and
+  reads what is waiting before it reads the clips (and once more after), so a `--cut-packs` run may work meanwhile. **Several `--raw` runs at the same time** (one per key): each reads what is
   waiting only at its start, so give each its own lines, else the same pack is asked for twice: `--who` with different
   Westbay people (add `--source all` for their optional lines), or `--only` with groups that have no line in common
   (`study-spots` and `study-pairs`; not `town-scenes` and `city-romance`, which share some). `--source` and `--limit`
@@ -539,7 +539,8 @@ to listen to (`<work>/bundle-halt.json`).
   response's field names, and the next run reads the job again. Clips of jobs still pending at `--max-wait-hours`
   wait the same way.
 - `manifest.json` is written every 10 clips and at the end (temp file with a unique name + rename; writes are
-  serialized). Ctrl+C saves it too. Temp files left by a run cut short are removed at the start of the next run.
+  serialized). Ctrl+C saves it too. Temp files left by a run cut short are removed at the start of the next run,
+  once they are 5 minutes old (a newer one may belong to a run at work in the same folder).
 - `.audio-gen/generate.log` has one line per clip, plus waits and errors. `.audio-gen/failed.json` lists clips that
   failed twice, with the reason. **`.audio-gen/` is not in `.gitignore` yet. Add it.**
 
@@ -651,7 +652,7 @@ to listen to a few clips and calibrate before the full batch.
   - a finished job with unreadable results kept for the next run (exit 4, no full-price regeneration);
   - a create call whose answer is lost (503) found again by display name, not resubmitted;
   - a create recorded but never made, dropped and submitted again;
-  - temp files from a run cut short removed;
+  - temp files from a run cut short removed, one written just now kept;
   - a daily quota stopping the run with exit 2;
   - speakers of their own: the request body per clip (voice, accent in the style), an unknown voice refused before
     any request, a key made for another voice refused as a stale inventory, a batch job and a sequential run whose
