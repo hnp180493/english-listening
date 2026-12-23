@@ -40,9 +40,9 @@ import {
   servedRight,
   SHIFT_CUSTOMERS,
   shiftOver,
+  shownTier,
   startShift,
   takeFromTray,
-  tierFor,
   type Shift,
 } from '../../../core/town/cafe';
 import { finishShift, useTownCafe, type ShiftResult } from '../../../core/town/cafeStore';
@@ -109,7 +109,7 @@ const MENU_GROUPS: readonly { name: string; items: readonly CafeItemId[] }[] = [
   { name: 'Món thêm', items: ['extra-shot', 'oat-milk'] },
 ];
 
-/** Tiers in words (cafe.ts tierFor): what makes an order of that tier hard to hear. */
+/** Tiers in words (cafe.ts shownTier): what makes an order of that tier hard to hear. */
 const TIER_WORDS = ['một món, nói rõ', 'hai món hoặc có số lượng', 'đổi ý, "không …", âm gần giống', 'ba món, câu dài', 'khách đổi ý giữa chừng', 'nói nhanh, nuốt âm, nhiều món'] as const;
 
 /** How long a right tray's verdict stays before the next customer (ms). A miss waits for the learner. */
@@ -600,7 +600,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     const right = servedRight(shift);
     const toBest = bestBefore - shift.score;
     const top = hardestRight(shift, CAFE_ALL_ORDERS);
-    const startTier = tierFor(cafe.skill?.v ?? 0, 0.5);
+    const startTier = shownTier(cafe.skill?.v ?? 0);
     return (
       <div className="town-cafe">
         <h3 className="town-cafe-title">{result.record ? 'Kỷ lục mới!' : right >= 8 ? 'Một ca thật trơn tru' : 'Hết ca'}</h3>
@@ -720,33 +720,35 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
         </div>
 
         {verdict && !verdict.right ? (
-          <div className="town-cafe-said">
-            <p className="town-cafe-said-en" lang="en">
-              {verdict.order.text}
-              {verdict.order.then ? ` ${verdict.order.then.text}` : ''}
-            </p>
-            {meaningUnder(verdict.order.text, tr(verdict.order.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.vi}</p>}
-            {verdict.order.then && meaningUnder(verdict.order.then.text, tr(verdict.order.then.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.then.vi}</p>}
-            {verdict.served && basketSize(verdict.served) > 0 && (
-              <p className="town-cafe-said-vi">Bạn giao: {trayText(verdict.served)}</p>
-            )}
-            <p className="town-cafe-said-vi">Món đúng: {trayText(verdict.order.items)}</p>
-            <div className="town-cafe-missed-btns">
-              <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order)}>
-                <Icon icon={Volume2} size={15} />
-                Nghe lại
-              </button>
-              <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order, true)}>
-                <Icon icon={Turtle} size={15} />
-                {CAREFUL_LABEL}
-              </button>
+          <>
+            <div className="town-cafe-said">
+              <p className="town-cafe-said-en" lang="en">
+                {verdict.order.text}
+                {verdict.order.then ? ` ${verdict.order.then.text}` : ''}
+              </p>
+              {meaningUnder(verdict.order.text, tr(verdict.order.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.vi}</p>}
+              {verdict.order.then && meaningUnder(verdict.order.then.text, tr(verdict.order.then.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.then.vi}</p>}
+              {verdict.served && basketSize(verdict.served) > 0 && (
+                <p className="town-cafe-said-vi">Bạn giao: {trayText(verdict.served)}</p>
+              )}
+              <p className="town-cafe-said-vi">Món đúng: {trayText(verdict.order.items)}</p>
+              <div className="town-cafe-missed-btns">
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order)}>
+                  <Icon icon={Volume2} size={15} />
+                  Nghe lại
+                </button>
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order, true)}>
+                  <Icon icon={Turtle} size={15} />
+                  {CAREFUL_LABEL}
+                </button>
+              </div>
             </div>
             <div className="town-talk-foot">
               <button type="button" className="btn btn-primary" onClick={next} autoFocus aria-keyshortcuts="Enter">
                 <SwapLabel show={shiftOver(shift) ? 0 : 1} labels={['Xem kết quả', 'Khách tiếp theo']} />
               </button>
             </div>
-          </div>
+          </>
         ) : (
           <>
             {(() => {
@@ -816,7 +818,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
             </li>
           )}
           {streak >= 2 && <li>{streak} ngày liền đứng quầy</li>}
-          {best > 0 && <li>{tl`Bậc hiện tại: ${tierFor(cafe.skill?.v ?? 0, 0.5)}/6`}</li>}
+          {best > 0 && <li>{tl`Bậc hiện tại: ${shownTier(cafe.skill?.v ?? 0)}/6`}</li>}
           {regulars.length > 0 && <li>{tl`Khách quen: ${regulars.map((id) => townPlace(id)?.resident).join(', ')}`}</li>}
         </ul>
       )}

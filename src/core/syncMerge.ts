@@ -652,7 +652,7 @@ export const mergeTown: Merger = (newer, older) => mergeTownProgress(parseTownPr
 export const mergeLife: Merger = (newer, older) => mergeTownLife(parseTownLife(newer), parseTownLife(older));
 
 /**
- * town-cafe (Thị trấn: "Phụ quầy cà phê", core/town/cafe): the higher best score, the newer skill, per order the max
+ * town-cafe (Thị trấn: "Phụ quầy cà phê", core/town/cafe): the higher best score, the higher skill, per order the max
  * of its counts, per day and browser the max of each field (shifts, xu paid, best, bond); the newest 60 days.
  */
 export const mergeCafe: Merger = (newer, older) => mergeTownCafe(parseTownCafe(newer), parseTownCafe(older));

@@ -49,6 +49,8 @@ export function loadTownCafe(): TownCafe {
     }
     const stored = parseTownCafe(parsed);
     cacheValue = session ? mergeTownCafe(session, stored) : stored;
+    // the unsaved change continues this browser's own record, so its skill counts even when it went down
+    if (session?.skill && session.skill.at >= (stored.skill?.at ?? 0)) cacheValue = { ...cacheValue, skill: session.skill };
     cacheRaw = raw;
     cacheSession = session;
   }

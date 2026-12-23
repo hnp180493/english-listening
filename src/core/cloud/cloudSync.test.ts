@@ -6,7 +6,7 @@ import { updateCustom, type CustomSentence } from '../dictation/custom';
 import { parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory } from '../chat/memory';
 import { STORAGE_PREFIX } from '../storage';
 import { recordKeyReset, recordTombstone } from '../syncMarkers';
-import { emptyTownCafe, parseTownCafe } from '../town/cafe';
+import { emptyTownCafe, parseTownCafe, recordShift, startShift, tierFor, type TownCafe } from '../town/cafe';
 import { emptySpeech, pinSpeech, speechAfter } from '../town/difficulty';
 import { applyGameResetHere, resetGame } from '../town/gameReset';
 import { recordJob, emptyTownJobs, type TownJobs } from '../town/jobProgress';
@@ -1177,5 +1177,82 @@ describe('bookkeeping', () => {
     expect(A.meta().dirty).toBe(true);
     expect((await A.sync()).kind).toBe('pushed');
     expect(table.get('lessons-progress')).toEqual(lessons(['l1', 'l2']));
+  });
+});
+
+// Owner, 2026-12-23: tier 3/6 at the counter on the computer, 1/6 on the phone. The skill used to go to whoever played
+// LAST, so a shift started on a phone that had not taken the computer's skill in yet wiped it out.
+describe("the café counter's tier over two browsers", () => {
+  const tier = (c: unknown) => tierFor((c as TownCafe).skill?.v ?? 0, 0.5);
+  /** A finished shift that started at the skill this browser holds and ended `gain` away from it. */
+  const shift = (cafe: TownCafe, gain: number, device: string, at: number): TownCafe => {
+    const s = startShift(cafe.skill?.v ?? 0, 1);
+    const lines = Array.from({ length: 12 }, (_, i) => ({ orderId: `cf-shop-${i + 1}`, outcome: 'right' as const, firstListen: true, points: 20 }));
+    return recordShift(cafe, { ...s, lines, score: 240, skill: Math.max(0, s.skill + gain) }, '2026-12-23', device, at).cafe;
+  };
+
+  it('a shift played on a phone that is behind does not take the computer down', async () => {
+    const clock = { t: 1_000_000 };
+    const table = new Table(clock);
+    const computer = browser(table, clock);
+    const phone = browser(table, clock);
+    computer.write('town-cafe', emptyTownCafe());
+    await runCloudCycle(computer.ctx, { canApply: () => true });
+    await runCloudCycle(phone.ctx, { canApply: () => true });
+    // the computer climbs to tier 3 and syncs; the phone, its page still open, plays a shift from where it was
+    clock.t += 1000;
+    computer.write('town-cafe', shift(computer.get('town-cafe') as TownCafe, 9, 'd-laptop01', clock.t));
+    await runCloudCycle(computer.ctx, { canApply: () => true });
+    expect(tier(computer.get('town-cafe'))).toBe(3);
+    clock.t += 1000;
+    phone.write('town-cafe', shift(phone.get('town-cafe') as TownCafe, 2, 'd-phone001', clock.t));
+    expect(tier(phone.get('town-cafe'))).toBe(1);
+    await runCloudCycle(phone.ctx, { canApply: () => true });
+    await runCloudCycle(computer.ctx, { canApply: () => true });
+    expect(tier(phone.get('town-cafe'))).toBe(3);
+    expect(tier(computer.get('town-cafe'))).toBe(3);
+    expect(phone.get('town-cafe')).toEqual(computer.get('town-cafe'));
+  });
+
+  it('a rough shift on a browser that is up to date still eases the tier off, everywhere', async () => {
+    const clock = { t: 1_000_000 };
+    const table = new Table(clock);
+    const computer = browser(table, clock);
+    const phone = browser(table, clock);
+    computer.write('town-cafe', shift(emptyTownCafe(), 9, 'd-laptop01', clock.t));
+    await runCloudCycle(computer.ctx, { canApply: () => true });
+    await runCloudCycle(phone.ctx, { canApply: () => true });
+    expect(tier(phone.get('town-cafe'))).toBe(3);
+    clock.t += 1000;
+    phone.write('town-cafe', shift(phone.get('town-cafe') as TownCafe, -6, 'd-phone001', clock.t));
+    await runCloudCycle(phone.ctx, { canApply: () => true });
+    await runCloudCycle(computer.ctx, { canApply: () => true });
+    // one tier at most a shift (cafe.ts skillKept)
+    expect(tier(phone.get('town-cafe'))).toBe(2);
+    expect(tier(computer.get('town-cafe'))).toBe(2);
+  });
+
+  // The computer sat idle, so its copy still holds the higher tier and the later stamp. What comes back from an idle copy
+  // (syncMerge restoreLost) is only what theirs lacks: the tier is not one of those, here with `visits` dropped as well.
+  it('also when the phone\'s clock is behind, and when an older build there dropped a field in the same write', async () => {
+    for (const drops of [false, true]) {
+      const clock = { t: 1_800_000_000_000 };
+      const table = new Table(clock);
+      const computer = browser(table, clock);
+      const phone = browser(table, clock);
+      computer.write('town-cafe', { ...shift(emptyTownCafe(), 9, 'd-laptop01', clock.t), visits: { shop: 3 } });
+      await runCloudCycle(computer.ctx, { canApply: () => true });
+      await runCloudCycle(phone.ctx, { canApply: () => true });
+      clock.t += 60_000;
+      const { visits, ...rest } = shift(phone.get('town-cafe') as TownCafe, -6, 'd-phone001', clock.t - 5 * 60_000);
+      phone.write('town-cafe', drops ? rest : { ...rest, visits });
+      await runCloudCycle(phone.ctx, { canApply: () => true });
+      for (const b of [computer, phone, computer, phone]) await runCloudCycle(b.ctx, { canApply: () => true });
+      for (const b of [computer, phone]) {
+        expect(tier(b.get('town-cafe'))).toBe(2);
+        expect((b.get('town-cafe') as TownCafe).visits).toEqual({ shop: drops ? 3 : 15 }); // (12 customers on the phone)
+        expect(b.get('town-cafe')).toEqual(table.get('town-cafe'));
+      }
+    }
   });
 });

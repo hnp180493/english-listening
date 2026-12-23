@@ -29,8 +29,8 @@ import { streets } from './streetsStore';
 import { trafficPace } from '../../../core/town/skyRules';
 import { wetSoon } from '../../../core/town/skyNow';
 import { releaseTrafficSource, setTrafficSource, type TrafficSnapshot } from '../../../core/town/radioTraffic';
-import { crashSpeed, freshPace, headOn, hitting, paceReset, paceStep, wallSlam, type Pace } from './pace';
-import { hospitalCrash } from '../../../core/town/accident';
+import { crashSpeed, freshPace, headOn, hitting, paceReset, paceStep, touching, wallSlam, type Pace } from './pace';
+import { hospitalCrash, onlyScolded } from '../../../core/town/accident';
 import { damageFor, impactOf, isDurable, wearNotice } from '../../../core/town/carWear';
 import { tr } from '../../../i18n';
 import { bodyFits, PLAYER_RADIUS } from '../engine/sim';
@@ -38,6 +38,7 @@ import { reportBeating, reportCrash, tumbleNow } from './tumble';
 import { ambulanceCircles, ambulanceStep, besideAmbulance, parkedAmbulance, type Ambulance } from './ambulance';
 import { ambulanceArrived, ambulanceAsk, clearAmbulanceAsk } from './ambulanceRide';
 import { BLOCK_OUT, blockShout, type BlockShout } from '../../../data/city/blockShouts';
+import { horseShout } from '../../../data/city/horseShouts';
 import { FOE_GIVES_CAR, FOE_GIVES_UP, FOE_HURT, FOE_LANDS, FOE_WINS, nth, STREET_BRAWL_TURNS, YOU_SAY } from '../../../data/city/brawlLines';
 import { RAGE_AFTER } from './roadRage';
 import { fightStep, startFight, type Fight } from './fight';
@@ -130,6 +131,10 @@ export class StreetsWorld implements StageExtra {
   /** When the last fight line was said, and which comes next. */
   private lineAt = -9;
   private lineN = 0;
+  /** The horse's scoldings (./scoldRider): when the last was said, which one, and the count. */
+  private scoldAt = -9;
+  private scoldLast: string | null = null;
+  private scoldN = 0;
   private hurtKey = 0;
   private landKey = 0;
   /** A job's patrol is driving this frame (offences wait). */
@@ -245,7 +250,7 @@ export class StreetsWorld implements StageExtra {
   /**
    * The learner hit something riding at `speed` (tiles/s): the vehicle's side first (core/town/carWear.ts: a scrape is a
    * bump, a hit costs a car durability, at 0 the engine dies), then whether the rider could be hurt (hospitalCrash: a
-   * scooter, motorbike or horse in a hard crash; a car only head-on at nearly its top speed).
+   * scooter or motorbike in a hard crash; a car only head-on at nearly its top speed; a horse never: scoldRider).
    */
   private crash(speed: number, head: boolean): void {
     const sound = getTownUi().sound;
@@ -264,6 +269,26 @@ export class StreetsWorld implements StageExtra {
       if (note) this.ctx.say?.(tr(note));
     }
     reportCrash(true, speed, Math.random(), hospitalCrash({ riding: true, kind: w.kind, speed, top: w.top, headOn: head }));
+  }
+
+  /**
+   * A horse ridden into something: nobody is hurt and the police hear nothing, somebody shouts (owner, 2026-12-23:
+   * "cưỡi ngựa ở thành phố thì không bị chấn thương chỉ bị chửi"). `car`: the one hit, its driver shouts; null: a thing of
+   * the street or a wall, a passer-by does. Not over a street fight's lines, nor over the last scolding.
+   */
+  private scoldRider(car: TrafficCar | null): void {
+    if (this.fight || this.t - this.scoldAt < 2.4) return;
+    this.scoldAt = this.t;
+    const n = this.scoldN++;
+    const l = horseShout(!!car, n + Math.floor(this.rnd() * 2), this.scoldLast);
+    this.scoldLast = l.id;
+    clearBlockShout();
+    sayBlockShout(l, car ? { voice: `scene-driver-${car.id}`, gender: car.id % 2 ? 'female' : 'male' } : { voice: `scene-npc-passer-${n % 4}`, gender: n % 2 ? 'female' : 'male' });
+    if (car) {
+      // that was this car's first shout: still in its way, the next is the harder one (shoutIfBlocked)
+      this.held.set(car.id, Math.max(this.held.get(car.id) ?? 0, 0.7));
+      this.shouted.set(car.id, Math.max(this.shouted.get(car.id) ?? 0, 1));
+    }
   }
 
   private once(key: string): boolean {
@@ -373,12 +398,17 @@ export class StreetsWorld implements StageExtra {
     this.shoutIfBlocked(p, dt);
     // offences, riding: a red light; a car or a thing of the street hit at speed
     if (riding && prev && !paused) {
+      // (a horse: a scolding, never the heat nor the hospital)
+      const horse = onlyScolded(this.ctx.rideLook()?.kind);
+      // (its head and rump touch things too, not only the rider)
+      const parts = this.ctx.sim.rideParts();
       const j = ranRed(this.net, prev, p, now);
       if (j && !this.driven && this.once(`red:${j.id}`)) this.offence('red');
       if (hitting(this.pace, this.t)) {
         for (const c of this.cars)
-          if (carCircles(c).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < CAR_BODY_GAP + 0.12) && this.once(`car:${c.id}`)) {
-            if (!this.driven) this.offence('car');
+          if (carCircles(c).some((q) => touching(p, PLAYER_RADIUS, parts, q, CAR_BODY_GAP + 0.12)) && this.once(`car:${c.id}`)) {
+            if (horse) this.scoldRider(c);
+            else if (!this.driven) this.offence('car');
             // the car takes the damage, the rider rarely the hospital (./tumble.ts). The peak, because the hit brakes the ride.
             const hit = carCircles(c).reduce((a, q) => (Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? q : a));
             this.crash(crashSpeed(this.pace, this.t), headOn(prev, p, hit));
@@ -387,8 +417,9 @@ export class StreetsWorld implements StageExtra {
         ;(CITY_WORLD.furniture ?? []).forEach((f, i) => {
           const s = FURNITURE_SIZE[f.kind];
           const r = 'r' in s ? s.r : Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2;
-          if (Math.hypot(f.x - p.x, f.y - p.y) < r + 0.42 && this.once(`thing:${i}`)) {
-            if (!this.driven) this.offence('thing', f.kind);
+          if (touching(p, PLAYER_RADIUS, parts, f, r + 0.42) && this.once(`thing:${i}`)) {
+            if (horse) this.scoldRider(null);
+            else if (!this.driven) this.offence('thing', f.kind);
             this.crash(crashSpeed(this.pace, this.t), headOn(prev, p, f));
           }
         });
@@ -397,7 +428,12 @@ export class StreetsWorld implements StageExtra {
       if (riding && prev && this.pace.peak >= 7) {
         const yaw = this.ctx.sim.player.yaw ?? 0;
         const world = this.ctx.sim.world;
-        if (wallSlam(prev, p, yaw, this.pace.peak, dt, (x, y) => !bodyFits(x, y, PLAYER_RADIUS, world)) && this.once('wall')) {
+        // (a horse's head is what meets the wall: looked for that much further on)
+        const nose = Math.max(0, ...parts.map((q) => Math.hypot(q.x - p.x, q.y - p.y)));
+        const nx = Math.cos(yaw) * nose;
+        const ny = Math.sin(yaw) * nose;
+        if (wallSlam(prev, p, yaw, this.pace.peak, dt, (x, y) => !bodyFits(x + nx, y + ny, PLAYER_RADIUS, world)) && this.once('wall')) {
+          if (horse) this.scoldRider(null);
           this.crash(this.pace.peak, true);
         }
       }
@@ -744,7 +780,8 @@ export class StreetsWorld implements StageExtra {
       } else if (e === 'lost') {
         this.line(FOE_WINS, true);
         if (this.landed && !f.jack && !this.jobNow) this.offence('fight');
-        reportBeating();
+        // (on a horse by then: shouted at, not hurt)
+        if (!onlyScolded(this.ctx.rideLook()?.kind)) reportBeating();
       }
     }
     if (f.phase === 'done') {

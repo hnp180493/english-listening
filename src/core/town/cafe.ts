@@ -130,6 +130,23 @@ export function nextShiftSkill(s: Pick<Shift, 'skill' | 'lines'>): number {
   return clamp(s.skill - warm - rough, 0, SKILL_CEIL);
 }
 
+/** The tier a skill is shown as ("Bậc hiện tại: N/6"): the one it stands closest to. */
+export const shownTier = (skill: number): CafeTier => tierFor(skill, 0.5);
+
+/** The lowest stored skill (two decimals) that is shown as `tier`: just past the middle of the step that brings it in. */
+export function lowestSkillOf(tier: CafeTier): number {
+  return tier <= 1 ? 0 : Math.round(((TIER_FROM[tier - 2] + TIER_FROM[tier - 1]) / 2 + 0.01) * 100) / 100;
+}
+
+/**
+ * The skill a shift leaves behind, given the one kept before it: a bad shift takes the shown tier down by one at most
+ * (owner, 2026-12-23: three misses took 3/6 straight to 1/6). The next bad shift can take the next one.
+ */
+export function skillKept(before: number, next: number): number {
+  const floor = lowestSkillOf(Math.max(1, shownTier(before) - 1) as CafeTier);
+  return Math.max(floor, Math.round(next * 100) / 100);
+}
+
 /**
  * How long a customer waits (ms) once they have said their order: time to find the tiles and serve, shorter as the
  * skill rises (never under 6 s). The clock keeps running through a replay (PatienceClock).
@@ -396,7 +413,7 @@ export function pickReaction(reactions: readonly CafeReaction[], placeId: string
 // ───────────────────────── stored (version 1) ─────────────────────────
 //
 // - best: the best score of a shift and when (the higher; the earlier of equals);
-// - skill: where the next shift starts and when it was set (the newer; the higher of equals);
+// - skill: where the next shift starts and when it was set (two browsers that both played: the higher);
 // - orders: per order, how often it was served and how often right (max of each: a hint for the picker, not a count
 //   that must add up over browsers);
 // - days: per local day and browser: shifts, xu paid, best score, bond (1: Emma's friendship of the day was paid);
@@ -490,8 +507,10 @@ export function mergeTownCafe(x: TownCafe, y: TownCafe): TownCafe {
   out.version = Math.max(x.version, y.version, CAFE_VERSION);
   const bests = [x.best, y.best].filter((b): b is NonNullable<TownCafe['best']> => !!b);
   out.best = bests.length ? { ...bests.sort((a, b) => b.score - a.score || a.at - b.at)[0] } : null;
+  // The higher, not the newer: a shift played on a browser that was behind must not undo what the other one reached. A
+  // drop on a browser that is in step still counts, as the sync only merges a key that changed on both sides.
   const skills = [x.skill, y.skill].filter((s): s is NonNullable<TownCafe['skill']> => !!s);
-  out.skill = skills.length ? { ...skills.sort((a, b) => b.at - a.at || b.v - a.v)[0] } : null;
+  out.skill = skills.length ? { ...skills.sort((a, b) => b.v - a.v || b.at - a.at)[0] } : null;
   for (const id of new Set([...Object.keys(x.orders), ...Object.keys(y.orders)])) {
     const a = x.orders[id];
     const b = y.orders[id];
@@ -581,7 +600,8 @@ export function recordShift(cafe: TownCafe, s: Shift, day: string, device: strin
     ...cafe,
     best: record ? { score: s.score, at: now } : cafe.best,
     // the next shift starts a little under where this one ended (a warm-up, never from zero again; a little more after a rough one)
-    skill: { v: Math.round(nextShiftSkill(s) * 100) / 100, at: now },
+    // and never more than one shown tier down
+    skill: { v: skillKept(cafe.skill?.v ?? 0, nextShiftSkill(s)), at: now },
     orders,
     visits,
     days: trimDays({ ...cafe.days, [day]: { ...(cafe.days[day] ?? {}), [device]: row } }),

@@ -12,6 +12,7 @@ import {
   hardestRight,
   isRegular,
   levelFor,
+  lowestSkillOf,
   MENU_UNLOCK_RIGHT,
   menuItems,
   menuStage,
@@ -32,7 +33,10 @@ import {
   rightTotal,
   serve,
   SKILL_CEIL,
+  shiftOver,
+  shownTier,
   skillAfter,
+  skillKept,
   skillStep,
   startShift,
   tierFor,
@@ -112,6 +116,35 @@ describe('the tier follows the skill, with no ceiling', () => {
     let s = 24;
     for (let i = 0; i < 12; i++) s = skillAfter(s, false, true);
     expect(tierFor(s, 0.5)).toBeLessThan(tierFor(24, 0.5));
+  });
+
+  // Owner, 2026-12-23: "Đổi luật": three misses used to take 3/6 straight to 1/6.
+  it('a bad shift takes the shown tier down by one at most, whatever the skill', () => {
+    for (const tier of [1, 2, 3, 4, 5, 6] as const) {
+      expect(shownTier(lowestSkillOf(tier))).toBe(tier);
+      if (tier > 1) expect(shownTier(lowestSkillOf(tier) - 0.01)).toBe(tier - 1);
+    }
+    const order = CAFE_ALL_ORDERS[0];
+    for (let v = 0; v <= 40; v = Math.round((v + 0.25) * 100) / 100) {
+      let c: TownCafe = { ...emptyTownCafe(), skill: { v, at: T } };
+      for (let n = 0; n < 6; n++) {
+        const was = shownTier(c.skill?.v ?? 0);
+        let s = startShift(c.skill?.v ?? 0, 1);
+        while (!shiftOver(s)) s = serve(s, order, null, 1, 0);
+        c = recordShift(c, s, '2026-12-23', DEV, T + n).cafe;
+        expect(shownTier(c.skill?.v ?? 0), `from skill ${v}, shift ${n + 1}`).toBeGreaterThanOrEqual(was - 1);
+        expect(parseTownCafe(JSON.parse(JSON.stringify(c))).skill).toEqual(c.skill);
+      }
+      // several bad shifts still bring a low tier to the bottom
+      if (v < 9) expect(shownTier(c.skill?.v ?? 0)).toBe(1);
+    }
+    // the owner's case: 3/6, a shift with nothing right, then another
+    expect(shownTier(8)).toBe(3);
+    expect(shownTier(skillKept(8, 0))).toBe(2);
+    expect(shownTier(skillKept(skillKept(8, 0), 0))).toBe(1);
+    // a small drop or a climb is kept as it is
+    expect(skillKept(8, 7.234)).toBe(7.23);
+    expect(skillKept(8, 12)).toBe(12);
   });
 
   it('shortens the patience as the skill rises, to a floor', () => {

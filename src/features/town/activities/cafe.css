@@ -343,3 +343,69 @@
 .town-cafe-tile-name {
   overflow-wrap: anywhere;
 }
+
+/* on a phone the counter is the whole screen (skin.css): the customer in one row with the replay beside, every group's
+   name whole, and the button at the foot */
+@media (max-width: 720px) {
+  .town-activity-sheet[data-activity='cafe'] > .town-activity-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .town-cafe {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 10px;
+  }
+  /* (a long label takes two lines, never the sheet's edge) */
+  .town-cafe > .town-talk-foot > .btn {
+    min-width: 0;
+    padding-inline: 12px;
+    white-space: normal;
+  }
+  .town-cafe-guest {
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  .town-cafe-guest > .btn {
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+  .town-cafe-tabs {
+    grid-template-columns: repeat(3, auto);
+  }
+  .town-cafe-tab {
+    min-height: 40px;
+    padding: 4px;
+    overflow: visible;
+  }
+  .town-cafe-groups {
+    gap: 14px;
+  }
+  .town-cafe-grid {
+    gap: 10px;
+  }
+  .town-cafe-tile {
+    min-height: 54px;
+  }
+  /* an order to hear again: who, and the two buttons on their line */
+  .town-cafe-missed-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .town-cafe-missed-row > * {
+    flex: 1 0 100%;
+    order: 2;
+  }
+  .town-cafe-missed-row > .town-cafe-guest-name,
+  .town-cafe-missed-row > .town-cafe-missed-btns {
+    flex: 0 1 auto;
+    order: 1;
+  }
+  .town-cafe-missed-row > .town-cafe-missed-btns {
+    margin-left: auto;
+  }
+}

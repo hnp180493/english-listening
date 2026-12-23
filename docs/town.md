@@ -583,11 +583,20 @@ cosy game:
   and letting go stops them where they are in `PLAYER_STOP` 0.07 s (no finishing the tile). Shift runs. Any key
   cancels a click walk at once.
 - **A finger held** (2026-11-25, owner: on a phone "phải click từng chút từng chút"): one finger held still `HOLD_MS`
-  220 ms, or dragged more than `DRAG_PX` 12 px (`TownStage3D`), steers the player towards the ground under it every
+  220 ms, or dragged more than `DRAG_PX` 12 px, steers the player towards the ground under it every
   frame, like the keys (`engine3d.holdAt / holdEnd`, `holdDirection` in `cameraRig.ts`: the ray through the finger met
   with the level the player stands on); farther than `HOLD_RUN` 4 tiles they run, within `HOLD_DEAD` 0.35 they stand.
   Lifting the finger stops them; a second finger ends it (a pinch); a quick tap still walks to what was tapped. In
   full screen the canvas is `touch-action: none` (any drag walks); in the page a vertical drag still scrolls it.
+  The hold is asked for again every `HOLD_MS` as long as the finger is down (2026-12-23: a panel just closing, a dip to
+  dark, a lost focus), and fingers whose lift never came are forgotten when the next press is alone on the glass. The logic
+  is `three/stageTouch.ts` (plain, tested).
+  *A phone's own long press* (2026-12-23, owner, on foot in the village: "bấm im chỗ khác nó không di chuyển, tao phải
+  click từng cái"): a phone's browser may take a still finger for its menu and cancel the pointer, although `contextmenu`
+  is prevented. In full screen (and cinema) the stage prevents `touchstart`, so the browser starts no long press; no click
+  follows such a touch, so the tap is told by the finger's lift. In the page, where a finger must still scroll, the touch
+  stays the browser's. An emulated phone fired its long press (`contextmenu`) 0.7 s into a hold before, none after. **Not
+  checked on a real phone:** the emulated finger was never cancelled, so the fault itself was not seen.
 - **The body** turns toward where it will really go at `PLAYER_TURN` 16 rad/s (90° in about 0.1 s), and the walk goes
   the way the body faces (no crab walk): within 60° of the way, full pace; a sharper turn is an arc at a lower pace; a
   half turn turns on the spot first (about 0.1 s). The drawn body follows the sim's turn closely (its spring is 38 for
@@ -2987,7 +2996,10 @@ Nobody can know it holds people until somebody plays it for days: these are the 
 
 **Stored**: `town-cafe` (synced; merger `mergeCafe`, laws in syncMerge.props.test): the best score, the skill the next
 shift starts from (one under where the last ended), per order how often served / right, per day and browser the
-shifts, xu paid, best and whether Emma's friendship was paid. Xu (score / 30, to the day's cap) and +10 friendship
+shifts, xu paid, best and whether Emma's friendship was paid. When two browsers both played since their last sync the
+**higher** skill stays (owner, 2026-12-23: tier 3/6 on the computer, 1/6 on the phone; the newer one used to win, so one
+shift on a browser that was behind undid the other's climb). A drop on a browser that is in step still counts: the
+sync merges a key only when both sides changed it. Xu (score / 30, to the day's cap) and +10 friendship
 with Emma (8 right trays in a shift, once a day) go to town-progress.
 
 **Voices**: each customer's own Gemini voice (`audioInventory addCafe`: the 120 orders, connected + careful, 240
@@ -3023,7 +3035,8 @@ browser voice of the customer's sex plays; never a paid request (`browserOnly`).
   right; there is only a sanity cap (`SKILL_CEIL` 100). Patience shortens to half of the order's time (never under 6 s),
   tiers 5–6 are spoken up to 1.2× the learner's own rate (`orderPace`), harder tiers pay +6 per tier over the third.
   It also goes DOWN: misses lower the skill, and a rough shift (3 right or fewer) lowers the next start more
-  (`nextShiftSkill`). The result says "Khó nhất bạn giao đúng: bậc N/6" and, in the start screen's closed "Độ khó của
+  (`nextShiftSkill`), but a shift takes the shown tier down by one at most (`skillKept`; owner, 2026-12-23: three misses
+  took 3/6 straight to 1/6). The result says "Khó nhất bạn giao đúng: bậc N/6" and, in the start screen's closed "Độ khó của
   quầy", that the tier is a game score to tune the difficulty, not a measure of real listening (docs/progress-report.md §6).
 
 Not done: customers walking up to the counter in 3D; a card in Ôn tập for a missed order (it only comes back inside
@@ -4563,7 +4576,8 @@ patrol has an officer too. About five draw calls for the cars and lights, plus ~
 
 **Offences, while riding or driving** (`features/town/streets/streetsWorld.ts`): into a lit junction's box against red
 (+3 heat; an amber never counts), touching a car at speed (+2), knocking into a thing of the street at speed (+1: bins,
-a postbox, a news box…). "At speed" is measured from frame to frame (`streets/pace.ts`); a jump ("Đến ngay", a room's
+a postbox, a news box…). On a horse those two are only a scolding (2026-12-23, "A tumble and the
+hospital"). "At speed" is measured from frame to frame (`streets/pace.ts`); a jump ("Đến ngay", a room's
 door, a job placing the learner: `TownSim.placed`) starts it afresh with its window shut (QA 2026-11-29, NEW-M7). The heat is the jobs' (`features/town/jobs/heatStore.ts`, its API unchanged): the same pill.
 Without a search it cools by one every 40 s.
 
@@ -4695,6 +4709,17 @@ its own top speed (`ACCIDENT_CAR_TOP`): rare. Any other crash in a car:
   HUD bar and tow button at 375 px in VI and EN); not felt: the shake, the sound, a real ride.
 - Not done: scratch marks for a scrape; a damage sound heard by a person; a mechanic building (the garage panel is the
   repair place). Every number is a guess.
+
+**2026-12-23, owner: "sửa cưỡi ngựa ở thành phố thì không bị chấn thương chỉ bị chửi". A HORSE never hurts its rider in Westbay**
+(`accident.ts onlyScolded`; `hospitalCrash` false for it at any speed). Riding one into a car, a thing of the street or (hard) a wall
+keeps the knock's sound and shake, the learner stays in the saddle, and somebody shouts (`streetsWorld.ts scoldRider`): the car's
+driver, or a passer-by for the rest (`data/city/horseShouts.ts`, five lines each, browser voice, the lane shout's bubble, never
+the same line twice running). "Chỉ" read to the letter: such a hit raises no police heat either; a red light run on a
+horse still does. The horse's head and rump count as touching too
+(`TownSim.rideParts`, `pace.ts touching`): its head stops at a car before the rider's circle gets near, so straight into a car
+never counted before. Somebody beaten in a street fight after getting on a horse is not sent to hospital. The paragraphs above are
+now for a scooter and a motorbike; those, the cars and the town are as they were. Tests over the rule and the lines; not ridden
+by hand, not heard.
 
 **The beat and the quest.** The learner is set down off the ride; a passer-by's two lines on the street
 (`TumblePanel.tsx`, browser voice, connected, with their meanings after). While that beat is up, the ambulance parked
@@ -5997,6 +6022,12 @@ only when asked: the horse summoned, four sides close up, a canter, getting off 
     head and the muzzle keep out of walls and people too; where a move would put one into something it slides along
     it or stops, and a turn pivots a little along its new way to fit, or waits (unless the body did not fit the old way
     either: never held in a wall it was put into).
+  - 2026-12-23 (owner, on a phone: "nhấn giữ màn hình nhân vật không di chuyển nữa"): with its nose at a hedge that wait
+    never ended. The turn did not fit, so it did not turn, so it did not move, whatever way the finger or the keys said
+    (measured in Westbay from where a ride had stopped: 208 of the 434 ways open on foot). Now, after `RIDE_STUCK` 0.2 s
+    it takes the heading nearest to the one asked for (60° at most to a side) along which the whole horse fits a
+    little further on, and until it is there only the rider's circle is held to the walls (`TownSim.rideOut`). Ridden
+    straight at a wall it still stops with its muzzle at it.
   - Residents kept only a person's gap from the rider's middle, so they stood against the flanks and walked through the
     head and the rump (the legs seen under the belly). The parts are bodies the others keep clear of (`othersOf`, with
     a gap of their own: `Actor.gap`).

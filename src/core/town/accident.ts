@@ -14,13 +14,15 @@
 // later tumble `hurt-<n>-<variant>`, its visit `hospital-seen-<n>`), like the once-a-day rules: no new key, synced as
 // the set is, gone with the day.
 // 2026-12-18: a CAR takes the damage instead (./carWear.ts: durability, dents, smoke, garage, tow); the hospital stays for
-// a scooter, a motorbike or a horse, and for a car head-on at nearly its top speed (hospitalCrash).
+// a scooter or a motorbike, and for a car head-on at nearly its top speed (hospitalCrash).
+// 2026-12-23: a horse NEVER hurts its rider in Westbay (owner: "cưỡi ngựa ở thành phố thì không bị chấn thương chỉ bị
+// chửi"): whatever it hits, somebody shouts (data/city/horseShouts.ts) and that is all (onlyScolded).
 // Pure: ./accidentStore.ts reads and writes; features/town/streets the trigger; the numbers are guesses.
 
 import type { VehicleKind } from '../../data/townWorld';
 import { isDurable } from './carWear';
 
-/** Riding at least this fast (tiles/s) when it happens: a scooter (7.8), a horse (7.2), a motorbike; a bike (5.6) never. */
+/** Riding at least this fast (tiles/s) when it happens: a scooter (7.8), a motorbike; a bike (5.6) never. */
 export const ACCIDENT_SPEED = 7;
 /** A hard crash that day is the tumble. Kept so the roll still reads the same way (a roll is in [0, 1)). */
 export const TUMBLE_CHANCE = 1;
@@ -54,14 +56,17 @@ export function hardCrash(c: { riding: boolean; speed: number }): boolean {
 /** A car at this share of its own top speed or more, head-on, can still hurt the learner (rare: ACCIDENT_CAR_TOP). */
 export const ACCIDENT_CAR_TOP = 0.95;
 
+/** A ride whose crashes in Westbay cost nothing but a scolding: no hospital, no police heat (owner, 2026-12-23). */
+export const onlyScolded = (kind: VehicleKind | null | undefined): boolean => kind === 'horse';
+
 /**
  * Whether a crash can send the learner to the hospital (owner, 2026-12-18: a car takes the damage, the driver usually does
- * not; ./carWear.ts). A scooter, a motorbike or a horse: today's rule, a hard crash (hardCrash, ACCIDENT_SPEED). A car or
- * a sports car: only head-on at nearly its top speed. A bike never (it never reaches ACCIDENT_SPEED).
+ * not; ./carWear.ts). A scooter or a motorbike: today's rule, a hard crash (hardCrash, ACCIDENT_SPEED). A car or a sports
+ * car: only head-on at nearly its top speed. A bike never (it never reaches ACCIDENT_SPEED), a horse never (onlyScolded).
  */
 export function hospitalCrash(c: { riding: boolean; kind: VehicleKind; speed: number; top: number; headOn: boolean }): boolean {
   if (!c.riding) return false;
-  if (c.kind === 'bike') return false;
+  if (c.kind === 'bike' || onlyScolded(c.kind)) return false;
   if (isDurable(c.kind)) return c.headOn && c.top > 0 && c.speed >= c.top * ACCIDENT_CAR_TOP;
   return hardCrash(c);
 }

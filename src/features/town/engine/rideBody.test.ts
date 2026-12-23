@@ -3,7 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import type { TownWorld } from '../../../data/townWorld';
 import { RIDES } from '../three/scene/vehicles3d';
-import { PLAYER_RADIUS, TownSim } from './sim';
+import { CAR_BODY_GAP } from '../../../core/town/traffic';
+import { freshPace, hitting, paceStep, touching, wallSlam, type Pace } from '../streets/pace';
+import { bodyFits, PLAYER_RADIUS, TownSim } from './sim';
 
 const ROWS = ['##############################', ...Array.from({ length: 12 }, () => '#............................#'), '##############################'];
 const WORLD: TownWorld = { size: ROWS[0].length, rows: ROWS, places: [], props: [], decorations: {} as TownWorld['decorations'], plaza: { x: 1, y: 1, r: 0 }, start: { x: 2, y: 6 } };
@@ -74,5 +76,52 @@ describe('a horse ridden has a body', () => {
     t.steer({ x: 1, y: 0 });
     for (let k = 0; k < 600; k++) t.update(1 / 60);
     expect(t.player.x).toBeGreaterThan(29 - PLAYER_RADIUS - 0.05);
+  });
+});
+
+// (owner, 2026-12-23: a horse ridden into something in Westbay is shouted at; streets/streetsWorld.ts)
+describe('a horse ridden into something counts as hitting it', () => {
+  /** Ridden east for two seconds: whether `hit` was ever true while the "at speed" window was open. */
+  function ride(t: TownSim, hit: (t: TownSim, pace: Pace, dt: number) => boolean): boolean {
+    let pace = freshPace(t.placed);
+    let any = false;
+    t.steer({ x: 1, y: 0 });
+    for (let k = 1; k <= 120; k++) {
+      const dt = 1 / 60;
+      t.update(dt);
+      pace = paceStep(pace, t.player, k * dt, dt, t.placed);
+      if (hitting(pace, k * dt) && hit(t, pace, dt)) any = true;
+      pace = { ...pace, prev: { x: t.player.x, y: t.player.y } };
+    }
+    return any;
+  }
+
+  it('a car head-on: its head touches it, the rider alone never would', () => {
+    const car = { x: 25, y: 6.5 };
+    for (const withParts of [true, false]) {
+      const t = rider(true);
+      t.extraBodies = [{ ...car, gap: CAR_BODY_GAP }];
+      expect(ride(t, (s) => touching(s.player, PLAYER_RADIUS, withParts ? s.rideParts() : [], car, CAR_BODY_GAP + 0.12))).toBe(withParts);
+    }
+  });
+
+  it('a wall at full speed: found past its head', () => {
+    const slam = (nosed: boolean) => {
+      const t = rider(true);
+      t.setRideSpeed(8.8);
+      return ride(t, (s, pace, dt) => {
+        const nose = nosed ? Math.max(...s.rideParts().map((q) => Math.hypot(q.x - s.player.x, q.y - s.player.y))) : 0;
+        return !!pace.prev && wallSlam(pace.prev, s.player, 0, pace.peak, dt, (x, y) => !bodyFits(x + nose, y, PLAYER_RADIUS, WORLD));
+      });
+    };
+    expect(slam(true)).toBe(true);
+    expect(slam(false)).toBe(false);
+  });
+
+  it('on foot there are no parts', () => {
+    const t = rider(true);
+    expect(t.rideParts().length).toBe(BODY.length);
+    t.setRideBody(null);
+    expect(t.rideParts()).toEqual([]);
   });
 });
