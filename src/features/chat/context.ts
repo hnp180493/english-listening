@@ -228,12 +228,12 @@ export function peopleAround(who: string): string[] {
   ];
 }
 
-/** The learner's relationships with people other than `who`, newest union per person ("dating Emma", "used to date Mia"). */
+/** The learner's relationships with people other than `who`, newest union per person ("dating Emma", "used to date Mia", "divorced from Zoe"). */
 export function tiesBesides(life: TownLife, who: string, now: number): string[] {
   const last = new Map<string, Union>();
   for (const u of relationsOf(life, now).unions) if (u.who !== who) last.set(u.who, u);
   const words: Record<Union['stage'], string> = { dating: 'dating', engaged: 'engaged to', married: 'married to', separated: 'separated from', over: 'used to date' };
-  return [...last.values()].map((u) => `${words[u.stage]} ${chatName(u.who) || u.who}`);
+  return [...last.values()].map((u) => `${u.stage === 'over' && u.ended?.how === 'divorced' ? 'divorced from' : words[u.stage]} ${chatName(u.who) || u.who}`);
 }
 
 /** How close the learner is to the others, by hearts, closest first; a mere acquaintance is left out. */

@@ -127,11 +127,34 @@ describe('sanitizeReview', () => {
     expect(r.mistakes).toEqual([]);
     expect(saysSomething(raw, said, r, no)).toBe(true);
   });
+  it('a contraction is no mistake, and takes no place of one', () => {
+    const said = 'I am sure she go home yesterday, it is late';
+    const short = (wrong: string, right: string) => ({ wrong, right, cat: 'grammar', kind: 'error', why: 'x' });
+    const raw = { fixed: "I'm sure she went home yesterday, it's late", mistakes: [short('I am', "I'm"), short('it is', "it's"), short('go', 'went')] };
+    const r = sanitizeReview(raw, said)!;
+    expect(r).toMatchObject({ fixed: raw.fixed, mistakes: [{ wrong: 'go', right: 'went' }] });
+    expect(saysSomething(raw, said, r)).toBe(true);
+    // only contractions, listed or not: looked at, and clean. No verdict when one lost error stands beside them, or when the
+    // fix puts right what is not listed
+    const bare = { fixed: said, mistakes: [] };
+    const both = raw.mistakes.slice(0, 2);
+    const onlyShort = "I'm sure she go home yesterday, it's late";
+    for (const [fixed, mistakes, looked] of [
+      [onlyShort, both, true],
+      [onlyShort, [], true],
+      [raw.fixed, [both[0], short('she goes', 'she went')], false],
+      [raw.fixed, both, false],
+      [raw.fixed, [], false],
+    ] as const) {
+      expect(sanitizeReview({ fixed, mistakes }, said)).toEqual(bare);
+      expect(saysSomething({ fixed, mistakes }, said, bare), `${fixed} ${mistakes.length}`).toBe(looked);
+    }
+  });
   it('drops a mistake the fix does not make, and every mistake when the fix is their own message', () => {
     const said = 'I will come faster';
     const kept = (fixed: string, right: string) => sanitizeReview({ fixed, mistakes: [{ wrong: said, right, cat: 'word', kind: 'style', why: 'You mean slower.' }] }, said)?.mistakes.map((x) => x.right);
     expect(kept(said, "I'll come slower")).toEqual([]);
     expect(kept("I'll come faster", "I'll come slower")).toEqual([]);
-    expect(kept("I'll come faster", "I'll come faster")).toEqual(["I'll come faster"]);
+    expect(kept('I will come sooner', 'I will come sooner')).toEqual(['I will come sooner']);
   });
 });

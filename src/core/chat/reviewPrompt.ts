@@ -11,7 +11,7 @@ import { plain } from './notes';
 import { OLD_SCHEMA, returningReview, type OldMistake } from './returning';
 import { doneSchema, taskReview, type TalkTask } from './task';
 import { isRejected, undoPersonSwaps, type RejectedFix } from './reviewGuard';
-import { MESSAGE_MAX, parseMistake } from './threads';
+import { MESSAGE_MAX, parseMistake, unContracted } from './threads';
 import { MISTAKE_CATS, type ChatMistake, type ChatMsg, type MessageReview } from './types';
 
 export interface ReviewAsk {
@@ -185,6 +185,9 @@ function asKept(m: ChatMistake, text: string, fixed: string, told: ReadonlySet<s
   return { ...x, right: undoPersonSwaps(x.right, x.wrong, text) };
 }
 
+/** Whether it changes nothing. A contraction is no change ("I am" → "I'm"), whatever the model calls it: the thread drops it too (./threads). */
+const changesNothing = (m: ChatMistake) => unContracted(m.wrong) === unContracted(m.right);
+
 /** The fix with their own pronouns back ('' when none came). */
 const fixOf = (r: Record<string, unknown>, text: string): string => (typeof r.fixed === 'string' ? undoPersonSwaps(clip(r.fixed, 800), text) : '');
 
@@ -208,7 +211,7 @@ export function sanitizeReview(raw: unknown, text: string, theirs = '', rejected
     if (!said || !said.wrong || !occurs(said.wrong, text)) continue;
     // their own pronouns back: a "mistake" that only changed who they mean is no mistake (./reviewGuard)
     const m = asKept(said, text, fixedRaw, seen);
-    if (plain(m.wrong) === plain(m.right)) continue;
+    if (changesNothing(m)) continue;
     const key = keyOf(m);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -231,8 +234,9 @@ export function sanitizeReview(raw: unknown, text: string, theirs = '', rejected
 /**
  * Whether the answer really says something about the message, so that "no mistakes" means clean (./produced counts it then). A
  * missing list does not; nor one with an error in it that sanitizeReview had to drop (broken, misquoted, or not made by the
- * fix) while no other error is left; nor a list of which nothing is left for such a reason; nor an empty one beside a rewrite
- * that did change something. A mistake the learner dismissed before, or one that changes nothing, is an answer.
+ * fix) while no other error is left; nor a list of which nothing is left for such a reason; nor an empty one, or one of entries
+ * that change nothing, beside a rewrite that did change something (a contraction is no change in either). A mistake the learner
+ * dismissed before is an answer.
  */
 export function saysSomething(raw: unknown, text: string, kept: MessageReview, rejected: readonly RejectedFix[] = []): boolean {
   const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
@@ -241,13 +245,15 @@ export function saysSomething(raw: unknown, text: string, kept: MessageReview, r
   const there = new Set(kept.mistakes.map(keyOf));
   const told = new Set<string>();
   const fixed = fixOf(r, text);
-  const lost = r.mistakes.map(parseMistake).filter((m) => {
-    if (!m || !m.wrong) return true;
+  // what it lists, without the entries that change nothing (null: a broken one)
+  const listed = r.mistakes.map(parseMistake).map((m) => {
+    if (!m || !m.wrong) return null;
     const x = asKept(m, text, fixed, told);
     told.add(keyOf(x));
-    return !there.has(keyOf(x)) && plain(x.wrong) !== plain(x.right) && !isRejected(x, rejected);
-  });
-  if (lost.some((m) => !m || m.kind === 'error') || (lost.length && !kept.mistakes.length)) return false;
-  if (r.mistakes.length) return true;
-  return !fixed.trim() || plain(fixed) === plain(text);
+    return x;
+  }).filter((x) => !x || !changesNothing(x));
+  const lost = listed.filter((x) => !x || (!there.has(keyOf(x)) && !isRejected(x, rejected)));
+  if (lost.some((x) => !x || x.kind === 'error') || (lost.length && !kept.mistakes.length)) return false;
+  if (listed.length) return true;
+  return !fixed.trim() || unContracted(fixed) === unContracted(text);
 }

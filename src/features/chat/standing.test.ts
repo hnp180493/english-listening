@@ -133,6 +133,21 @@ describe('standingOf', () => {
     expect(standingOf(two, ZOE, T0 + 26 * DAY, () => 0).standing).toContain('you broke up 20 game days ago');
   });
 
+  it('a divorce is one in every line about it, theirs and the others’; a break-up stays a break-up', () => {
+    const base = withStep(withStep(emptyTownLife(), 'cafe', 'dating', T0), 'cafe', 'engaged', T0 + DAY);
+    const filed = withEvent(withStep(base, 'cafe', 'married', T0 + 2 * DAY), { kind: 'filed', who: 'cafe', at: T0 + 5 * DAY, o: 'you' });
+    const at = relationsOf(filed, T0 + 40 * DAY).unions[0].ended!.at + 1000;
+    const ties = (life: TownLife, now: number) => buildChatContext('park', emptyTownProgress(), life, now)!.ties;
+    expect(ties(filed, at)).toEqual(['divorced from Emma']);
+    const hers = chatSystem(buildChatContext('cafe', emptyTownProgress(), filed, at)!);
+    expect(hers).toContain('you divorced today');
+    expect(hers).toContain('because the learner ended it with you');
+    expect(hers).not.toMatch(/broke up|used to date/);
+
+    const left = withEvent(base, { kind: 'broke-up', who: 'cafe', at: T0 + 2 * DAY, o: 'you' });
+    expect(ties(left, T0 + 3 * DAY)).toEqual(['used to date Emma']);
+  });
+
   it('after a reunion it says what they are now, not that they only date', () => {
     let life = withStep(emptyTownLife(), 'park', 'dating', T0);
     life = withEvent(life, { kind: 'broke-up', who: 'park', at: T0 + DAY, o: 'you' });

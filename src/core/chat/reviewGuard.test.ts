@@ -103,6 +103,55 @@ describe('a fix is never left half undone', () => {
       ['if I am you', 'if he were you', 'if I were you'],
     ]) expect(undoPersonSwaps(fixed, from).toLowerCase(), from).toBe(left.toLowerCase());
   });
+
+  it('after "and" the verb goes with the pronoun when a new clause starts there', () => {
+    expect(right('I go home yesterday and I am tired', 'You went home yesterday and you are tired', 'go', 'went')).toMatchObject({ fixed: 'I went home yesterday and I am tired', mistakes: [{ right: 'went' }] });
+    for (const [from, fixed, left] of [
+      ['I was tired and I was hungry', 'You were tired and you were hungry', 'I was tired and I was hungry'],
+      ['And I am late because I go shopping yesterday', 'And you are late because you went shopping yesterday', 'And I am late because I went shopping yesterday'],
+      ['I go home, and I am sad', 'You went home, and you are sad', 'I went home, and I am sad'],
+      ['I like tea and I like milk', 'He likes tea and he likes milk', 'I like tea and I like milk'],
+      // a real slip in a clause of its own; the tense put right with it
+      ['Lily is here, and I is happy', 'Lily is here, and you are happy', 'Lily is here, and I am happy'],
+      ['I go home and I am tired yesterday', 'You went home and you were tired yesterday', 'I went home and I was tired yesterday'],
+      // what stands before "and" is what the first verb is about, not half of the second one's subject
+      ['I love it and I am happy', 'You love it and you are happy', 'I love it and I am happy'],
+      ['I miss you and I am sad', 'I miss you and you are sad', 'I miss you and I am sad'],
+      ['I miss you and I am sad', 'He misses you and he is sad', 'I miss you and I am sad'],
+    ]) expect(undoPersonSwaps(fixed, from), from).toBe(left);
+  });
+
+  it('two people in one subject keep the verb for two', () => {
+    for (const [from, fixed, left] of [
+      ['you and I am late', 'You and we are late', 'You and I are late'],
+      ['him and I was late', 'He and you were late', 'He and I were late'],
+      ['my friend and I is late', 'My friend and you are late', 'My friend and I are late'],
+      // a list with a comma before its "and": their own verb is the one for all of them
+      ['my mom, my dad, and I are happy yesterday', 'My mom, my dad, and you were happy yesterday', 'My mom, my dad, and I were happy yesterday'],
+      ['my mom, Tom, and she are at home yesterday', 'My mom, Tom, and you were at home yesterday', 'My mom, Tom, and she were at home yesterday'],
+      // a sentence of its own is no list
+      ['I go home. And I are tired yesterday', 'You went home. And you were tired yesterday', 'I went home. And I was tired yesterday'],
+    ]) expect(undoPersonSwaps(fixed, from), from).toBe(left);
+    expect(right('my mom, my dad, and I are happy yesterday', 'My mom, my dad, and you were happy yesterday', 'are', 'were')).toMatchObject({ fixed: 'My mom, my dad, and I were happy yesterday', mistakes: [{ wrong: 'are', right: 'were' }] });
+  });
+
+  it('is / was / do before the pronoun is no question when its own be follows it', () => {
+    for (const [from, fixed, left] of [
+      ['the problem is I am busy', 'The problem is you are busy', 'The problem is I am busy'],
+      ['the problem is I always am busy', 'The problem is you always are busy', 'The problem is I always am busy'],
+      ['the problem was I wasnt ready', "The problem was you weren't ready", "The problem was I wasn't ready"],
+      ['what I do is I am late', 'What you do is you are late', 'What I do is I am late'],
+      ['the problem is you are busy yesterday', 'The problem was he was busy yesterday', 'The problem was you were busy yesterday'],
+      ['I know what to do I am ready', 'You know what to do you are ready', 'I know what to do I am ready'],
+      ['I know where I was I was happy', 'You know where you were you were happy', 'I know where I was I was happy'],
+      // questions: be after them is the next one's, or their verb is no be
+      ['how am I? is it good?', 'How are you? Is it good?', 'How am I? Is it good?'],
+      ['how am I is it good', 'How are you is it good', 'How am I is it good'],
+      ['where am I am I late', 'Where are you are you late', 'Where am I am I late'],
+      ['did he has a dog', 'Did you have a dog', 'Did he have a dog'],
+      ['is he late', 'Are you late', 'Is he late'],
+    ]) expect(undoPersonSwaps(fixed, from), from).toBe(left);
+  });
 });
 
 describe('dismissed corrections', () => {

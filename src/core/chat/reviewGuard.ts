@@ -75,6 +75,9 @@ const BETWEEN = /^(?:always|never|just|also|still|often|sometimes|even|already|[
 
 /** The place in FORMS of what is said of `subject`. */
 const personOf = (subject: string) => (subject === 'i' ? 0 : subject === 'he' || subject === 'she' || subject === 'it' ? 1 : 2);
+/** Whether `verb` is the form of be, have or do that goes with `subject`; `isBe`: of be only. */
+const goesWith = (subject: string, verb: string) => FORMS.some((f) => f[personOf(subject)] === verb);
+const isBe = (subject: string, verb: string) => /^(?:am|is|are|was|were)/.test(verb) && goesWith(subject, verb);
 
 /**
  * The fix's verb `b`, said of `was` there, in the form that goes with `subject`; null when it stays as it is. Be, have and do
@@ -158,15 +161,33 @@ export function undoPersonSwaps(fixed: string, from: string, text: string = from
   }
   for (const j of undone) {
     const who = oWords[theirs.get(j)!];
-    // ("you and he are": the verb is not said of the one pronoun)
-    if (!SUBJECT.has(who) || !SUBJECT.has(fWords[j]) || fWords[j - 1] === 'and') continue;
-    const same = (v: number) => theirs.has(v) && oWords[theirs.get(v)!] === fWords[v];
-    const question = INVERTED.has(fWords[j - 1]) && !/[.,!?;:]$/.test(fTok[fIdx[j - 1]]);
-    const v = question ? j - 1 : same(j + 1) && BETWEEN.test(fWords[j + 1]) ? j + 2 : j + 1;
-    if (v >= fWords.length || same(v)) continue;
-    const form = agreeing(who, fWords[j], oWords[theirs.get(v) ?? -1] ?? '', fWords[v]);
-    // "aren't I late?", but never "I aren't"
-    if (form) fTok[fIdx[v]] = restore(fTok[fIdx[v]], who === 'i' && form === "aren't" && !question ? 'am not' : form);
+    if (!SUBJECT.has(who) || !SUBJECT.has(fWords[j])) continue;
+    const their = (v: number) => oWords[theirs.get(v) ?? -1] ?? '';
+    const same = (v: number) => theirs.has(v) && their(v) === fWords[v];
+    const pause = (v: number) => /[.,!?;:]$/.test(fTok[fIdx[v]]);
+    const after = same(j + 1) && BETWEEN.test(fWords[j + 1]) ? j + 2 : j + 1;
+    // with a be of its own after it, the pronoun is asked nothing by the word before ("the problem is I am busy"), unless two
+    // questions run together ("where am I am I late": both verbs are said of it)
+    const own = !pause(j) && isBe(fWords[j], fWords[after]);
+    const asked = INVERTED.has(fWords[j - 1]) && !pause(j - 1) && (!own || isBe(who, their(j - 1)));
+    for (const v of !asked ? [after] : own ? [j - 1, after] : [j - 1]) {
+      if (v >= fWords.length || same(v)) continue;
+      const form = agreeing(who, fWords[j], their(v), fWords[v]);
+      if (!form) continue;
+      // "you and he are": said of the two, not of the one pronoun, so it stays. But "and" at the start or after a pause begins a
+      // clause of its own, and so it does before a verb for one ("…and he is"). After a comma their own verb for more than one,
+      // wrong with the pronoun alone, says it ends a list ("my mom, my dad, and I are")
+      const list = () => /,$/.test(fTok[fIdx[j - 2]]) && goesWith('they', their(v)) && !goesWith(who, their(v));
+      if (fWords[j - 1] === 'and' && j > 1 && (!pause(j - 2) || list()) && agreeing('they', fWords[j], their(v), fWords[v]) === fWords[v]) {
+        // a pronoun before it is the other of the two ("it" and the same person again are not: "I love it and I am happy");
+        // after any other word it is a new clause when their own verb went with their pronoun ("I go home and I am tired")
+        const other = fWords[j - 2];
+        if (SUBJECT.has(other) && other !== 'it' && other !== fWords[j]) continue;
+        if (form !== their(v) && !goesWith(who, their(v))) continue;
+      }
+      // "aren't I late?", but never "I aren't"
+      fTok[fIdx[v]] = restore(fTok[fIdx[v]], who === 'i' && form === "aren't" && v === after ? 'am not' : form);
+    }
   }
   return undone.length ? fTok.join('') : fixed;
 }
