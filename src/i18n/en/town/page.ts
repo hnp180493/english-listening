@@ -451,7 +451,6 @@ const page: Record<string, string> = {
   'Xin ông khách nhắc lại {} lần.': 'Asked the passenger to repeat {0} {0|time|times}.',
   'Ghi lại điều bạn nghe được. Không ai báo đúng sai: bạn ghi gì, trò chơi dẫn bạn đi theo đúng cái đó. Nghe lại được, nhưng lần nào cũng được đếm, và đồng hồ hẹn vẫn chạy.': 'Write down what you heard. Nobody tells you right or wrong: whatever you write, the game leads you by it. You can hear it again, but every time is counted, and the clock to the pickup keeps running.',
   'Xin nhắc lại': 'Say that again?',
-  'Rico đang nói…': 'Rico is talking…',
   'Chưa chắc chỗ nào thì xin nhắc lại đúng chỗ đó.': 'Not sure of something? Ask for just that part again.',
   'Nghe lại cả tin nhắn': 'Play the whole voicemail again',
   'Ghi nhầm chỗ đón: không ai đợi ở đó, Rico phải gọi chỉ lại': 'Wrote down the wrong pickup: nobody was there, Rico had to call back',

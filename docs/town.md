@@ -2554,7 +2554,7 @@ after-story. Three optional `Suitor` fields carry it, every other suitor unchang
 - `story`: 26 chapters of married life. The day's talk tells the next chapter not heard yet (also a `scene` event),
   before the rotating `daily` (12 for her); married life's own steps (a meeting set, the birthday told, a cool day)
   still come first on their days. A chapter marked `kid: 'none'` is told only before a child, one marked `'some'` waits
-  for one and names the youngest (`{kid}`).
+  for one and names the youngest (`{kid}`). A child of an earlier marriage of the same two counts.
 - `baby`: her own scene for the first child of the two, in place of the children's first scene.
 
 A line may remember an earlier choice: `ChatLine.if` / `unless` (an option id), resolved when the step is worked out
@@ -3338,7 +3338,7 @@ he promises nothing: the ear is trained by hours. Yuki is a learner like the lis
 a shift is data. The learner hears a request in the browser's voice and sets two or three things right before the
 patience runs out; ten requests a shift (levels 1,1,1,2,2,2,2,3,3,3), three misses end it; points (10 × level, speed,
 +5 heard once, a combo), a best score, xu = score / 20 capped at 16 a day for each shift; missed requests come back
-and are shown decoded at the end. Five shifts, 40 requests each: `taxi` at Rico's (pick-up, drop-off, when),
+and are shown decoded at the end. The patience and its bar run from the caller's first word, however long the clip loads. Five shifts, 40 requests each: `taxi` at Rico's (pick-up, drop-off, when),
 `flowers` at Nora's (flower, colour, how many), `desk` at Hana's (who the message is for, what, when), `kitchen` at
 Gianna's (dish, change, table), `pharmacy` at Nell's (how much, how often, when: a pharmacist's instructions). The
 content test checks that every request SAYS its answer and that an easy one never names a wrong option. Offered
@@ -4106,7 +4106,7 @@ changes it, and the player is not sat down or got off). The learner drives on wh
 (`stageHeld`) and its frame carries `data-floating` (not a sheet for `stageKeys`), so the arrows / W A S D / Shift / E
 and clicks on the ground still reach the town; Enter / Space / 1–3 stay the panel's. Getting off closes it
 (`useRadioOffWhenParked`); in Westbay the streets and the hours go on under it, a police stop or a fare set down
-replaces it. `core/town/radioStore.ts radioScene`: a bulletin and a
+replaces it, and it goes off before a job's people speak (`useCityJob` `radio`; its pill is not offered meanwhile). `core/town/radioStore.ts radioScene`: a bulletin and a
 written segment (`radioNow`, as before) take turns, the bulletin first, always the bulletin while news waits (the turn
 is counted in memory).
 
@@ -4586,7 +4586,8 @@ clip group `city-scanner` (`scannerClips.ts`). A line whose clip is made plays i
 says so); a line without a clip stays the browser's voice, never the paid AI voice. None of those clips are made yet.
 A storm that cuts the call sign stays the browser's. The pill "Bộ đàm" (`Scanner.tsx`) sits under the heat pill while a search is on or a bulletin is
 fresh; a bulletin is said once as it comes; opened, it has "Nghe lại" / "Nghe chậm" (the shared practice keys) and,
-folded, the words with their meaning. Generated lines: no review cards, listening time not logged.
+folded, the words with their meaning. Generated lines: no review cards, listening time not logged. While a job's people
+speak (`CityJob.voice`) an ordinary bulletin waits for them, and one being said ends; a job's own lines are never held.
 
 **Stopped** (`StopPanel.tsx`): the officer says what was done and asks one of three questions (why I stopped you / whose
 is it / where are you off to); the learner answers by intent (keys 1–3). The answer to the question asked: three quarters
@@ -4644,7 +4645,8 @@ tumble (`TUMBLE_CHANCE` 1; it was one in three until 2026-12-12). Not once a day
 `hospital-seen-<n>`). While a visit is owed the learner cannot ride at all (`RideButton hurt`, engine `setRideLock`:
 "Đang bị thương"; owner: "vậy bị thương không được đi xe chứ?"). Never while a
 scene, a sheet, the map, a police stop or a taxi ride is up, or a visit is already owed (`features/town/streets/tumble.ts`,
-the page's `tumbleFree` gate).
+the page's `tumbleFree` gate). A visit opened before midnight and finished after it is billed and paid as the visit of
+the day it was opened on.
 **The town has no accidents**: it has no traffic to hit, and Kim's clinic belongs to the town's stories.
 
 **2026-12-18, owner: "lái xe ở thành phố có khắc nghiệt quá không? … gta cũng phải móp xe … mới vậy". The CAR takes the damage,

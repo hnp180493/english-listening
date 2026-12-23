@@ -63,7 +63,7 @@ function Words({ line, call, missed }: { line: LoggedLine; call: DispatchCall | 
 
 /** One call's outcome in a line. */
 function outcome(r: CallResult, picked: { from: string | null; to: string | null }, call: DispatchCall): { ok: boolean; text: string } {
-  if (r.stolen) return { ok: false, text: r.answered ? 'Để khách chờ lâu quá: Bayline đón mất.' : 'Chưa kịp nghe máy: Bayline đón mất.' };
+  if (r.stolen) return { ok: false, text: r.heard ? 'Để khách chờ lâu quá: Bayline đón mất.' : 'Chưa kịp nghe máy: Bayline đón mất.' };
   const parts: string[] = [];
   if (r.fromWrong && picked.from) parts.push(tl`Đón nhầm ở ${tr(placeVi(picked.from))} (khách ở ${tr(placeVi(call.from))})`);
   if (r.toWrong && picked.to) parts.push(tl`Chở nhầm tới ${tr(placeVi(picked.to))} (khách muốn đi ${tr(placeVi(call.to))})`);

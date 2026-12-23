@@ -16,17 +16,20 @@ export interface JobPasswordProps {
   step: Extract<Step, { kind: 'password' }>;
   say: (ids: readonly string[]) => Promise<boolean>;
   judge: (answer: string) => TypedJudge;
+  /** The hint given before the sheet was closed to listen more, and where a new one is kept. */
+  hint: string | null;
+  onHint: (hint: string) => void;
   onDone: (password: 'first' | 'helped' | 'none') => void;
   /** Back to listening (not ready yet). */
   onClose: () => void;
 }
 
-export default function JobPassword({ step, say, judge, onDone, onClose }: JobPasswordProps) {
+export default function JobPassword({ step, say, judge, hint: given, onHint, onDone, onClose }: JobPasswordProps) {
   const boxRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   usePanelKeys(boxRef, onClose);
   const [answer, setAnswer] = useState('');
-  const [hint, setHint] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(given);
   const [over, setOver] = useState(false);
   const who = cityPerson(step.who)?.name ?? step.who;
   // (a phone's keyboard halves the sheet: the field, its hint and "Nói" stay in view)
@@ -49,6 +52,7 @@ export default function JobPassword({ step, say, judge, onDone, onClose }: JobPa
       onDone(hint ? 'helped' : 'first');
     } else if (v.verdict === 'close' && !hint) {
       setHint(v.hint);
+      onHint(v.hint);
       setAnswer('');
       await say([step.close]);
       inputRef.current?.focus();

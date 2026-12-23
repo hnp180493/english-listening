@@ -68,7 +68,7 @@ export default function JobNotebook({ entries, options, picks, onPick, heard, pl
         ))}
         <p className="job-note-plays">
           <SoundBars on={playing} />
-          {playing ? 'Rico đang nói…' : 'Chưa chắc chỗ nào thì xin nhắc lại đúng chỗ đó.'}
+          {playing ? 'Đang nói…' : 'Chưa chắc chỗ nào thì xin nhắc lại đúng chỗ đó.'}
         </p>
         <div className="town-talk-foot">
           <button type="button" className="btn btn-ghost" onClick={() => onReplay(false)}>

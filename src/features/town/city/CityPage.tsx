@@ -683,6 +683,8 @@ export default function CityPage() {
     free: ready && !sheet && !map && !welcome,
     nearId: near?.kind === 'resident' ? near.placeId : null,
     sound: ui.sound,
+    // (the job's people speak: the vehicle's radio goes off, as at a police stop)
+    radio: radioOnTheMove ? closeSheet : null,
     playerGender: life.profile?.gender === 'female' ? 'female' : 'male',
     onReward,
   });
@@ -1126,7 +1128,7 @@ export default function CityPage() {
 
         {!flat && ready && !sheet && !welcome && !map && <QuestTracker quests={questList} current={quest} stage={stage} onPick={goQuest} deadline={job.active ? job.deadline : riding ? (taxiRide?.until ?? null) : rush && rush.id === quest?.id ? rush.until : null} />}
         {!flat && ready && !sheet && !welcome && !map && !job.carried && <RideButton stage={stage} city hurt={!!owedVisit} onHeal={ADMIN ? adminHeal : undefined} />}
-        {!flat && ready && !sheet && !welcome && !map && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
+        {!flat && ready && !sheet && !welcome && !map && !job.voice && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
         <div className="town-hud">
           <div className="town-level is-new" role="img" aria-label={tl`Westbay, ${weekday}`}>
             <Portrait placeId="player" size={44} shape="card" frame="face" />
@@ -1312,7 +1314,7 @@ export default function CityPage() {
         {/* a new heart (one of the eight of Westbay, docs/marriage-plan.md §7), an achievement…: shown here too */}
         <Celebrations paused={!ready || !!sheet || welcome} onShow={onCelebrate} />
         {!flat && job.node}
-        {!flat && ready && !map && !welcome && !streetStop && <Scanner muted={!!sheet || job.sheet} />}
+        {!flat && ready && !map && !welcome && !streetStop && <Scanner muted={!!sheet || job.sheet || job.voice} />}
         {streetStop && !sheet && <StopPanel key={streetStop.id} stop={streetStop} />}
         {!flat && ready && !sheet && !streetStop && <LaneShout playerGender={life.profile?.gender === 'female' ? 'female' : 'male'} />}
         {!flat && ready && !sheet && !streetStop && !map && !welcome && <FightPanel />}
