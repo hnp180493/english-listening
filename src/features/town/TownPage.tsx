@@ -1171,9 +1171,10 @@ export default function TownPage() {
         c.visitorIn = true;
         setVisitorIn(true);
       } else if (how === 'again') {
-        // not in the room's cast (a guest holds the visitor's mark): the room again with them at the host's (a dip)
+        // not in the room's cast (a guest holds the visitor's mark): the room again with them at the host's (a dip),
+        // a guest who is in stays in
         homeIn.current = false;
-        enter({ spouse: cast.spouse, kids: cast.kids, guest: c.visitor }, () => {});
+        enter({ spouse: cast.spouse, kids: cast.kids, guest: c.visitor, together: c.visitorIn }, () => {});
       }
     };
     return {

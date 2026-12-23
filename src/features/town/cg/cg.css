@@ -52,6 +52,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-4);
+  outline: none;
   animation: town-cgv-in 200ms var(--ease) both;
 }
 .town-cgv.is-page {

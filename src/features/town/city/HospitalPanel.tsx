@@ -3,10 +3,12 @@
 // as sound only, the questions on the advice, then the words), in their own voices (core/town/cityAudio.ts). At the
 // end: xu for the advice heard right, and the fee at the desk, small and never more than the learner has.
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { HOSPITAL_FEE } from '../../../core/town/accident';
 import { finishVisit } from '../../../core/town/accidentStore';
 import { cityLinePlayback } from '../../../core/town/cityAudio';
+import { balance } from '../../../core/town/economy';
+import { loadTownProgress } from '../../../core/town/store';
 import { YOU, type SceneLine } from '../../../core/town/sceneTypes';
 import { useTownLife } from '../../../core/town/lifeStore';
 import { speak, warmSpeech } from '../../../core/tts';
@@ -41,16 +43,22 @@ export default function HospitalPanel({ visit, sound, onReward, onSpeaking, onCl
   );
   const nameOf = useCallback((who: string) => (who === YOU ? (me?.name ?? 'Bạn') : speakerName(who)), [me?.name]);
   const speakingAs = useCallback((who: string | null) => onSpeaking(who === YOU ? 'player' : who), [onSpeaking]);
+  // the visit is the one of the day it was opened on, also when it ends after midnight
+  const [begun] = useState(() => Date.now());
   const done = useCallback(
     (r: FlowResult): FlowEnd => {
-      const bill = finishVisit(r.right);
+      const had = balance(loadTownProgress());
+      const bill = finishVisit(r.right, Date.now(), begun);
       if (bill.xu > 0) onReward({ label: 'Nghe hiểu lời dặn của bác sĩ', xu: bill.xu });
-      const notes = [bill.fee > 0 ? tl`Viện phí ở quầy: −${bill.fee} xu.` : 'Bạn không còn xu nào, nên bệnh viện không thu viện phí.'];
+      const notes: string[] = [];
+      if (bill.fee > 0) notes.push(tl`Viện phí ở quầy: −${bill.fee} xu.`);
+      // (no fee with xu in hand: this visit was billed already, in another tab)
+      else if (had <= 0) notes.push('Bạn không còn xu nào, nên bệnh viện không thu viện phí.');
       if (bill.fee > 0 && bill.fee < HOSPITAL_FEE) notes.push(tl`Viện phí là ${HOSPITAL_FEE} xu, nhưng không bao giờ quá số xu bạn đang có.`);
       notes.push('Mau khỏe nhé. Xu và viện phí là điểm trò chơi, không đo trình độ.');
       return { xu: bill.xu, notes };
     },
-    [onReward],
+    [onReward, begun],
   );
   return (
     <>

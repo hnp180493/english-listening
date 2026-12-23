@@ -14,6 +14,15 @@ import CgCinema from '../cg/CgCinema';
 import ShiftPanel from '../city/ShiftPanel';
 import SceneFlow from '../scenes/SceneFlow';
 import { useGiftState } from '../friends/useCanGift';
+import AssetsPanel from '../assets/AssetsPanel';
+import CgViewer from '../cg/CgViewer';
+import HospitalPanel from '../city/HospitalPanel';
+import { HomeArrange } from '../home/HomeDecor';
+import { KEYS, STORAGE_PREFIX } from '../../../core/storage';
+import { crashNow, finishVisit } from '../../../core/town/accidentStore';
+import { addEarned } from '../../../core/town/progress';
+import { commitTown, loadTownProgress } from '../../../core/town/store';
+import { hospitalVisit } from '../../../data/city/hospital';
 
 interface Slot {
   v?: unknown;
@@ -529,5 +538,108 @@ describe('a gift for the one beside the learner', () => {
     expect(p.shown()).toBe('given');
     await p.wait(1000);
     expect(p.shown()).not.toBe('given');
+  });
+});
+
+describe('the report on what the learner owns', () => {
+  it('is not said any more once the panel is closed', async () => {
+    const { speak } = await import('../../../core/tts');
+    const p = open(AssetsPanel as never);
+    void speak('Good morning, boss.');
+    p.close();
+    expect(H.end).toBeNull();
+  });
+});
+
+describe('a picture shown big', () => {
+  it('takes the keyboard when it is clicked, so its Esc still closes it and not the sheet under it', () => {
+    vi.stubGlobal('document', { body: {}, activeElement: null, querySelector: () => null });
+    const p = open(CgViewer as never, { src: null, title: 't' });
+    expect(p.all().find((e) => e.props.role === 'dialog')!.props.tabIndex).toBe(-1);
+  });
+});
+
+describe('arranging the house from the keyboard', () => {
+  const arranging = () => {
+    const p = open(HomeArrange as never, { owned: new Set(['home-lamp', 'home-radio']), married: false, kids: 0, back: null });
+    p.tap('Dời');
+    expect(p.shown()).toContain('Đang chọn');
+    return p;
+  };
+  /** Enter with the keyboard on something inside `inside` (selectors that find it); whether the room took it. */
+  const enter = (tagName: string, ...inside: string[]) => {
+    let took = false;
+    const target = { tagName, closest: (s: string) => (s.split(',').some((x) => inside.includes(x.trim())) ? {} : null) };
+    keys.forEach((f) => f({ key: 'Enter', target, preventDefault: () => (took = true), stopPropagation: () => undefined }));
+    return took;
+  };
+
+  it('leaves Enter to the button that says something else (put away, cancel, back, close)', () => {
+    const p = arranging();
+    expect(enter('BUTTON', 'button')).toBe(false);
+    expect(p.shown()).toContain('Đang chọn');
+  });
+
+  /** The keyboard on the button of a row of the list. */
+  const onRow = (li: El): [string, ...string[]] => ['BUTTON', 'button', '.home-shop', ...Object.keys(li.props).filter((k) => k.startsWith('data-') && li.props[k]).map((k) => `[${k}]`)];
+
+  it('leaves Enter to the button of another thing in the list; the row of the thing held sets it down', () => {
+    const map = new Map<string, string>();
+    vi.stubGlobal('window', { ...window, localStorage: { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) } });
+    const p = arranging();
+    p.tap('Cất vào kho');
+    const rows = () => p.all().filter((e) => e.type === 'li');
+    const stored = () => rows().find((r) => text(r).includes('Lấy ra'))!;
+    p.tap('Dời');
+    expect(enter(...onRow(rows()[1])), 'another "Dời"').toBe(false);
+    expect(enter(...onRow(stored())), '"Lấy ra"').toBe(false);
+    expect(p.shown()).toContain('Đang chọn');
+    p.tap('Lấy ra');
+    expect(enter(...onRow(rows()[0])), '"Dời" while a thing of the store room is held').toBe(false);
+    expect(enter(...onRow(stored())), 'the "Lấy ra" that took it out').toBe(true);
+    expect(p.shown()).not.toContain('Đang chọn');
+  });
+
+  it('still sets the thing down from the button that picked it, the arrows, or anywhere else', () => {
+    for (const at of [['BUTTON', 'button', '.home-shop', '[data-held]'], ['BUTTON', 'button', '.home-move[role="group"]'], ['BODY']] as [string, ...string[]][]) {
+      Object.assign(H, { slots: [], i: 0, effects: [] });
+      keys.clear();
+      const p = arranging();
+      expect(enter(...at)).toBe(true);
+      expect(p.shown()).not.toContain('Đang chọn');
+    }
+  });
+});
+
+describe('the visit to the hospital after a tumble', () => {
+  const POOR = 'Bạn không còn xu nào';
+  const visit = (xu: number) => {
+    const map = new Map<string, string>([[STORAGE_PREFIX + KEYS.deviceId, JSON.stringify('d-test0001')]]);
+    const localStorage = { get length() { return map.size; }, key: (i: number) => [...map.keys()][i] ?? null, getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) };
+    vi.stubGlobal('window', { ...window, localStorage });
+    vi.setSystemTime(new Date(2026, 11, 10, 23, 58));
+    commitTown(addEarned(loadTownProgress(), 'd-test0001', xu));
+    crashNow(['wrist'], { busy: false, roll: 0 });
+    const p = open(HospitalPanel as never, { visit: hospitalVisit('wrist'), onSpeaking: () => undefined });
+    return (right: number) => (p.all().find((e) => e.props.onDone)!.props.onDone as (r: unknown) => { xu: number; notes: string[] })({ right });
+  };
+
+  it('says there is no xu left only when there is none, also after midnight', () => {
+    const rich = visit(30);
+    vi.setSystemTime(new Date(2026, 11, 11, 0, 1));
+    const end = rich(2);
+    expect(end.xu).toBe(4);
+    expect(end.notes.join(' ')).toContain('−10 xu');
+    expect(end.notes.join(' ')).not.toContain(POOR);
+    Object.assign(H, { slots: [], i: 0, effects: [] });
+    expect(visit(0)(1).notes.join(' ')).toContain(POOR);
+  });
+
+  it('billed already in another tab: no fee, and nothing said about an empty purse', () => {
+    const rich = visit(30);
+    finishVisit(2);
+    const end = rich(2);
+    expect(end.xu).toBe(0);
+    expect(end.notes.join(' ')).not.toContain(POOR);
   });
 });

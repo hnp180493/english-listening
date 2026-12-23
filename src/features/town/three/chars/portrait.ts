@@ -201,6 +201,12 @@ function want(id: CharacterId, who: string, size: number, opts: PortraitOptions)
   const ep = epoch;
   queue.push(async () => {
     if (ep !== epoch) return;
+    // the learner's look moved on while this waited: dressed now they would be kept as a look they do not have on (it is
+    // asked for again when chosen again)
+    if (personKey(id, opts) !== who) {
+      loading.delete(who);
+      return;
+    }
     let person: Character3DPlus | null = null;
     try {
       person = await dressAvatar(id, opts, () => ep !== epoch);

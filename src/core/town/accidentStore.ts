@@ -5,7 +5,7 @@
 
 import { healedId, hurtId, owedVisit, tumbleCounts, tumbles, variantFor, visitBill } from './accident';
 import { balance } from './economy';
-import { addEarned, addFine, townDay, updateDaily } from './progress';
+import { addEarned, addFine, daysBefore, townDay, updateDaily } from './progress';
 import { commitTown, loadTownProgress, townDevice } from './store';
 import { scenesHeard } from './worldStore';
 import type { TownProgress } from './progress';
@@ -37,9 +37,13 @@ export function crashNow(variants: readonly string[], o: { busy: boolean; roll: 
   }
 }
 
-/** The visit heard: the day's note, the xu for the advice heard right, the fee (never more than the balance). */
-export function finishVisit(right: number, now: number = Date.now()): { fee: number; xu: number } {
+/**
+ * The visit heard: the day's note, the xu for the advice heard right, the fee (never more than the balance). `begun`:
+ * when it was opened. One that ran past midnight counts for the day it was opened on, where its tumble was noted.
+ */
+export function finishVisit(right: number, ended: number = Date.now(), begun: number = ended): { fee: number; xu: number } {
   const progress = loadTownProgress();
+  const now = townDay(begun) === daysBefore(townDay(ended), 1) && visitOwed(progress, begun) ? begun : ended;
   const bill = visitBill(balance(progress), right);
   const today = todayOf(progress, now);
   if (!owedVisit(today)) return { fee: 0, xu: 0 };
@@ -47,7 +51,7 @@ export function finishVisit(right: number, now: number = Date.now()): { fee: num
   let next = updateDaily(progress, townDay(now), device, (d) => ({ ...d, heard: [...(d.heard ?? []), healedId(tumbleCounts(today).healed + 1)] }), false);
   next = addFine(next, device, bill.fee);
   next = addEarned(next, device, bill.xu);
-  commitTown(next, now);
+  commitTown(next, ended);
   return bill;
 }
 
