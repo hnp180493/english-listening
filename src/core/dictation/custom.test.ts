@@ -154,6 +154,15 @@ describe('add / update / remove', () => {
     expect(sanitizeCustom(JSON.parse(JSON.stringify(later)))[0].textAt).toBe(5000);
     expect(sanitizeCustom([{ ...list[0], textAt: 'x' }])[0].textAt).toBeUndefined();
   });
+  it('textAt is later than the words before and than the score they had, so that score never counts for the new ones', () => {
+    const { list } = addCustom([], [{ text: 'Hi there' }], 1000);
+    const id = list[0].id;
+    const ahead = updateCustom(list, id, { text: 'Hi again' }, undefined, 9000).list; // on a machine whose clock is ahead
+    expect(updateCustom(ahead, id, { text: 'Hi once more' }, undefined, 5000).list[0].textAt).toBe(9001);
+    expect(updateCustom(ahead, id, { text: 'Hi once more' }, undefined, 5000, 9600).list[0].textAt).toBe(9601);
+    expect(updateCustom(list, id, { text: 'Hi once more' }, undefined, 5000, 4000).list[0].textAt).toBe(5000);
+    expect(updateCustom(list, id, { text: 'Hi there!' }, undefined, 5000, 9600).list[0].textAt).toBeUndefined();
+  });
   it('textAt is the time on this machine, even for a sentence made on one whose clock is ahead', () => {
     const { list } = addCustom([], [{ text: 'Hi there' }], 9000);
     const edited = updateCustom(list, list[0].id, { text: 'Hi again' }, undefined, 5000).list[0];

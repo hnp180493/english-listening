@@ -258,7 +258,8 @@ export interface UpdateResult {
 
 /**
  * Edit text / meaning of one sentence; the level is re-estimated. `updatedAt` moves past any earlier version, so
- * account sync keeps this edit even when another machine changed other data later.
+ * account sync keeps this edit even when another machine changed other data later. `scoredAt`: when the old words were last
+ * checked, so that score is older than the new ones whatever clock it was made by.
  */
 export function updateCustom(
   list: readonly CustomSentence[],
@@ -266,6 +267,7 @@ export function updateCustom(
   input: CustomInput,
   analyze?: Analyzer,
   now: number = Date.now(),
+  scoredAt = 0,
 ): UpdateResult {
   const idx = list.findIndex((c) => c.id === id);
   if (idx < 0) return { list: [...list], error: null };
@@ -282,8 +284,8 @@ export function updateCustom(
     vi: cleanText(input.vi, MAX_VI_CHARS),
     level: estimateLevel(wordCount(text), safeAnalyze(analyze, text)),
     updatedAt,
-    // the plain time, not updatedAt: that one may lie ahead of this clock, and scores made here meanwhile would be dropped
-    ...(dedupeKey(text) !== dedupeKey(prev.text) ? { textAt: at } : {}),
+    // later than the words before and their last score; a score of the new words is never stamped before this (core/practice/outcome)
+    ...(dedupeKey(text) !== dedupeKey(prev.text) ? { textAt: Math.max(at, (prev.textAt ?? 0) + 1, scoredAt + 1) } : {}),
   };
   return { list: next, error: null };
 }
