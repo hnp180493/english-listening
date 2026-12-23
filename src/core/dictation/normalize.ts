@@ -54,10 +54,12 @@ const LEADING_APOS: Record<string, string> = {
 /**
  * Normalise one raw token into zero or more plain lowercase pieces:
  * punctuation stripped (apostrophes inside words kept), hyphens/dashes split,
- * "7:30" → ["7","30"], "1,000" → ["1000"], "2.5" → ["2","point","5"], "50%" → ["50","percent"], "a.m." → ["am"].
+ * "7:30" → ["7","30"], "1,000" → ["1000"], "2.5" → ["2","point","5"], "50%" → ["50","percent"], "a.m." → ["am"],
+ * "7am" → ["7","am"].
  */
 export function normalizeToken(raw: string): string[] {
   let s = basicClean(raw ?? '');
+  s = s.replace(/(\d)(?=(?:[ap]m|[ap]\.m)(?![\p{L}\p{N}']))/gu, '$1 '); // 7am → 7 am
   s = s.replace(/(^|[^\p{L}\p{N}'])(\p{L}(?:\.\p{L})+)(?![\p{L}\p{N}'])/gu, (_m, before: string, w: string) => before + w.replace(/\./g, '')); // u.s. → us.
   s = s.replace(/(\d),(?=\d{3}\b)/g, '$1'); // 1,000 → 1000
   s = s.replace(/(\d)\.(\d)/g, '$1 point $2'); // 2.5 → 2 point 5
@@ -359,7 +361,7 @@ export function editDistance(a: string, b: string): number {
 }
 
 /** "like" vs "liked", "work" vs "works": a dropped/added ending is a listening error, not a typo. */
-function isInflectionPair(a: string, b: string): boolean {
+export function isInflectionPair(a: string, b: string): boolean {
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (!long.startsWith(short)) return false;
   const tail = long.slice(short.length);

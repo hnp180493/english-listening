@@ -166,6 +166,10 @@
   align-items: baseline;
   max-width: 100%;
 }
+/* "& [me]", "[five] %": the space inside is kept */
+.dict-cz-punct {
+  white-space: pre;
+}
 /* the second half of "well-known": no space before it */
 .dict-cz > .is-glued {
   margin-left: -0.26em;

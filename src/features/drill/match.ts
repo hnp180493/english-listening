@@ -1,5 +1,7 @@
 // Pure helpers for the drill: fuzzy answer checking and highlighting the chunk in its example.
 
+import { isEndingSwap, isInflectionPair } from '../../core/dictation/normalize';
+
 const CONTRACTIONS: [RegExp, string][] = [
   [/\bwon't\b/g, 'will not'],
   [/\bcan't\b/g, 'can not'],
@@ -140,12 +142,15 @@ function levenshtein(a: string, b: string): number {
   return prev[b.length];
 }
 
-/** One typo inside a real word: same first letter, both words 4+ letters, not a negation flip (can/cant). */
+/** "suppose" for "supposed", "needs" for "need": a word heard wrong, never a slip (core/dictation has the same rule). */
+const isOtherEnding = (a: string, b: string) => isInflectionPair(a, b) || isEndingSwap(a, b);
+
+/** One typo inside a real word: same first letter, both words 4+ letters, not a negation flip (can/cant), not an ending. */
 function isWordTypo(a: string, b: string): boolean {
   if (a === b) return true;
   if (a.length < 4 || b.length < 4 || a[0] !== b[0]) return false;
   if (a.endsWith('nt') !== b.endsWith('nt')) return false;
-  return levenshtein(a, b) <= 1;
+  return !isOtherEnding(a, b) && levenshtein(a, b) <= 1;
 }
 
 /** Same words in the same order, at most one of them with a small typo. */
@@ -160,6 +165,13 @@ function wordsMatchWithTypo(a: string, b: string): boolean {
     typos += 1;
   }
   return typos <= 1;
+}
+
+/** The same number of words, one of them with another ending. */
+function hasOtherEnding(a: string, b: string): boolean {
+  const wa = a.split(' ');
+  const wb = b.split(' ');
+  return wa.length === wb.length && wa.some((w, i) => w !== wb[i] && isOtherEnding(w, wb[i]));
 }
 
 const lettersOnly = (v: string) => v.replace(/[^a-z0-9]/g, '');
@@ -184,6 +196,9 @@ export function isGuessCorrect(guess: string, target: { written: string; spoken:
 
   // One typo in a real word of the written / expanded form.
   for (const a of g) for (const b of targets) if (wordsMatchWithTypo(a, b)) return true;
+
+  // One word of the phrase with another ending ("turn its off"): the respelling below must not let it in.
+  for (const a of g) for (const b of variants(target.written)) if (hasOtherEnding(a, b)) return false;
 
   // One typo against the respelling (not real words, so compare letters only).
   const spokenC = new Set([...variants(target.spoken)].map(lettersOnly).filter(Boolean));

@@ -1,6 +1,7 @@
 // What the big sentence (BigSentence.tsx) prints, worked out from a decode result: the words as written, in order, each
 // joined with what it turns into. Pure, tested (bigSentenceParts.test.ts).
 
+import { normalizeToken } from '../core/dictation/normalize';
 import type { DecodeResult, SpokenSegment } from '../core/types';
 
 export interface SentencePart {
@@ -29,12 +30,37 @@ export function spaceAfter(r: DecodeResult, i: number): boolean {
   return end === undefined || r.tokens[i + 1]?.start !== end;
 }
 
+const isRead = (signs: string) => normalizeToken(signs).length > 0;
+
+/**
+ * The words as written, one per token (what an answer is graded on). A sign that stands alone and is read as a word is
+ * in no token: "&" goes with the word after it ("you", "& me"), "%" with the number before it ("50 %"). And where two
+ * tokens touch, letters the second needs to be read are its own: "went—'round", "10p.m.".
+ */
+export function writtenWords(r: DecodeResult): string[] {
+  const { input, tokens } = r;
+  if (tokens.some((t) => t.end === undefined || input.slice(t.start, t.end) !== t.raw)) return tokens.map((t) => t.raw);
+  let from = tokens.length && isRead(input.slice(0, tokens[0].start)) ? 0 : (tokens[0]?.start ?? 0);
+  return tokens.map((t, i) => {
+    const next = tokens[i + 1];
+    const gap = input.slice(t.end, next?.start ?? input.length);
+    const and = next ? gap.search(/[&＆]/) : -1;
+    const before = and < 0 ? gap : gap.slice(0, and);
+    const lent = next && !gap ? (/[^\p{L}\p{N}]['’‘]$/u.test(t.raw) ? 1 : /\d[ap]\.$/i.test(t.raw) && /^m(?![\p{L}\p{N}])/iu.test(next.raw) ? 2 : 0) : 0;
+    const to = isRead(before) ? t.end + before.length : t.end - lent;
+    const word = input.slice(from, to).trim();
+    if (next) from = and < 0 ? next.start - lent : t.end + and;
+    return word;
+  });
+}
+
 /**
  * One part per word that stays as written, one per group that changes. In a group whose words still stand apart
  * ("last night" → "las night"), only the words that change keep a line under them.
  */
 export function partsOf(r: DecodeResult): SentencePart[] {
-  const raw = (i: number) => r.tokens[i]?.raw ?? '';
+  const written = writtenWords(r);
+  const raw = (i: number) => written[i] ?? '';
   const out: SentencePart[] = [];
   segmentsOf(r).forEach((s, seg) => {
     const plain = (i: number, ids: string[] = []) => out.push({ from: i, to: i, words: [raw(i)], seg, spoken: null, annotationIds: ids });

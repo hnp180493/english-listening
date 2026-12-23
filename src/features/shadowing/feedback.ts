@@ -4,6 +4,7 @@ import { align, extraAnswerTokens } from '../../core/dictation/align';
 import { classify, type ClassifyResult } from '../../core/dictation/classify';
 import { buildDiff, type DiffUnit } from '../../core/dictation/diff';
 import { splitWords } from '../../core/dictation/normalize';
+import { writtenWords } from '../../components/bigSentenceParts';
 import type { Annotation, DecodeResult, Phenomenon } from '../../core/types';
 
 export interface ShadowFeedback {
@@ -51,7 +52,7 @@ export function splitRepeats(targetRaw: string[], answerRaw: string[]): string[]
 
 /** Score a recognised transcript against the decoded target sentence. */
 export function evaluateShadow(result: DecodeResult, transcript: string): ShadowFeedback {
-  const targetRaw = result.tokens.map((t) => t.raw);
+  const targetRaw = writtenWords(result);
   const answerRaw = splitWords(transcript);
   const parts = splitRepeats(targetRaw, answerRaw);
   if (parts.length <= 1) return evaluateOne(result, transcript, answerRaw);
@@ -63,7 +64,7 @@ export function evaluateShadow(result: DecodeResult, transcript: string): Shadow
 }
 
 function evaluateOne(result: DecodeResult, transcript: string, answerRaw: string[]): ShadowFeedback {
-  const targetRaw = result.tokens.map((t) => t.raw);
+  const targetRaw = writtenWords(result);
   const al = align(targetRaw, answerRaw);
   const classified = classify(result, al.ops, answerRaw, targetRaw);
 

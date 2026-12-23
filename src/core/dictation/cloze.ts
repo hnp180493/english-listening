@@ -2,10 +2,10 @@
 // connected-speech event happens turned into blanks. Pure functions.
 
 import type { Annotation, DecodeResult, Phenomenon } from '../types';
-import { spaceAfter } from '../../components/bigSentenceParts';
+import { spaceAfter, writtenWords } from '../../components/bigSentenceParts';
 import { align } from './align';
 import { buildDiff, type DiffUnit } from './diff';
-import { isTypo, splitWords, wordsEqual } from './normalize';
+import { isTypo, normalizeToken, splitWords, wordsEqual } from './normalize';
 import { canonicalPair } from './reconcile';
 
 export type ClozeUnit =
@@ -150,6 +150,7 @@ function edgePunct(raw: string): { lead: string; core: string; trail: string } {
  */
 export function buildCloze(result: DecodeResult | null | undefined, opts: ClozeOptions = {}): ClozeUnit[] {
   const tokens = result?.tokens ?? [];
+  const written = result ? writtenWords(result) : [];
   const annotations = result?.annotations ?? [];
   const hidden = new Set(clozeTokens(result, opts));
   const units: ClozeUnit[] = [];
@@ -157,15 +158,15 @@ export function buildCloze(result: DecodeResult | null | undefined, opts: ClozeO
   for (let i = 0; i < tokens.length; i++) {
     const glued = result && i > 0 && !spaceAfter(result, i - 1) ? { glued: true as const } : {};
     if (!hidden.has(i)) {
-      units.push({ kind: 'text', index: i, raw: tokens[i].raw, ...glued });
+      units.push({ kind: 'text', index: i, raw: written[i], ...glued });
       continue;
     }
     let j = i;
     while (hidden.has(j + 1)) j++;
     const { lead, core, trail } = edgePunct(
-      tokens
+      written
         .slice(i, j + 1)
-        .map((t, k) => (k > 0 && result && spaceAfter(result, i + k - 1) ? ' ' : '') + t.raw)
+        .map((w, k) => (k > 0 && result && spaceAfter(result, i + k - 1) ? ' ' : '') + w)
         .join(''),
     );
     const overlapping = annotations.filter((a) => a.from <= j && a.to >= i);
@@ -259,7 +260,13 @@ export function clozeDiff(targetRaw: readonly string[], units: readonly ClozeUni
   return units.flatMap((u): DiffUnit[] => {
     if (u.kind === 'text') return [ok(u.index)];
     const typed = splitWords(answers[u.id] ?? '');
+    // the signs read as words before and after the blank were shown ("&", "%"), nobody types them; any other mark stays:
+    // "waitin'" without its apostrophe is no longer "waiting"
+    const read = (signs: string) => normalizeToken(signs).length > 0;
     const own = targetRaw.slice(u.from, u.to + 1);
+    if (read(u.lead) && own[0]?.startsWith(u.lead)) own[0] = own[0].slice(u.lead.length);
+    const end = own.length - 1;
+    if (read(u.trail) && own[end]?.endsWith(u.trail)) own[end] = own[end].slice(0, -u.trail.length);
     const diff = buildDiff(own, typed, align(own, typed).ops).map((d) => (d.kind === 'extra' ? d : { ...d, targetIndex: d.targetIndex + u.from }));
     const verdict = checkBlank(u.target, typed.join(' '));
     if (verdict === 'ok') return own.map((_, i) => ok(u.from + i));

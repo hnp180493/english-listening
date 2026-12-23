@@ -271,8 +271,78 @@ describe('numbers and initials typed as they are written', () => {
     ['It costs $2.50 now.', 'it costs fifty now'],
     ['Version 2.5 is out.', 'version two five is out'], // "point" is always said here
   ])('but %s is not %s', (t, a) => expect(score(t, a)).toBeLessThan(1));
+  it.each([
+    ['We open at 7 am.', 'we open at 7am'],
+    ['We open at 7am.', 'we open at 7 am'],
+    ['We open at 7am.', 'we open at seven am'],
+    ['At 10 a.m. sharp.', 'at 10am sharp'],
+    ['At 10am sharp.', 'at 10 a.m. sharp'],
+    ['At 10p.m. sharp.', 'at 10 pm sharp'],
+    ["I've had twelve calls at three a.m. this month.", "I've had twelve calls at 3am this month"],
+    ['We open at 7:30 pm.', 'we open at 7:30pm'],
+    ['We open at 7.30pm.', 'we open at seven thirty pm'],
+    ['We open at 7:30 p.m. today.', 'we open at 7.30pm today'],
+  ])('am / pm may stand right after the number: %s = %s', (t, a) => {
+    expect(score(t, a)).toBe(1);
+    expect(score(a, t)).toBe(1);
+  });
+  it.each([
+    ['We open at 7am.', 'we open at 7pm'],
+    ['We open at 7am.', 'we open at 7'],
+    ['We open at 7am.', 'we open at 8am'],
+    ['We open at 7am.', 'we open at 7 p m'],
+    ['We open at 7am.', 'we open at 7 a'],
+  ])('%s is not %s', (t, a) => expect(score(t, a)).toBeLessThan(1));
+  it.each([
+    ['We open at 7am.', 'we open at 7 a m'],
+    ['We open at 7 am.', 'we open at 7 a m'],
+    ['We open at 10.30pm.', 'we open at 10 30 p m'],
+    ['We open at 7:30 PM today.', 'we open at 7:30 P. M. today'],
+    ['We open at 10p.m. today.', 'we open at ten p m today'],
+    ['We open at 7 a.m.', 'we open at 7 a m'],
+  ])('am / pm typed as two letters is the same word: %s = %s', (t, a) => expect(score(t, a)).toBe(1));
   it('initials heard as another word are one wrong word', () => {
     const c = check('I live in the U.S. now.', 'I live in the bus now');
     expect([c.matched, c.total]).toEqual([5, 6]);
   });
+});
+
+describe('the text as written is always right, whatever signs stand in it', () => {
+  const LINES = [
+    ['It works for you & me every day.', 'it works for you and me every day'],
+    ['Q & A at noon', 'q and a at noon'],
+    ['Only 50 % of them came.', 'only 50 percent of them came'],
+    ['About 50 % & 3 more', 'about fifty percent and three more'],
+    ['& then he left.', 'and then he left'],
+    ['Just you &', 'just you and'],
+    ['We paid $50 & tax.', 'we paid 50 dollars and tax'],
+    ['We paid tax & $2.50 more.', 'we paid tax and two dollars and fifty cents more'],
+    ['He came at 10p.m. & left.', 'he came at 10 pm and left'],
+    ['So I left—’cause it was late, and he went—’round the corner.', 'so I left because it was late and he went around the corner'],
+  ];
+  it.each(LINES)('%s = %s', (t, a) => {
+    expect(score(t, t)).toBe(1);
+    expect(score(t, a)).toBe(1);
+  });
+  it('a sign left out is a word left out', () => {
+    expect(score('It works for you & me every day.', 'it works for you me every day')).toBeLessThan(1);
+    expect(score('Only 50 % of them came.', 'only 50 of them came')).toBeLessThan(1);
+  });
+  it('any two words and signs side by side', () => {
+    const words = ['you', "Mom's", 'I', '$50', '$2.50', '1,000', '7:30', '10.30', '7am', '10p.m.', '50%', '#5', '5th', '9', 'a.m.', 'U.S.', 'R&D', 'well-known', "goin'", "’round", '’cause', '"hi"', '“Hi!”', 'cause', "'em", '1½', 'naïve'];
+    const between = [' ', ' & ', ' &', '& ', '&', ' % ', '% ', ' %', ' $ ', ' # ', ' - ', ' – ', '—', ' … ', '…', '... ', ' . . . ', '-', '/', ', ', ' " ', " ' ", ' “', '” ', ' % & ', ' & % ', ' — & ', ' ＆ ', ' ℃ ', ' + ', '@'];
+    const heads = ['', '& ', '% ', '- ', '… ', '"', '# ', '&'];
+    const wrong: string[] = [];
+    for (const a of words) {
+      for (const b of words) {
+        const lines = [...between.map((s) => `${a}${s}${b} is it`), ...heads.map((h) => `${h}${a} ${b}`), `it is ${a} ${b} &`, `it is ${a} ${b} %`];
+        for (const t of lines) {
+          const d = decode(t);
+          const target = targetTokens(d, t);
+          if (align(target, splitWords(t)).score !== 1 || target.length !== d.tokens.length) wrong.push(t);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  }, 60000);
 });

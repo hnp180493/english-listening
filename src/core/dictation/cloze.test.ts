@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decode } from '../decoder';
+import { writtenWords } from '../../components/bigSentenceParts';
 import { SENTENCES } from '../../data/sentences';
 import type { Annotation, DecodeResult, Phenomenon, Token } from '../types';
 import { makeHint } from './hint';
@@ -198,5 +199,47 @@ describe('clozeDiff: the learner’s blanks over the whole sentence', () => {
     for (const u of marked) if ('targetIndex' in u) expect(u.targetIndex >= blanks[0].from && u.targetIndex <= blanks[0].to).toBe(true);
     const empty = clozeDiff(raw, units, answers((t, k) => (k === 0 ? '' : t)));
     expect(empty.filter((u) => u.kind === 'missing')).toHaveLength(blanks[0].to - blanks[0].from + 1);
+  });
+});
+
+describe('a "&" or "%" that stands alone', () => {
+  it('is shown beside a blank, never asked for, and stays right after checking', () => {
+    const cases: [string, [Phenomenon, number, number][]][] = [
+      ['It works for you & me every day.', [['weak-form', 5, 5]]],
+      ['It works for you & me every day.', [['weak-form', 4, 4]]],
+      ['About five % of them came.', [['linking', 0, 1]]],
+      ['It works for you &', [['weak-form', 3, 4]]],
+    ];
+    for (const [text, anns] of cases) {
+      const r = decode(text);
+      const at = (i: number) => r.tokens[i]?.raw ?? '';
+      const own = anns.map(([type, from, to], k) => ({ id: `s${k}`, type, from, to: Math.min(to, r.tokens.length - 1), original: at(from), spoken: '', rule: '' }));
+      const res: DecodeResult = { ...r, annotations: own };
+      const units = buildCloze(res);
+      const blanks = clozeBlanks(units);
+      expect(blanks).toHaveLength(1);
+      expect(units.map((u) => (u.kind === 'text' ? u.raw : u.lead + u.target + u.trail)).join(' '), text).toBe(text);
+      expect(blanks[0].target).not.toMatch(/^[&%]|[&%]$/);
+      const written = writtenWords(res);
+      expect(clozeDiff(written, units, [blanks[0].target]).every((u) => u.kind === 'ok')).toBe(true);
+      const last = blanks[0].target.split(' ');
+      const slip = clozeDiff(written, units, [['zebra', ...last.slice(1)].join(' ')]);
+      expect(slip.filter((u) => u.kind !== 'ok'), text).toHaveLength(1);
+    }
+  });
+  it('any other mark at the edge of a blank stays on its word: "waitin\'" is read "waiting"', () => {
+    const r = decode("I'm waitin' on you.");
+    const res: DecodeResult = { ...r, annotations: [{ id: 'a', type: 'weak-form', from: 1, to: 1, original: "waitin'", spoken: '', rule: '' }] };
+    const units = buildCloze(res);
+    expect(clozeBlanks(units)).toHaveLength(1);
+    for (const typed of ['waiting', "waitin'"]) expect(clozeDiff(writtenWords(res), units, [typed]).filter((u) => u.kind !== 'ok'), typed).toEqual([]);
+  });
+  it('between two words of one blank it is a word of the blank', () => {
+    const r = decode('It works for you & me every day.');
+    const res: DecodeResult = { ...r, annotations: [{ id: 'a', type: 'weak-form', from: 3, to: 4, original: 'you', spoken: '', rule: '' }] };
+    const [blank] = clozeBlanks(buildCloze(res));
+    expect(blank.target).toBe('you & me');
+    expect(checkBlank(blank.target, 'you and me')).toBe('ok');
+    expect(checkBlank(blank.target, 'you me')).toBe('wrong');
   });
 });

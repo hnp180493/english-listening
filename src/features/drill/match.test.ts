@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { citationText, isGuessCorrect, splitHighlight } from './match';
+import { CHUNKS } from '../../data/chunks';
+import { citationText, compact, isGuessCorrect, splitHighlight } from './match';
 
 describe('isGuessCorrect', () => {
   const wantTo = { written: 'want to', spoken: 'wanna' };
@@ -98,5 +99,36 @@ describe('splitHighlight: robustness', () => {
   it('handles empty input', () => {
     expect(splitHighlight('', ['want to'])).toBeNull();
     expect(splitHighlight('I want to go.', ['', '  '])).toBeNull();
+  });
+});
+
+describe('isGuessCorrect: an ending dropped, added or changed is a word heard wrong, as in dictation', () => {
+  const chunk = (written: string) => CHUNKS.find((c) => c.written === written)!;
+  it.each([
+    ['supposed to', 'suppose to'],
+    ['need to', 'needs to'],
+    ['last night', 'last nights'],
+    ['give me', 'gives me'],
+    ['kind of', 'kinds of'],
+  ])('%s is not %s', (written, guess) => {
+    expect(isGuessCorrect(guess, chunk(written))).toBe(false);
+  });
+  it('for every word of every phrase, unless it is the respelling ("an then", "ged it")', () => {
+    const passed: string[] = [];
+    for (const c of CHUNKS) {
+      const words = c.written.split(' ');
+      words.forEach((w, i) => {
+        const bare = w.replace(/[.,!?]+$/, '');
+        const forms = [`${bare}s`, `${bare}d`, `${bare}ed`, ...(/[sd]$/.test(bare) ? [bare.slice(0, -1)] : []), ...(/[sdt]$/.test(bare) ? [...'sdt'].filter((e) => e !== bare.slice(-1)).map((e) => bare.slice(0, -1) + e) : [])];
+        for (const f of forms) {
+          const guess = words.map((x, k) => (k === i ? f : x)).join(' ');
+          if (compact(guess) !== compact(c.spoken) && isGuessCorrect(guess, c)) passed.push(`${c.written} / ${guess}`);
+        }
+      });
+    }
+    expect(passed).toEqual([]);
+  });
+  it('the phrase as written and as it sounds stay right', () => {
+    for (const c of CHUNKS) for (const g of [c.written, c.spoken, c.written.replace(/ /g, '')]) expect(isGuessCorrect(g, c), `${c.written} / ${g}`).toBe(true);
   });
 });

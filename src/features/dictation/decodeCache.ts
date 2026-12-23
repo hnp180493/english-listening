@@ -1,6 +1,7 @@
 // Memoised, crash-proof access to the decoder for the dictation page.
 
 import { decode } from '../../core/decoder';
+import { writtenWords } from '../../components/bigSentenceParts';
 import { clozeTokens } from '../../core/dictation/cloze';
 import { splitWords } from '../../core/dictation/normalize';
 import { connectedText, sayOf, segmentSpeech, type PlaybackPlan } from '../../core/playback';
@@ -49,9 +50,9 @@ export function hasCloze(text: string): boolean {
   return clozeTokens(safeDecode(text)).length > 0;
 }
 
-/** Written tokens of the sentence (decoder tokens, or a whitespace split as fallback). */
+/** Written words of the sentence (one per decoder token, or a whitespace split as fallback). */
 export function targetTokens(decoded: DecodeResult, text: string): string[] {
-  return decoded.tokens.length ? decoded.tokens.map((t) => t.raw) : splitWords(text);
+  return decoded.tokens.length ? writtenWords(decoded) : splitWords(text);
 }
 
 /** Fallback chunks when the decoder gives no segments: split at punctuation, max 4 words. */

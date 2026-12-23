@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import BigSentence from '../../components/BigSentence';
+import { writtenWords } from '../../components/bigSentenceParts';
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
@@ -121,7 +122,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
     meterRef.current?.style.setProperty('--shadow-level', lv.toFixed(3));
   }, []);
   const words = result.tokens.length;
-  const targetRaw = useMemo(() => result.tokens.map((t) => t.raw), [result]);
+  const targetRaw = useMemo(() => writtenWords(result), [result]);
   const isComplete = useCallback((t: string) => transcriptCoversTarget(targetRaw, t), [targetRaw]);
   const rec = useShadowRecorder({
     maxMs: Math.min(40000, Math.max(10000, words * 1000 + 6000)),

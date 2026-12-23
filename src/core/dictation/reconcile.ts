@@ -111,12 +111,13 @@ function withDollars(c: Canon, raw: readonly string[], other: Canon): Canon {
 
 /**
  * "$2.50" is said "two fifty", "two dollars fifty", "two dollars and fifty cents", and "10.30" on a clock "ten thirty":
- * read without its "point" where the other side says it so. "2.5" has two digits only and no $: its "point" is said.
+ * read without its "point" where the other side says it so ("10.30pm" too). "2.5" has two digits only and no $: its
+ * "point" is said.
  */
 function withoutPoint(c: Canon, raw: readonly string[], other: Canon): Canon {
   let out = c;
   for (let at = 0; at < raw.length; at++) {
-    const m = /^[^\p{L}\p{N}$]*(\$?)\d[\d,]*\.(\d+)(\$?)[^\p{L}\p{N}$]*$/u.exec(raw[at]);
+    const m = /^[^\p{L}\p{N}$]*(\$?)\d[\d,]*\.(\d+)(\$?)(?:[ap]\.?m)?[^\p{L}\p{N}$]*$/iu.exec(raw[at]);
     if (!m) continue;
     const money = !!m[1] || !!m[3];
     if (!money && m[2].length !== 2) continue;
@@ -137,11 +138,11 @@ function withoutPoint(c: Canon, raw: readonly string[], other: Canon): Canon {
   return out;
 }
 
-/** "a m" typed for a written "a.m." (one word, "am"): the letters in a row are read as that word. */
+/** "a m" typed for a written "a.m.", "am" or "7am" (one word, "am"): the letters in a row are read as that word. */
 function withInitials(c: Canon, targetRaw: readonly string[]): Canon {
   let out = c;
   for (const raw of targetRaw) {
-    const w = /^[^\p{L}\p{N}]*(\p{L}(?:\.\p{L})+)[^\p{L}\p{N}]*$/u.exec(raw)?.[1].replace(/\./g, '').toLowerCase();
+    const w = /^[^\p{L}\p{N}]*(?:\d[\d.,:]*)?(\p{L}(?:\.\p{L})+|[ap]m)[^\p{L}\p{N}]*$/iu.exec(raw)?.[1].replace(/\./g, '').toLowerCase();
     if (!w) continue;
     for (let k = out.words.length - w.length; k >= 0; k--) {
       if (![...w].every((ch, j) => out.words[k + j] === ch)) continue;
