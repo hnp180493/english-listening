@@ -2147,8 +2147,12 @@
 .town-stage.is-full .town-toast,
 .town-stage.is-full .town-quest,
 .town-stage.is-full .town-topleft,
+.town-stage.is-full .phone-button,
+.town-stage.is-full .job-heat,
+.town-stage.is-full .str-scanner,
 .town-stage.is-full .town-actions {
-  /* same safe-area shift as the HUD — without this the quest sat at a fixed top and overlapped the header (2026-12-04) */
+  /* same safe-area shift as the HUD — without this the quest sat at a fixed top and overlapped the header (2026-12-04), and
+     Westbay's phone button lay under the way out of full screen */
   margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);
 }
 .town-stage.is-full .town-flat {
@@ -2264,8 +2268,7 @@
   text-overflow: ellipsis;
 }
 @media (max-width: 560px) {
-  .town-sky,
-  .town-streak {
+  .town-sky {
     display: none;
   }
 }

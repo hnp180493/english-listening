@@ -1800,6 +1800,18 @@
     right: var(--town-hud-pad);
     width: 44px;
   }
+  /* the heat under it and the police scanner beside the heat, both clear of the quest card */
+  .town-page .job-heat,
+  .town-page .str-scanner {
+    top: calc(var(--town-hud-pad) + var(--town-hud-row) + 76px);
+  }
+  .town-page .job-heat {
+    right: var(--town-hud-pad);
+  }
+  .town-page .town-stage:has(.job-heat) .str-scanner {
+    right: calc(var(--town-hud-pad) + 72px);
+    max-width: calc(100% - 2 * var(--town-hud-pad) - 72px);
+  }
   .town-page.is-bay :is(.town-topleft, .town-stage > .town-quest) {
     max-width: calc(100% - 2 * var(--town-hud-pad) - 52px);
   }
@@ -1927,7 +1939,7 @@
     bottom: calc(var(--game-foot) + 252px);
   }
   .town-page .town-stage:has(.town-welcome) .town-ride-shout {
-    bottom: clamp(calc(var(--game-foot) + 200px), calc(100% - 200px), calc(var(--game-foot) + 312px));
+    bottom: clamp(calc(var(--game-foot) + 200px), calc(100% - 320px), calc(var(--game-foot) + 312px));
   }
   .town-page .town-stage:has(.town-ride-shout) .town-welcome {
     z-index: 2;

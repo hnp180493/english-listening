@@ -111,10 +111,10 @@ describe('the foot of the stage: nothing to press lies under something else', ()
   const phone = css.slice(css.indexOf('@media (max-width: 720px)', css.indexOf('.town-ride-shout')), css.indexOf('@media (max-width: 599px)', css.indexOf('.town-ride-shout')));
   // (the phone's own rules come last in the sheet: only what stands before them)
   const wide = css.slice(0, css.indexOf(phone));
-  const [big, small] = [wide, phone].map((sheet) => Object.fromEntries(['--game-foot', '--town-hud-pad'].map((t) => [t, said(sheet, '.town-page .town-stage', t)])));
-  /** `bottom` in px from the foot of the stage (a sum of lengths). */
-  const at = (sheet: string, selector: string, all: Record<string, string>) => {
-    const v = said(sheet, selector, 'bottom').replace(/var\((--[\w-]+)\)/g, (_, n: string) => all[n] ?? n);
+  const [big, small] = [wide, phone].map((sheet) => Object.fromEntries(['--game-foot', '--town-hud-pad', '--town-hud-row'].map((t) => [t, said(sheet, '.town-page .town-stage', t)])));
+  /** `bottom` in px from the foot of the stage, or `prop` from its own edge (a sum of lengths). */
+  const at = (sheet: string, selector: string, all: Record<string, string>, prop = 'bottom') => {
+    const v = said(sheet, selector, prop).replace(/var\((--[\w-]+)\)/g, (_, n: string) => all[n] ?? n);
     expect(v, selector).toMatch(/^(calc\()?\d+px( \+ \d+px)*\)?$/);
     return [...v.matchAll(/(\d+)px/g)].reduce((sum, m) => sum + Number(m[1]), 0);
   };
@@ -162,10 +162,18 @@ describe('the foot of the stage: nothing to press lies under something else', ()
     expect(Number(said(phone, '.town-page .job-mine', 'z-index'))).toBeGreaterThanOrEqual(Number(said(css, '.town-page .town-welcome', 'z-index')));
   });
 
-  it('a small phone: no streak pill over the title', () => {
+  it('a phone: the phone button, the heat under it and the scanner beside the heat are clear of each other', () => {
+    const top = (sel: string) => at(phone, sel, small, 'top');
+    const button = top('.town-page .phone-button');
+    // (pills of 44px)
+    expect(top('.town-page .job-heat')).toBeGreaterThanOrEqual(button + 44);
+    expect(at(phone, '.town-page .town-stage:has(.job-heat) .str-scanner', small, 'right')).toBeGreaterThanOrEqual(at(phone, '.town-page .job-heat', small, 'right') + 60);
+  });
+
+  it('full screen under a notch: whatever hangs from the top moves down with the HUD', () => {
     const page = read('../town.css');
-    const narrow = page.slice(page.lastIndexOf('@media (max-width: 560px)'));
-    expect(said(narrow.slice(narrow.indexOf('{') + 1), '.town-streak', 'display')).toBe('none');
-    expect(readFileSync(new URL('../TownHud.tsx', import.meta.url), 'utf8')).toContain('className="town-pill town-streak"');
+    const rule = page.slice(0, page.indexOf('margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);'));
+    const moved = rule.slice(rule.lastIndexOf('}') + 1);
+    for (const c of ['town-hud', 'town-quest', 'phone-button', 'job-heat', 'str-scanner']) expect(moved, c).toContain(`.town-stage.is-full .${c},`);
   });
 });
