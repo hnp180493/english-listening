@@ -215,6 +215,9 @@ function want(id: CharacterId, who: string, size: number, opts: PortraitOptions)
     loading.delete(who);
     if (!person) {
       failed.add(who);
+      // told as well: whoever shows them holds a clear picture until asked again (the code face now)
+      version++;
+      for (const fn of [...listeners]) fn();
       return;
     }
     while (dressed.size >= DRESSED_MAX) {

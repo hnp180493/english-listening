@@ -1859,6 +1859,11 @@ export class TownSim {
     return m === 'story' || m === 'relisten';
   }
 
+  /** Kept on a stand of their own (findWaitStands): an episode waits, or a lodger the order carried is for (the plaza). */
+  private waitsOut(r: Resident): boolean {
+    return this.storyWaiting(r.place.id) || (r.lodger && this.markers[r.place.id] === 'delivery');
+  }
+
   /** Keep a waiting resident on the talk's tile. Already there: stay. Anywhere else: put there at once (no walk). */
   private keepAtStoryDoor(r: Resident): void {
     if (r.engaged) return;
@@ -2018,7 +2023,7 @@ export class TownSim {
     }
     // after lodger / home are up to date: anybody whose episode is due already stands where that talk happens
     for (const r of this.residents.values()) {
-      if (this.storyWaiting(r.place.id)) this.keepAtStoryDoor(r);
+      if (this.waitsOut(r)) this.keepAtStoryDoor(r);
     }
     const wantsCat = state.decorations.includes('cat');
     if (wantsCat && !this.cat) {
@@ -2927,6 +2932,15 @@ export class TownSim {
     stopAhead(this.player, this.world);
   }
 
+  /**
+   * The same with no way to a stop: the player (their car) stands where they are at once. For a job given up while it
+   * drives them (features/town/jobs): even the last tile of a halt could roll over a red light that is now theirs.
+   */
+  stopDead(): void {
+    const p = this.player;
+    this.placePlayer({ x: p.x, y: p.y }, p.yaw ?? octAngle(p.oct));
+  }
+
   /** The staged talk is over (or given up): nobody is held, the resident walks at their own pace again. */
   endGather(): void {
     this.talking = null;
@@ -3675,7 +3689,7 @@ export class TownSim {
       near.push(r);
       // (somebody walking, or waiting a moment behind somebody with their walk still ahead, goes on by the walk's own
       // rules: they are not slid about; somebody who passes by shoves nobody)
-      const fixed = r.engaged || this.inAside(r.place.id) || pair.includes(r.place.id) || this.storyWaiting(r.place.id) || r.doing?.kind === 'fish' || r.doing?.kind === 'sit' || r.v > 0.05 || r.path.length > 0;
+      const fixed = r.engaged || this.inAside(r.place.id) || pair.includes(r.place.id) || this.waitsOut(r) || r.doing?.kind === 'fish' || r.doing?.kind === 'sit' || r.v > 0.05 || r.path.length > 0;
       if (fixed) held.add(r);
     }
     for (const f of this.folk) {
@@ -3830,7 +3844,8 @@ export class TownSim {
     // held still for an act of two, or walking hand in hand (glueHand moves them)
     if (!r.hidden && (this.close?.id === r.place.id || this.hand?.id === r.place.id)) return;
     if (r.hidden) {
-      this.lifeInside(r, dt);
+      // a staying guest who is away (TownSim.setAway): nowhere in town, nothing to do (one gone indoors has a `doing`)
+      if (!r.place.stay || r.doing) this.lifeInside(r, dt);
       return;
     }
     if (r.path.length === 0) this.unstacking.delete(r.place.id);
@@ -3859,8 +3874,6 @@ export class TownSim {
       this.unstack(r);
       return;
     }
-    // a staying guest who is away (TownSim.setAway): nowhere in town, nothing to do
-    if (r.place.stay && r.hidden) return;
     if (this.life && !r.place.stay) {
       this.lifeTick(r, dt);
       return;
@@ -4098,7 +4111,7 @@ export class TownSim {
     const not = new Set<Activity>();
     if (this.hinted === r.place.id) not.add('inside');
     // a waiting episode: stay by the door (owner 2026-12-01: quest to meet them must not become a street chat)
-    if (this.storyWaiting(r.place.id)) {
+    if (this.waitsOut(r)) {
       for (const a of ['inside', 'sit', 'chat', 'tend', 'fish', 'read', 'shop', 'jog', 'stroll'] as const) not.add(a);
     }
     if (dayPart(this.clock()) !== 'morning') not.add('jog');
@@ -4122,7 +4135,7 @@ export class TownSim {
     switch (kind) {
       case 'home': {
         // waiting episode: near the door where the talk is staged (each lodger their own yard/ring spot — not one pile)
-        if (this.storyWaiting(r.place.id)) {
+        if (this.waitsOut(r)) {
           d = { kind, at: this.storyStandTile(r), oct: null, until: 0, arrived: false };
           break;
         }
@@ -4466,7 +4479,7 @@ export class TownSim {
     r.waveIn -= dt;
     r.lookIn -= dt;
     // waiting episode: stay on their personal stand (do not wander off and pile on the shared inn door)
-    if (this.storyWaiting(r.place.id)) this.keepAtStoryDoor(r);
+    if (this.waitsOut(r)) this.keepAtStoryDoor(r);
     const close = dist < WAVE_NEAR && !this.talking;
     const free = !d || d.kind === 'home' || d.kind === 'stroll' || (d.kind === 'shop' && d.arrived);
     if (close && !r.sawPlayer && r.waveIn <= 0 && !r.seat && !r.engaged && free && this.time > 1.5) {

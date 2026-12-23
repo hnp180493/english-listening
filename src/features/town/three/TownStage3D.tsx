@@ -195,11 +195,9 @@ export default function TownStage3D({
         // a talk staged before the engine was there (a link), or by the one before it (a lost context): there at once
         const talk = l.talk;
         if (talk) {
-          const ready = talk.ready;
-          talk.ready = null;
           // (a private scene: framed in what the panel leaves free from the first frame)
           if (talk.alone) e.sceneBeat({ close: false, away: false });
-          e.talkAt(talk.placeId, talk.setting, { visitor: talk.visitor, instant: true, ...(talk.alone ? { alone: true } : {}) }, () => ready?.());
+          e.talkAt(talk.placeId, talk.setting, { visitor: talk.visitor, instant: true, ...(talk.alone ? { alone: true } : {}) }, () => talk.ready?.());
         }
         e.whenReady(() => {
           if (life.gone) return;
@@ -536,9 +534,17 @@ export default function TownStage3D({
       talkAt: (placeId, setting, opts, ready) => {
         if (flatRef.current) return false;
         const e = engineRef.current;
-        latest.current.talk = { placeId, setting, visitor: opts.visitor ?? null, alone: !!opts.alone, ready: e ? null : ready };
+        // (`ready` is kept until it has run, then dropped: an engine made again while the two still walk runs it itself)
+        const talk = { placeId, setting, visitor: opts.visitor ?? null, alone: !!opts.alone, ready: null as (() => void) | null };
+        talk.ready = () => {
+          talk.ready = null;
+          ready();
+        };
+        latest.current.talk = talk;
         if (!e) return true;
-        return e.talkAt(placeId, setting, opts, ready);
+        const staged = e.talkAt(placeId, setting, opts, () => talk.ready?.());
+        if (!staged) talk.ready = null;
+        return staged;
       },
       endTalk: () => {
         latest.current.talk = null;
@@ -577,6 +583,9 @@ export default function TownStage3D({
       },
       passenger: (id, on) => {
         if (!flatRef.current) engineRef.current?.passenger(id, on);
+      },
+      stopWalk: () => {
+        if (!flatRef.current) engineRef.current?.sim.stopDead();
       },
       crowd: (except) => {
         if (!flatRef.current) engineRef.current?.crowd(except);

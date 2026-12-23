@@ -216,6 +216,8 @@ export default function CityPage() {
   const [failed, setFailed] = useState(false);
   const flat = failed || stageMode !== 'stage';
   const [ready, setReady] = useState(false);
+  /** How many times the stage was made: again after a lost graphics context came back, `ready` true all along. */
+  const [made, setMade] = useState(0);
   // the street spot remembered on this browser (townSpot.ts): a reload in Westbay comes back to it; ?with= (a friend on
   // the bus) arrives at the terminal
   const [startSpot, setStartSpot] = useState(() => spotToRestore(parseHash(window.location.hash).params, 'city'));
@@ -661,7 +663,6 @@ export default function CityPage() {
   useEffect(() => {
     if (streetStop && radioOnTheMove) closeSheet();
   }, [streetStop, radioOnTheMove, closeSheet]);
-  useStreetsLayer(stage, ready, flat, (!!sheet && !radioOnTheMove) || !!map || !!streetStop);
   const job = useCityJob({
     jobs: CITY_JOBS,
     stage,
@@ -672,6 +673,9 @@ export default function CityPage() {
     playerGender: life.profile?.gender === 'female' ? 'female' : 'male',
     onReward,
   });
+  // (a job's own panel holds the learner too; while a job drives them, only the offences and the police wait: a crash on
+  // the way still brings the ambulance)
+  useStreetsLayer(stage, ready, flat, (!!sheet && !radioOnTheMove) || !!map || !!streetStop || (job.sheet && !job.carried), made, job.carried);
   // Rico's taxi (core/town/taxi.ts): a passenger in the car is THE quest until set down; the job is there for whoever met him
   const taxiRide = useTaxiRide();
   const ridingTo = taxiRide?.state === 'riding' ? taxiRide.fare.to : null;
@@ -848,7 +852,7 @@ export default function CityPage() {
   useEffect(() => {
     if (!ready || flat) return;
     return stage.current?.addExtra((ctx) => makeHoursLayer(ctx, () => busyRef.current)) ?? undefined;
-  }, [ready, flat]);
+  }, [ready, flat, made]);
 
   // ── the one button ──
   const nearId = near?.kind === 'resident' ? near.placeId : null;
@@ -914,7 +918,7 @@ export default function CityPage() {
   // screen stays on the whole time Westbay is open (walking, quiet — same as other games)
   useWakeLock(ready || flat);
   const stageBox = useCallback(() => stage.current?.box() ?? null, []);
-  const full = useFullStage(stageBox);
+  const full = useFullStage(stageBox, guestKey);
   // a phone: a sheet makes the stage as tall as the screen between the bars (town.css) and brings it up under the top
   // bar, so its last row is never behind the tab bar or the browser's toolbar
   const sheetShownKey = radioOnTheMove ? null : (shownSheet?.key ?? null);
@@ -1009,6 +1013,7 @@ export default function CityPage() {
         onActivity={openThing}
         onReady={() => {
           setReady(true);
+          setMade((n) => n + 1);
           setStartSpot(null);
         }}
         startSpot={startSpot}
@@ -1103,7 +1108,7 @@ export default function CityPage() {
         )}
 
         {!flat && ready && !sheet && !welcome && !map && <QuestTracker quests={questList} current={quest} stage={stage} onPick={goQuest} deadline={job.active ? job.deadline : riding ? (taxiRide?.until ?? null) : rush && rush.id === quest?.id ? rush.until : null} />}
-        {!flat && ready && !sheet && !welcome && !map && <RideButton stage={stage} city hurt={!!owedVisit} onHeal={ADMIN ? adminHeal : undefined} />}
+        {!flat && ready && !sheet && !welcome && !map && !job.carried && <RideButton stage={stage} city hurt={!!owedVisit} onHeal={ADMIN ? adminHeal : undefined} />}
         {!flat && ready && !sheet && !welcome && !map && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
         <div className="town-hud">
           <div className="town-level is-new" role="img" aria-label={tl`Westbay, ${weekday}`}>
@@ -1412,7 +1417,7 @@ export default function CityPage() {
         {shownSheet?.kind === 'registry' && (
           <CitySheet title="Phòng hộ tịch" onClose={closeSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-              <RegistryPanel key={shownSheet.key} sound={ui.sound} onReward={onReward} onClose={closeSheet} />
+              <RegistryPanel key={shownSheet.key} onReward={onReward} onClose={closeSheet} />
             </Suspense>
           </CitySheet>
         )}

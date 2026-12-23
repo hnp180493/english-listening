@@ -51,4 +51,29 @@ describe('where a Westbay spouse stands in the town on Saturdays', () => {
     sim.setAway('cafe', true);
     expect(sim.residents.get('cafe' as never)?.hidden).toBe(false);
   });
+
+  for (const life of [true, false]) {
+    it(`away means away for as long as the town runs, not for one frame (life ${life ? 'on' : 'off'})`, () => {
+      const away = { ...TOWN_WORLD, guests: [visitPlace('tess', true)] };
+      const sim = new TownSim(away, () => 0.5, away.start, { life });
+      sim.setState({ built: [...PLACE_IDS], decorations: [] });
+      const run = () => {
+        for (let i = 0; i < 90; i++) sim.update(1 / 30);
+      };
+      const r = sim.residents.get('tess' as never)!;
+      run();
+      expect(r.hidden).toBe(true);
+      sim.setAway('tess', false);
+      run();
+      expect(r.hidden).toBe(false);
+      expect([Math.floor(r.x), Math.floor(r.y)]).toEqual([VISIT_SPOT.x, VISIT_SPOT.y]);
+      // gone indoors for a talk's staging, they still come out again
+      sim.goInside('tess' as never, VISIT_DOOR, 1);
+      run();
+      expect(r.hidden).toBe(false);
+      sim.setAway('tess', true);
+      run();
+      expect(r.hidden).toBe(true);
+    });
+  }
 });

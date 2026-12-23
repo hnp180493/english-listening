@@ -1756,6 +1756,15 @@ export class TownEngine3D {
 
   /** Out of the room at the dark: the player outside its door facing the street, the camera on them again. */
   private leaveRoom(s: Staged): void {
+    // another talk was asked for on the way to the dark: its own work there (cut) takes the room's place; given up
+    // again already, it goes, and this is the ordinary way out
+    const n = this.staged;
+    if (n && n !== s && !n.cancelled) {
+      // (the one left behind comes out in a little, as in cut: a talk met in the street has no cut)
+      if (s.doorway && n.placeId !== s.placeId) this.sim.goInside(s.placeId, s.doorway.door, STAY_INSIDE[0] + Math.random() * (STAY_INSIDE[1] - STAY_INSIDE[0]));
+      return;
+    }
+    if (n !== s) this.dropStaging();
     this.roomWarming = null;
     if (this.room) {
       this.room.dispose();
@@ -2410,6 +2419,7 @@ export class TownEngine3D {
       return;
     }
     if (this.cinema) return;
+    this.releaseKeys();
     const S = this.world.size;
     // (Westbay opens from the south-east over the island at its north-west: the skyline and the far city behind it in
     // the picture; the town's opens over where the player stands)
@@ -2866,7 +2876,7 @@ export class TownEngine3D {
   }
 
   key(code: string, down: boolean): boolean {
-    if (this.paused || !this.ready || (down && this.busy()) || this.cinema) return false;
+    if (this.paused || !this.ready || (down && (this.busy() || this.cinema))) return false;
     // Shift held: the player runs (a calm walk otherwise); never claims the key
     if (code === 'ShiftLeft' || code === 'ShiftRight') {
       this.sim.setRun(down);

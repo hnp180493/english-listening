@@ -1076,9 +1076,12 @@
   color: inherit;
   font-weight: 800;
 }
-.town-page .game-plate .popover-panel {
-  top: auto;
-  bottom: calc(100% + 14px);
+/* (under 600px it is the sheet at the foot of the screen, as every popover: index.css) */
+@media (min-width: 600px) {
+  .town-page .game-plate .popover-panel {
+    top: auto;
+    bottom: calc(100% + 14px);
+  }
 }
 
 .town-page .game-talk > .town-talk {
@@ -1096,6 +1099,17 @@
   box-shadow: 0 5px 0 var(--game-edge);
   pointer-events: auto;
   animation: none;
+}
+/* full screen: clear of a phone's notch and home bar, as the HUD (the frame keeps clear, so the panel in it need not) */
+.town-page .town-stage.is-full .game-talk-top {
+  margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);
+}
+.town-page .town-stage.is-full .game-talk {
+  margin-block: var(--town-safe-t) var(--town-safe-b);
+  padding: 0 var(--town-safe-r) 0 var(--town-safe-l);
+}
+.town-page .town-stage.is-full .game-talk > .town-talk {
+  max-width: none;
 }
 .town-turn-heard,
 .town-turn-answer {
@@ -1154,6 +1168,8 @@
   max-width: none;
   min-height: 0;
   max-height: none;
+  /* (full screen: the frame alone keeps clear of the notch, not this sheet's own margin of town.css again) */
+  margin: 0;
   overflow: hidden;
   border-radius: 26px;
   pointer-events: auto;

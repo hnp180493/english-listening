@@ -140,6 +140,45 @@ describe('sound effects', () => {
     expect(() => setSirenSound(true, true, 'ambulance')).not.toThrow();
     expect(() => setSirenSound(false, false)).not.toThrow();
   });
+
+  it('police siren: silent while the tab is hidden (no frame comes to end its note), back with the tab', async () => {
+    vi.resetModules();
+    const { setSirenSound } = await import('./sfx');
+    const levels: number[] = [];
+    const param = (log?: number[]) => ({ value: 0, setTargetAtTime: (v: number) => void log?.push(v), setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {}, cancelScheduledValues: () => {} });
+    const node = { connect: () => {}, start: () => {} };
+    class FakeAudio {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      createOscillator = () => ({ ...node, frequency: param() });
+      createBiquadFilter = () => ({ ...node, frequency: param(), Q: param() });
+      createGain = () => ({ ...node, gain: param(levels) });
+    }
+    const page = { hidden: false, heard: [] as (() => void)[], addEventListener: (_: string, f: () => void) => void page.heard.push(f) };
+    const turn = (hidden: boolean) => {
+      page.hidden = hidden;
+      for (const f of page.heard) f();
+    };
+    vi.stubGlobal('window', { AudioContext: FakeAudio });
+    vi.stubGlobal('document', page);
+    try {
+      for (let i = 0; i < 3; i++) setSirenSound(true, true, 'police');
+      expect(levels.at(-1)).toBeGreaterThan(0);
+      turn(true);
+      expect(levels.at(-1)).toBe(0);
+      turn(false);
+      expect(levels.at(-1)).toBeGreaterThan(0);
+      // (heard once, however many frames asked for it)
+      expect(page.heard).toHaveLength(1);
+      setSirenSound(false, true);
+      turn(true);
+      turn(false);
+      expect(levels.at(-1)).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('freshGameTownUi ("Chơi lại thị trấn từ đầu")', () => {
