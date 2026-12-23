@@ -5,6 +5,22 @@
   font-size: var(--fs-sm);
 }
 
+/* the patience runs down from the caller's first word (the café draws the same bar from its own clock) */
+@media (prefers-reduced-motion: no-preference) {
+  .town-cafe-patience-fill.shift-run {
+    animation: shift-patience linear forwards;
+  }
+}
+@keyframes shift-patience {
+  70% {
+    background: var(--accent);
+  }
+  to {
+    background: var(--bad);
+    transform: scaleX(0);
+  }
+}
+
 /* one row of tiles per thing to set */
 .shift-slot {
   display: grid;

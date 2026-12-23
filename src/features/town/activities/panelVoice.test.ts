@@ -10,6 +10,8 @@ import CafePanel from './CafePanel';
 import CasePanel from './CasePanel';
 import DramaFlow from '../romance/DramaFlow';
 import StoryChat from '../romance/StoryChat';
+import CgCinema from '../cg/CgCinema';
+import ShiftPanel from '../city/ShiftPanel';
 import SceneFlow from '../scenes/SceneFlow';
 import { useGiftState } from '../friends/useCanGift';
 
@@ -25,6 +27,7 @@ const H = vi.hoisted(() => ({
   dirty: false,
   said: [] as string[],
   end: null as null | (() => void),
+  start: null as null | (() => void),
   orders: [] as unknown[],
   level: 1,
   giftedUntil: 0,
@@ -77,15 +80,17 @@ vi.mock('../../../core/tts', async (orig) => {
     ...(await orig<object>()),
     warmSpeech: () => undefined,
     stopSpeaking,
-    speak: (text: string) => {
+    speak: (text: string, o: { onStart?: () => void } = {}) => {
       stopSpeaking();
       H.said.push(text);
+      H.start = () => o.onStart?.();
       return new Promise<void>((r) => {
         H.end = r;
       });
     },
   };
 });
+vi.mock('react-dom', async (orig) => ({ ...(await orig<object>()), createPortal: (n: unknown) => n }));
 vi.mock('../../../components/useShortcuts', () => ({ useShortcuts: () => undefined }));
 vi.mock('../../../core/town/jobsStore', async (orig) => ({ ...(await orig<object>()), speechLevelNow: () => H.level }));
 vi.mock('../../../core/town/friendship', async (orig) => ({ ...(await orig<object>()), giftedToday: (_p: unknown, _id: string, now: number) => now < H.giftedUntil }));
@@ -133,6 +138,7 @@ function open(Panel: (p: never) => unknown, more: object = {}) {
     now();
   };
   return {
+    props,
     all: now,
     shown: () => (now(), text(tree)),
     buttons,
@@ -165,7 +171,7 @@ function open(Panel: (p: never) => unknown, more: object = {}) {
 beforeEach(() => {
   vi.useFakeTimers();
   keys = new Set();
-  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, said: [], end: null, orders: [], level: 1, giftedUntil: 0 });
+  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, said: [], end: null, start: null, orders: [], level: 1, giftedUntil: 0 });
   vi.stubGlobal('window', {
     setTimeout,
     clearTimeout,
@@ -417,6 +423,102 @@ describe('the words of a listening scene', () => {
     void (third.props.say as (l: unknown, careful: boolean) => Promise<void>)(third.props.line, false);
     await p.wait(0);
     expect(H.said).toEqual(['One.', 'Three.']);
+  });
+});
+
+describe('a work shift in Westbay: the patience of a caller', () => {
+  const LEFT = 'Khách chờ lâu quá';
+  const shift = () => {
+    const outer = ShiftPanel({ shiftId: 'taxi', sound: false, onReward: () => undefined, onClose: () => undefined }) as El;
+    const p = open(outer.type as never, outer.props);
+    p.press(p.main());
+    return p;
+  };
+  const fill = (p: ReturnType<typeof shift>) => p.all().find((e) => String(e.props.className).includes('town-cafe-patience-fill'))!;
+
+  it('runs from their first word, however long the clip takes to load', async () => {
+    const p = shift();
+    await p.wait(12_000);
+    expect(fill(p).props.style).toBeUndefined();
+    H.start!();
+    await p.wait(0);
+    const ms = parseInt((fill(p).props.style as { animationDuration: string }).animationDuration, 10);
+    await p.wait(ms - 1);
+    expect(p.shown()).not.toContain(LEFT);
+    await p.wait(1);
+    expect(p.shown()).toContain(LEFT);
+  });
+
+  it('does not start again when the request is said again, before its first word or after', async () => {
+    const p = shift();
+    await p.wait(5000);
+    p.tap('Nghe lại');
+    await p.wait(5000);
+    expect(fill(p).props.style).toBeUndefined();
+    H.start!();
+    await p.wait(10_000);
+    const ms = parseInt((fill(p).props.style as { animationDuration: string }).animationDuration, 10);
+    p.tap('Nghe lại');
+    H.start!();
+    await p.voiceEnds();
+    await p.wait(ms - 10_000 - 1);
+    expect(p.shown()).not.toContain(LEFT);
+    await p.wait(1);
+    expect(p.shown()).toContain(LEFT);
+  });
+
+  it('starts by itself with a voice that never says it began: at its end, or after the longest wait for a clip', async () => {
+    const ended = shift();
+    await ended.voiceEnds();
+    expect(fill(ended).props.style).toBeDefined();
+    ended.close();
+    Object.assign(H, { slots: [], i: 0, effects: [] });
+    const silent = shift();
+    await silent.wait(40_000);
+    expect(silent.shown()).toContain(LEFT);
+  });
+
+  it('does not start once the panel is closed', async () => {
+    const p = shift();
+    p.close();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('the photos of a wedding day', () => {
+  const show = (onDone: () => void) => {
+    vi.stubGlobal('document', { body: {}, querySelector: () => null });
+    vi.stubGlobal('Element', class {});
+    const p = open((q: Parameters<typeof CgCinema>[0]) => CgCinema(q), { sound: false, ids: ['lily-cg-wedding', 'emma-cg-wedding', 'mia-cg-wedding'], onDone });
+    const dialog = () => p.all().find((e) => e.props.role === 'dialog')!;
+    const press = (key: string, target: unknown) => {
+      let took = false;
+      (dialog().props.onKeyDown as (e: unknown) => void)({ key, target, preventDefault: () => (took = true), stopPropagation: () => undefined });
+      return took;
+    };
+    return { ...p, press, count: () => p.all().map((e) => String(e.props.className) === 'town-cg-cinema-count' && text(e)).find(Boolean) };
+  };
+
+  it('leave Enter and Space to the button that has them; elsewhere they go to the next photo', () => {
+    const p = show(() => undefined);
+    const button = Object.assign(new (globalThis.Element as unknown as new () => object)(), { closest: (s: string) => s === 'button' });
+    const first = p.count();
+    expect(p.press('Enter', button)).toBe(false);
+    expect(p.press(' ', button)).toBe(false);
+    expect(p.count()).toBe(first);
+    expect(p.press('Enter', {})).toBe(true);
+    expect(p.count()).not.toBe(first);
+  });
+
+  it('do not wait longer when the page around them is drawn again', async () => {
+    const p = show(() => undefined);
+    const first = p.count();
+    for (let k = 0; k < 6; k++) {
+      Object.assign(p.props, { onDone: () => undefined }); // a new function each time, as StoryChat gives
+      await p.wait(1000);
+    }
+    expect(p.count()).not.toBe(first);
   });
 });
 

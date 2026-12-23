@@ -12,11 +12,11 @@ export function openRequestsNow(now: number = Date.now()): TownRequest[] {
   }
 }
 
-/** Pays the request of `placeId` when the answer is right and it is still open; returns what was paid. */
-export function settleRequest(placeId: string, answer: { score: number; revealed?: boolean }, now: number = Date.now()): Pick<RequestPay, 'xu' | 'friend'> {
+/** Pays the request of `placeId` given for `day` (payRequest) when the answer is right and it is still open; returns what was paid. */
+export function settleRequest(placeId: string, answer: { score: number; revealed?: boolean }, now: number = Date.now(), day?: string): Pick<RequestPay, 'xu' | 'friend'> {
   try {
     const before = loadTownProgress();
-    const pay = payRequest(before, placeId, answer, deviceId(), now);
+    const pay = payRequest(before, placeId, answer, deviceId(), now, day);
     if (pay.xu > 0) commitTown(pay.progress, now);
     return { xu: pay.xu, friend: pay.friend };
   } catch {
