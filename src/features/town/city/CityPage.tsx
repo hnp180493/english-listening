@@ -77,7 +77,7 @@ import { eventToday } from './cityEvents';
 import QuestTracker from '../QuestTracker';
 import RideButton from '../RideButton';
 import { cityQuests, followed, HOSPITAL_QUEST_ID, hospitalQuest, taxiQuest, type Quest } from '../quests';
-import { arriveTaxi, dropTaxi, useTaxiRide } from '../../../core/town/taxiStore';
+import { arriveTaxi, closeTaxi, dropTaxi, useTaxiRide } from '../../../core/town/taxiStore';
 import { TAXI_ARRIVE } from '../../../core/town/taxi';
 import { taxiPlaceName } from './taxiPlace';
 import { DISPATCH_SHIFTS_A_DAY } from '../../../core/town/dispatch';
@@ -394,6 +394,19 @@ export default function CityPage() {
     },
     [sheet, here, scenes],
   );
+  // "Tới nghe" (Hôm nay), the arrow of Người quen: the sheet closes first (startScene does nothing under one), then the
+  // walk and the scene; no walk to be had (the no-3D list) = the scene at once
+  const [goingTo, setGoingTo] = useState<string | null>(null);
+  const goHear = (id: string) => {
+    closeSheet();
+    setGoingTo(id);
+  };
+  useEffect(() => {
+    if (!goingTo || sheet) return;
+    setGoingTo(null);
+    const open = () => startScene(goingTo);
+    if (!stage.current?.walkTo(goingTo as PlaceId, open)) open();
+  }, [goingTo, sheet, startScene]);
 
   // talking freely, face to face (docs/chat.md §16): in front of their own place, as a scene is
   const talkPanel = useRef<TalkPanelHandle>(null);
@@ -787,6 +800,10 @@ export default function CityPage() {
     return () => window.clearInterval(id);
   }, [ridingTo, doorDistance]);
   useEffect(() => () => dropTaxi(), []);
+  const closeTaxiSheet = () => {
+    closeSheet();
+    closeTaxi();
+  };
   // opening hours (data/city/hours.ts): a shut place's person goes inside and a CLOSED board stands at its door; not
   // while a job or a scene decides where people are
   // admin (the sandbox): healed at once, the street beat closed and the ambulance sent back to its bay (it followed the
@@ -1366,9 +1383,9 @@ export default function CityPage() {
           </CitySheet>
         )}
         {shownSheet?.kind === 'taxi' && (
-          <CitySheet title="Chạy taxi cho Rico" onClose={closeSheet}>
+          <CitySheet title="Chạy taxi cho Rico" onClose={closeTaxiSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-              <TaxiPanel key={shownSheet.key} sound={ui.sound} distanceTo={doorDistance} onReward={onReward} onClose={closeSheet} />
+              <TaxiPanel key={shownSheet.key} sound={ui.sound} distanceTo={doorDistance} onReward={onReward} onClose={closeTaxiSheet} />
             </Suspense>
           </CitySheet>
         )}
@@ -1446,10 +1463,7 @@ export default function CityPage() {
                   closeSheet();
                   openEvent(ev);
                 }}
-                onChapter={(ch) => {
-                  closeSheet();
-                  stage.current?.walkTo(ch.at as PlaceId, () => startScene(ch.at));
-                }}
+                onChapter={(ch) => goHear(ch.at)}
                 onTown={(ch) => navigate('town', { from: 'city', listen: `season:${ch.id}` })}
               />
             </Suspense>
@@ -1463,10 +1477,7 @@ export default function CityPage() {
                 city={city}
                 guests={guests}
                 now={now}
-                onGo={(id) => {
-                  closeSheet();
-                  stage.current?.walkTo(id as PlaceId, () => startScene(id));
-                }}
+                onGo={goHear}
               />
             </Suspense>
           </CitySheet>

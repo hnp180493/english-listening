@@ -94,9 +94,9 @@ export function assetPay(takings: number, wrong: number): number {
 
 export const reportId = (a: Asset, gameDay: number): string => `as-${a.short}-${gameDay}`;
 
-/** Whether an asset's report waits: owned, this game day's not heard, and the real day's allowance not used up. */
-export function reportDue(a: Asset, heardToday: readonly string[], now: number): boolean {
-  if (heardToday.includes(reportId(a, gameDayOf(now)))) return false;
+/** Whether an asset's report waits: owned, the game day's (this one by default) not heard, and the real day's allowance not used up. */
+export function reportDue(a: Asset, heardToday: readonly string[], now: number, gameDay = gameDayOf(now)): boolean {
+  if (heardToday.includes(reportId(a, gameDay))) return false;
   return heardToday.filter((id) => id.startsWith(`as-${a.short}-`)).length < ASSET_REPORTS_A_DAY;
 }
 

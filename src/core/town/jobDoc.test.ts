@@ -312,6 +312,13 @@ describe('what was heard right (the review cards, the speech level)', () => {
     expect(factRight(time, doc, run({ time: '1095' }, ['early']))).toBe(false);
   });
 
+  it('two facts with one consequence: the one written right is not missed with the other', () => {
+    const l3 = { ...place, byAction: false, consequence: 'late' };
+    const r = run({ time: '1125', place: 'square' }, ['late']);
+    expect(factRight(time, doc, r)).toBe(true);
+    expect(factRight(l3, doc, r)).toBe(false);
+  });
+
   it('a fact shown by what the learner did, or never written, goes by its consequence', () => {
     expect(factRight(place, doc, run({ place: 'kiosk' }, ['door']))).toBe(false);
     expect(factRight(want, doc, run({}, []))).toBe(true);

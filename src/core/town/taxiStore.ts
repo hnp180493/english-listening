@@ -93,6 +93,11 @@ export function arriveTaxi(now: number = Date.now()): TaxiRide | null {
   return ride;
 }
 
+/** The panel was closed: a fare whose end it showed is over (opened again, it would tell of the same pay again). */
+export function closeTaxi(): void {
+  if (ride?.state === 'done' || ride?.state === 'wrong') dropTaxi();
+}
+
 /** The ride is over (read, given up, or the page left). */
 export function dropTaxi(): void {
   if (!ride) return;

@@ -34,7 +34,8 @@ export function payWord(gameDay: number, right: boolean, now: number = Date.now(
   try {
     const progress = loadTownProgress();
     const day = townDay(now);
-    if (!wordDue(scenesHeard(progress, day), now) || gameDay !== gameDayOf(now)) return 0;
+    // the day it was given for, not the day it is now: the game's day may turn while the panel is open
+    if (!wordDue(scenesHeard(progress, day), now, gameDay) || gameDay > gameDayOf(now)) return 0;
     const xu = wordPay(officeTakings(ownedUpgrades(progress.bought)), right);
     const device = townDevice();
     let next = updateDaily(progress, day, device, (d) => ({ ...d, heard: [...(d.heard ?? []), wordId(gameDay)] }), true);

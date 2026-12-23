@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { decode, speakableFor } from '../../../core/decoder';
 import { LONE_APOSTROPHE, SAPI_MISREAD } from '../../../core/decoder/sapiMisread';
 import { cityPerson } from '../../../core/town/cityPeople';
-import { fillLine, timeWords } from '../../../core/town/job';
-import { evalCond, wellFormed, type CondState, type JobDoc, type Step } from '../../../core/town/jobDoc';
+import { fillLine, noteAnswer, timeWords } from '../../../core/town/job';
+import { evalCond, saidNow, wellFormed, type CondState, type JobDoc, type Step } from '../../../core/town/jobDoc';
 import { judgeTyped } from '../../../core/town/typing';
 import { SCENE_VOICES } from '../../../core/town/sceneTypes';
 import { CAST_VOICES } from '../../../core/town/voices';
@@ -238,6 +238,47 @@ describe.each(CITY_JOBS.map((j) => [j.id, j] as const))('job %s', (_, job) => {
       expect(jobLine(s.line)!.line.text.toLowerCase()).toContain(s.chunk);
       expect(judgeTyped(s.chunk, s.chunk).correct).toBe(true);
     }
+  });
+});
+
+describe('job-crossed: the last call answers what was noted, whichever notebook was opened', () => {
+  const doc = CITY_JOBS.find((j) => j.id === 'job-crossed')!;
+  const MINUTE = 22 * 60 + 10;
+  /** What the last step says after a run with `crew` that notes everything right but `wrong` (as useCityJob keeps it). */
+  const lastCall = (crew: string | null, wrong: readonly string[] = []): string[] => {
+    const picks: Record<string, string> = {};
+    const hits = new Set<string>();
+    const s: CondState = {
+      note: (key) => {
+        const e = entriesOf(doc).find((x) => x.key === key);
+        return { value: picks[key], right: !!e && picks[key] === noteAnswer(e, MINUTE), early: false, late: false };
+      },
+      flags: new Set(),
+      hits,
+      crew,
+    };
+    for (const nb of notebooksOf(doc)) {
+      if (!evalCond(nb.if, s)) continue;
+      for (const e of nb.entries) picks[e.key] = wrong.includes(e.key) ? '' : noteAnswer(e, MINUTE);
+      for (const f of doc.facts) if (nb.entries.some((e) => e.line === f.line && !s.note(e.key).right)) hits.add(f.consequence);
+    }
+    const last = doc.steps[doc.steps.length - 1];
+    return last.kind === 'phone' ? saidNow(last.lines, s).map((id) => id.slice(-3)) : [];
+  };
+  it('both figures right: nobody says they were wrong', () => {
+    for (const crew of [null, 'gus', 'phone']) expect(lastCall(crew), String(crew)).toEqual(['d02', 'd04']);
+  });
+  it('a figure noted wrong is told, only that one', () => {
+    expect(lastCall(null, ['floor', 'date'])).toEqual(['d01', 'd03']);
+    expect(lastCall(null, ['date'])).toEqual(['d02', 'd03']);
+    expect(lastCall('phone', ['floor-t'])).toEqual(['d01', 'd04']);
+  });
+});
+
+describe('job-jonah3', () => {
+  it('asked again where he will be, Jonah says the place', () => {
+    const [nb] = notebooksOf(CITY_JOBS.find((j) => j.id === 'job-jonah3')!);
+    expect(nb.repeat!.where.map((id) => jobLine(id)!.line.text).join(' ')).toMatch(/night market/);
   });
 });
 

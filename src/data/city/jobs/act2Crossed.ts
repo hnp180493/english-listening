@@ -117,8 +117,10 @@ const CALL = (suffix: string): NoteEntry[] => [
   },
 ];
 
-const WRONG_FLOOR = { any: [{ note: 'floor', is: 'wrong' as const }, { note: 'floor-t', is: 'wrong' as const }] };
-const WRONG_DATE = { any: [{ note: 'date', is: 'wrong' as const }, { note: 'date-t', is: 'wrong' as const }] };
+// each notebook's entry only with who opens it: the other one is never written, and an entry never written reads as wrong
+const WRONG = (key: string) => ({ any: [{ all: [{ not: MAX }, { note: key, is: 'wrong' as const }] }, { all: [MAX, { note: `${key}-t`, is: 'wrong' as const }] }] });
+const WRONG_FLOOR = WRONG('floor');
+const WRONG_DATE = WRONG('date');
 
 export const JOB_CROSSED: JobDoc = {
   id: 'job-crossed',
