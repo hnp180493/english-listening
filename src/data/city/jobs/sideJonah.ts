@@ -9,7 +9,7 @@
 // clips). The learner's own lines are the 'player' voice (core/town/jobVoice.ts).
 
 import type { NoteEntry } from '../../../core/town/job';
-import type { JobDoc } from '../../../core/town/jobDoc';
+import type { Cond, JobDoc } from '../../../core/town/jobDoc';
 
 // ───────────────────────── 1. Cái nhẫn trong mũ ─────────────────────────
 
@@ -178,6 +178,9 @@ const LINES_2 = [
   { id: b('w1'), who: 'kit', text: 'Word from Arts Street. Someone sang Paper Boats at Bo\'s last night. Lovely.', vi: 'Tin từ phố Arts. Tối qua ở quán Bo có người hát bài Paper Boats. Hay lắm.' },
 ];
 
+/** The room and the hour told right, and not everything else wrong (three mistakes: the ending `broken`, no song that night). */
+const SANG_2: Cond = { all: [{ not: { hit: 'plan' } }, { count: [{ hit: 'door' }, { hit: 'ask' }, { hit: 'noticed' }], max: 2 }] };
+
 const NB_2: NoteEntry[] = [
   {
     key: 'door',
@@ -258,18 +261,18 @@ export const JOB_JONAH_2: JobDoc = {
       ],
       check: { right: 0, consequence: 'plan', fact: 'plan' },
     },
-    // (told the small room, he found the big one by himself: nothing Bo says fits that, the ending tells it)
+    // (told the small room, he found the big one by himself: nothing Bo says fits that, the ending tells it. Nor does
+    // anything fit when the grade ends `broken`: "next Thursday, then")
     {
       kind: 'scene',
       at: 'bo',
       who: ['bo'],
       lines: [
-        { line: b('k01'), if: { not: { hit: 'plan' } } },
+        { line: b('k01'), if: SANG_2 },
         { line: b('k02'), if: { flag: 'eleven' } },
-        // (with everything else wrong too, they do not sing that night: the ending `broken`)
         { line: b('k03'), if: { all: [{ flag: 'eleven' }, { count: [{ hit: 'door' }, { hit: 'ask' }, { hit: 'noticed' }], max: 1 }] } },
       ],
-      if: { any: [{ not: { hit: 'plan' } }, { flag: 'eleven' }] },
+      if: { any: [SANG_2, { flag: 'eleven' }] },
     },
   ],
   ending: { clean: [b('z1')], messy: [b('z2')], broken: [b('z3')] },

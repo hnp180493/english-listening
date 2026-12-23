@@ -430,6 +430,8 @@ describe('job-jonah2: what Bo says of the evening', () => {
   });
   it('nor that Mia asked him in the end when the story may end with "next Thursday"', () => {
     expect(bo(2, ['door', 'ask'])).toEqual(['k02']);
+    expect(bo(0, ['door', 'ask'])).toEqual(['k01']);
+    expect(bo(0, ['door', 'ask', 'noticed'])).toEqual([]);
   });
 });
 
