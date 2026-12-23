@@ -24,6 +24,7 @@ export interface SessionState {
   checks: SessionCheck[]; // every check made in this session, in order
   goalStart: number; // index into checks where the current goal round began
   summaryOpen: boolean; // the end-of-round summary card is showing
+  summaryId: string; // the sentence the learner left for it: closing the card goes past this one, and no other
   // Per sentence: the plays not yet followed by a check, and whether its words were already on screen. Here, not in
   // the exercise, so a remount (leaving the page and coming back, a skipped sentence returning) continues the count.
   listenMemory: ListenMemory;
@@ -41,6 +42,7 @@ export const session: SessionState = {
   checks: [],
   goalStart: 0,
   summaryOpen: false,
+  summaryId: '',
   listenMemory: newListenMemory(),
 };
 

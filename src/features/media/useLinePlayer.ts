@@ -205,9 +205,26 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
     if (!ready) return;
     const id = window.setInterval(() => {
       const h = handleRef.current;
-      if (!h || !h.playing()) return;
-      const t = h.time();
+      if (!h) return;
       const b = boundRef.current;
+      const finish = () => {
+        if (!b || boundRef.current !== b) return;
+        h.pause();
+        release();
+        freeLineRef.current = -1;
+        clearLoop();
+        if (prefsRef.current.autoLoop) {
+          loopTimer.current = window.setTimeout(() => playLine(b.index, b.slow), LOOP_PAUSE_MS);
+        }
+      };
+      if (!h.playing()) {
+        // The last line's window can reach past the end of the recording, which then stops before the line is over.
+        // Armed: right after a replay from there YouTube still reports the old end. An end far past the window is the
+        // learner's own scrubbing.
+        if (b?.armed && h.ended() && h.time() <= b.end + 1.5) finish();
+        return;
+      }
+      const t = h.time();
       if (b) {
         if (!b.armed) {
           // After a seek (and while buffering) YouTube may keep reporting the OLD time: never
@@ -223,16 +240,6 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
           freeLineRef.current = -1;
           return;
         }
-        const finish = () => {
-          if (boundRef.current !== b) return;
-          h.pause();
-          release();
-          freeLineRef.current = -1;
-          clearLoop();
-          if (prefsRef.current.autoLoop) {
-            loopTimer.current = window.setTimeout(() => playLine(b.index, b.slow), LOOP_PAUSE_MS);
-          }
-        };
         const left = (b.end - t) / (b.rate || 1); // wall-clock seconds to the end
         if (left <= 0.01) finish();
         else if (left < 0.15 && endTimer.current === undefined) {
@@ -244,6 +251,7 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
         }
         return;
       }
+      setSlow(false); // at the chosen speed: the key pressed for the line before does not play this
       // free playback (the player's own controls, or after scrubbing away): each line it passes was heard
       if (t < freeTimeRef.current - 1) freeLineRef.current = -1; // jumped back: what plays now is heard again
       freeTimeRef.current = t;

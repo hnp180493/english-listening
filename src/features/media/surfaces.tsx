@@ -14,6 +14,8 @@ export interface MediaHandle {
   time(): number;
   setRate(rate: number): void;
   playing(): boolean;
+  /** The recording has reached its end (it stops by itself there). */
+  ended(): boolean;
 }
 
 interface SurfaceCallbacks {
@@ -87,6 +89,7 @@ export function YouTubeSurface({ videoId, onReady, onError, onPlayingChange }: S
                 time: () => safe(() => p.getCurrentTime() || 0, 0),
                 setRate: (r) => safe(() => p.setPlaybackRate(r), undefined),
                 playing: () => state === YT_STATE.PLAYING || state === YT_STATE.BUFFERING,
+                ended: () => state === YT_STATE.ENDED,
               });
             },
             onStateChange: (e) => {
@@ -204,6 +207,7 @@ export function FileSurface({
         el.preservesPitch = true;
       },
       playing: () => !el.paused && !el.ended,
+      ended: () => el.ended,
     });
   };
 

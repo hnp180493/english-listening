@@ -129,8 +129,9 @@ export default function Exercise({
   const { plays, listens } = player;
 
   // "Âm thanh khi chấm bài" (core/feel, docs/motivation.md §4): the slow replay of the missed spot waits a moment
+  // and is dropped when the learner plays something meanwhile (`plays` counts every key) or leaves
   const feelTimer = useRef(0);
-  useEffect(() => () => window.clearTimeout(feelTimer.current), []);
+  useEffect(() => () => window.clearTimeout(feelTimer.current), [plays]);
   const [feel, setFeel] = useState<'right' | 'wrong' | null>(null);
   const [slowSpot, setSlowSpot] = useState<string | null>(null);
 
@@ -169,6 +170,7 @@ export default function Exercise({
         setSlowSpot(missed.original);
         window.clearTimeout(feelTimer.current);
         feelTimer.current = window.setTimeout(() => {
+          player.stop(); // "Từng cụm" still going would say its next chunk over the replay
           void speak(speech, { mode: 'connected', slow: true, auto: true, browserText: snippetBrowserText(speech, missed.spoken), ...(voice ? { voice } : {}), ...(browserOnly ? { browserOnly } : {}) });
         }, FEEL_REPLAY_MS);
       }
@@ -274,7 +276,10 @@ export default function Exercise({
             hinted={hintShown}
             listens={heard}
             firstListen={firstListen}
-            onPlay={player.stop}
+            onPlay={() => {
+              window.clearTimeout(feelTimer.current);
+              player.stop();
+            }}
             note={slowSpot && <p className="meta dict-line">{tl`Mình phát chậm lại chỗ bạn hụt: “${slowSpot}”. Nghe kỹ chỗ nối âm nhé.`}</p>}
           />
           <div className="sess-links is-grid">

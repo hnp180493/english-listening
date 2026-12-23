@@ -23,13 +23,15 @@ interface StepGuideProps {
   result: DecodeResult;
   interruptKey: number; // bump to stop the guide (e.g. when recording starts)
   disabled?: boolean;
+  /** The guide is about to speak: whatever else sounds stops. */
+  onPlay?: () => void;
   onFinished?: () => void;
   /** Nghe trước, ẩn chữ: show only the phrase number, never its words or respelling. */
   blind?: boolean;
 }
 
 /** "Từng cụm": the model says one short phrase, then waits while the learner repeats it. */
-export default function StepGuide({ result, interruptKey, disabled, onFinished, blind = false }: StepGuideProps) {
+export default function StepGuide({ result, interruptKey, disabled, onPlay, onFinished, blind = false }: StepGuideProps) {
   const steps = useMemo(() => buildSteps(result), [result]);
   const [run, setRun] = useState<RunState | null>(null);
   const [finished, setFinished] = useState(false);
@@ -92,6 +94,7 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished, 
   );
 
   const runFrom = async (start: number) => {
+    onPlay?.();
     const t = ++token.current;
     owner.current = t;
     active.current = true;
@@ -130,6 +133,7 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished, 
 
   const playOne = (i: number) => {
     stop();
+    onPlay?.();
     void speak(steps[i].speak, { rate: STEP_RATE, mode: 'connected' });
   };
 

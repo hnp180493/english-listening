@@ -237,8 +237,9 @@ export default function DictationPage() {
   // snapshot of the mutable session.checks, refreshed after every check
   const [checks, setChecks] = useState<readonly SessionCheck[]>(() => [...session.checks]);
   const [goalStart, setGoalStart] = useState(() => {
-    // opened on a linked sentence: the end-of-round summary must not hide it
-    if (linkId && session.summaryOpen) startSessionRound();
+    // opened on a linked sentence, or with other filters: the end-of-round summary must not hide what was asked for
+    const opened = resolveView(route.params, { filters: session.filters, topic: session.topic }, topics);
+    if (session.summaryOpen && (linkId || viewKey(opened) !== session.queueKey)) startSessionRound();
     return session.goalStart;
   });
   const [summaryOpen, setSummaryOpen] = useState(session.summaryOpen);
@@ -272,10 +273,9 @@ export default function DictationPage() {
     const next = viewFor({ filters, topic });
     setFilters(next.filters);
     setTopic(next.topic);
-    if (linkId) {
-      setPendingId(linkId);
-      if (summaryOpen) startNewRound();
-    }
+    if (linkId) setPendingId(linkId);
+    // the queue is about to be built anew: the round starts with it, not behind the summary
+    if (summaryOpen && (linkId || viewKey(next) !== viewKey({ filters, topic }))) startNewRound();
   }
   const { mode, level, focus } = filters;
   const usesTopic = modeUsesTopic(mode);
@@ -296,13 +296,11 @@ export default function DictationPage() {
     setSeenRouteKey(viewKey(next));
     // update the URL before the next render reads it, so the route does not "win" back the old filters
     syncUrl(next);
+    // out of the summary with the filters it had: the queue stays, so go past the sentence just answered
+    if (summaryOpen && viewKey(next) === fkey) leaveSummarySentence();
   };
   const applyFilters = (next: DictFilters) => applyView({ filters: next, topic });
-  const applyTopic = (next: string) => {
-    setTopic(next);
-    setSeenRouteKey(viewKey({ filters, topic: next }));
-    syncUrl({ filters, topic: next });
-  };
+  const applyTopic = (next: string) => applyView({ filters, topic: next });
 
   // ------------------------------------------------------------ pool + queue
   const pool = useMemo(() => {
@@ -351,12 +349,14 @@ export default function DictationPage() {
     // filters changed, or a sentence link arrived: start a fresh queue (with the linked sentence first)
     const first = pendingId && byId.has(pendingId) ? pendingId : '';
     if (pendingId) setPendingId('');
+    // answered wrong, it has the lowest score and would come first: never ask the sentence just checked again
+    const lastChecked = checks.at(-1)?.id;
     setNav({
       fkey,
       ckey,
       queue: first
         ? withFirst(buildQueue(mode, pool, progress, dueAt(review.now), undefined, first), first)
-        : buildQueue(mode, pool, progress, dueAt(review.now)),
+        : buildQueue(mode, pool, progress, dueAt(review.now), lastChecked),
       pos: 0,
       nonce: nav.nonce + 1,
       autoPlay: false,
@@ -460,9 +460,16 @@ export default function DictationPage() {
     setNav({ ...nav, queue, pos: 0, nonce: nav.nonce + 1, autoPlay, focus: true, newRound: queue.length > 0, retry: false });
   };
 
+  // The summary closes over the same queue. The sentence it was opened from is done; when another one is current
+  // (that one was no longer due when the page was opened again, or was deleted), it was not asked yet: show it.
+  const leaveSummarySentence = () => {
+    if (session.summaryId === currentId) advance();
+  };
+
   const goNext = () => {
     if (goal.reached && !summaryOpen) {
       session.summaryOpen = true;
+      session.summaryId = currentId;
       setSummaryOpen(true);
       return;
     }
@@ -512,10 +519,13 @@ export default function DictationPage() {
 
   const practiseCustom = (id?: string) => {
     setManaging(false);
+    // the button names every sentence of the list: a level or phenomenon picked in a session does not cut it
+    if (!id && (level || focus)) return applyFilters({ mode: 'custom', level: 0, focus: null });
     if (summaryOpen) startNewRound();
     if (!id) {
       // the sentence left on screen was checked: go on with the next one, never ask it again as a new one
-      if (!summaryOpen && checkedKey === exerciseKey) advance();
+      if (summaryOpen) leaveSummarySentence();
+      else if (checkedKey === exerciseKey) advance();
       return;
     }
     setNav({
@@ -759,7 +769,7 @@ export default function DictationPage() {
           reviewCount={dueTotal}
           onContinue={() => {
             startNewRound();
-            advance();
+            leaveSummarySentence();
           }}
           onReview={() => applyFilters({ mode: 'review', level: 0, focus: null })}
           onFocus={(p) => applyFilters({ ...filters, mode: mode === 'review' ? 'normal' : mode, focus: p })}
