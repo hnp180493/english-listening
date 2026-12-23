@@ -44,6 +44,7 @@ import { meaningUnder } from '../../../i18n/meaning';
 import { dictationAudio, safeDecode } from '../../dictation/decodeCache';
 import { Coin } from '../art';
 import { playSfx } from '../sfx';
+import { enterGoesOn } from '../talkKeys';
 import '../activities/cafe.css';
 import './shift.css';
 
@@ -286,6 +287,8 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
       if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
       const g = game.current;
       if (e.key === 'Enter') {
+        // (a button reached with Tab is pressed)
+        if (!enterGoesOn(e.target)) return;
         e.preventDefault();
         if (g.judged) {
           if (g.timers.length === 0) next();
@@ -491,7 +494,7 @@ function MissedOrder({ def, order }: { def: ShiftDef; order: ShiftOrder }) {
         </p>
       )}
       {meaningUnder(order.text, tr(order.vi)) != null && <p className="town-cafe-said-vi">{order.vi}</p>}
-      <p className="town-cafe-said-vi">{def.slots.map((s) => `${s.label}: ${optionLabel(def, s.id, order.answer[s.id])}`).join(' · ')}</p>
+      <p className="town-cafe-said-vi">{def.slots.map((s) => `${tr(s.label)}: ${tr(optionLabel(def, s.id, order.answer[s.id]))}`).join(' · ')}</p>
       <div className="town-cafe-missed-btns">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayOrder(order)}>
           <Icon icon={Volume2} size={15} />

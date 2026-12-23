@@ -2,10 +2,13 @@
 // that only remembers where the learner was sent: what opens on arrival while a job is under way.
 import { isValidElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SKIP_AFTER_ANSWER } from '../../../core/shortcuts';
 import { KEYS, STORAGE_PREFIX } from '../../../core/storage';
 import { CITY_EVENTS, CITY_SCENES } from '../../../data/city';
 import { CITY_SHIFTS } from '../../../data/city/shifts';
 import { ASSETS } from '../../../core/town/assets';
+import { chooseTaxi, dropTaxi, getTaxiRide, takeFare } from '../../../core/town/taxiStore';
+import { CITY_PLACES } from '../../../data/cityWorld';
 import { ASSETS_QUEST_PREFIX } from '../assets/assetsQuest';
 import CityPage from './CityPage';
 
@@ -21,8 +24,14 @@ const H = vi.hoisted(() => ({
   dirty: false,
   /** What the job engine says of itself (../jobs/useCityJob.tsx CityJob). */
   job: {} as Record<string, unknown>,
+  /** What the page tells it (CityJobOptions). */
+  opts: {} as Record<string, unknown>,
+  /** Whether a step of the city's growth may rise now. */
+  grow: false,
   /** A visit to the hospital owed after a tumble. */
   owed: null as string | null,
+  /** Where the learner stands (a tile), when it matters. */
+  at: null as { x: number; y: number } | null,
 }));
 
 vi.mock('react', async (orig) => {
@@ -64,7 +73,9 @@ vi.mock('react', async (orig) => {
     useLayoutEffect: effect,
   };
 });
-vi.mock('../jobs/useCityJob', () => ({ useCityJob: () => H.job }));
+// (the engine ends its run once the page says the stage is gone: ../jobs/useCityJob.test.ts)
+vi.mock('../jobs/useCityJob', () => ({ useCityJob: (o: Record<string, unknown>) => ((H.opts = o), o.gone ? NO_JOB : H.job) }));
+vi.mock('../growUi', async (orig) => ({ ...(await orig<object>()), useTownGrow: (_world: unknown, _earned: unknown, free: boolean) => ((H.grow = free), { grown: 0, risen: 0 }) }));
 // (what the "Chơi" menu shows)
 vi.mock('../townUi', async (orig) => {
   const real = await orig<typeof import('../townUi')>();
@@ -94,7 +105,7 @@ function open() {
   };
   const walked: string[] = [];
   const stage = new Proxy(
-    { walkTo: walk, travelTo: (to: unknown, mode: string, done?: () => void) => mode === 'walk' && walk(to, done), talkAt: (_id: string, _spot: unknown, _o: unknown, inPlace: () => void) => (inPlace(), true) },
+    { mapSnapshot: () => H.at && { player: H.at, away: false }, walkTo: walk, travelTo: (to: unknown, mode: string, done?: () => void) => mode === 'walk' && walk(to, done), talkAt: (_id: string, _spot: unknown, _o: unknown, inPlace: () => void) => (inPlace(), true) },
     { get: (o, k) => (k in o ? o[k as never] : () => undefined) },
   );
   const draw = (): El[] => {
@@ -120,6 +131,8 @@ function open() {
       const b = draw().find((e) => e.type === 'button' && (e.props['aria-label'] === name || text(e) === name));
       (b!.props.onClick as () => void)();
     },
+    /** Whether the button with this name takes no press now. */
+    shut: (name: string) => !!draw().find((e) => e.type === 'button' && text(e) === name)!.props.disabled,
     drawn: (...props: string[]) => drawn(...props)!,
     arrive: () => {
       draw();
@@ -152,7 +165,8 @@ beforeEach(() => {
   vi.stubGlobal('document', { hidden: false, documentElement: { dataset: {} }, body: { dataset: {} }, fullscreenElement: null, querySelector: () => null, ...quiet });
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('cancelAnimationFrame', () => undefined);
-  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, job: NO_JOB, owed: null });
+  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, job: NO_JOB, owed: null, at: null });
+  dropTaxi();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -313,6 +327,29 @@ describe('Westbay: a scene does not open over a job under way', () => {
     expect(p.scene()).toBe('ct-gus-1');
   });
 
+  it('a fare set down on a job is paid and told in a line: its panel and its voice stay shut', () => {
+    const arrived = () => {
+      const { fare } = takeFare();
+      chooseTaxi(fare.to, 5);
+      const p = open();
+      const { door } = CITY_PLACES.find((x) => x.id === fare.to)!;
+      H.at = { x: door.x + 0.5, y: door.y + 0.5 };
+      vi.advanceTimersByTime(400);
+      return p;
+    };
+    const free = arrived();
+    expect(free.sheet()).toBe('Chạy taxi cho Rico');
+    expect(getTaxiRide()?.state).toBe('done');
+    dropTaxi();
+    H.at = null;
+
+    H.job = { ...jobAt('odile'), voice: true, speaking: 'gus' };
+    const p = arrived();
+    expect(p.sheet()).toBeNull();
+    expect(p.toast()).toBe('Tới nơi đúng giờ!');
+    expect(getTaxiRide()).toBeNull();
+  });
+
   it('the hospital sees the hurt in the middle of a job', () => {
     H.job = jobAt('gus');
     H.owed = 'wrist';
@@ -321,5 +358,64 @@ describe('Westbay: a scene does not open over a job under way', () => {
     p.arrive();
     expect(p.drawn('visit')).toBeDefined();
     expect(p.toast()).toBeNull();
+  });
+});
+
+describe('Westbay: the keys and what is on the screen', () => {
+  const stageProps = (p: ReturnType<typeof open>) => p.drawn('onReady', 'onFail') as unknown as { onActFirst: () => boolean };
+  const menu = (p: ReturnType<typeof open>) => p.drawn('children', 'hotkey') as unknown as { hotkey?: string; children: (close: () => void) => El };
+
+  it('the list does not say a line can be skipped: an answer must be picked first', () => {
+    expect((open().drawn('help') as unknown as { help: El }).help.props.labels).toEqual(SKIP_AFTER_ANSWER);
+  });
+
+  it('E answers the ringing phone, as the one button says; without a call it is for who is near', () => {
+    const run = vi.fn();
+    H.job = { ...NO_JOB, prompt: { icon: () => null, text: 'Nghe máy: Rico đang gọi', run, call: true } };
+    const p = open();
+    expect(stageProps(p).onActFirst()).toBe(true);
+    expect(run).toHaveBeenCalledOnce();
+    // under a sheet the button is not there
+    p.press('Bạn bè');
+    expect(stageProps(p).onActFirst()).toBe(false);
+    p.press('Bạn bè');
+    H.job = { ...jobAt('gus'), prompt: { icon: () => null, text: 'Hỏi Gus', run } };
+    expect(stageProps(p).onActFirst()).toBe(false);
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it('the Chơi menu (its key, its tiles) and the other two wait under a panel of the job, not while it only runs', () => {
+    H.job = jobAt('odile');
+    const p = open();
+    expect(menu(p).hotkey).toBe('f');
+    // (the car takes the passenger's way: a sheet opened then only makes it wait)
+    H.job = { ...jobAt(null), sheet: true, carried: true };
+    expect(menu(p).hotkey).toBe('f');
+    H.job = { ...NO_JOB, sheet: true };
+    expect(menu(p).hotkey).toBeUndefined();
+    expect(menu(p).children(() => undefined).props.disabled).toBe(true);
+    expect([p.shut('Hôm nay'), p.shut('Bạn bè')]).toEqual([true, true]);
+    H.job = jobAt('odile');
+    expect([p.shut('Hôm nay'), p.shut('Bạn bè')]).toEqual([false, false]);
+  });
+
+  it('under Cinema no map opens, no phone rings, nothing new rises untold and G reaches no vehicle', () => {
+    const p = open();
+    const ride = () => p.drawn('stage', 'city', 'hurt');
+    expect(ride()).toBeDefined();
+    expect(H.grow).toBe(true);
+    p.press('Cinema: xem toàn cảnh');
+    expect(ride()).toBeUndefined();
+    p.drawn('onOpen', 'world').onOpen();
+    expect(p.drawn('onTravel', 'places')).toBeUndefined();
+    expect([H.opts.free, H.grow]).toEqual([false, false]);
+    p.press('Thoát cinema');
+    p.drawn('onOpen', 'world').onOpen();
+    expect(p.drawn('onTravel', 'places')).toBeDefined();
+  });
+
+  it('the list of keys names the one of the Chơi menu', () => {
+    const items = () => ((open().drawn('help') as unknown as { help: El }).help.props.items as { keys: string[]; text: string }[]).filter((i) => i.text === 'Mở menu Chơi');
+    expect(items()).toEqual([{ keys: ['F'], text: 'Mở menu Chơi' }]);
   });
 });

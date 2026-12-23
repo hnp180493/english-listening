@@ -9,6 +9,7 @@ import { Icon } from '../../../components/Icon';
 import SwapLabel from '../../../components/SwapLabel';
 import Segmented from '../../../components/Segmented';
 import SpokenSentence from '../../../components/SpokenSentence';
+import { inOpenPopover } from '../../../components/popoverFocus';
 import { useShortcuts } from '../../../components/useShortcuts';
 import { pendingWords } from '../../../components/pendingLabel';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_TITLE, CONNECTED_TITLE } from '../../../core/playback';
@@ -61,7 +62,7 @@ function foreignKeyTarget(t: EventTarget | null, root: HTMLElement | null): bool
   if (t.isContentEditable) return true;
   const tag = t.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  if (t.closest('[data-popover]')) return true;
+  if (inOpenPopover(t)) return true;
   const dialog = t.closest('[role="dialog"]');
   return !!dialog && !!root && !dialog.contains(root);
 }

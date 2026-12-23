@@ -62,6 +62,7 @@ import type { PlaceId } from '../../../data/townWorld';
 import { dictationAudio, safeDecode } from '../../dictation/decodeCache';
 import { Coin, Portrait } from '../art';
 import { playSfx } from '../sfx';
+import { enterGoesOn } from '../talkKeys';
 import type { ActivityPanelProps } from './types';
 import './cafe.css';
 import { getLang, tl, tr } from '../../../i18n';
@@ -581,7 +582,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     if (!playing) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat) return;
-      if (e.key === 'Enter') {
+      // (not on a button reached with Tab: −, a thing, ✕)
+      if (e.key === 'Enter' && enterGoesOn(e.target)) {
         e.preventDefault();
         if (game.current.judged) next();
         else give();

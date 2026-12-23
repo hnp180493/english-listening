@@ -1,6 +1,7 @@
 // The keys the panels and the stage take (owner, 2026-11-29): Enter goes on after an answer wherever the keyboard is
 // (talkKeys.ts), and walking works whenever no sheet is open and the keyboard is not in a field (stageKeys.ts).
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { escClosesPanel } from './panelKeys';
 import { BLOCKING, SIDE_PANEL, stageTakesKey, type StageKey } from './stageKeys';
 import { enterGoesOnFor, ignoredKeyTarget } from './talkKeys';
 
@@ -13,6 +14,64 @@ describe('Enter after an answer (talkKeys enterGoesOnFor)', () => {
     expect(enterGoesOnFor({ tag: 'TEXTAREA', editable: false, inPopover: false })).toBe(false);
     expect(enterGoesOnFor({ tag: 'DIV', editable: true, inPopover: false })).toBe(false);
     expect(enterGoesOnFor({ tag: 'BUTTON', editable: false, inPopover: true })).toBe(false);
+  });
+});
+
+describe('Enter on a control that has the keyboard (talkKeys enterGoesOn)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+  /** A page with one listen button, one scrolling box and the module that watches how the keyboard got there. */
+  const page = async () => {
+    class El {
+      tagName = 'BUTTON';
+      isContentEditable = false;
+      own: string;
+      constructor(own: string) {
+        this.own = own;
+      }
+      closest(sel: string) {
+        return sel.split(', ').includes(this.own) ? this : null;
+      }
+    }
+    const heard: Record<string, ((e: unknown) => void)[]> = {};
+    vi.stubGlobal('HTMLElement', El);
+    vi.stubGlobal('window', { addEventListener: (type: string, f: (e: unknown) => void) => (heard[type] ??= []).push(f) });
+    vi.resetModules();
+    const { enterGoesOn } = await import('./talkKeys');
+    const tell = (type: string, e: object) => heard[type]?.forEach((f) => f(e));
+    return { listen: new El('button:not(:disabled)'), box: new El('.scroll'), key: (key: string) => tell('keydown', { key }), press: (target: unknown) => tell('pointerdown', { target }), focus: (target: unknown) => tell('focusin', { target }), goesOn: (t: unknown) => enterGoesOn(t as EventTarget) };
+  };
+
+  it('goes on from one clicked with the mouse or focused by the screen; one reached with Tab keeps its Enter', async () => {
+    const p = await page();
+    p.press(p.listen);
+    p.focus(p.listen);
+    expect(p.goesOn(p.listen)).toBe(true);
+    p.key('Tab');
+    p.focus(p.listen);
+    expect(p.goesOn(p.listen)).toBe(false);
+    p.key('Enter');
+    expect(p.goesOn(p.listen), 'pressed again').toBe(false);
+    p.focus(p.box);
+    p.focus(p.listen);
+    expect(p.goesOn(p.listen), 'put there by the screen').toBe(true);
+  });
+
+  it('an answer picked by its number, or a click on it, takes Enter back; so does a box that only scrolls', async () => {
+    const p = await page();
+    p.key('Tab');
+    p.focus(p.listen);
+    p.key('2');
+    expect(p.goesOn(p.listen)).toBe(true);
+    p.key('Tab');
+    p.focus(p.listen);
+    p.press(p.listen);
+    expect(p.goesOn(p.listen)).toBe(true);
+    p.key('Tab');
+    p.focus(p.box);
+    expect(p.goesOn(p.box)).toBe(true);
   });
 });
 
@@ -29,7 +88,11 @@ describe('a key that is not the panel’s (talkKeys ignoredKeyTarget)', () => {
       closest(sel: string) {
         return this.over[sel] ?? null;
       }
+      matches(sel: string) {
+        return sel in this.over;
+      }
     }
+    vi.stubGlobal('Element', El);
     vi.stubGlobal('HTMLElement', El);
     const panel = {} as Element;
     const sheet = { contains: (x: unknown) => x === panel };
@@ -39,6 +102,11 @@ describe('a key that is not the panel’s (talkKeys ignoredKeyTarget)', () => {
     expect([inSheet, inMap, inPopover].map((t) => ignoredKeyTarget(t))).toEqual([true, true, true]);
     expect([inSheet, inMap, inPopover].map((t) => ignoredKeyTarget(t, panel))).toEqual([false, true, true]);
     expect(ignoredKeyTarget(new El({}) as unknown as EventTarget, panel)).toBe(false);
+    // the hearts opened from the keyboard and closed again: 1-3 and Esc are the talk's, as the list there says
+    const closedButton = new El({ '[data-popover]': {}, '.popover-trigger[aria-expanded="false"]': {} }) as unknown as EventTarget;
+    expect(ignoredKeyTarget(closedButton)).toBe(false);
+    const own = { contains: (x: unknown) => x === closedButton || x === inPopover } as unknown as HTMLElement;
+    expect([closedButton, inPopover].map((t) => escClosesPanel(t, own))).toEqual([true, false]);
   });
 });
 

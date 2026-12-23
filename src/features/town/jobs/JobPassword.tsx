@@ -78,6 +78,7 @@ export default function JobPassword({ step, say, judge, hint: given, onHint, onD
         <input
           ref={inputRef}
           className="input job-pass-input"
+          data-esc-leaves=""
           lang="en"
           autoComplete="off"
           autoCapitalize="off"

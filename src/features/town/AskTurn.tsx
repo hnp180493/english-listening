@@ -9,7 +9,7 @@ import type { LineOutcome } from '../../core/town/types';
 import { recordEpisodeLine, type TownAnswerResult, type TownEpisodeTurn } from '../../core/town/store';
 import { NEXT_GUARD_MS } from '../dictation/constants';
 import { SoundBars } from './art';
-import { ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
+import { enterGoesOn, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
 import { verdictOf, type Verdict } from './shellModel';
 import type { useStoryPass } from './useStoryPass';
 import { tr } from '../../i18n';
@@ -84,7 +84,8 @@ export default function AskTurn({ turn, covers, pass, last, lastLabel, record, o
         e.preventDefault();
         choose(Number(e.key) - 1);
       } else if (e.key === 'Enter' && right) {
-        if (e.target instanceof HTMLElement && e.target.closest('button, a, summary')) return;
+        // (even on a listen button that kept the focus: talkKeys enterGoesOn)
+        if (!enterGoesOn(e.target)) return;
         e.preventDefault();
         goNext();
       }

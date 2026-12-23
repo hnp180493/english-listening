@@ -5,17 +5,18 @@
 // longer reach it. And once focus has fallen out like that it is put back into the sheet.
 
 import { useEffect, useRef, type RefObject } from 'react';
+import { inOpenPopover } from '../../components/popoverFocus';
 
 /** Whether an Esc pressed with the keyboard on `target` closes the sheet `box`. */
 export function escClosesPanel(target: EventTarget | null, box: HTMLElement | null): boolean {
   if (!box) return false;
   if (!(target instanceof HTMLElement)) return true;
-  // typing in a field: Esc belongs to the field (a browser clears it, a combo box closes)
+  // typing in a field: Esc belongs to the field (a browser clears it, a combo box closes; one of escInField's: no)
   if (target.isContentEditable) return false;
   const tag = target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return false;
-  // a popover (its own Esc closes it first)
-  if (target.closest('[data-popover]')) return false;
+  // an open popover (its own Esc closes it first)
+  if (inOpenPopover(target)) return false;
   // a dialog of its own inside the sheet (none today) keeps its Esc
   const inner = target.closest('[role="dialog"], dialog');
   if (inner && inner !== box && box.contains(inner)) return false;
@@ -23,6 +24,18 @@ export function escClosesPanel(target: EventTarget | null, box: HTMLElement | nu
   if (box.contains(target)) return true;
   // another dialog has the keyboard (the map, the shortcuts list)
   return !target.closest('[role="dialog"], dialog');
+}
+
+/**
+ * Esc in a field the SCREEN itself put the cursor in (marked `data-esc-leaves`), on a sheet or a talk whose ✕ says
+ * "(Esc)": 'leave' with nothing typed; 'box' with something typed (the keyboard only goes back to the panel, the next Esc
+ * leaves), as in features/chat/TalkPanel. Null: no such field in `box`, or the Esc that ends an IME composition.
+ */
+export function escInField(e: Pick<KeyboardEvent, 'target' | 'isComposing'>, box: HTMLElement | null): 'leave' | 'box' | null {
+  const f = e.target;
+  if (e.isComposing || !box || !(f instanceof HTMLElement) || !f.hasAttribute('data-esc-leaves') || !box.contains(f)) return null;
+  const { value, readOnly } = f as HTMLInputElement;
+  return value.trim() && !readOnly ? 'box' : 'leave';
 }
 
 /**
@@ -51,9 +64,11 @@ export function usePanelKeys(box: RefObject<HTMLElement | null>, onClose: () => 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (!escClosesPanel(e.target, box.current)) return;
+      const field = escInField(e, box.current);
+      if (!field && !escClosesPanel(e.target, box.current)) return;
       e.preventDefault();
-      close.current();
+      if (field === 'box') box.current?.focus({ preventScroll: true });
+      else close.current();
     };
     window.addEventListener('keydown', onKey);
     const el = box.current;
