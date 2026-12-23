@@ -500,7 +500,7 @@ describe('merger laws', () => {
       ),
     };
   });
-  // town-cafe (docs/town.md §16): best score, skill (newer), per-order counts, per-day per-browser rows
+  // town-cafe (docs/town.md §16): best score, skill (higher), per-order counts, per-day per-browser rows
   checkLaws('town cafe', mergeCafe, () => {
     if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { days: 7 }]);
     return {
