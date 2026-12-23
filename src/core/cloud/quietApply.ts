@@ -1,7 +1,8 @@
 // When the account holds data this page has not taken in (another machine practised), the page takes it by itself at
 // a quiet moment and reloads (owner, 2026-12-07: "sao cứ bắt đồng bộ tay vậy": the "Có dữ liệu mới… Tải lại" banner
 // came up every time another machine wrote). A quiet moment never loses what the learner is doing: nothing typed in
-// the focused field, no dialog open, nothing playing, and not Video thật (a YouTube video may be playing in it).
+// the focused field, no dialog open, nothing playing, no AI answer on its way, and not Video thật (a YouTube video may be
+// playing in it).
 
 /**
  * Why the page looks now: a sync cycle ran (hidden tab, or a page nobody touched yet), the learner changed page, or the
@@ -22,6 +23,8 @@ export interface PageNow {
   dialog: boolean;
   /** An <audio> / <video> element, a spoken line or a recording is playing. */
   playing: boolean;
+  /** An AI request is on its way (core/ai/running): a reload would lose the answer, and the learner asks (and pays) again. */
+  asking: boolean;
   /** This tab reloaded to take account data less than RELOAD_GAP_MS ago (never a loop of reloads). */
   justReloaded: boolean;
 }
@@ -47,7 +50,7 @@ export const playingUnseen = (): boolean => unseen > 0;
 
 /** May the account's newer data replace this page's now (followed by a reload)? */
 export function quietToApply(moment: QuietMoment, p: PageNow): boolean {
-  if (p.playing || p.justReloaded) return false;
+  if (p.playing || p.asking || p.justReloaded) return false;
   // a page change: the page left holds nothing any more, the new one nothing yet
   if (moment === 'page') return true;
   if (moment === 'landed') return !p.touched && !p.typing && !p.dialog;

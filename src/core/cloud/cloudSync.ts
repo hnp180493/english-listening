@@ -6,7 +6,8 @@
 // Model: one row per synced storage key (raw JSON text) with a revision number from a global sequence. This browser
 // remembers, per key, the revision and a hash of the value it last synced (its "base"). Then, per key:
 //   remote rev = base rev  → nobody else wrote it: this browser's value stands (a local delete deletes the row);
-//   remote rev ≠ base rev  → someone wrote it: unchanged here → take theirs; changed here too → merge both;
+//   remote rev ≠ base rev  → someone wrote it: unchanged here → take theirs (with what an older build stripped from it
+//                            put back, syncMerge restoreLost); changed here too → merge both;
 //   row gone, base known   → deleted elsewhere: unchanged here → delete here; changed here → keep and write back.
 // A reset marker that only one side has seen comes before these rules: a row the account still holds after a reset made
 // elsewhere is what that reset kept, and a value held here after a reset made here is what this one kept.
@@ -19,7 +20,7 @@ import { exportBackup, sanitizeSettingsJSON, validateBackup, type StorageLike } 
 import { dataHash } from '../syncShared';
 import { isDeviceLocalKey, KEYS, STORAGE_PREFIX } from '../storage';
 import { parseReset, resetTimeFor, type ResetMarker } from '../syncMarkers';
-import { mergeData, type DataMap } from '../syncMerge';
+import { mergeData, restoreLost, type DataMap } from '../syncMerge';
 import { CloudError, ROW_KEY_PATTERN, type Change, type CloudStore, type Row, type RowHead } from './remote';
 
 export interface BaseEntry {
@@ -267,8 +268,10 @@ export function planCycle(
       remoteMap[full(k)] = R;
       // Unchanged here: take theirs as is. The reset marker always keeps this browser's own value, so a reset made
       // elsewhere is seen as newer than this browser's data (mergeData then drops what it clears).
-      // A value kept by a reset made here stands as well, though it is the one last synced.
-      if (localUnchanged && k !== RESET_SHORT && !(L !== undefined && resetThere(k) < 0)) localMap[full(k)] = R;
+      // After a reset made here this browser's side stands as well: a value the reset kept, though it is the one last
+      // synced, or nothing, though the account has a value this browser never saw.
+      // In a few keys what an older build dropped from it comes back from this browser's copy (unless a reset cleared it).
+      if (localUnchanged && k !== RESET_SHORT && resetThere(k) >= 0) localMap[full(k)] = (L !== undefined && resetThere(k) === 0 ? restoreLost(k, L, R) : null) ?? R;
       else if (L !== undefined) localMap[full(k)] = L;
       continue;
     }

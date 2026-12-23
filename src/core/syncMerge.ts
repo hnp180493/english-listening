@@ -24,7 +24,7 @@ import {
   type TombKind,
   type Tombstones,
 } from './syncMarkers';
-import { mergeTownProgress, parseTownProgress } from './town/progress';
+import { DAILY_KEEP_DAYS, daysBefore, mergeTownProgress, parseTownProgress } from './town/progress';
 import { mergeTownLife, parseTownLife } from './town/life';
 import { mergeTownCafe, parseTownCafe } from './town/cafe';
 import { mergeTownCases, parseTownCases } from './town/cases';
@@ -813,6 +813,76 @@ export function mergeValue(shortKey: string, localRaw: string, remoteRaw: string
     return typeof text === 'string' ? text : newerRaw;
   } catch {
     return newerRaw;
+  }
+}
+
+/** Equal JSON values, whatever the order of their keys. */
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => sameJson(x, b[i]));
+  if (!isObj(a) || !isObj(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && sameJson(a[k], b[k]));
+}
+
+/** chat-memory: a note a machine let go at its cap (core/chat/memory MEMORY_MAX) has no tombstone and must stay gone. */
+function memoryStillThere(mine: unknown, theirs: unknown): unknown {
+  if (!isObj(mine) || !isObj(mine.people)) return mine;
+  const there = isObj(theirs) && isObj(theirs.people) ? theirs.people : {};
+  const people: Obj = {};
+  for (const [who, p] of Object.entries(mine.people)) {
+    const t = Object.hasOwn(there, who) ? there[who] : null;
+    const ids = new Set((isObj(t) && Array.isArray(t.notes) ? t.notes : []).map((n) => (isObj(n) ? n.id : undefined)));
+    people[who] = isObj(p) && Array.isArray(p.notes) ? { ...p, notes: p.notes.filter((n) => isObj(n) && ids.has(n.id)) } : p;
+  }
+  return { ...mine, people };
+}
+
+/** town-progress: the daily rows a write drops, days outside its window (core/town/progress updateDaily), stay dropped. */
+function townStillKept(mine: unknown, theirs: unknown): unknown {
+  if (!isObj(mine) || !isObj(mine.daily)) return mine;
+  const days = (isObj(theirs) && isObj(theirs.daily) ? Object.keys(theirs.daily) : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  if (!days.length) return mine;
+  const newest = days[days.length - 1];
+  const from = daysBefore(newest, DAILY_KEEP_DAYS - 1);
+  const until = daysBefore(newest, -1);
+  return { ...mine, daily: Object.fromEntries(Object.entries(mine.daily).filter(([d]) => d >= from && d <= until)) };
+}
+
+const whole = (mine: unknown): unknown => mine;
+
+/**
+ * Keys a machine on an older build writes back without the fields it does not know (its parser drops them), and what of
+ * this browser's own, unchanged copy may bring them back. Only keys whose merger is a union or a maximum and whose
+ * removals leave a stamp the merger honours; what is dropped without one (a cap, old days) is taken out first.
+ */
+const RESTORES: Record<string, (mine: unknown, theirs: unknown) => unknown> = {
+  'town-life': whole,
+  'town-progress': townStillKept,
+  'town-jobs': whole,
+  'town-cafe': whole,
+  'town-ear': whole,
+  'chat-memory': memoryStillThere,
+  'chat-threads': whole,
+  'writing-notes': whole,
+};
+
+/**
+ * Someone wrote `theirs` over a value this browser has not changed since (`mine`): what of `mine` still has to go into
+ * the merge because `theirs` lost it, or null when theirs says it all (the usual case) and is taken as it is. Compared
+ * as merged values, so another key order or a default a parser fills in never makes two machines write in turns.
+ */
+export function restoreLost(shortKey: string, mine: string, theirs: string): string | null {
+  const keep = Object.hasOwn(RESTORES, shortKey) ? RESTORES[shortKey] : null;
+  const m = tryParse(mine);
+  const t = tryParse(theirs);
+  if (!keep || !m.ok || !t.ok) return null;
+  try {
+    const merge = MERGERS[shortKey];
+    const kept = keep(m.value, t.value);
+    return sameJson(merge(kept, t.value), merge(t.value, t.value)) ? null : JSON.stringify(kept);
+  } catch {
+    return null;
   }
 }
 

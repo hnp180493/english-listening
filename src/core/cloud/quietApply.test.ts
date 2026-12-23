@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { markPlaying, playingUnseen, quietToApply, type PageNow } from './quietApply';
 
-const page = (p: Partial<PageNow> = {}): PageNow => ({ hidden: false, touched: false, route: 'home', typing: false, dialog: false, playing: false, justReloaded: false, ...p });
+const page = (p: Partial<PageNow> = {}): PageNow => ({ hidden: false, touched: false, route: 'home', typing: false, dialog: false, playing: false, asking: false, justReloaded: false, ...p });
 
 describe('quietToApply: the account data is taken in by itself at a quiet moment', () => {
   it('a hidden tab takes it, even after the learner used the page', () => {
@@ -21,6 +21,12 @@ describe('quietToApply: the account data is taken in by itself at a quiet moment
     expect(quietToApply('now', page({ hidden: true, dialog: true }))).toBe(false);
     expect(quietToApply('now', page({ hidden: true, playing: true }))).toBe(false);
     expect(quietToApply('page', page({ playing: true }))).toBe(false);
+  });
+
+  it('never while an AI answer is on its way, whatever the moment', () => {
+    expect(quietToApply('now', page({ hidden: true, asking: true }))).toBe(false);
+    expect(quietToApply('page', page({ asking: true }))).toBe(false);
+    expect(quietToApply('landed', page({ asking: true }))).toBe(false);
   });
 
   it('Video thật waits for a page change (a YouTube video may play in the background)', () => {

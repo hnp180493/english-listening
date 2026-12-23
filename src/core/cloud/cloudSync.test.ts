@@ -3,9 +3,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearAll, clearAllData, exportBackup, restoreBackup, validateBackup, type StorageLike } from '../backup';
 import { updateCustom, type CustomSentence } from '../dictation/custom';
+import { parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory } from '../chat/memory';
 import { STORAGE_PREFIX } from '../storage';
 import { recordKeyReset, recordTombstone } from '../syncMarkers';
 import { applyGameResetHere, resetGame } from '../town/gameReset';
+import { emptyTownLife, withEvent } from '../town/life';
+import { addEarned, emptyTownProgress, updateDaily } from '../town/progress';
 import { emptyCloudMeta, parseCloudMeta, planCycle, runCloudCycle, valueHash, type CloudContext, type CloudMeta } from './cloudSync';
 import { CloudError, type Change, type CloudStore, type Row, type WriteResult } from './remote';
 
@@ -476,6 +479,32 @@ describe('a reset and the data around it', () => {
     }
   }
 
+  it('a reset or a restore made here also clears a key only the other machine had written, before this one ever saw it', async () => {
+    for (const how of ['game', 'all', 'restore'] as const) {
+      const { A, B, table, clock, tick } = setup();
+      A.write('lessons-progress', lessons(['l1']));
+      await inTurn(tick, A, B);
+      const file = backupOf(A);
+      B.write('town-life', { partner: 'lily' });
+      B.write('custom-sentences', cs([['c1', 'one']]));
+      await inTurn(tick, B);
+      tick();
+      A.act((s) => {
+        if (how === 'game') resetGame(s, (raw) => raw, clock.t);
+        else if (how === 'all') clearAllData(s, clock.t);
+        else restoreBackup(s, file, clock.t);
+      });
+      await inTurn(tick, A, B, A);
+      const kept = how === 'game' ? ['custom-sentences', 'lessons-progress', 'reset'] : how === 'all' ? ['reset'] : ['lessons-progress', 'reset'];
+      expect(table.keys(), how).toEqual(kept);
+      for (const m of [A, B]) {
+        expect(m.get('town-life'), how).toBeNull();
+        expect(m.get('custom-sentences'), how).toEqual(how === 'game' ? cs([['c1', 'one']]) : null);
+        expect((await m.sync()).kind).toBe('noop');
+      }
+    }
+  });
+
   it('a restore keeps the keys it did not change, on every machine and in the account', async () => {
     const { A, B, table, clock, tick } = setup();
     const C = browser(table, clock);
@@ -698,6 +727,192 @@ describe('the rescue card clears this browser while a cycle waits for the server
     await A.sync();
     expect(table.keys()).toEqual(['reset']);
     expect(A.get('lessons-progress')).toBeNull();
+  });
+});
+
+describe('a machine on an older build writes a value back without the fields it does not know', () => {
+  const T = 1_800_000_000_000;
+  const DEV = 'dev-newer-1';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type Any = Record<string, any>;
+  const life = () => withEvent(withEvent(emptyTownLife(), { kind: 'quarrel', who: 'cafe', at: T - 5000 }), { kind: 'broke-up', who: 'cafe', at: T - 1000, why: 'b', bond: 'low', leave: 'kind' });
+  const town = () => ({ ...updateDaily(addEarned(emptyTownProgress(), DEV, 50), '2026-12-22', DEV, (c) => ({ ...c, talks: 1, studyXu: 15, helped: ['ty-1'] })), fines: { [DEV]: 80 } });
+  const note = (id: string, up = 5) => ({ id, kind: 'fact', text: `about ${id}`, weight: 1, at: 5, up });
+  const memory = (ids = ['n1-aa'], up = 5) => ({ version: 1, people: { park: { notes: ids.map((id) => note(id, up)), summary: { text: 'short', at: up }, story: { text: 'the long story', at: up }, cleared: 0 } } });
+  const chat = () => ({
+    version: 1,
+    threads: { park: { cleared: 0, msgs: [{ id: 'm1-aa', at: 10, from: 'them', text: 'Look!', mood: 'happy', photo: { desc: 'a cat', dev: DEV }, voice: { open: 12 }, react: { r: 'heart', at: 11 } }] } },
+  });
+  const notes = () => ({ version: 1, notes: [{ id: 'w1-aa', at: 10, who: 'park', text: 'I go', fixed: 'I went', mistakes: [], said: true, back: [{ at: 20, ok: true }] }] });
+  /** The save of builds from before each field (their parsers copy only the fields they know), with play of its own. */
+  const oldSaves = (m: ReturnType<typeof browser>) => {
+    const l = m.get('town-life') as Any;
+    m.write('town-life', { version: 1, profile: l.profile, court: l.court, kids: l.kids, choices: l.choices, talked: { '2026-12-22': ['x-1'] } });
+    const { fines: _, ...t } = m.get('town-progress') as Any;
+    for (const row of Object.values<Any>(t.daily['2026-12-22'])) {
+      delete row.studyXu;
+      delete row.helped;
+    }
+    m.write('town-progress', { ...t, earned: { ...t.earned, 'dev-older-1': 7 } });
+    const c = m.get('chat-memory') as Any;
+    delete c.people.park.story;
+    m.write('chat-memory', c);
+    const h = m.get('chat-threads') as Any;
+    for (const k of ['mood', 'photo', 'voice', 'react']) delete h.threads.park.msgs[0][k];
+    m.write('chat-threads', h);
+    const w = m.get('writing-notes') as Any;
+    delete w.notes[0].said;
+    delete w.notes[0].back;
+    m.write('writing-notes', w);
+  };
+  const KEYS_ = ['town-life', 'town-progress', 'chat-memory', 'chat-threads', 'writing-notes'];
+
+  /** N on this build with everything, O on an older one, both in step with the account; C a third machine on this build. */
+  async function start() {
+    const s = setup();
+    const C = browser(s.table, s.clock);
+    s.A.write('town-life', life());
+    s.A.write('town-progress', town());
+    s.A.write('chat-memory', memory());
+    s.A.write('chat-threads', chat());
+    s.A.write('writing-notes', notes());
+    for (const m of [s.A, s.B, C]) await m.sync();
+    s.tick();
+    return { ...s, N: s.A, O: s.B, C };
+  }
+
+  it('a machine that was idle meanwhile brings them back from its own copy, for every machine, and then all is quiet', async () => {
+    const { N, O, C, table, tick } = await start();
+    oldSaves(O);
+    await O.sync();
+    expect((table.get('town-life') as Any).events).toBeUndefined();
+    tick();
+    expect((await N.sync()).kind).toBe('applied');
+    const writes = table.writes;
+    for (const m of [C, O, N, C, O, N]) await m.sync();
+    expect(table.writes).toBe(writes);
+    for (const m of [N, O, C]) {
+      for (const k of KEYS_) expect(m.get(k), k).toEqual(table.get(k));
+      const l = m.get('town-life') as Any;
+      expect(Object.values<Any>(l.events).map((e) => [e.kind, e.why])).toEqual([['broke-up', 'b'], ['quarrel', undefined]]);
+      expect(l.talked).toEqual({ '2026-12-22': ['x-1'] }); // what was played on the older build stays too
+      const t = m.get('town-progress') as Any;
+      expect([t.fines, t.earned]).toEqual([{ [DEV]: 80 }, { [DEV]: 50, 'dev-older-1': 7 }]);
+      expect(t.daily['2026-12-22'][DEV]).toMatchObject({ studyXu: 15, helped: ['ty-1'] });
+      expect((m.get('chat-memory') as Any).people.park.story.text).toBe('the long story');
+      expect((m.get('chat-threads') as Any).threads.park.msgs[0]).toMatchObject({ mood: 'happy', photo: { desc: 'a cat' }, voice: { open: 12 }, react: { r: 'heart' } });
+      expect((m.get('writing-notes') as Any).notes[0]).toMatchObject({ said: true, back: [{ at: 20, ok: true }] });
+    }
+  });
+
+  it('on a page already drawn they are put back here first, and the reloaded page writes them', async () => {
+    const { N, O, table, tick } = await start();
+    oldSaves(O);
+    await O.sync();
+    tick();
+    expect(await N.lateSync()).toMatchObject({ kind: 'applied', pushedKeys: 0 });
+    expect((await N.sync()).kind).toBe('pushed');
+    await O.sync();
+    for (const m of [N, O]) for (const k of KEYS_) expect(m.get(k), k).toEqual(table.get(k));
+    expect(Object.keys((O.get('town-life') as Any).events)).toHaveLength(2);
+    expect((await N.sync()).kind).toBe('noop');
+  });
+
+  it('two idle machines that both have them settle after one round, whoever is first', async () => {
+    const { N, O, C, table, tick } = await start();
+    oldSaves(O);
+    await O.sync();
+    tick();
+    await Promise.all([N.sync(), C.sync()]); // the one that writes second reads again
+    const writes = table.writes;
+    for (const m of [N, C, O, N, C]) await m.sync();
+    expect(table.writes).toBe(writes);
+    for (const m of [N, O, C]) for (const k of KEYS_) expect(m.get(k), k).toEqual(table.get(k));
+    expect(Object.keys((table.get('town-life') as Any).events)).toHaveLength(2);
+  });
+
+  it("a value that says the same in another order or with fields this build does not know is taken as it is, nothing is written", async () => {
+    const { N, O, table, tick } = await start();
+    const c = O.get('chat-memory') as Any;
+    O.write('chat-memory', { people: { park: Object.fromEntries(Object.entries<unknown>(c.people.park).reverse()) }, version: 1, later: { x: 1 } });
+    const t = O.get('town-progress') as Any;
+    O.write('town-progress', { ...Object.fromEntries(Object.entries<unknown>(t).reverse()), days: undefined, ofNewer: [1] });
+    await O.sync();
+    const writes = table.writes;
+    tick();
+    expect(await N.sync()).toMatchObject({ kind: 'applied', pushedKeys: 1 }); // `days` was stripped: only that key goes back
+    expect(table.writes).toBe(writes + 1);
+    expect(N.storage.getItem(P + 'chat-memory')).toBe(O.storage.getItem(P + 'chat-memory'));
+    expect((await N.sync()).kind).toBe('noop');
+  });
+
+  it('what the other machine cleared, deleted or let go for good does not come back from the idle one', async () => {
+    const { N, O, table, tick, clock } = await start();
+    // "Quên hết" and a note deleted
+    let m = parseMemory(memory(['n1-aa', 'n2-aa']));
+    m = { ...m, people: { ...m.people, cafe: m.people.park } };
+    O.write('chat-memory', withMemoryCleared(withNoteForgotten(m, 'cafe', 'n1-aa', clock.t), 'park', clock.t));
+    // "Xóa đoạn chat"
+    O.write('chat-threads', { version: 1, threads: { park: { cleared: 50, msgs: [] } } });
+    await O.sync();
+    const writes = table.writes;
+    tick();
+    await N.sync();
+    expect(table.writes).toBe(writes);
+    const p = (N.get('chat-memory') as Any).people;
+    expect([p.park.notes, p.park.story, p.cafe.notes.map((n: Any) => !!n.gone)]).toEqual([[], null, [true, false]]);
+    expect((N.get('chat-threads') as Any).threads.park.msgs).toEqual([]);
+  });
+
+  it('a note or a day another machine dropped at its cap stays dropped: no machine writes it back after every turn', async () => {
+    const { N, O, table, tick, clock } = await start();
+    const full = memory(Array.from({ length: 30 }, (_, i) => `f${String(i).padStart(2, '0')}-aa`));
+    O.write('chat-memory', full);
+    const t = O.get('town-progress') as ReturnType<typeof town>;
+    const row = { talks: 1, lines: 0, first: 0, met: [], paid: [] };
+    for (let i = 9; i < 22; i++) t.daily[`2026-12-${String(i).padStart(2, '0')}`] = { [DEV]: row };
+    O.write('town-progress', t);
+    await O.sync();
+    await N.sync();
+    for (let turn = 1; turn <= 3; turn++) {
+      tick();
+      O.write('chat-memory', withTurnMemory(parseMemory(O.get('chat-memory')), 'park', [{ kind: 'fact', text: `brand new thing number ${turn} ${'xyz'[turn - 1]}`, weight: 3 }], '', clock.t, () => `t${turn}-aa`));
+      O.write('town-progress', updateDaily(O.get('town-progress') as typeof t, `2026-12-${22 + turn}`, DEV, (c) => ({ ...c, talks: 2 })));
+      await O.sync();
+      const writes = table.writes;
+      await N.sync();
+      expect(table.writes).toBe(writes);
+    }
+    expect((N.get('chat-memory') as Any).people.park.notes).toHaveLength(30);
+    expect(Object.keys((N.get('town-progress') as Any).daily).sort()[0]).toBe('2026-12-12');
+  });
+
+  it('"Chơi lại thị trấn từ đầu", "Xóa dữ liệu" and a restore made there still win over the idle copy here', async () => {
+    for (const how of ['game', 'all', 'restore'] as const) {
+      const { N, O, table, tick, clock } = await start();
+      tick();
+      const fresh = JSON.stringify({ ...emptyTownLife(), talked: { '2026-12-23': ['new-1'] } });
+      O.act((s) => {
+        if (how === 'game') resetGame(s, (raw) => raw, clock.t);
+        else if (how === 'all') clearAllData(s, clock.t);
+        else {
+          const b = validateBackup({ app: 'nghe-noi-am', version: 1, exportedAt: '', data: { [P + 'town-life']: fresh } });
+          if (b.ok) restoreBackup(s, b.backup, clock.t);
+        }
+        s.setItem(P + 'town-life', fresh);
+      });
+      await O.sync();
+      tick();
+      await N.sync();
+      const writes = table.writes;
+      for (const m of [O, N]) await m.sync();
+      expect(table.writes, how).toBe(writes);
+      for (const m of [N, O]) {
+        expect(m.get('town-life'), how).toEqual(JSON.parse(fresh));
+        expect(m.get('town-progress'), how).toBeNull();
+        expect(m.get('chat-memory'), how).toBeNull();
+      }
+    }
   });
 });
 

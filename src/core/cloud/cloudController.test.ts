@@ -63,7 +63,7 @@ function fakePage() {
 
 /** The account: its rows, the one access token it takes, and gates that can hold the next answer. */
 function account() {
-  const a = { rows: new Map<string, Row>(), seq: 100, token: 'AT', refreshes: [] as string[], refreshStatus: 200, writes: 0, gate: null as Promise<void> | null, writeGate: null as Promise<void> | null, write };
+  const a = { rows: new Map<string, Row>(), seq: 100, token: 'AT', refreshes: [] as string[], refreshStatus: 200, writes: 0, revoked: [] as string[], gate: null as Promise<void> | null, tokenGate: null as Promise<void> | null, writeGate: null as Promise<void> | null, write };
   function write(changes: Change[]) {
     for (const c of changes) if ((a.rows.get(c.key)?.rev ?? null) !== c.base) return { ok: false, error: 'conflict', key: c.key };
     const revs: Record<string, number> = {};
@@ -75,8 +75,13 @@ function account() {
   }
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+    if (url.includes('/auth/v1/logout')) {
+      a.revoked.push((init.headers as Record<string, string>).Authorization);
+      return answer(200, {});
+    }
     if (url.includes('/auth/v1/token')) {
       a.refreshes.push((JSON.parse(String(init.body)) as { refresh_token: string }).refresh_token);
+      if (a.tokenGate) await a.tokenGate;
       return a.refreshStatus === 200 ? answer(200, session('AT2', 'RT2')) : answer(a.refreshStatus, {});
     }
     if ((init.headers as Record<string, string>).Authorization !== `Bearer ${a.token}`) return answer(401, { code: 'PGRST303' });
@@ -226,6 +231,136 @@ describe('newer account data and the page in use', () => {
     page.fire('visibilitychange');
     await settle();
     expect(page.location.reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('an AI answer on its way', () => {
+  it('keeps the page from reloading, hidden or changed, until it has come', async () => {
+    await remoteNewer();
+    const { whileAiRuns } = await import('../ai/running');
+    let answer: (text: string) => void = () => {};
+    const asked = whileAiRuns(() => new Promise<string>((r) => (answer = r)));
+    page.document.visibilityState = 'hidden';
+    page.fire('visibilitychange');
+    page.location.hash = '#/dictation';
+    page.fire('hashchange');
+    await settle();
+    expect(page.location.reload).not.toHaveBeenCalled();
+    answer('hi');
+    expect(await asked).toBe('hi');
+    page.fire('visibilitychange');
+    await settle();
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the code for the portable file's sign-in", () => {
+  it('is not reloaded away by newer account data while it is on the screen', async () => {
+    await boot();
+    acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2']), base: acc.rows.get('lessons-progress')!.rev }]);
+    const kept = page.storage.map;
+    page = fakePage(); // a new page of the same browser
+    page.storage.map = kept;
+    page.location.href = 'https://x/?nna_login=portable&code=abcdefgh-1234';
+    let open = () => {};
+    acc.gate = new Promise<void>((r) => (open = r));
+    const { c } = await boot(); // the first render comes before the answer
+    expect(c.getCloudState().portableCode).toBe('abcdefgh-1234');
+    open();
+    await settle();
+    page.location.hash = '#/dictation';
+    page.fire('hashchange');
+    await settle();
+    expect(page.location.reload).not.toHaveBeenCalled();
+    c.clearPortableCode();
+    page.document.visibilityState = 'hidden';
+    page.fire('visibilitychange');
+    await settle();
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l2']));
+  });
+});
+
+describe('a change made while a cycle is writing', () => {
+  /** A write held on its way, a second change made meanwhile, and the tab hidden after it. */
+  async function changedDuringWrite() {
+    const { c } = await boot();
+    const { saveJSON } = await import('../storage');
+    let open = () => {};
+    let fail = () => {};
+    acc.writeGate = new Promise<void>((yes, no) => {
+      open = yes;
+      fail = () => no(new TypeError('Failed to fetch'));
+    });
+    saveJSON('pairs-progress', { a: 1 });
+    page.document.visibilityState = 'hidden';
+    page.fire('visibilitychange');
+    await settle();
+    saveJSON('pairs-progress', { a: 1, b: 2 });
+    page.fire('visibilitychange');
+    return { c, open, fail };
+  }
+
+  it('goes out in one more cycle once that one is done, though the tab is hidden', async () => {
+    const { c, open } = await changedDuringWrite();
+    const before = acc.writes;
+    open();
+    await settle();
+    expect([c.getCloudState().status, acc.rows.get('pairs-progress')?.value]).toEqual(['synced', '{"a":1,"b":2}']);
+    await settle();
+    expect(acc.writes).toBe(before + 1);
+  });
+
+  it('waits for the next occasion when the write failed: an error never starts a cycle by itself', async () => {
+    const { c, fail } = await changedDuringWrite();
+    const before = acc.writes;
+    fail();
+    await settle();
+    await settle();
+    expect(c.getCloudState().status).toBe('offline');
+    expect(acc.writes).toBe(before);
+  });
+});
+
+describe('a token refresh still on its way when the learner signs out', () => {
+  async function refreshing() {
+    const { c } = await boot();
+    acc.token = 'AT2';
+    let open = () => {};
+    acc.tokenGate = new Promise<void>((r) => (open = r));
+    page.fire('online');
+    await settle();
+    expect(acc.refreshes).toEqual(['RT']);
+    return { c, open };
+  }
+
+  it('is not stored: the browser stays signed out and the new session is ended', async () => {
+    const { c, open } = await refreshing();
+    await c.signOutCloud();
+    open();
+    await settle();
+    expect(c.getCloudState().status).toBe('signed-out');
+    expect(page.storage.getItem(SESSION)).toBeNull();
+    expect(acc.revoked).toContain('Bearer AT2');
+    page.fire('online');
+    await settle();
+    expect(acc.refreshes).toEqual(['RT']);
+  });
+
+  it('is not stored either when another tab signed out, or signed another account in', async () => {
+    const other = JSON.stringify({ ...session('AT9', 'RT9'), user: { id: '99999999-2222-3333-4444-555555555555' } });
+    for (const now of [null, other]) {
+      page.storage.setItem(SESSION, JSON.stringify(session('AT', 'RT')));
+      acc.token = 'AT';
+      acc.refreshes = [];
+      acc.tokenGate = null;
+      const { open } = await refreshing();
+      if (now === null) page.storage.removeItem(SESSION);
+      else page.storage.setItem(SESSION, now);
+      open();
+      await settle();
+      expect(page.storage.getItem(SESSION)).toBe(now);
+    }
   });
 });
 

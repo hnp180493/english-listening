@@ -59,10 +59,15 @@ This browser keeps, per key, the `rev` and a hash of the value it last synced (i
    never an empty account;
 2. per key: remote rev = base rev → nobody else wrote it, this browser's value (or its delete) stands; remote changed
    and local unchanged → take theirs; both changed → both sides go to the merge; row gone and local unchanged →
-   deleted here too;
+   deleted here too. Taking theirs has one addition (2026-12-23): a machine still on an older build writes a value back
+   without the fields it does not know, so in the keys whose merger is a union or a maximum (`RESTORES` in
+   `core/syncMerge.ts`: town-life, town-progress, town-jobs, town-cafe, town-ear, chat-memory, chat-threads, writing-notes) this
+   browser's own copy is merged in as well and the result is written back, but only when it adds something as a merged
+   value (else the account's text is taken as it is and nothing is written). What a machine drops on purpose at a cap (a
+   memory note, an old daily row) is not brought back;
 3. merges with **`mergeData` from `core/syncMerge.ts`**: the same mergers, reset markers and tombstones as the
    backup and the old folder sync. The reset marker always keeps this browser's own value in the local side, so "Xóa dữ liệu", a restore or
-   "Xóa lịch sử" or "Chơi lại thị trấn từ đầu" made elsewhere drops this browser's older data instead of merging it back (tested). A row still in the account after such a reset is what it kept (a restore writes only the values that differ), so it is taken as the account's even when its rev is unchanged; a value kept by a reset made here stands the same way. The marker both sides already share counts for both, so work done after it on two machines is merged as usual (2026-12-23). Remote values are sanitised like a backup import (settings through `sanitizeSettingsJSON`, broken
+   "Xóa lịch sử" or "Chơi lại thị trấn từ đầu" made elsewhere drops this browser's older data instead of merging it back (tested). A row still in the account after such a reset is what it kept (a restore writes only the values that differ), so it is taken as the account's even when its rev is unchanged; a value kept by a reset made here stands the same way, and a key it cleared goes from the account even when only the other machine had written it. The marker both sides already share counts for both, so work done after it on two machines is merged as usual (2026-12-23). Remote values are sanitised like a backup import (settings through `sanitizeSettingsJSON`, broken
    JSON or device-local keys ignored and never deleted);
 4. applies the result here (before the first render, or at a quiet moment followed by a reload; otherwise it writes
    nothing and waits, status 'remote-newer'), then writes the differences with compare-and-swap. After the first render
@@ -77,7 +82,7 @@ A first connection (first sign-in on this browser, or another account) merges bo
 like the old folder sync's "Gộp": nothing is replaced. Sign-out keeps the data here and in the account and forgets the base.
 
 When: at start (≤ 1.5 s before the first render; cycles run one at a time: `core/syncLock.ts`), 4 s after
-a local change, when the page is hidden or comes back, on `online`, every 5 minutes while visible, and on
+a local change (one made while a cycle runs goes out in one more cycle right after it), when the page is hidden or comes back, on `online`, every 5 minutes while visible, and on
 "Đồng bộ ngay". Network errors are quiet (status "Đang ngoại tuyến" in Cài đặt); an ended session shows the banner.
 
 **Taken in by itself (owner, 2026-12-07: "sao cứ bắt đồng bộ tay vậy").** Until then newer account data that arrived
@@ -86,7 +91,7 @@ Now there is no banner: the page takes the data in and reloads at the first quie
 tested): the tab is hidden; or it came back into view (it looks at once then) and the learner has not pressed,
 clicked, touched or scrolled yet; or the learner moves to another page (a new route, not the town's own params) and has
 not touched the new one when the data arrives.
-Never while the focused field holds typed text, a dialog is open, an audio / video element, a spoken line or a recording plays, on Video thật
+Never while the focused field holds typed text, a dialog is open, the portable file's code is on the screen, an AI request is on its way (`core/ai/running.ts`), an audio / video element, a spoken line or a recording plays, on Video thật
 (a YouTube video may play there unseen: only on a page change), or within 30 s of the last such reload in this tab
 (no reload loop). While it waits, this machine's changes are kept and merged in then. "Đồng bộ ngay" in Cài đặt still
 does it at once. Not tried live: two real machines, a phone.
@@ -98,7 +103,7 @@ The session (access + refresh token, user id, email, name) is in `nghe-noi-am-de
 backed up, kept by "Xóa dữ liệu" (which then empties the account's copy too). Tokens refresh a minute before expiry,
 or once when the server refuses the access token earlier (a slow clock on this machine), under a cross-tab lock where the
 browser has `navigator.locks`; a refused refresh, or a second refusal right after one, ends the session ("Cần đăng nhập
-lại"), the data stays.
+lại"), the data stays. A refresh answered after a sign-out (here or in another tab) is not stored; its session is ended.
 
 - **Web (GitHub Pages, dev server):** "Đăng nhập bằng Google" → Google → back to the same page with `?code=…` → the
   code is exchanged, the first sync runs (merge), the page reloads if data changed.

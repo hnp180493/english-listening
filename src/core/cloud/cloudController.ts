@@ -8,6 +8,7 @@ import type { StorageLike } from '../backup';
 import { CLOUD_META_KEY, deviceLabelFrom, SYNC_APPLIED_KEY } from '../syncShared';
 import { isDeviceLocalKey, onAppWrite } from '../storage';
 import { withSyncLock } from '../syncLock';
+import { aiRunning } from '../ai/running';
 import { currentUtteranceId } from '../tts';
 import {
   authorizeUrl,
@@ -295,13 +296,17 @@ async function accessToken(cfg: CloudConfig, refused?: string): Promise<string> 
   if (!refreshing) {
     refreshing = withRefreshLock(async () => {
       const again = loadSession();
-      if (again && good(again)) {
-        session = again;
-        return again.accessToken;
-      }
-      if (again) session = again; // the token spent below: what dropSession compares with
-      const r = await refreshSession(cfg, session!.refreshToken, doFetch);
+      if (!again) throw new CloudError('auth', 'Bạn đã đăng xuất.'); // while this waited for the lock
+      session = again; // the token spent below: what dropSession compares with
+      if (good(again)) return again.accessToken;
+      const e = epoch;
+      const r = await refreshSession(cfg, again.refreshToken, doFetch);
       if (r.ok) {
+        // signed out meanwhile, here or in another tab (or another account signed in): storing it would undo that
+        if (epoch !== e || loadSession()?.user.id !== again.user.id) {
+          void signOutRemote(cfg, r.session.accessToken, doFetch);
+          throw new CloudError('auth', 'Bạn đã đăng xuất.');
+        }
         saveSession(r.session, r.stored);
         return r.session.accessToken;
       }
@@ -454,14 +459,29 @@ function flush(moment: QuietMoment = 'now'): Promise<CloudResult> | null {
     clearTimeout(debounceId);
     debounceId = null;
   }
-  if (!signedIn() || state.status === 'syncing') return null;
+  if (!signedIn()) return null;
+  if (state.status === 'syncing') {
+    askedMeanwhile = true;
+    return null;
+  }
   setState({ status: 'syncing' });
   const e = epoch;
   const p = run(() => quietToApply(moment === 'page' ? 'landed' : moment, pageNow()));
   void p.then((r) => {
     if (settle(r, e)) autoReload();
+    else sendRest(r);
   });
   return p;
+}
+
+/** A flush asked for while a cycle was running, whose snapshot may not hold that change. */
+let askedMeanwhile = false;
+
+/** After a cycle: the flush asked for meanwhile, once. An error or newer account data waits for the next occasion. */
+function sendRest(done: CloudResult): void {
+  const asked = askedMeanwhile;
+  askedMeanwhile = false;
+  if (asked && (done.kind === 'noop' || done.kind === 'pushed') && metaStore.load().dirty) flush();
 }
 
 const AUTO_RELOAD_KEY = 'nghe-noi-am-device:cloud-auto-reload';
@@ -509,7 +529,8 @@ function pageNow() {
       else if (a instanceof HTMLInputElement) typing = !['checkbox', 'radio', 'range', 'button', 'submit', 'color', 'file'].includes(a.type) && a.value.trim() !== '';
       else if (a.isContentEditable) typing = (a.textContent ?? '').trim() !== '';
     }
-    dialog = !!document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]');
+    // the portable file's code is only in memory: a reload would take it away before it is copied
+    dialog = state.portableCode !== null || !!document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]');
     playing = [...document.querySelectorAll('audio, video')].some((m) => {
       const el = m as HTMLMediaElement;
       return !el.paused && !el.ended;
@@ -519,7 +540,7 @@ function pageNow() {
   } catch {
     // no DOM: nothing known, nothing in the way
   }
-  return { hidden, touched, route, typing, dialog, playing, justReloaded: justReloaded() };
+  return { hidden, touched, route, typing, dialog, playing, asking: aiRunning(), justReloaded: justReloaded() };
 }
 
 function onLocalWrite(key?: string): void {
@@ -748,6 +769,7 @@ async function finishSignIn(cfg: CloudConfig, code: string, verifier: string): P
     window.setTimeout(reload, 700);
   } else {
     setState({ notice: { kind: 'ok', text: tl`Đã đăng nhập ${who}.` } });
+    sendRest(res);
   }
   return { ok: true };
 }
@@ -816,6 +838,7 @@ export async function cloudSyncNow(): Promise<{ ok: boolean; text: string } | nu
   const e = epoch;
   const res = await run(() => true);
   if (settle(res, e)) reload();
+  else sendRest(res);
   return syncNowMessage(res);
 }
 
