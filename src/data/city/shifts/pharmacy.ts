@@ -28,7 +28,7 @@ const WHEN_HOW: readonly ShiftOption[] = [
   { id: 'morning', label: 'Buổi sáng', hear: ['in the morning'] },
   { id: 'empty', label: 'Lúc đói', hear: ['on an empty stomach'] },
   { id: 'after', label: 'Sau bữa ăn', hear: ['after meals'] },
-  { id: 'water', label: 'Uống nhiều nước', hear: ['with a full glass of water', 'with a glass of water'] },
+  { id: 'water', label: 'Kèm một ly nước đầy', hear: ['with a full glass of water', 'with a glass of water'] },
 ];
 
 type Much = 'tab1' | 'tab2' | 'spoon' | 'drops' | 'puff';

@@ -751,7 +751,7 @@ const city: Record<string, string> = {
   'Buổi sáng': 'In the morning',
   'Lúc đói': 'On an empty stomach',
   'Sau bữa ăn': 'After eating',
-  'Uống nhiều nước': 'Drink plenty of water',
+  'Kèm một ly nước đầy': 'With a full glass of water',
   'Hai viên, hai lần mỗi ngày, uống cùng bữa ăn.': 'Two tablets, twice a day, with food.',
   'Một viên, một lần mỗi ngày, vào buổi sáng nhé.': 'One tablet, once a day, in the morning, please.',
   'Uống một thìa, ba lần mỗi ngày, sau bữa ăn.': 'Take one spoonful three times a day, after meals.',

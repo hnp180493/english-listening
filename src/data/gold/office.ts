@@ -127,7 +127,7 @@ export default gold({
     t('Four ten. I ring head office every Friday at four ten.', 'Bốn giờ mười. Thứ Sáu nào tôi cũng gọi trụ sở lúc bốn giờ mười.', 'serious'),
     t('I\'m not ringing today.', 'Hôm nay tôi không gọi.', 'determined+'),
     w('rel:lover', t('Walk me to the bus stop?', 'Anh đi với em ra trạm xe nhé?', 'gentle')),
-    t('I\'m taking the four-forty. The real one.', 'Tôi sẽ đi chuyến xe số chín bốn giờ bốn mươi. Chuyến thật.', 'determined'),
+    t('I\'m taking the four-forty. The real one.', 'Tôi sẽ đi chuyến xe bốn giờ bốn mươi. Chuyến thật.', 'determined'),
     w('rel:friend', t('Come on.', 'Đi thôi.', 'happy')),
     w('rel:dating', t('...Come on. I\'ll show you the seafront.', '...Đi thôi. Em chỉ anh bờ biển.', 'happy')),
     w('rel:engaged', t('...Come on. I\'ve told my dad about it.', '...Đi thôi. Em kể với bố rồi.', 'happy')),
