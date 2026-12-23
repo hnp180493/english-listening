@@ -176,6 +176,15 @@ describe('what a shift leaves behind', () => {
     expect(mergeTownCafe(b, a)).toEqual(m);
     expect(parseTownCafe(JSON.parse(JSON.stringify(m)))).toEqual(m);
   });
+
+  it('two browsers that both played keep the higher skill, whichever played last', () => {
+    const high = { ...emptyTownCafe(), skill: { v: 8.5, at: T } };
+    const behind = { ...emptyTownCafe(), skill: { v: 1, at: T + 9999 } };
+    expect(mergeTownCafe(high, behind).skill).toEqual(high.skill);
+    expect(mergeTownCafe(behind, high).skill).toEqual(high.skill);
+    expect(mergeTownCafe(high, { ...high, skill: { v: 8.5, at: T + 5 } }).skill).toEqual({ v: 8.5, at: T + 5 });
+    expect(mergeTownCafe(high, emptyTownCafe()).skill).toEqual(high.skill);
+  });
 });
 
 describe('the orders (data/townCafe)', () => {

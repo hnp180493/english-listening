@@ -2986,7 +2986,10 @@ Nobody can know it holds people until somebody plays it for days: these are the 
 
 **Stored**: `town-cafe` (synced; merger `mergeCafe`, laws in syncMerge.props.test): the best score, the skill the next
 shift starts from (one under where the last ended), per order how often served / right, per day and browser the
-shifts, xu paid, best and whether Emma's friendship was paid. Xu (score / 30, to the day's cap) and +10 friendship
+shifts, xu paid, best and whether Emma's friendship was paid. When two browsers both played since their last sync the
+**higher** skill stays (owner, 2026-12-23: tier 3/6 on the computer, 1/6 on the phone; the newer one used to win, so one
+shift on a browser that was behind undid the other's climb). A drop on a browser that is in step still counts: the
+sync merges a key only when both sides changed it. Xu (score / 30, to the day's cap) and +10 friendship
 with Emma (8 right trays in a shift, once a day) go to town-progress.
 
 **Voices**: each customer's own Gemini voice (`audioInventory addCafe`: the 120 orders, connected + careful, 240
