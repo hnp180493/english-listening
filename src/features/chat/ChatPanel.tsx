@@ -11,7 +11,7 @@ import { CATEGORY_LABEL } from '../../core/chat/notes';
 import { useChatThreads } from '../../core/chat/store';
 import { REACTION_EMOJI } from '../../core/chat/reactions';
 import { voiceView } from '../../core/chat/voice';
-import { lastAt, threadOf } from '../../core/chat/threads';
+import { lastAt, saidAt, threadOf } from '../../core/chat/threads';
 import { useTownLife } from '../../core/town/lifeStore';
 import { useTownProgress } from '../../core/town/store';
 import { useTownUi } from '../town/townUi';
@@ -196,7 +196,7 @@ function ContactList({ people, now, onOpen, partners, active = null }: { people:
                   <span className="chat-contact-last is-empty">Chưa nhắn tin</span>
                 )}
               </span>
-              {last && <span className="chat-contact-when meta">{shortWhen(last.at, now)}</span>}
+              {last && <span className="chat-contact-when meta">{shortWhen(saidAt(last), now)}</span>}
               {unread > 0 && <span className="chat-contact-dot" aria-hidden="true" />}
               <Icon icon={ChevronRight} size={16} className="chat-contact-go" />
             </button>

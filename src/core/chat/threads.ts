@@ -31,6 +31,12 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const stamp = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
+/**
+ * When a message was said, to compare with a clock or with what is stored elsewhere (moods, notes, break-ups): `at` is only
+ * its place in the thread, which is later where another machine's clock is ahead.
+ */
+export const saidAt = (m: { at: number; said?: number }): number => m.said ?? m.at;
+
 export const emptyThreads = (): ChatThreads => ({ version: 1, threads: {} });
 
 /** A person's key: a resident's place id or a Westbay person's id. */
@@ -87,6 +93,7 @@ export function parseMsg(raw: unknown): ChatMsg | null {
   const text = str(raw.text, TEXT_MAX);
   if (!id || !at || !text || (raw.from !== 'me' && raw.from !== 'them')) return null;
   const msg: ChatMsg = { id, at, from: raw.from, text };
+  if (stamp(raw.said)) msg.said = stamp(raw.said);
   if (raw.from === 'them' && (CHAT_MOODS as readonly string[]).includes(raw.mood as string)) msg.mood = raw.mood as ChatMood;
   if (raw.from === 'them' && isObj(raw.photo)) {
     const desc = str(raw.photo.desc, 300);
@@ -118,15 +125,16 @@ const seenBy = <T extends MessageReview | ChatPhoto>(a: T | undefined, b: T | un
  * by its time (the same time: the name that sorts last), the mood and "ended without a text" kept from whichever has it.
  */
 function mergeMsg(a: ChatMsg, b: ChatMsg): ChatMsg {
-  const { react: ra, ended: ea, voice: va, review: wa, photo: pa, mood: ma, ...x } = a;
-  const { react: rb, ended: eb, voice: vb, review: wb, photo: pb, mood: mb, ...y } = b;
+  const { react: ra, ended: ea, voice: va, review: wa, photo: pa, mood: ma, said: sa, ...x } = a;
+  const { react: rb, ended: eb, voice: vb, review: wb, photo: pb, mood: mb, said: sb, ...y } = b;
   const react = later(ra, rb);
   const voice = shown(va, vb);
   const ended = (ea ?? '') >= (eb ?? '') ? ea : eb;
   const review = seenBy(wa, wb);
   const photo = seenBy(pa, pb); // builds before the photos write the message back without it
   const mood = (ma ?? '') >= (mb ?? '') ? ma : mb; // builds before a mood was added drop it the same way
-  return { ...(JSON.stringify(x) >= JSON.stringify(y) ? x : y), ...(mood ? { mood } : {}), ...(photo ? { photo } : {}), ...(review ? { review } : {}), ...(voice ? { voice } : {}), ...(ended ? { ended } : {}), ...(react ? { react } : {}) };
+  const said = Math.max(sa ?? 0, sb ?? 0); // (as well)
+  return { ...(JSON.stringify(x) >= JSON.stringify(y) ? x : y), ...(said ? { said } : {}), ...(mood ? { mood } : {}), ...(photo ? { photo } : {}), ...(review ? { review } : {}), ...(voice ? { voice } : {}), ...(ended ? { ended } : {}), ...(react ? { react } : {}) };
 }
 
 /** Union of messages by id (two copies: mergeMsg), after `cleared`, the newest THREAD_MAX. */

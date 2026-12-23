@@ -13,7 +13,7 @@ vi.mock('../../core/chat/store', () => ({
   loadChatThreads: () => ({ threads: { lily: { msgs: state.msgs, cleared: 0 } } }),
   appendMessages: (_who: string, m: ChatMsg[]) => state.msgs.push(...m),
 }));
-vi.mock('../../core/chat/threads', () => ({ threadOf: (t: { threads: Record<string, unknown> }, who: string) => t.threads[who] }));
+vi.mock('../../core/chat/threads', async (orig) => ({ ...(await orig<typeof import('../../core/chat/threads')>()), threadOf: (t: { threads: Record<string, unknown> }, who: string) => t.threads[who] }));
 vi.mock('../../core/chat/partnerText', async (orig) => {
   const real = await orig<typeof import('../../core/chat/partnerText')>();
   return {

@@ -33,7 +33,7 @@ import { loadMoodNotes } from '../../core/town/moodStore';
 import { marriedLife, sceneMemory } from '../../core/town/romance';
 import { scenePath } from '../../core/town/romanceBranch';
 import { loadChatThreads } from '../../core/chat/store';
-import { threadOf } from '../../core/chat/threads';
+import { saidAt, threadOf } from '../../core/chat/threads';
 import type { ChatThreads } from '../../core/chat/types';
 import type { MoodNotes } from '../../core/town/moodNotes';
 import type { MaxClock } from '../../core/town/maxDrama';
@@ -371,7 +371,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const drama = maxChatNote(who, life, now, clock);
   const confronted = confrontNote(life, who, union, now);
   const { standing, since } = standingOf(life, who, now, (e) => Math.floor(clock.since(e) / GAME_DAY_MS));
-  const breakup = breakupNote(rec, !!rec && threadOf(threads, who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
+  const breakup = breakupNote(rec, !!rec && threadOf(threads, who).msgs.some((m) => m.from === 'them' && saidAt(m) > rec.at));
   // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
   const mood = personMood({ who, now, life, married: marriedLife(life, now), threads, notes: env?.notes ?? loadMoodNotes(), hearts, progress });
   const feeling = feelingOf(mood, who, life.profile?.name || 'the learner', chatName, meeting?.medium, talkPlace(who));

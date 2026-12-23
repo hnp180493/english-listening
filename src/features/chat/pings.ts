@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadPartnerSchedule, threadBusy, waitsForReply } from '../../core/chat/partnerText';
 import { unreadCount } from '../../core/chat/pings';
 import { useChatThreads } from '../../core/chat/store';
-import { threadOf } from '../../core/chat/threads';
+import { saidAt, threadOf } from '../../core/chat/threads';
 import type { ChatThreads } from '../../core/chat/types';
 import { gameNow } from '../../core/town/gameClock';
 import type { TownLife } from '../../core/town/life';
@@ -34,7 +34,7 @@ export function anyPing(p: ChatPings): boolean {
  */
 function lastWrote(threads: ChatThreads, who: string): { me?: number; them?: number } {
   const msgs = threadOf(threads, who).msgs;
-  const lastOf = (from: 'me' | 'them') => [...msgs].reverse().find((m) => m.from === from)?.at;
+  const lastOf = (from: 'me' | 'them') => msgs.filter((m) => m.from === from).map(saidAt).pop();
   return { me: lastOf('me'), them: lastOf('them') };
 }
 

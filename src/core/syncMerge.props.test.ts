@@ -391,6 +391,7 @@ describe('merger laws', () => {
       at: T0 + i * 10,
       from: i % 2 ? 'them' : 'me',
       text: pick(['hi', 'Hey there', 'I go to park yesterday']),
+      ...(maybe(0.4) ? { said: pick<unknown>([T0 - 30, T0 + i * 10 - 5, 'x', -1]) } : {}),
       ...(maybe(0.6) ? { react: pick<unknown>([{ r: 'heart', at: T0 + 200 }, { r: 'laugh', at: T0 + 200 }, { r: '', at: T0 + 300 }, { r: 'like', at: T0 + 400 }, { r: 'party', at: T0 + 500 }, 'x']) } : {}),
       ...(i % 2 === 0 && maybe(0.3) ? { ended: pick<unknown>(['happy', 'sad', 'nope']) } : {}),
       ...(maybe(0.4) ? { voice: pick<unknown>([{ open: 0 }, { open: T0 + 60 }, { open: T0 + 80 }, { open: 'x' }, 3]) } : {}),
@@ -595,7 +596,7 @@ describe('restoreLost: only what theirs has no version of comes back', () => {
     'town-cafe': [mergeCafe, (v) => [['skill', v.skill]]],
     'town-ear': [mergeEar, () => []],
     'chat-memory': [mergeMemory, (v) => rows(v.people, (p, who) => [[who + ' summary', p.summary], [who + ' story', p.story], ...p.notes.map((n: Any) => [who + ' note ' + n.id, n])])],
-    'chat-threads': [mergeChats, (v) => rows(v.threads, (t, who) => t.msgs.flatMap((m: Any) => ['text', 'mood', 'photo', 'review', 'ended'].map((k) => [who + ' ' + m.id + k, m[k]])))],
+    'chat-threads': [mergeChats, (v) => rows(v.threads, (t, who) => t.msgs.flatMap((m: Any) => ['text', 'said', 'mood', 'photo', 'review', 'ended'].map((k) => [who + ' ' + m.id + k, m[k]])))],
     'writing-notes': [mergeNotes, (v) => v.notes.flatMap((n: Any) => ['who', 'text', 'fixed', 'mistakes'].map((k) => [n.id + ' ' + k, n[k]]))],
   };
   /** Not brought back on purpose: a memory note (dropped at its cap), and what a "clear" made there covers. */

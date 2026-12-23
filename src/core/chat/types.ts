@@ -70,7 +70,10 @@ export interface ChatPhoto {
 export interface ChatMsg {
   /** `<at base36>-<random>`: unique, never changed. */
   id: string;
+  /** Its place in the thread: later than everything that was there (./store appendMessages). */
   at: number;
+  /** When it was really said by the clock of the machine it was said on, where `at` had to be later than that (./threads saidAt). */
+  said?: number;
   from: 'me' | 'them';
   text: string;
   /** Their reply's face. */

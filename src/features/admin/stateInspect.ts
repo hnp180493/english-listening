@@ -9,7 +9,7 @@ import { chatSystem, type ChatRelation } from '../../core/chat/prompt';
 import { memoryForPrompt } from '../../core/chat/send';
 import { liveMemory, memoryOf, type ChatMemory } from '../../core/chat/memory';
 import type { ChatThreads } from '../../core/chat/types';
-import { threadOf } from '../../core/chat/threads';
+import { saidAt, threadOf } from '../../core/chat/threads';
 import { clockMinutes, GAME_DAY_MS } from '../../core/town/clockMath';
 import { affectionTarget, declineOf, declineUntil, type DeclineWhy } from '../../core/town/affection';
 import { heartCap } from '../../core/town/drama';
@@ -427,7 +427,7 @@ export function explainPerson(i: StateInput): StateView {
   const mem = memoryOf(i.memory, who);
   const withMem = ctx ? { ...ctx, memory: memoryForPrompt(mem, ctx.since, now) } : null;
   const thread = threadOf(i.threads, who);
-  const lastText = thread.msgs.length ? thread.msgs[thread.msgs.length - 1].at : null;
+  const lastText = thread.msgs.length ? saidAt(thread.msgs[thread.msgs.length - 1]) : null;
 
   const guide = withHeartCap((id, at) => heartCap(life, id, at), () => guideOf(i, clock));
 
