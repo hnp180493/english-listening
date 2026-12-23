@@ -10,7 +10,7 @@ import { loadTownLife } from '../town/lifeStore';
 import { cardWorthy, liveNotes, plain, WRITE_PREFIX } from './notes';
 import { chanceAfter, pickOldMistake, sameDay, sameSlip, type OldChance, type OldMistake, type OldVerdict } from './returning';
 import { loadChatThreads, loadWritingNotes, markWritingNote } from './store';
-import { threadOf } from './threads';
+import { saidHere, threadOf } from './threads';
 import type { WritingNote } from './types';
 
 /** The names of the town, of Westbay and the learner's own: what holds one is somebody's story, not sent to somebody else. */
@@ -81,8 +81,8 @@ const held = new Map<string, OldChance & { last: number }>();
  */
 export function oldChanceInThread(who: string, now: number, rnd?: () => number): OldChance {
   const cur = held.get(who);
-  const mine = threadOf(loadChatThreads(), who).msgs.filter((m) => m.from === 'me');
-  const last = Math.max(cur?.last ?? 0, mine[mine.length - 1]?.at ?? 0);
+  const mine = threadOf(loadChatThreads(), who).msgs.filter((m) => m.from === 'me').map((m) => saidHere(m, now));
+  const last = Math.max(cur?.last ?? 0, mine[mine.length - 1] ?? 0);
   const on = now - last < TALK_GAP_MS;
   const next: OldChance = !on ? { old: oldMistakeNow(now, rnd), hints: 0 } : cur?.old && standsStill(cur.old.id, now) ? { old: cur.old, hints: cur.hints } : { old: null, hints: 0 };
   held.set(who, { ...next, last: now });

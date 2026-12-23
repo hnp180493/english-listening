@@ -196,6 +196,37 @@ describe('sendChatMessage', () => {
     expect(threadBusy({ me: saidAt(msgs().find((m) => m.text === 'I am so sorry')!) }, T0 + 13 * MIN)).toBe(false);
   });
 
+  it('made up on one machine, the texts of the other whose clock is ahead do not bring the quarrel back on either', async () => {
+    const { send } = await load();
+    const mood = await import('../town/moodStore');
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    const MIN = 60_000;
+    const AHEAD = 10 * MIN;
+    const answer = (face: string) => mockChat(() => geminiStream(`Answer\n@@REVIEW@@\n{"mood":"${face}"}`));
+    answer('angry');
+    await send.sendChatMessage(ctx, 'You are stupid', { now: () => T0 + AHEAD });
+    expect(mood.moodNow('park', T0 + AHEAD + 1000).decline).toBe('texts');
+    // on the machine with the right clock: two warm answers
+    answer('happy');
+    for (const m of [2, 3]) await send.sendChatMessage(ctx, 'I love your new haircut', { now: () => T0 + m * MIN });
+    for (const m of [4, 9, 11, 30, 100]) expect(mood.moodNow('park', T0 + m * MIN).decline, String(m)).toBeNull();
+    expect(mood.moodNow('park', T0 + 5 * MIN + AHEAD).decline).toBeNull();
+  });
+
+  it('how long ago the last message was: right on the machine it was said on, and no "good while" on one that is ahead', async () => {
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    const MIN = 60_000;
+    for (const [at, long] of [[T0 + 63 * MIN, false], [T0 + 41 * MIN, true]] as const) {
+      stubStorage();
+      const { send, store } = await load();
+      store.appendMessages('park', [{ id: 'old-1', at: T0 + 60 * MIN, from: 'them', text: 'How are you?' }]);
+      const { turns } = mockChat(() => geminiStream('Sure!\n@@REVIEW@@\n{"mood":"happy"}'));
+      await send.sendChatMessage(ctx, 'See you tonight at eight!', { now: () => T0 + MIN });
+      await send.sendChatMessage(ctx, 'What will you wear?', { now: () => at });
+      expect(JSON.stringify(turns[1].body).includes('is long past'), String(long)).toBe(long);
+    }
+  });
+
   it('a note deleted soon after a "Quên hết" that is ahead of this clock stays deleted', async () => {
     const { store } = await load();
     const T0 = Date.UTC(2026, 11, 20, 12);

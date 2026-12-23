@@ -15,7 +15,7 @@ import { splitReply } from './rhythm';
 import { noteAgo } from './ago';
 import { storyDaysOld } from '../town/storyClock';
 import { liveMemory, memoryOf, memoryRefs, notesToShow, parseMemoryOps, tidyNote, type PersonMemory } from './memory';
-import { chatWindow, MESSAGE_MAX, newMsgId, saidAt } from './threads';
+import { chatWindow, MESSAGE_MAX, newMsgId, saidAt, saidHere } from './threads';
 import { faceWords } from './face';
 import { threadTurns, type TurnStore } from './turns';
 import { UPSET_MOODS } from '../town/mood';
@@ -115,7 +115,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const refs = memoryRefs(memoryOf(loadChatMemory(), ctx.who));
   // (the texts they sent before the learner's first message in the window: chatMessages leaves them out)
   const opened = openingTexts(window);
-  const quiet = face || !window.length ? null : quietLine(saidAt(window[window.length - 1]), sentAt);
+  const quiet = face || !window.length ? null : quietLine(saidHere(window[window.length - 1], sentAt), sentAt);
   // whether they may answer this with no text at all, and whether it closes the talk (./reactions; docs/chat.md §14)
   const ending: Ending = { wordless: face ? 'no' : wordlessFor(text, window, ctx.feeling), closing: closingOf(text, window) };
   // an old mistake is no matter for somebody who is cross or badly hurt, or for a goodbye (./returning)

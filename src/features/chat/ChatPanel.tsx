@@ -11,7 +11,7 @@ import { CATEGORY_LABEL } from '../../core/chat/notes';
 import { useChatThreads } from '../../core/chat/store';
 import { REACTION_EMOJI } from '../../core/chat/reactions';
 import { voiceView } from '../../core/chat/voice';
-import { lastAt, saidAt, threadOf } from '../../core/chat/threads';
+import { lastAt, threadOf } from '../../core/chat/threads';
 import { useTownLife } from '../../core/town/lifeStore';
 import { useTownProgress } from '../../core/town/store';
 import { useTownUi } from '../town/townUi';
@@ -162,8 +162,8 @@ function ContactList({ people, now, onOpen, partners, active = null }: { people:
   const rows = useMemo(() => {
     const order = new Map(people.map((p, i) => [p, i]));
     // the newest conversation first, like a messenger (owner 2026-12-19: "chat nhân vật cần hiện theo người chat gần nhất")
-    return [...people].sort((a, b) => lastAt(threads, b) - lastAt(threads, a) || Number(partners.includes(b)) - Number(partners.includes(a)) || (order.get(a) ?? 0) - (order.get(b) ?? 0));
-  }, [people, partners, threads]);
+    return [...people].sort((a, b) => lastAt(threads, b, now) - lastAt(threads, a, now) || Number(partners.includes(b)) - Number(partners.includes(a)) || (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  }, [people, partners, threads, now]);
   return (
     <ul className="chat-contacts" aria-label="Người bạn có thể nhắn">
       {rows.map((who) => {
@@ -196,7 +196,7 @@ function ContactList({ people, now, onOpen, partners, active = null }: { people:
                   <span className="chat-contact-last is-empty">Chưa nhắn tin</span>
                 )}
               </span>
-              {last && <span className="chat-contact-when meta">{shortWhen(saidAt(last), now)}</span>}
+              {last && <span className="chat-contact-when meta">{shortWhen(lastAt(threads, who, now), now)}</span>}
               {unread > 0 && <span className="chat-contact-dot" aria-hidden="true" />}
               <Icon icon={ChevronRight} size={16} className="chat-contact-go" />
             </button>
