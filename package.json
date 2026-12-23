@@ -16,7 +16,7 @@
     "portraits": "node scripts/portraits.mjs",
     "cg": "node scripts/cg.mjs",
     "look": "node scripts/town-look.mjs",
-    "audio:test": "node --test scripts/generate-audio.test.mjs scripts/whisper-align.test.mjs"
+    "audio:test": "node --test scripts/generate-audio.test.mjs scripts/whisper-align.test.mjs scripts/spot-cut.test.mjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.0",

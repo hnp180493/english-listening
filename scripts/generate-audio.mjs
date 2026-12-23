@@ -63,7 +63,8 @@
  *   4 batch jobs still pending or unreadable (run again later; nothing is paid twice) ·
  *   5 bundle pack failed cut/check — owner reviews <work>/bundle-halt.* before gen continues · 130 interrupted.
  */
-import { appendFile, mkdir, readdir, readFile, rename, stat, unlink } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, unlink } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import {
   DEFAULT_KBPS,
@@ -71,6 +72,7 @@ import {
   DEFAULT_WORK_DIR,
   MANIFEST_VERSION,
   MPEG2_KBPS,
+  bundleAnalysis,
   createLimiter,
   encodeMp3,
   estimateSeconds,
@@ -102,6 +104,7 @@ import {
   writeFileAtomic,
   writeJsonAtomic,
 } from './audio-lib.mjs'
+import { heardAlone, heardExactly, heardMore, isSpotClip, loudRuns, placeSpots, SPOT_STYLE_EXTRA, spotLine, spotPiece, unchainSpots } from './spot-cut.mjs'
 import { WHISPER_LINE_SIM } from './whisper-align.mjs'
 
 /** Joiner inside a bundled TTS text (blank lines; style asks for ~2 s silence — not spoken as "dot"). */
@@ -287,9 +290,12 @@ export function parseArgs(argv) {
   return o
 }
 
-/** Group key: same Gemini voice + style (accent already baked into style) so one TTS call can speak the pack. */
+/**
+ * Group key: same Gemini voice + style (accent already baked into style) so one TTS call can speak the pack. The
+ * study-spots lines are packed only with each other: they are asked for and cut their own way (spot-cut.mjs).
+ */
 export function bundleGroupKey(clip) {
-  return `${clip.voice || ''}\0${clip.style || ''}`
+  return `${clip.voice || ''}\0${clip.style || ''}${isSpotClip(clip) ? '\0spots' : ''}`
 }
 
 /**
@@ -332,7 +338,10 @@ export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS, solo = nul
       cur = []
       chars = 0
     }
-    for (const c of list) {
+    // lines cut from one sentence never side by side: the voice would read the sentence (spot-cut.mjs unchainSpots)
+    const alone = list.filter((c) => solo?.has(c.key))
+    const ordered = isSpotClip(list[0]) ? [...alone, ...unchainSpots(list.filter((c) => !solo?.has(c.key)), size)] : list
+    for (const c of ordered) {
       if (solo?.has(c.key)) {
         packs.push([c])
         continue
@@ -414,6 +423,7 @@ export function playOrder(clips, optional, firstVoices = FIRST_VOICES) {
 export function bundleRequest(clips) {
   // one line alone (--solo-after): asked for as a clip made alone is, without the pause rule of a pack
   if (clips.length === 1) return { text: clips[0].text, style: clips[0].style }
+  if (clips.every(isSpotClip)) return { text: clips.map((c) => spotLine(c.text)).join(BUNDLE_SEP), style: `${clips[0].style} ${SPOT_STYLE_EXTRA}`.trim() }
   return {
     text: clips.map((c) => c.text).join(BUNDLE_SEP),
     style: `${clips[0].style} ${BUNDLE_STYLE_EXTRA}`.trim(),
@@ -649,6 +659,11 @@ export async function run(argv, env = process.env) {
     if (n) await log(`${n} câu bị trả về ≥ ${opts.soloAfter} lần (packs/left): tạo lẻ, mỗi câu một yêu cầu.`)
   }
   missing = playOrder(missing, optional)
+  // a study-spots pack is kept only after Whisper heard each piece again, which only --cut-packs does
+  if (opts.bundle >= 2 && !opts.raw && missing.some(isSpotClip)) {
+    await log(`${missing.filter(isSpotClip).length} câu study-spots: gói của nhóm này chỉ tạo với --raw rồi --cut-packs, lần chạy này bỏ qua.`)
+    missing = missing.filter((c) => !isSpotClip(c))
+  }
   // With --bundle, --limit caps TTS requests (packs) later; without it, --limit still caps clips.
   if (Number.isFinite(opts.limit) && !(opts.bundle >= 2)) missing = missing.slice(0, opts.limit)
 
@@ -873,6 +888,8 @@ export async function run(argv, env = process.env) {
     }
     /** packs the silence splitter refused, for Whisper: { name, base, meta, lines, why } */
     const unsure = []
+    /** packs of study-spots lines: never cut by silence (spot-cut.mjs says why) */
+    const spots = []
     for (const name of names) {
       const base = name.slice(0, -'.json'.length)
       const meta = await readJson(join(fromDir, name), null)
@@ -884,6 +901,10 @@ export async function run(argv, env = process.env) {
       const pcm = await readPack(base)
       if (!pcm) {
         await leave(name, base, meta, lines, 'không đọc được WAV của gói')
+        continue
+      }
+      if (lines.every(isSpotClip)) {
+        spots.push({ name, base, meta, lines })
         continue
       }
       const parts = splitBundleSpeech(pcm.samples, pcm.sampleRate, lines.map((c) => c.text), { padMs: BUNDLE_PAD_MS })
@@ -940,6 +961,64 @@ export async function run(argv, env = process.env) {
         continue
       }
       if (await keep(u.name, u.base, { ...u.meta, why: u.meta.why ?? u.why }, u.lines, parts, pcm.sampleRate, `Whisper, khớp ≥ ${Math.min(...al.lines.map((l) => l.sim)).toFixed(2)}`)) rescued++
+    }
+    // study-spots: each line where Whisper heard exactly its words between two long quiets, then each piece heard again
+    // alone (a second model when the first does not write the line): kept only when it says the line and nothing else
+    if (spots.length) {
+      const dir = await mkdtemp(join(tmpdir(), 'nna-spots-'))
+      const hear = (jobs, model) => whisperWords(jobs, { model, python: env.WHISPER_PYTHON || undefined, modelsDir: env.WHISPER_MODELS_DIR || undefined })
+      try {
+        if (!opts.whisper) throw new Error('chạy với --no-whisper')
+        await log(`Whisper (${opts.whisperModel}) nghe ${spots.length} gói study-spots, rồi nghe lại từng mảnh…`)
+        const whole = await hear(spots.map((u) => ({ id: u.base, wav: join(fromDir, `${u.base}.wav`) })), opts.whisperModel)
+        const jobs = []
+        for (const u of spots) {
+          const texts = u.lines.map((c) => c.text)
+          const pcm = await readPack(u.base)
+          const an = bundleAnalysis(pcm.samples, pcm.sampleRate, texts)
+          const runs = an ? loudRuns(an) : []
+          u.sampleRate = pcm.sampleRate
+          u.places = placeSpots(texts, runs, whole.get(u.base))
+          // Gemini stopped in the middle of a sound: the last piece has no tail
+          if (packEndsAbruptly(pcm.samples, pcm.sampleRate)) u.places = u.places.map((p) => (p.by && p.to === runs.length ? { why: 'gói dừng giữa tiếng, câu cuối cụt' } : p))
+          u.parts = u.places.map((p) => (p.by ? spotPiece(pcm.samples, pcm.sampleRate, an, runs, p, { padMs: BUNDLE_PAD_MS }) : null))
+          for (const [i, part] of u.parts.entries()) {
+            if (!part) continue
+            const wav = join(dir, `${jobs.length}.wav`)
+            await writeFileAtomic(wav, app.wav.pcmToWav(int16ToBytes(part), { sampleRate: pcm.sampleRate, channels: 1, bitsPerSample: 16 }))
+            jobs.push({ id: `${u.base}#${i}`, wav, text: texts[i] })
+          }
+        }
+        const first = await hear(jobs, opts.whisperModel)
+        const again = jobs.filter((j) => !heardExactly(j.text, first.get(j.id)) && !heardMore(j.text, first.get(j.id)))
+        const second = await hear(again, opts.whisperModel === 'base.en' ? WHISPER_MODEL : 'base.en')
+        const said = (words) => (words ?? []).map((x) => x.w).join(' ')
+        for (const u of spots) {
+          const off = []
+          const doubt = u.places.map((p, i) => {
+            if (!p.by) return p.why
+            const id = `${u.base}#${i}`
+            if (heardAlone(u.lines[i].text, first.get(id), second.get(id))) return null
+            off.push(`câu ${i + 1} "${u.lines[i].text}" → nghe "${[first, second].map((h) => said(h.get(id))).filter(Boolean).join('" / "')}"`)
+            return 'nghe lại một mình không ra đúng chữ'
+          })
+          for (const o of off) {
+            offHeard.push(`${u.base}: ${o}`)
+            await log(`  [Whisper nghe khác chữ] ${u.base}: ${o}`)
+          }
+          const why = doubt.flatMap((d, i) => (d ? [`câu ${i + 1} "${u.lines[i].text}": ${d}`] : [])).join('; ')
+          const only = new Set(doubt.flatMap((d, i) => (d ? [] : [i])))
+          const meta = { ...u.meta, ...(why ? { why } : {}), ...(off.length ? { heardOff: off } : {}) }
+          if (why && !(opts.perLine && only.size)) await leave(u.name, u.base, meta, u.lines, why)
+          else await keep(u.name, u.base, meta, u.lines, u.parts, u.sampleRate, `Whisper nghe cả gói rồi nghe lại từng câu${why ? `; bỏ ${why}` : ''}`, why ? only : null)
+        }
+      } catch (e) {
+        // nothing is known against these packs: they wait where they are, not counted as refused
+        packsLeft += spots.length
+        await log(`${spots.length} gói study-spots cần Whisper để cắt, vẫn chờ trong ${fromDir}: ${e.message}`)
+      } finally {
+        await rm(dir, { recursive: true, force: true }).catch(() => undefined)
+      }
     }
     if (!dry) await writeManifest()
     await log(
