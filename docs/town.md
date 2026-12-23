@@ -6042,7 +6042,7 @@ only when asked: the horse summoned, four sides close up, a canter, getting off 
     either: never held in a wall it was put into).
   - 2026-12-23 (owner, on a phone: "nhấn giữ màn hình nhân vật không di chuyển nữa"): with its nose at a hedge that wait
     never ended. The turn did not fit, so it did not turn, so it did not move, whatever way the finger or the keys said
-    (measured in Westbay from where a ride had stopped: 208 of the 434 ways open on foot). Now, after `RIDE_STUCK` 0.2 s
+    (measured in Westbay from where a ride had stopped: 208 of the 434 ways open on foot). Now, after `RIDE_STUCK` (0.2 s then)
     it takes the heading nearest to the one asked for (60° at most to a side) along which the whole horse fits a
     little further on, and until it is there only the rider's circle is held to the walls (`TownSim.rideOut`). Ridden
     straight at a wall it still stops with its muzzle at it.
@@ -6060,6 +6060,22 @@ only when asked: the horse summoned, four sides close up, a canter, getting off 
   through bit, side of the neck and hand (piecewise Hermite, no kink at `REIN_VIA`). A test keeps each rein on its own
   side and close by the neck (horseTack.test.ts). `npm run look -- --only ride` adds two shots from just behind the
   rider's shoulder (`ride-stand-rider-right`, `ride-stand-rider-left`), the view the owner saw it from.
+- **It jerked against things** (owner, 2026-12-24: "chạy ngựa trong thành phố tông vào cảnh vật này nọ nó cứ giật giật
+  khó chịu quá"). The way on was found for the rider's circle alone; then the head or the rump did not fit there, so the
+  step was refused, or the whole horse was put aside at once (up to 0.36 tile in a frame), its pace cut to nothing, and
+  0.2 s later let out again: over and over. Now the horse goes as ONE body (`engine/rideMove.ts`, `TownSim.moveLong`;
+  feet, bikes and cars keep `move`):
+  - it looks ahead by its own length and a bit more the faster it goes (`rideAhead`), and bears off, eased, before it
+    touches: past a tree, a corner, somebody standing, along a wall met aslant. Not round a car (ridden into, it is hit
+    as before) and not when ridden straight at a wall: there it goes up to it and stands;
+  - what it touches all the same it slides along with its whole body (`rideGo`, `rideTurn`), never further than its
+    pace and never back the way it came; held, its pace eases down instead of dropping;
+  - `rideOut` (above) is left for a real nook: after 0.3 s, once for a place and a way, and only where somebody on
+    foot would get by.
+  - Measured by script, 150 rides of 2.5 s straight at Westbay's things at 7.2 tiles/s, old and new: stood and set off
+    again 642 times, now 33; longest move aside in one frame 0.36 tile, now 0.15; still standing at the end 74 rides,
+    now 33 (a bike: 36). The town: 389, now 5. `rideMove.test.ts` keeps it so. Nobody has watched it move.
+  - Not touched: a bike or a car rounding things turns a little left and right the same quick way its circle finds.
 
 ## 52. Fewer hitches in the town and Westbay (2026-12-22)
 

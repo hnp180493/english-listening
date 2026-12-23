@@ -81,12 +81,12 @@ describe('a horse ridden has a body', () => {
 
 // (owner, 2026-12-23: a horse ridden into something in Westbay is shouted at; streets/streetsWorld.ts)
 describe('a horse ridden into something counts as hitting it', () => {
-  /** Ridden east for two seconds: whether `hit` was ever true while the "at speed" window was open. */
-  function ride(t: TownSim, hit: (t: TownSim, pace: Pace, dt: number) => boolean): boolean {
+  /** Ridden east for `secs` seconds: whether `hit` was ever true while the "at speed" window was open. */
+  function ride(t: TownSim, hit: (t: TownSim, pace: Pace, dt: number) => boolean, secs = 2): boolean {
     let pace = freshPace(t.placed);
     let any = false;
     t.steer({ x: 1, y: 0 });
-    for (let k = 1; k <= 120; k++) {
+    for (let k = 1; k <= secs * 60; k++) {
       const dt = 1 / 60;
       t.update(dt);
       pace = paceStep(pace, t.player, k * dt, dt, t.placed);
@@ -101,7 +101,8 @@ describe('a horse ridden into something counts as hitting it', () => {
     for (const withParts of [true, false]) {
       const t = rider(true);
       t.extraBodies = [{ ...car, gap: CAR_BODY_GAP }];
-      expect(ride(t, (s) => touching(s.player, PLAYER_RADIUS, withParts ? s.rideParts() : [], car, CAR_BODY_GAP + 0.12))).toBe(withParts);
+      // (as it meets it: since 2026-12-24 the horse then slides along the car, and the rider comes alongside)
+      expect(ride(t, (s) => touching(s.player, PLAYER_RADIUS, withParts ? s.rideParts() : [], car, CAR_BODY_GAP + 0.12), 0.85)).toBe(withParts);
     }
   });
 

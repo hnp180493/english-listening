@@ -15,6 +15,7 @@
 import type { MoodSign } from '../../../core/town/moodEffects';
 import { BODY_RADIUS, distanceTo, inside as isInside, pushOut, walkWorld, type WalkState } from '../../../core/town/colliders';
 import type { CropStage } from '../../../core/town/farm';
+import { rideAhead, rideGo, rideTurn, RideView, type RideAim } from './rideMove';
 import { canStep, findPath, lineFits, nearestWalkable, NEIGHBOURS, onDeck, onLand, sameTile, shoreStop, solidsNear, STEP_STRAIGHT, walkable, WATER, waterEdge } from '../../../core/town/map';
 import { GROW_ALL, standStep } from '../../../core/town/grow';
 import { TOWN_WORLD, type ActivitySpot, type Collider, type ActivitySpotId, type PlaceId, type Seat, type Tile, type TownWorld, type WorldPlace } from '../../../data/townWorld';
@@ -467,10 +468,25 @@ export interface RidePart {
   r: number;
 }
 
-/** Turning on the spot, a long body ridden may shift this far along its new way to fit (a horse pivots; tiles). */
-const RIDE_PIVOT = [0.08, -0.08, 0.16, -0.16, 0.24, -0.24];
-/** A long body ridden that has not moved for this long while told to go is looked a way out for (TownSim.rideOut). */
-const RIDE_STUCK = 0.2;
+/** Turning, a long body ridden is moved off what its head and rump sweep into at this pace at most (tiles a second). */
+const RIDE_GIVE = 3.5;
+/** How far before its head it looks (tiles): this, and as much again as it covers in RIDE_LOOK_FOR seconds. */
+const RIDE_LOOK = 0.35;
+const RIDE_LOOK_FOR = 0.14;
+/** How quickly it bears off for something ahead, and comes back to the way asked for past it (radians a second). */
+const RIDE_BEAR = 9;
+const RIDE_BACK = 3;
+/** …eased: about this long to settle on it, and to start turning (s). */
+const RIDE_EASE = 0.05;
+const RIDE_EASE_IN = 0.03;
+/** It reaches its full pace in this many seconds (a horse gathers itself; the feet's PLAYER_ACCEL was a jerk at 7 tiles/s). */
+const RIDE_ACCEL = 0.3;
+/** Held by something, it slows to what it really covers over about this many seconds. */
+const RIDE_CHECK = 0.12;
+/** A long body ridden that has not moved for this long while there is a way on is let out (TownSim.rideOut)… */
+const RIDE_STUCK = 0.3;
+/** …at this pace at most (tiles a second). */
+const RIDE_OUT_PACE = 1.6;
 /** The ways a stuck ride tries, off the way asked for (radians, nearest first), and how far on it must fit (tiles). */
 const RIDE_OUT_TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05];
 const RIDE_OUT_AHEAD = [0.4, 0.8, 1.2, 1.6];
@@ -3257,6 +3273,13 @@ export class TownSim {
 
   /** How long the long body ridden has stood while told to go (rideOut). */
   private rideStill = 0;
+  /** What it does about what is ahead of it (rideMove.ts), and whether it turned in the last frame. */
+  private rideAim: RideAim = { side: 0, off: 0, shut: false };
+  private rideBear = 0;
+  private rideBearing = 0;
+  /** Where it was last let out of a tight place, and the way asked for then. */
+  private rideTried: { x: number; y: number; asked: number } | null = null;
+  private rideTurned = false;
   /** The way out it is taking: its heading, the way that was asked for, the seconds left. */
   private rideWay: { yaw: number; asked: number; left: number } | null = null;
 
@@ -3267,7 +3290,7 @@ export class TownSim {
    * only the rider's circle is held to the walls. No such heading (ridden straight at a wall): it stands, as before.
    * Returns the way to go this frame; `rideWay` is set while it is getting out.
    */
-  private rideOut(want: Pt2, dt: number, bodies: readonly Body[]): Pt2 {
+  private rideOut(want: Pt2, dt: number, bodies: readonly Body[], shut: boolean): Pt2 {
     const p = this.player;
     const asked = Math.atan2(want.y, want.x);
     const out = this.rideWay;
@@ -3277,9 +3300,15 @@ export class TownSim {
       const there = Math.abs(angleTo(yaw, out.yaw)) < 0.1 && this.rideFits(p.x, p.y, yaw, bodies);
       if (there || out.left <= 0 || Math.abs(angleTo(out.asked, asked)) > 0.6) this.rideWay = null;
     } else {
-      this.rideStill = p.v < 0.15 ? this.rideStill + dt : 0;
+      this.rideStill = p.v < 0.15 && !this.rideTurned ? this.rideStill + dt : 0;
       if (this.rideStill >= RIDE_STUCK) {
         this.rideStill = 0;
+        // straight at a wall, where nobody on foot would get on either, it stands; and once let out here that way, not
+        // again (out along something, back into it, out again)
+        const last = this.rideTried;
+        if (last && Math.hypot(last.x - p.x, last.y - p.y) < 0.6 && Math.abs(angleTo(last.asked, asked)) < 0.5) return want;
+        if (shut && !this.walksOn(want, bodies)) return want;
+        this.rideTried = { x: p.x, y: p.y, asked };
         for (const turn of RIDE_OUT_TURNS) {
           const yaw = asked + turn;
           const c = Math.cos(yaw);
@@ -3298,6 +3327,21 @@ export class TownSim {
     return way ? { x: Math.cos(way.yaw), y: Math.sin(way.yaw) } : want;
   }
 
+  /** Somebody on foot going `want` from here gets on past where a ride's head reaches (a wall ahead: they do not). */
+  private walksOn(want: Pt2, bodies: readonly Body[]): boolean {
+    let at: Pt2 = this.player;
+    let side = 0;
+    const nose = Math.max(PLAYER_RADIUS, ...(this.rideBody ?? []).map((q) => q.along + q.r));
+    for (let i = 0; i < 12; i++) {
+      const way = wayAlong(at.x, at.y, want, PLAYER_RADIUS, this.world, bodies, side);
+      if (way.blocked) return false;
+      side = way.round ?? 0;
+      at = moveCircle(at.x, at.y, way.move.x * 0.16, way.move.y * 0.16, PLAYER_RADIUS, this.world, bodies);
+      if ((at.x - this.player.x) * want.x + (at.y - this.player.y) * want.y > nose + 0.1) return true;
+    }
+    return false;
+  }
+
   /**
    * The player's own motion (docs/town.md §7 "Moving about"), for the keys and a click walk alike: `want` is the way to
    * go (a unit vector; null = stop where you are), `top` the pace, `brake` a cap on it (the distance left of a click
@@ -3311,13 +3355,7 @@ export class TownSim {
     let yaw = p.yaw ?? octAngle(p.oct);
     let dir: Pt2 = { x: Math.cos(yaw), y: Math.sin(yaw) };
     let goal = 0;
-    if (want && this.rideBody) want = this.rideOut(want, dt, bodies);
-    else {
-      this.rideStill = 0;
-      this.rideWay = null;
-    }
-    // (on its way out of a tight place, a horse's head and rump may brush what is there: rideOut)
-    const long = !!this.rideBody && !this.rideWay;
+    if (this.rideBody) return this.moveLong(dt, want, top, brake, reach, keys, bodies);
     if (want) {
       const way = wayAlong(p.x, p.y, want, PLAYER_RADIUS, this.world, bodies, this.roundSide);
       this.roundSide = way.round ?? 0;
@@ -3348,46 +3386,119 @@ export class TownSim {
     const rate = !want ? fast / (PLAYER_STOP + slide) : goal < this.drive ? fast / ((brake < Infinity ? PLAYER_STOP : PLAYER_ARRIVE) + slide) : top / PLAYER_ACCEL;
     this.drive = goal > this.drive ? Math.min(goal, this.drive + rate * dt) : Math.max(goal, this.drive - rate * dt);
     if (this.drive < 1e-4) this.drive = 0;
-    // a long body ridden turns only where it fits: pivoting a little along its new way if that fits, else not at all
-    // (unless it did not fit facing the old way either: never held in a wall it was put into)
-    const was0 = p.yaw ?? octAngle(p.oct);
-    if (long && yaw !== was0 && !this.rideFits(p.x, p.y, yaw, bodies) && this.rideFits(p.x, p.y, was0, bodies)) {
-      const c = Math.cos(yaw);
-      const s = Math.sin(yaw);
-      const shift = RIDE_PIVOT.find((k) => wallsFree(p.x + c * k, p.y + s * k, PLAYER_RADIUS, this.world, null) && bodies.every((o) => Math.hypot(o.x - p.x - c * k, o.y - p.y - s * k) >= o.gap) && this.rideFits(p.x + c * k, p.y + s * k, yaw, bodies));
-      if (shift === undefined) yaw = was0;
-      else {
-        p.x += c * shift;
-        p.y += s * shift;
-        p.tile = tileOf(p);
-      }
-    }
     p.yaw = yaw;
     let moved = 0;
     if (this.drive > 0) {
       const len = Math.min(this.drive * dt, reach);
-      let to = moveCircle(p.x, p.y, dir.x * len, dir.y * len, PLAYER_RADIUS, this.world, bodies);
-      // its head and rump too: where they would go into something, along it one way or the other, or no further
-      if (long && !this.rideFits(to.x, to.y, yaw, bodies) && this.rideFits(p.x, p.y, yaw, bodies)) {
-        const alongX = moveCircle(p.x, p.y, to.x - p.x, 0, PLAYER_RADIUS, this.world, bodies);
-        const alongY = moveCircle(p.x, p.y, 0, to.y - p.y, PLAYER_RADIUS, this.world, bodies);
-        const okX = this.rideFits(alongX.x, alongX.y, yaw, bodies);
-        const okY = this.rideFits(alongY.x, alongY.y, yaw, bodies);
-        const dX = Math.abs(alongX.x - p.x);
-        const dY = Math.abs(alongY.y - p.y);
-        to = okX && (!okY || dX >= dY) ? alongX : okY ? alongY : { x: p.x, y: p.y };
-        if (to.x === p.x && to.y === p.y) this.drive = Math.min(this.drive, 0.5);
-      }
+      const to = moveCircle(p.x, p.y, dir.x * len, dir.y * len, PLAYER_RADIUS, this.world, bodies);
       moved = Math.hypot(to.x - p.x, to.y - p.y);
       p.x = to.x;
       p.y = to.y;
       p.tile = tileOf(to);
     }
+    this.afterMove(dt, moved, yaw, !!want);
+    return moved;
+  }
+
+  /**
+   * The same for something long (a horse, setRideBody): the whole of it goes as one body, looks ahead by its own length
+   * and bears off before it touches, slides along what it does touch, and only straight at a wall does it stand
+   * (rideMove.ts; owner, 2026-12-24: "tông vào cảnh vật này nọ nó cứ giật giật khó chịu quá").
+   */
+  private moveLong(dt: number, want: Pt2 | null, top: number, brake: number, reach: number, keys: boolean, bodies: readonly Body[]): number {
+    const p = this.player;
+    const from = { x: p.x, y: p.y };
+    const parts = this.rideBody ?? [];
+    let yaw = p.yaw ?? octAngle(p.oct);
+    if (want) want = this.rideOut(want, dt, bodies, this.rideAim.shut);
+    else {
+      this.rideStill = 0;
+      this.rideWay = null;
+      this.rideAim = { side: 0, off: 0, shut: false };
+      this.rideBear = this.rideBearing = 0;
+      this.rideTried = null;
+    }
+    // (on its way out of a tight place, its head and rump may brush what is there: rideOut)
+    const out = this.rideWay !== null;
+    const rider: RidePart = { along: 0, r: PLAYER_RADIUS };
+    const body = out ? [rider] : [rider, ...parts];
+    const nose = out ? PLAYER_RADIUS : Math.max(...body.map((q) => q.along + q.r));
+    let view: RideView | null = null;
+    let goal = 0;
+    let way = yaw;
+    let room = Infinity;
+    if (want) {
+      const asked = Math.atan2(want.y, want.x);
+      const look = RIDE_LOOK + top * RIDE_LOOK_FOR;
+      // (round people, not round a car: a car ridden into is hit, streets/streetsWorld.ts)
+      view = new RideView(p.x, p.y, body, look, this.world, bodies, bodies.filter((b) => !this.extraBodies.includes(b)));
+      // (the last few tenths of a click walk go straight onto its end)
+      const end = reach < 0.4;
+      this.rideAim = end ? { side: 0, off: 0, shut: false } : rideAhead(view, asked, nose, look, this.rideAim);
+      const aim = this.rideAim;
+      const more = Math.abs(aim.off) > Math.abs(this.rideBear) || aim.off * this.rideBear < 0;
+      const most0 = more ? RIDE_BEAR : RIDE_BACK;
+      // (eased into and out of: a turn that began and ended at once read as a twitch)
+      const pull = Math.max(-most0, Math.min(most0, (aim.off - this.rideBear) / RIDE_EASE));
+      this.rideBearing += (pull - this.rideBearing) * (1 - Math.exp(-dt / RIDE_EASE_IN));
+      this.rideBear += this.rideBearing * dt;
+      // (straight on again: the next thing is gone round by whichever side is nearer)
+      if (aim.off === 0 && Math.abs(this.rideBear) < 0.05) this.rideAim = { ...aim, side: 0 };
+      const to = asked + this.rideBear;
+      const err = angleTo(yaw, to);
+      const most = PLAYER_TURN * this.grip.turn * (out ? 0.35 : 1) * dt;
+      const turn = Math.max(-most, Math.min(most, err));
+      // straight at a wall it stands as it came, unless it is told another way altogether
+      if (!aim.shut || Math.abs(err) > 1.2) {
+        const at = rideTurn(view, p.x, p.y, yaw, turn, RIDE_GIVE * dt);
+        this.rideTurned = Math.abs(at.yaw - yaw) > 0.02 * dt * 60;
+        yaw = angleTo(0, at.yaw);
+        p.x = at.x;
+        p.y = at.y;
+      } else this.rideTurned = false;
+      const off = Math.abs(angleTo(yaw, to));
+      const gate = Math.max(0, Math.min(1, (Math.cos(off) + 0.6) / 1.1));
+      goal = Math.min((out ? Math.min(top, RIDE_OUT_PACE) : top) * gate, brake);
+      way = end ? asked : yaw;
+      if (aim.shut) {
+        // up to what is there, and no slide along it
+        room = Math.max(0, view.free(yaw, nose + look) + Math.max(...body.map((q) => q.r)) - nose);
+        if (room < 0.01) goal = 0;
+        if (keys) this.pushInto(want, dt);
+      } else this.pushFor = 0;
+    } else this.pushFor = 0;
+    // (a vehicle on a wet road stops later: setGrip)
+    const fast = Math.max(top, this.drive);
+    const rate = !want ? fast / (PLAYER_STOP + this.grip.stop) : goal < this.drive ? fast / ((brake < Infinity ? PLAYER_STOP : PLAYER_ARRIVE) + this.grip.stop) : top / RIDE_ACCEL;
+    this.drive = goal > this.drive ? Math.min(goal, this.drive + rate * dt) : Math.max(goal, this.drive - rate * dt);
+    if (this.drive < 1e-4) this.drive = 0;
+    p.yaw = yaw;
+    if (this.drive > 0) {
+      const len = Math.min(this.drive * dt, reach, room);
+      if (len > 0) {
+        view ??= new RideView(p.x, p.y, body, 0, this.world, bodies, []);
+        const at = rideGo(view, p.x, p.y, yaw, way, len);
+        const went = Math.hypot(at.x - p.x, at.y - p.y);
+        // held by what it slides along: the pace comes down to what it covers, and gathers again from there
+        if (went < len * 0.95 && dt > 0) this.drive += (went / dt - this.drive) * (1 - Math.exp(-dt / RIDE_CHECK));
+        p.x = at.x;
+        p.y = at.y;
+      }
+    }
+    p.tile = tileOf(p);
+    const moved = Math.hypot(p.x - from.x, p.y - from.y);
+    this.afterMove(dt, moved, yaw, !!want);
+    this.placeRideActors();
+    return moved;
+  }
+
+  /** The body after a frame's motion (move, moveLong): its pace, its legs' phase, the octant it faces, whether it stands. */
+  private afterMove(dt: number, moved: number, yaw: number, want: boolean): void {
+    const p = this.player;
     p.v = dt > 0 ? moved / dt : 0;
-    if (this.rideBody) this.placeRideActors();
     p.phase += (moved * Math.PI * 2) / p.stride;
     const was = p.moving;
-    p.moving = this.drive > 0 || !!want;
+    p.moving = this.drive > 0 || want;
     p.stepping = false;
     p.land = null;
     p.starting = false;
@@ -3410,7 +3521,6 @@ export class TownSim {
       p.holdYaw = true;
       p.autoSettle = true;
     }
-    return moved;
   }
 
   /**
