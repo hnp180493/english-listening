@@ -210,7 +210,7 @@ export const JOB_HALF5: JobDoc = {
       ask: [id('q01')],
       notMe: { jun: [id('x-jun')], gus: [id('x-gus')], dev: [id('x-dev')] },
       wrongPerson: 'wrongPerson',
-      greet: [id('d01'), { line: id('d02'), if: COPY_WRONG }, { line: id('d03'), if: COPY_WRONG }, { line: id('d04'), if: { not: COPY_WRONG } }, { line: id('d05'), if: NO_FAY }, { line: id('d10'), if: { all: [KNOWS_FAY, { not: NO_FAY }] } }, { line: id('d06'), if: { any: [{ flag: 'late' }, { note: 'time', is: 'late' }] } }],
+      greet: [id('d01'), { line: id('d02'), if: { note: 'copy', value: 'clean' } }, { line: id('d03'), if: COPY_WRONG }, { line: id('d04'), if: { not: COPY_WRONG } }, { line: id('d05'), if: NO_FAY }, { line: id('d10'), if: { all: [KNOWS_FAY, { not: NO_FAY }] } }, { line: id('d06'), if: { any: [{ flag: 'late' }, { note: 'time', is: 'late' }] } }],
     },
     // a wrong copy or a forgotten Fay: back to the wheel, and back again
     { kind: 'goto', place: 'fay', label: 'Quay lại vòng đu quay', if: { any: [COPY_WRONG, NO_FAY] } },

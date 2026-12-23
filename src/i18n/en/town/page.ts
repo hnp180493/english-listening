@@ -454,7 +454,7 @@ const page: Record<string, string> = {
   'Chưa chắc chỗ nào thì xin nhắc lại đúng chỗ đó.': 'Not sure of something? Ask for just that part again.',
   'Nghe lại cả tin nhắn': 'Play the whole voicemail again',
   'Ghi nhầm chỗ đón: không ai đợi ở đó, Rico phải gọi chỉ lại': 'Wrote down the wrong pickup: nobody was there, Rico had to call back',
-  'Ghi nhầm giờ (hoặc tới muộn): ông khách phải đứng chờ': 'Wrote down the wrong time (or got there late): the passenger had to wait',
+  'Ghi nhầm giờ (hoặc tới muộn)': 'Wrote down the wrong time (or got there late)',
   'Ghi nhầm đường cần tránh: xe Bayline bám theo': 'Wrote down the wrong street to avoid: a Bayline car followed',
   'Chọn sai đường ở ngã rẽ': 'Took a wrong way at a junction',
   'Bắt ông khách nhắc lại nhiều quá, ông ấy bực': 'Asked the passenger to repeat too often; he got annoyed',

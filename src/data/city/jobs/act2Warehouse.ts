@@ -150,7 +150,8 @@ const NOTEBOOK: NoteEntry[] = [
     options: [
       { value: 'M', label: 'Thùng M, dưới cầu thang' },
       { value: 'N', label: 'Thùng N' },
-      { value: 'stores', label: 'Trong kho chứa ("the stores")' },
+      // box N as well: Mrs Delaney opens "box N" first and says M is the next one (n01)
+      { value: 'stores', label: 'Thùng N, trong kho chứa ("the stores")' },
     ],
   },
 ];

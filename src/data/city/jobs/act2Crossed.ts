@@ -117,10 +117,9 @@ const CALL = (suffix: string): NoteEntry[] => [
   },
 ];
 
-// each notebook's entry only with who opens it: the other one is never written, and an entry never written reads as wrong
-const WRONG = (key: string) => ({ any: [{ all: [{ not: MAX }, { note: key, is: 'wrong' as const }] }, { all: [MAX, { note: `${key}-t`, is: 'wrong' as const }] }] });
-const WRONG_FLOOR = WRONG('floor');
-const WRONG_DATE = WRONG('date');
+// each notebook's entry only with who opens it: the other one is never written. d01 and d03 quote one wrong figure
+// (fourteen thousand, the thirteenth): said only to who noted it; d02 and d04 take the figure as given: only when right
+const NOTED = (key: string, value: string) => ({ any: [{ all: [{ not: MAX }, { note: key, value }] }, { all: [MAX, { note: `${key}-t`, value }] }] });
 
 export const JOB_CROSSED: JobDoc = {
   id: 'job-crossed',
@@ -172,7 +171,7 @@ export const JOB_CROSSED: JobDoc = {
     { kind: 'notebook', via: 'tape', call: [id('m02'), id('c01'), id('c02'), id('c03'), id('c04'), id('c05'), id('c06'), id('c07')], entries: CALL('-t'), patience: { after: 3, line: id('m05') }, if: MAX },
     { kind: 'phone', lines: [{ line: id('m03'), if: { all: [{ note: 'floor-t', is: 'right' }, { note: 'date-t', is: 'right' }] } }, { line: id('m04'), if: { any: [{ note: 'floor-t', is: 'wrong' }, { note: 'date-t', is: 'wrong' }] } }], if: MAX },
     // beat 4: what the figures do
-    { kind: 'phone', lines: [{ line: id('d01'), if: WRONG_FLOOR }, { line: id('d02'), if: { not: WRONG_FLOOR } }, { line: id('d03'), if: WRONG_DATE }, { line: id('d04'), if: { not: WRONG_DATE } }] },
+    { kind: 'phone', lines: [{ line: id('d01'), if: NOTED('floor', '14') }, { line: id('d02'), if: NOTED('floor', '40') }, { line: id('d03'), if: NOTED('date', '13') }, { line: id('d04'), if: NOTED('date', '30') }] },
   ],
   ending: { clean: [id('e1'), id('e4')], messy: [id('e2'), id('e4')], broken: [id('e3')] },
   news: { clean: [id('n1')], messy: [id('n1'), id('n2')], broken: [id('n2')] },

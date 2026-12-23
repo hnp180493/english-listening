@@ -152,7 +152,8 @@ const NB_2: NoteEntry[] = [
     options: [
       { value: 'petrel', label: 'PETREL' },
       { value: 'betrel', label: 'BETREL' },
-      { value: 'petral', label: 'PETRAL' },
+      // sounds like the Betrel of t05, the only line that says the boat was found after a wrong name
+      { value: 'petral', label: 'BETRAL' },
     ],
   },
   {
@@ -314,8 +315,8 @@ export const JOB_ODILE_3: JobDoc = {
   ],
   consequences: {
     crossing: { name: 'Ghi sai số chuyến vào sổ', rejoin: 'Gus sửa lại sổ.' },
-    side: { name: 'Chuẩn bị dây nhầm mạn', rejoin: 'Theo cùng khiêng dây sang bên phải.' },
-    when: { name: 'Ghi sai giờ cập', rejoin: 'Phà tới sớm, Theo giải thích fife là năm.' },
+    side: { name: 'Chuẩn bị dây nhầm chỗ', rejoin: 'Phà vẫn cập được, bằng mạn phải.' },
+    when: { name: 'Ghi sai giờ cập', rejoin: 'Phà cập sau mười lăm phút.' },
   },
   steps: [
     { kind: 'goto', place: 'gus', label: 'Tới chòi gác cảng của Gus' },
@@ -335,9 +336,9 @@ export const JOB_ODILE_3: JobDoc = {
       who: ['theo', 'gus'],
       lines: [
         { line: c('q01'), if: F3('side', 'right') },
-        { line: c('q02'), if: { note: 'side', is: 'wrong' } },
+        { line: c('q02'), if: F3('side', 'left') },
         { line: c('q03'), if: F3('when', '15') },
-        { line: c('q04'), if: { note: 'when', is: 'wrong' } },
+        { line: c('q04'), if: F3('when', '50') },
         { line: c('q05'), if: F3('crossing', '11013') },
         { line: c('q06'), if: { note: 'crossing', is: 'wrong' } },
       ],

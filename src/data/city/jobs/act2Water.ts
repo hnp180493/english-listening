@@ -8,7 +8,7 @@
 //     aboard, from the seafront jetty round to fifteen's water gate: features/town/city/warehouse.ts runBoat);
 //   - the boat noted wrong (berth five, "the kitty"): Odile rings to say the launch is watching the wrong berth;
 //   - the time noted wrong: the talk on the pier is heard from its third line (its start missed);
-//   - who steers noted wrong: Gus takes it the wrong way and one line goes to sorting it out;
+//   - who steers noted as Shona herself: Gus takes it the wrong way and one line goes to sorting it out;
 //   - the two on the pier are the Bayline driver and Shona (no new person: Shona's cousin is only talked about), heard
 //     by Gus's hut, where the pier is;
 //   - who may come along: Captain Odile (her ferry radio says when the Kittiwake leaves its mooring) or Theo (he names
@@ -81,7 +81,8 @@ const NOTEBOOK: NoteEntry[] = [
     options: [
       { value: 'nine', label: 'Chiếc Kittiwake, bến 9' },
       { value: 'five', label: 'Chiếc Kittiwake, bến 5' },
-      { value: 'kitty', label: 'Chiếc "Kitty", bến 9' },
+      // berth five as well: Odile's call (b01) corrects the berth
+      { value: 'kitty', label: 'Chiếc "Kitty", bến 5' },
     ],
   },
   { key: 'time', label: 'Tới lúc', line: id('a03'), answer: '', options: [] },
@@ -120,7 +121,7 @@ export const JOB_WATER: JobDoc = {
   consequences: {
     boat: { name: 'Ghi sai thuyền: canh nhầm bến, Odile phải gọi chỉ', rejoin: 'Bạn ra đúng mũi đất, theo kịp chiếc Kittiwake.' },
     late: { name: 'Ghi sai giờ: tới cầu tàu muộn, chỉ nghe được nửa sau', rejoin: 'Bạn vẫn nghe được thùng nào, đêm nào.' },
-    cousin: { name: 'Ghi sai người lái: Gus hiểu nhầm, mất một câu giải thích', rejoin: 'Gus hiểu ra; kế hoạch vẫn đúng.' },
+    cousin: { name: 'Ghi sai người lái', rejoin: 'Người lái là anh họ của Shona; kế hoạch vẫn đúng.' },
     engine: { name: 'Bấm "Đó!" sai lúc: không nhận ra máy thuyền Kittiwake', rejoin: 'Theo chỉ lại; thuyền vẫn trong tầm mắt.' },
     seen: { name: 'Shona thấy có người trên cầu tàu', rejoin: 'Họ thôi nói; bạn đã nghe được điều chính.' },
   },
@@ -154,8 +155,8 @@ export const JOB_WATER: JobDoc = {
       from: { if: LATE, index: 2 },
       park: [{ at: 'gus', look: 2 }],
     },
-    // beat 4: who steers
-    { kind: 'scene', at: 'gus', who: ['gus'], lines: [id('d01'), id('d02'), id('d03')], if: { note: 'who', is: 'wrong' } },
+    // beat 4: who steers (Gus takes it for Shona herself; the pier has just said it is her cousin)
+    { kind: 'scene', at: 'gus', who: ['gus'], lines: [id('d01'), id('d02'), id('d03')], if: { note: 'who', value: 'course' } },
   ],
   ending: { clean: [id('e1'), id('e4')], messy: [id('e2')], broken: [id('e3')] },
   news: { clean: [id('n1')], messy: [id('n3')], broken: [id('n2')] },

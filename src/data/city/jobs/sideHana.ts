@@ -51,7 +51,8 @@ const NB_1: NoteEntry[] = [
     options: [
       { value: 'mate', label: 'mate' },
       { value: 'pal', label: 'pal' },
-      { value: 'love', label: 'love' },
+      // a "pal" too: Hana's correction (h04) is about "pal", and the message to find needs it whatever was noted
+      { value: 'love', label: 'old pal' },
     ],
   },
   {
@@ -84,7 +85,7 @@ export const JOB_HANA_1: JobDoc = {
   ],
   consequences: {
     colin: { name: 'Ghi sai từ quen miệng của Colin', rejoin: 'Hana thì thào sửa lại.' },
-    room: { name: 'Ghi sai phòng họp: Priya ngồi nhầm phòng', rejoin: 'Mười phút sau Priya sang phòng bốn.' },
+    room: { name: 'Ghi sai phòng họp', rejoin: 'Cuộc họp vẫn ở phòng bốn.' },
     who: { name: 'Chọn nhầm tin nhắn: Priya gọi nhầm người', rejoin: 'Colin tự gọi lại.' },
   },
   steps: [
@@ -105,7 +106,7 @@ export const JOB_HANA_1: JobDoc = {
       at: 'hana',
       who: ['priya'],
       lines: [
-        { line: a('h03'), if: { note: 'room', is: 'wrong' } },
+        { line: a('h03'), if: { note: 'room', value: '14' } },
         { line: a('h01'), if: { not: { hit: 'who' } } },
         { line: a('h02'), if: { hit: 'who' } },
       ],
@@ -185,8 +186,8 @@ export const JOB_HANA_2: JobDoc = {
     { id: 'who', label: 'Tin nhắn của ông Finch', line: b('m3'), consequence: 'who', byAction: true },
   ],
   consequences: {
-    finch: { name: 'Ghi sai thói quen của ông Finch', rejoin: 'Ông ấy tự nói ra.' },
-    weeks: { name: 'Ghi sai số tuần trễ hạn', rejoin: 'Ông Finch đếm lại.' },
+    finch: { name: 'Ghi sai thói quen của ông Finch', rejoin: 'Lần nào ông ấy cũng nói xin lỗi hai lần.' },
+    weeks: { name: 'Ghi sai số tuần trễ hạn', rejoin: 'Cuốn sách trễ đúng mười một tuần.' },
     who: { name: 'Chọn nhầm tin nhắn: gọi nhầm cho Yuki', rejoin: 'Ông Finch kể Yuki tới thư viện.' },
   },
   steps: [
@@ -208,8 +209,8 @@ export const JOB_HANA_2: JobDoc = {
       lines: [
         { line: b('f01'), if: { not: { hit: 'who' } } },
         { line: b('f02'), if: { hit: 'who' } },
-        { line: b('f03'), if: { note: 'weeks', is: 'wrong' } },
-        { line: b('f04'), if: { note: 'finch', is: 'wrong' } },
+        { line: b('f03'), if: { note: 'weeks', value: '7' } },
+        { line: b('f04'), if: { note: 'finch', value: 'sorry4' } },
       ],
     },
   ],
@@ -288,7 +289,7 @@ export const JOB_HANA_3: JobDoc = {
   ],
   consequences: {
     whitlock: { name: 'Ghi sai cách ông Whitlock nói', rejoin: 'Ông ấy tự hỏi mình có nói sai không.' },
-    meet: { name: 'Ghi sai giờ họp: tới muộn', rejoin: 'Cuộc họp trên vỉa hè vẫn chưa xong.' },
+    meet: { name: 'Ghi sai giờ họp', rejoin: 'Cuộc họp trên vỉa hè vẫn chưa xong.' },
     who: { name: 'Chọn nhầm tin nhắn: suýt lỡ tin Sarah lên', rejoin: 'Priya đọc lại cả ba.' },
   },
   steps: [
@@ -309,7 +310,7 @@ export const JOB_HANA_3: JobDoc = {
       at: 'whitlock',
       who: ['priya', 'whitlock'],
       lines: [
-        { line: c('h03'), if: { note: 'meet', is: 'wrong' } },
+        { line: c('h03'), if: { note: 'meet', value: '1030' } },
         { line: c('h01'), if: { not: { hit: 'who' } } },
         { line: c('h02'), if: { hit: 'who' } },
         { line: c('h04'), if: { note: 'whitlock', is: 'wrong' } },

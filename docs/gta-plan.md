@@ -284,7 +284,7 @@ cuối); xu chỉ trả lần đầu mỗi ngày.
    (gần đúng thì một lần gợi ý).
 4. **Kết.** Hạng = số hậu quả đã dính (`core/town/job.ts gradeJob`): 0 Sạch, 1–2 Lộn xộn, từ 3 Hỏng. Mỗi lỗi ghi
    chép có đúng một hậu quả rồi nhập lại mạch chính: ghi sai chỗ đón → không ai đợi, Rico gọi, bực, nói lại đúng ý
-   đó; ghi sai giờ (hoặc tới muộn) → ông khách đã đứng chờ và nói "since quarter to …"; ghi sai đường cần tránh → xe
+   đó; ghi giờ muộn (hoặc tới muộn) → ông khách đã đứng chờ và nói "since quarter to …"; ghi sai đường cần tránh → xe
    Bayline đỗ sau lưng; tả sai → người bị hỏi nhầm đuổi khéo. Thêm: chọn sai ngã rẽ, bắt nhắc lại quá nhiều, bị phát
    hiện, không có mật khẩu. Mỗi hạng một câu chốt khác của Rico, xu 30 / 15 / 5. Màn xem lại: các hậu quả, **từng ý
    với số lần đã nghe** (sổ tay so với lời Rico, từng ngã rẽ, mật khẩu), toàn bộ lời đã nói với nghĩa, "Nghe" và
@@ -329,7 +329,8 @@ lên, và được đọc nếu `PLAYER_VOICE` bật; có thể là câu bị ki
 quả, mỗi hệ quả có lời "nhập lại mạch chính" (hiện ở màn xem lại); `wellFormed` kiểm mọi tài liệu (test:
 `src/data/city/jobs/jobs.test.ts`): câu nào cũng được nói, người nói hợp lệ (người Westbay, người mới, người chơi),
 chỗ có trên bản đồ, ngã rẽ nằm trên đường, sự thật nào cũng có hệ quả và lời nhập lại, và một mục ghi sai thật sự
-được diễn ra (có điều kiện đọc nó, hoặc một bước dẫn theo nó, hoặc một hành động gây ra hệ quả của nó). Hạng = số
+được diễn ra (có điều kiện đọc nó, hoặc một bước dẫn theo nó, hoặc một hành động gây ra hệ quả của nó). Câu nhắc lại
+MỘT cách ghi sai ("Seventy?") chỉ nói với người ghi đúng cách đó (`{ note, value }`, không phải `is: 'wrong'`); chữ của hệ quả ở màn xem lại phải đúng với mọi cách ghi sai. Hạng = số
 hệ quả đã dính (0 Sạch, 1–2 Lộn xộn, từ 3 hoặc một hệ quả "chết" Hỏng). Bộ máy: `src/features/town/jobs/useCityJob.tsx`
 (một "đạo diễn" chạy các bước, chờ người chơi qua các bảng).
 
@@ -563,7 +564,7 @@ truyện); `wellFormed` và test cho từng thứ; mỗi thứ được chơi b�
   Gus: xe tuần tra vòng lại, Gus báo trước; Mei trước Jun (`past: 'job-second'`) thêm một câu; chuỗi làm sau cùng (`count`
   ba phi vụ b kia) thêm một câu về Shona. Để lại `hit:floor` / `hit:date`. **Người thị trấn: Max 6 câu** (chỉ khi đi cùng).
 - **4a "Ca đêm"** (`act2Night.ts`, 40 câu, sau `job-sale`, đồng hồ 'quarter'): xe tuần tra thật; không chờ được tới đêm game
-  nên giờ tuần tra được nói chứ không chờ; ghi sai giờ thì Gus quát; ca gác sai thì gặp người gác ở cửa; đèn sai thì Gus sửa;
+  nên giờ tuần tra được nói chứ không chờ; ghi giờ muộn thì Gus quát; ca gác sai thì gặp người gác ở cửa; đèn sai thì Gus sửa;
   5a trước 4a (`past: 'job-callin:watchman'`) thêm một câu; đi cùng: Tess hoặc Rico. Người thị trấn: 0.
 - **4b "Cửa nước"** (`act2Water.ts`, 40 câu, sau `job-night`, đồng hồ 'half'): xuồng thật từ cầu tàu tới cửa nước kho 15;
   nghe lén tài xế Bayline và Shona ở cầu tàu cạnh chòi Gus (không thêm người mới: anh họ Shona chỉ được nhắc); đi cùng: Odile

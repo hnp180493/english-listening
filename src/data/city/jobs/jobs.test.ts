@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { decode, speakableFor } from '../../../core/decoder';
 import { LONE_APOSTROPHE, SAPI_MISREAD } from '../../../core/decoder/sapiMisread';
 import { cityPerson } from '../../../core/town/cityPeople';
-import { fillLine, noteAnswer, timeWords } from '../../../core/town/job';
+import { fillLine, noteAnswer, timeSide, timeWords } from '../../../core/town/job';
 import { evalCond, saidNow, wellFormed, type CondState, type JobDoc, type Step } from '../../../core/town/jobDoc';
 import { judgeTyped } from '../../../core/town/typing';
 import { SCENE_VOICES } from '../../../core/town/sceneTypes';
@@ -244,8 +244,8 @@ describe.each(CITY_JOBS.map((j) => [j.id, j] as const))('job %s', (_, job) => {
 describe('job-crossed: the last call answers what was noted, whichever notebook was opened', () => {
   const doc = CITY_JOBS.find((j) => j.id === 'job-crossed')!;
   const MINUTE = 22 * 60 + 10;
-  /** What the last step says after a run with `crew` that notes everything right but `wrong` (as useCityJob keeps it). */
-  const lastCall = (crew: string | null, wrong: readonly string[] = []): string[] => {
+  /** What the last step says after a run with `crew` that notes everything right but `wrong` (entry → the pick; as useCityJob keeps it). */
+  const lastCall = (crew: string | null, wrong: Readonly<Record<string, string>> = {}): string[] => {
     const picks: Record<string, string> = {};
     const hits = new Set<string>();
     const s: CondState = {
@@ -259,7 +259,7 @@ describe('job-crossed: the last call answers what was noted, whichever notebook 
     };
     for (const nb of notebooksOf(doc)) {
       if (!evalCond(nb.if, s)) continue;
-      for (const e of nb.entries) picks[e.key] = wrong.includes(e.key) ? '' : noteAnswer(e, MINUTE);
+      for (const e of nb.entries) picks[e.key] = wrong[e.key] ?? noteAnswer(e, MINUTE);
       for (const f of doc.facts) if (nb.entries.some((e) => e.line === f.line && !s.note(e.key).right)) hits.add(f.consequence);
     }
     const last = doc.steps[doc.steps.length - 1];
@@ -269,9 +269,125 @@ describe('job-crossed: the last call answers what was noted, whichever notebook 
     for (const crew of [null, 'gus', 'phone']) expect(lastCall(crew), String(crew)).toEqual(['d02', 'd04']);
   });
   it('a figure noted wrong is told, only that one', () => {
-    expect(lastCall(null, ['floor', 'date'])).toEqual(['d01', 'd03']);
-    expect(lastCall(null, ['date'])).toEqual(['d02', 'd03']);
-    expect(lastCall('phone', ['floor-t'])).toEqual(['d01', 'd04']);
+    expect(lastCall(null, { floor: '14', date: '13' })).toEqual(['d01', 'd03']);
+    expect(lastCall(null, { date: '13' })).toEqual(['d02', 'd03']);
+    expect(lastCall('phone', { 'floor-t': '14' })).toEqual(['d01', 'd04']);
+  });
+  it('another wrong figure is neither quoted as fourteen thousand or the thirteenth, nor taken for the right one', () => {
+    expect(lastCall(null, { floor: '4' })).toEqual(['d04']);
+    expect(lastCall(null, { floor: '4', date: '3' })).toEqual([]);
+    expect(lastCall('phone', { 'floor-t': '4', 'date-t': '3' })).toEqual([]);
+  });
+});
+
+describe('a reaction that quotes one wrong note is said only to who noted that', () => {
+  const MINUTE = 18 * 60 + 45;
+  /** Every line the scenes, calls, radio and greetings say in a run alone that notes everything right but one pick. */
+  const said = (doc: JobDoc, key: string, pick: string): string[] => {
+    const entries = entriesOf(doc);
+    const s: CondState = {
+      note: (k) => {
+        const e = entries.find((x) => x.key === k);
+        const right = e ? noteAnswer(e, MINUTE) : undefined;
+        const value = k === key ? pick : right;
+        const side = k === 'time' ? timeSide(Number(value), MINUTE) : 'right';
+        return { value, right: !!e && value === right, early: side === 'early', late: side === 'late' };
+      },
+      flags: new Set(),
+      hits: new Set(),
+    };
+    return doc.steps
+      .filter((st) => !('if' in st) || evalCond(st.if, s))
+      .flatMap((st) => (st.kind === 'scene' || st.kind === 'phone' || st.kind === 'radio' ? saidNow(st.lines, s) : st.kind === 'pickup' ? saidNow(st.greet, s) : []));
+  };
+  const job = (id: string) => CITY_JOBS.find((j) => j.id === id)!;
+  // job, the note, the wrong pick the line quotes, the other wrong pick, the lines
+  it.each([
+    ['job-half5', 'copy', 'clean', 'cream', ['d02']],
+    ['job-second', 'years', '18', 'few', ['c01']],
+    ['job-second', 'back', 'sat730', 'sat8', ['c03']],
+    ['job-night', 'lamp', 'slide', 'stairs', ['l03']],
+    ['job-water', 'who', 'course', 'husband', ['d01', 'd02', 'd03']],
+    ['job-fay1', 'first', '40', '14', ['w01']],
+    ['job-fay1', 'second', '14', '30', ['w03']],
+    ['job-fay1', 'third', '19', '9', ['w04']],
+    ['job-fay2', 'third', 'ferry', 'meal', ['h07']],
+    ['job-fay3', 'winner', '70', '7', ['b05']],
+    ['job-fay3', 'hat', 'none', 'grey', ['b06']],
+    ['job-prof2', 'ferry', '1014', '410', ['c1']],
+    ['job-prof2', 'sang', 'sank', 'sat', ['c2']],
+    ['job-prof3', 'box', 'n', 'e', ['k1']],
+    ['job-prof3', 'shelf', 'first', 'thirteenth', ['k2']],
+    ['job-prof3', 'day', 'tue', 'sat', ['k3']],
+    ['job-hana1', 'room', '14', '40', ['h03']],
+    ['job-hana2', 'weeks', '7', '17', ['f03']],
+    ['job-hana2', 'finch', 'sorry4', 'sorry1', ['f04']],
+    ['job-hana3', 'meet', '1030', '530', ['h03']],
+    ['job-nell1', 'name', 'boyle', 'dale', ['h03']],
+    ['job-nell2', 'tin', 'blue', 'drawer', ['h03']],
+    ['job-nell3', 'cake', 'chocolate', 'melon', ['h04']],
+    ['job-nell3', 'candles', '15', '5', ['h05']],
+    ['job-odile3', 'side', 'left', 'stern', ['q02']],
+    ['job-odile3', 'when', '50', '5', ['q04']],
+    ['job-kit3', 'song', 'new', 'none', ['k02']],
+  ])('%s, %s: said for %s, not for %s', (id, key, quoted, other, keys) => {
+    const doc = job(id);
+    const e = entriesOf(doc).find((x) => x.key === key)!;
+    expect(e.options.map((o) => o.value).sort()).toEqual([e.answer, quoted, other].sort());
+    const lines = keys.map((k) => `${id}-${k}`);
+    expect(said(doc, key, quoted)).toEqual(expect.arrayContaining(lines));
+    for (const pick of [other, e.answer]) expect(said(doc, key, pick).filter((l) => lines.includes(l)), pick).toEqual([]);
+    // the debrief reports the consequence for the other pick too: it names nobody who did not react to that pick
+    // (Kit plays the song whatever was noted)
+    if (id === 'job-kit3') return;
+    const plain = said(doc, key, e.answer);
+    const reacted = said(doc, key, other).filter((l) => !plain.includes(l)).map((l) => jobLine(l)!.line.who);
+    const { rejoin } = doc.consequences[doc.facts.find((f) => f.line === e.line)!.consequence];
+    for (const who of lines.map((l) => jobLine(l)!.line.who)) {
+      if (!reacted.includes(who)) expect(rejoin.toLowerCase(), other).not.toContain(who);
+    }
+  });
+  // the other wrong pick hears the speaker say the right one again, in words they have used already
+  it.each([
+    ['job-prof2', 'ferry', '410', '02r'],
+    ['job-prof2', 'sang', 'sat', '03r'],
+    ['job-prof3', 'box', 'e', '02r'],
+    ['job-prof3', 'shelf', 'thirteenth', '03r'],
+    ['job-prof3', 'day', 'sat', '04r'],
+    ['job-nell2', 'tin', 'drawer', 'c01r'],
+  ])('%s, %s: who noted %s is put right by %s', (id, key, pick, line) => {
+    const doc = job(id);
+    for (const o of entriesOf(doc).find((x) => x.key === key)!.options) expect(said(doc, key, o.value).includes(`${id}-${line}`), o.value).toBe(o.value === pick);
+  });
+  it('the nurse and the doctor never praise a note that was wrong', () => {
+    const nell1 = job('job-nell1');
+    expect(said(nell1, 'name', 'doyle')).toContain('job-nell1-h05');
+    for (const [key, pick] of [['name', 'boyle'], ['name', 'dale'], ['when', 'night'], ['when', 'both']]) expect(said(nell1, key, pick), pick).not.toContain('job-nell1-h05');
+    const nell2 = job('job-nell2');
+    expect(said(nell2, 'round', '910')).toContain('job-nell2-h05');
+    for (const pick of ['950', '1009']) expect(said(nell2, 'round', pick), pick).not.toContain('job-nell2-h05');
+  });
+  it('a time noted too early is not answered as if it were late', () => {
+    const at = (d: number) => String(MINUTE + d);
+    const night = (d: number) => said(job('job-night'), 'time', at(d)).filter((l) => /-b0[23]$/.test(l));
+    expect(night(30)).toEqual(['job-night-b02']);
+    for (const d of [0, -30]) expect(night(d), String(d)).toEqual(['job-night-b03']);
+    const ferry = (d: number) => said(job('job-ferry'), 'time', at(d)).includes('job-ferry-p02');
+    expect([30, 0, -30].map(ferry)).toEqual([true, false, false]);
+  });
+  // where the line is needed whatever was noted (it says where the story goes on), every wrong option is what it quotes
+  it.each([
+    ['job-water', 'boat', 'b01', /bến 5$/],
+    ['job-warehouse', 'box', 'n01', /^Thùng N/],
+    ['job-odile2', 'boat', 't05', /^BETR[AE]L$/],
+    ['job-hana1', 'colin', 'h04', /\bpal$/],
+  ] as const)('%s, %s: %s is true for every wrong option', (id, key, line, quoted) => {
+    const doc = job(id);
+    const e = entriesOf(doc).find((x) => x.key === key)!;
+    for (const o of e.options) {
+      expect(quoted.test(o.label), o.label).toBe(o.value !== e.answer);
+      expect(said(doc, key, o.value).includes(`${id}-${line}`), o.label).toBe(o.value !== e.answer);
+    }
   });
 });
 

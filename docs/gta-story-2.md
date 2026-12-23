@@ -307,7 +307,7 @@ trên Quay Street), hoặc **Gus** (nghe kênh đêm của Bayline từ chòi, n
 
 | Mục | Đúng | Nhầm | Vì sao gần |
 |---|---|---|---|
-| Thuyền nào ★ | the Kittiwake, berth nine | berth five; "the kitty, berth nine" | nine / five: cùng /aɪ/, âm cuối yếu (như "car nine / five" ở Hồi I) |
+| Thuyền nào ★ | the Kittiwake, berth nine | berth five; "the kitty, berth five" | nine / five: cùng /aɪ/, âm cuối yếu (như "car nine / five" ở Hồi I) |
 | Đến lúc ★ | {time} (clock 'half') | half H−1; giờ chẵn | "half eleven" = 11:30 |
 | Ai lái ★ | "Shona's cousin" | "Shona, of course"; "Shona's husband" | "cousin" /ˈkʌzən/ và "of course" đều có /kɔː/-/kʌ/ đầu, nói nhanh |
 
@@ -380,7 +380,7 @@ thành phố bằng tàu để gặp Kemp: biết ông tới chuyến nào là b
 | Kho số ★ | fifteen | fifty; fourteen | cái bẫy của cả truyện: "fifteen" trước một chữ có nhấn dời trọng âm thành "FIF-teen" ≈ "fifty"; bến chỉ tới hai mươi hai |
 | Bắt đầu lúc ★ | {time} (clock 'quarter') | quarter to / past | như trên |
 | Được ở trong bao lâu ★ | "an hour, not a minute more" | "half an hour"; "a nower" | "an hour" dính /ən aʊə/; "half an hour" chỉ khác chữ đầu |
-| Thùng cần tìm ★ | M (nếu 3b biết), hoặc "the one under the stairs" | N; "the stores" | M / N; stairs / stores (như 3b) |
+| Thùng cần tìm ★ | M (nếu 3b biết), hoặc "the one under the stairs" | N; "N, in the stores" | M / N; stairs / stores (như 3b) |
 
 - **(b) Trên đường.** Bay FM: Marcus lên sóng đêm cuối (5b); tin bản tin thật nói trời mưa từ mười giờ (thời tiết game).
 - **(c) Tại chỗ**, ba mạch cùng lúc (cần engine: nhiều nguồn tiếng đan xen):
