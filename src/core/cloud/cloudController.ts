@@ -44,6 +44,8 @@ const PKCE_KEY = 'nghe-noi-am-device:cloud-pkce';
 const STATUS_KEY = 'nghe-noi-am-device:cloud-status';
 /** A sign-in started more than this long ago is forgotten (Supabase keeps the code for a few minutes only). */
 const PKCE_MAX_AGE_MS = 30 * 60_000;
+/** The portable file's code keeps the page from reloading this long: after that it is spent, "Xong" pressed or not. */
+const PORTABLE_CODE_HOLD_MS = 10 * 60_000;
 
 const DEBOUNCE_MS = 4000;
 const CHECK_INTERVAL_MS = 30_000;
@@ -514,6 +516,9 @@ function takeIfQuiet(moment: QuietMoment): void {
 /** Since the page was opened or last came back into view, the learner pressed, clicked, touched or scrolled. */
 let touched = false;
 
+/** When the portable file's code came to this page. */
+let portableCodeAt = 0;
+
 function pageNow() {
   let hidden = false;
   let route = '';
@@ -525,12 +530,14 @@ function pageNow() {
     route = parseHash(window.location.hash).id;
     const a = document.activeElement as HTMLElement | null;
     if (a) {
+      // the portable file's code, copied by hand, stays selected in its field: nobody typed it
       if (a instanceof HTMLTextAreaElement) typing = a.value.trim() !== '';
-      else if (a instanceof HTMLInputElement) typing = !['checkbox', 'radio', 'range', 'button', 'submit', 'color', 'file'].includes(a.type) && a.value.trim() !== '';
+      else if (a instanceof HTMLInputElement) typing = !['checkbox', 'radio', 'range', 'button', 'submit', 'color', 'file'].includes(a.type) && a.value.trim() !== '' && a.value !== state.portableCode;
       else if (a.isContentEditable) typing = (a.textContent ?? '').trim() !== '';
     }
     // the portable file's code is only in memory: a reload would take it away before it is copied
-    dialog = state.portableCode !== null || !!document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]');
+    const codeShown = state.portableCode !== null && Date.now() - portableCodeAt < PORTABLE_CODE_HOLD_MS;
+    dialog = codeShown || !!document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]');
     playing = [...document.querySelectorAll('audio, video')].some((m) => {
       const el = m as HTMLMediaElement;
       return !el.paused && !el.ended;
@@ -699,6 +706,7 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
   } else if (cb.kind === 'code' && cb.portable && !isPortableFile()) {
     // started by the portable file: show the code to paste there, never use it here
     replaceUrl(cleanCallbackUrl(window.location.href));
+    portableCodeAt = Date.now();
     setState({ portableCode: cb.code });
   } else if (cb.kind === 'code') {
     replaceUrl(cleanCallbackUrl(window.location.href));

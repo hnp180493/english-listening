@@ -91,7 +91,7 @@ Now there is no banner: the page takes the data in and reloads at the first quie
 tested): the tab is hidden; or it came back into view (it looks at once then) and the learner has not pressed,
 clicked, touched or scrolled yet; or the learner moves to another page (a new route, not the town's own params) and has
 not touched the new one when the data arrives.
-Never while the focused field holds typed text, a dialog is open, the portable file's code is on the screen, an AI request is on its way (`core/ai/running.ts`), an audio / video element, a spoken line or a recording plays, on Video thật
+Never while the focused field holds typed text, a dialog is open, the portable file's code came less than 10 minutes ago and "Xong" was not pressed (after that the code is spent and the tab syncs again by itself, the card still open or not), an AI request is on its way (`core/ai/running.ts`), an audio / video element, a spoken line or a recording plays, on Video thật
 (a YouTube video may play there unseen: only on a page change), or within 30 s of the last such reload in this tab
 (no reload loop). While it waits, this machine's changes are kept and merged in then. "Đồng bộ ngay" in Cài đặt still
 does it at once. Not tried live: two real machines, a phone.

@@ -118,7 +118,10 @@ beforeEach(() => {
   page.storage.setItem(SESSION, JSON.stringify(session('AT', 'RT')));
   page.storage.setItem(P + 'lessons-progress', lessons(['l1']));
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 /** Another machine practised, and this page is in use: it knows of the newer data and waits. */
 async function remoteNewer() {
@@ -255,7 +258,8 @@ describe('an AI answer on its way', () => {
 });
 
 describe("the code for the portable file's sign-in", () => {
-  it('is not reloaded away by newer account data while it is on the screen', async () => {
+  /** The web app opened by the file's sign-in: the code is shown, and another machine's data is known a moment later. */
+  async function codeShown() {
     await boot();
     acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2']), base: acc.rows.get('lessons-progress')!.rev }]);
     const kept = page.storage.map;
@@ -268,6 +272,11 @@ describe("the code for the portable file's sign-in", () => {
     expect(c.getCloudState().portableCode).toBe('abcdefgh-1234');
     open();
     await settle();
+    return c;
+  }
+
+  it('is not reloaded away by newer account data while it is on the screen', async () => {
+    const c = await codeShown();
     page.location.hash = '#/dictation';
     page.fire('hashchange');
     await settle();
@@ -276,6 +285,46 @@ describe("the code for the portable file's sign-in", () => {
     page.document.visibilityState = 'hidden';
     page.fire('visibilitychange');
     await settle();
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l2']));
+  });
+
+  it('holds the page for ten minutes only: "Xong" never pressed, the tab syncs again', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const shown = Date.now();
+    const c = await codeShown();
+    acc.token = 'AT2'; // the access token runs out meanwhile and is refreshed
+    vi.setSystemTime(shown + 10 * 60_000 - 1);
+    page.location.hash = '#/dictation';
+    page.fire('hashchange');
+    await settle();
+    expect(page.location.reload).not.toHaveBeenCalled();
+    expect(c.getCloudState().status).toBe('remote-newer');
+    vi.setSystemTime(shown + 10 * 60_000);
+    page.location.hash = '#/drill';
+    page.fire('hashchange');
+    await settle();
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l2']));
+  });
+
+  it('is not typed text: copied by hand and still selected in its field, a hidden tab syncs after the ten minutes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const shown = Date.now();
+    await codeShown();
+    acc.token = 'AT2';
+    const hideWith = async (value: string) => {
+      page.document.activeElement = Object.assign(new Input(), { value });
+      page.document.visibilityState = 'hidden';
+      page.fire('visibilitychange');
+      await settle();
+    };
+    vi.setSystemTime(shown + 10 * 60_000 - 1);
+    await hideWith('abcdefgh-1234');
+    vi.setSystemTime(shown + 10 * 60_000);
+    await hideWith('i want to go'); // what the learner typed still holds the page
+    expect(page.location.reload).not.toHaveBeenCalled();
+    await hideWith('abcdefgh-1234');
     expect(page.location.reload).toHaveBeenCalledTimes(1);
     expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l2']));
   });
