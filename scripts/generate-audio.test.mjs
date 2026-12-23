@@ -66,8 +66,9 @@ function synthPcm(text) {
       // ~100 ms/char: passes ms/char and the bundled solo-pace floor (style targets ~estimate×1.35)
       parts.push(toneBuf(Math.max(0.8, chunks[i].length * 0.1)))
     }
-    // a reply that ends in a quiet tail, as Gemini's do (a pack that stops mid-sound is refused: packEndsAbruptly)
-    parts.push(Buffer.alloc(Math.round(0.3 * SR) * 2))
+    // a reply that ends in a quiet tail, as Gemini's do (a pack that stops mid-sound is refused: packEndsAbruptly);
+    // "CUTOFF" in a line → no tail, the reply stops in the middle of the sound
+    if (!chunks.some((c) => /CUTOFF/.test(c))) parts.push(Buffer.alloc(Math.round(0.3 * SR) * 2))
     return Buffer.concat(parts)
   }
   const tone = text.includes('SHORTCLIP') ? 0.05 : TONE_PER_WORD * words(text)
@@ -88,11 +89,11 @@ function ttsResponse(text) {
 
 /** Mock of generateContent + batchGenerateContent + batches/{id}. */
 function startMock() {
-  const m = { calls: [], dailyNext: false, rateLimitNext: 0, batchErrorIndex: -1, createFailAfter: false, unreadablePolls: 0, jobs: new Map(), keysSeen: new Set() }
+  const m = { calls: [], dailyNext: false, rateLimitNext: 0, batchErrorIndex: -1, createFailAfter: false, unreadablePolls: 0, duringRequest: null, jobs: new Map(), keysSeen: new Set() }
   const server = createServer((req, res) => {
     let body = ''
     req.on('data', (c) => (body += c))
-    req.on('end', () => {
+    req.on('end', async () => {
       const send = (status, json) => {
         res.writeHead(status, { 'content-type': 'application/json' })
         res.end(JSON.stringify(json))
@@ -127,6 +128,8 @@ function startMock() {
             },
           })
         }
+        // what another run does in the same folders while this one waits for its answer
+        if (m.duringRequest) await m.duringRequest()
         return send(200, ttsResponse(parsed.contents[0].parts[0].text))
       }
       if (req.method === 'POST' && url.pathname.endsWith(':batchGenerateContent')) {
@@ -1034,7 +1037,7 @@ test('--bundle --raw only speaks (packs wait in <work>/packs); --cut-packs cuts 
   const before = genCalls()
   await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']), env())
   assert.equal(genCalls() - before, 2, 'two packs of two, one request each')
-  assert.equal(Object.keys((await readManifest(out)).clips || {}).length, 0, 'a raw run writes no clip')
+  assert.deepEqual(await readdir(out), [], 'a raw run writes no clip and no manifest')
   const waiting = (await readdir(join(work, 'packs'))).filter((f) => f.endsWith('.json'))
   assert.equal(waiting.length, 2)
   // a second raw run does not ask again for lines waiting to be cut
@@ -1057,6 +1060,26 @@ test('--bundle --raw only speaks (packs wait in <work>/packs); --cut-packs cuts 
   await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']), env())
   assert.equal(genCalls() - next, 1)
   assert.throws(() => parseArgs(['--raw']), /--bundle/)
+})
+
+test('--raw: a run waiting for its answer never drops the clips a --cut-packs run lists meanwhile', async () => {
+  const { path, out, work } = await connectedInv('rawcut', [
+    'Raw and cut line one is about the harbour',
+    'Raw and cut line two is about the market',
+    'Raw and cut line three is about the garden',
+    'Raw and cut line four is about the station',
+  ])
+  const raw = args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--limit', '1', '--concurrency', '1'])
+  await run(raw, env())
+  let cut = null
+  mock.m.duringRequest = async () => {
+    mock.m.duringRequest = null
+    await run(args(path, out, work, ['--cut-packs']), { ...env(), GEMINI_API_KEY: '' })
+    cut = await readManifest(out)
+  }
+  await run(raw, env())
+  assert.equal(Object.keys(cut.clips).length, 2)
+  assert.deepEqual(await readManifest(out), cut)
 })
 
 test('--solo-after: a line refused twice in packs is asked for alone, without the pause rule, and cuts', async () => {
@@ -1210,6 +1233,13 @@ test('--bundle: a pack refused at its second cut keeps nothing, files included (
   assert.deepEqual(counts.at(-1).slice(1), ['0', String(clips.length)])
 })
 
+test('--bundle: a reply that stops in the middle of a sound is left for the next run, as in --cut-packs', async () => {
+  const { path, out, work } = await connectedInv('cutoff', ['Cut off pack line one is an ordinary sentence', 'Cut off pack line two CUTOFF ends too soon'])
+  await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--concurrency', '1']), env())
+  assert.deepEqual((await readdir(out)).filter((f) => f.endsWith('.mp3')), [])
+  assert.match(await readFile(join(work, 'generate.log'), 'utf8'), /để lần sau 2 câu: câu 2 kết thúc cụt/)
+})
+
 test('--cut-packs: a pack refused at its second cut keeps nothing and goes to packs/left', async () => {
   const { path, out, work } = await connectedInv('cutundo', ['Cut undo line one is a perfectly ordinary sentence', TOO_LONG])
   await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']), env())
@@ -1291,6 +1321,42 @@ test('--keys: remakes the chosen clip alone; the old file is moved aside, never 
   assert.deepEqual(await readFile(join(out, `${broken}.mp3`)), oldBytes)
   assert.ok((await readManifest(out)).clips[broken])
   assert.equal((await readdir(join(work, 'replaced'))).filter((f) => f.startsWith(broken)).length, 0)
+})
+
+test('--keys: the chosen files stay in place until everything before the first request has gone well', async () => {
+  const { path, clips, out, work } = await connectedInv('keyscan', textsFor('Keys scan', 2))
+  assert.equal(await run(args(path, out, work, ['--mode', 'sequential']), env()), 0)
+  // the read of the clips stops half way (here: a folder where a clip should be), as a Ctrl+C there would
+  await rm(join(out, `${clips[1].key}.mp3`))
+  await mkdir(join(out, `${clips[1].key}.mp3`))
+  await assert.rejects(run(args(path, out, work, ['--keys', clips[0].key]), env()))
+  assert.ok(existsSync(join(out, `${clips[0].key}.mp3`)))
+  assert.ok(!existsSync(join(work, 'replaced')))
+})
+
+test('a clip file put over the old one is listed with its own duration, without a key and with other clips missing', async () => {
+  const { path, clips, out, work } = await connectedInv('redate', textsFor('Redate clip', 2))
+  const file = join(out, `${clips[0].key}.mp3`)
+  const pcm = (sec) => {
+    const b = toneBuf(sec)
+    return new Int16Array(b.buffer, b.byteOffset, b.length / 2)
+  }
+  const noKey = () => assert.rejects(run(args(path, out, work, ['--mode', 'sequential']), {}), /GEMINI_API_KEY/)
+  await mkdir(out)
+  await writeFile(file, encodeMp3(pcm(0.8), SR, 40))
+  await noKey()
+  const first = await readManifest(out)
+  assert.equal(first.clips[clips[0].key].f, `${clips[0].key}.mp3`, 'the files are listed before the run stops for want of a key')
+  // the few ms an encoder adds are not another take: the listed duration (the clip's URL) stays
+  first.clips[clips[0].key].d -= 60
+  await writeFile(join(out, 'manifest.json'), JSON.stringify(first))
+  await noKey()
+  assert.deepEqual(await readManifest(out), first)
+  await writeFile(file, encodeMp3(pcm(2.4), SR, 40))
+  await noKey()
+  const second = await readManifest(out)
+  assert.ok(Math.abs(second.clips[clips[0].key].d - 2400) < 100, `d ${second.clips[clips[0].key].d}`)
+  assert.notEqual(second.generatedAt, first.generatedAt)
 })
 
 test('manifest generatedAt changes only when the clips do (the service worker names its cache after it)', async () => {
