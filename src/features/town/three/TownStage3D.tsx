@@ -246,12 +246,15 @@ export default function TownStage3D({
         let swallowTimer = 0;
         // this touch is ours whole (onTouch): no click follows it, its tap is told by its lift
         let ours = false;
+        // a pen sends touches too, but walks and picks by its click, as the mouse does
+        let pen = false;
         // the click after a walk or a pinch, where the browser still makes one, is not a tap (nor a press of a button)
         let notTap = false;
         let notPress = false;
         let liftedAt = -Infinity;
         const onDown = (ev: PointerEvent) => {
           const p = local(ev);
+          pen = ev.pointerType === 'pen';
           if (ev.pointerType === 'touch') {
             if (latest.current.cinema) {
               if (ev.isPrimary) touches.clear();
@@ -389,7 +392,7 @@ export default function TownStage3D({
         // press (a menu, a selection) never cancels a finger held still. In the page it stays the browser's, or the page
         // could not be scrolled past the town.
         const onTouch = (ev: TouchEvent) => {
-          ours = ev.cancelable && (latest.current.full || latest.current.cinema);
+          ours = !pen && ev.cancelable && (latest.current.full || latest.current.cinema);
           if (ours) ev.preventDefault();
           if (!latest.current.cinema) fingers.count(ev.touches.length, ev.timeStamp);
         };
@@ -414,7 +417,7 @@ export default function TownStage3D({
           // (features/town/stageKeys.ts: a greeting's bubble or an order's card is not a sheet and never stops a walk)
           const onControl = ev.target instanceof HTMLElement && ev.target !== document.body && ev.target !== canvas;
           if (!stageTakesKey({ code: ev.code, down, mod: ev.ctrlKey || ev.metaKey || ev.altKey, typing: down && isTypingTarget(ev.target), sheet: down && blockingOpen(), onControl, sidePanel: down && sidePanelOpen() })) return;
-          if (e.key(ev.code, down) && down) ev.preventDefault();
+          if (e.key(ev.code, down, ev.repeat) && down) ev.preventDefault();
         };
         const onBlur = () => e.releaseKeys();
         // the graphics card was taken away (a driver reset, too many contexts): stop drawing and wait for it; when it

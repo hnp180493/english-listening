@@ -598,7 +598,10 @@ cosy game:
     click, so the tap is told by the lift). *In the page* a quick drag up or down scrolls, if the page can; any other drag,
     or a held finger, is the stick.
   - The walk is asked for again every `HOLD_MS` while the finger is down (a panel just closing, a dip to dark), a lost
-    focus does not end it, and fingers whose lift never came are forgotten when the browser counts fewer.
+    focus does not end it, and fingers whose lift never came are forgotten when the browser counts fewer. Where the town
+    refuses it (a dip, a room, cinema) the pull is let go of: the lift is not told then, and the player walked off by itself after.
+  - *A talk asked for with a key or the stick still held* is walked to all the same: what was held steers no more
+    (`engine3d.dropSteering`); a key pressed anew, or the stick lifted and pulled again, gives the talk up.
   - **Not checked on a real phone.** The owner's held finger worked "lúc được lúc không"; that was never seen on an
     emulated one, so the palm and the low buttons are the likely causes found in the code, not proven ones.
 - **The body** turns toward where it will really go at `PLAYER_TURN` 16 rad/s (90° in about 0.1 s), and the walk goes
