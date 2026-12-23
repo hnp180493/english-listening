@@ -142,6 +142,24 @@ describe('add / update / remove', () => {
     expect(sanitizeCustom(JSON.parse(JSON.stringify(r.list)))[0].updatedAt).toBe(5000);
     expect(sanitizeCustom([{ ...list[0], updatedAt: 'x' }])[0].updatedAt).toBeUndefined();
   });
+  it('textAt says when the words last changed: a new meaning or punctuation leaves it alone', () => {
+    const { list } = addCustom([], [{ text: 'Hi there' }], 1000);
+    const id = list[0].id;
+    const meaning = updateCustom(list, id, { text: 'Hi there!', vi: 'Chào' }, undefined, 4000).list;
+    expect(meaning[0].textAt).toBeUndefined();
+    const words = updateCustom(meaning, id, { text: 'Hi again', vi: 'Chào' }, undefined, 5000).list;
+    expect(words[0].textAt).toBe(5000);
+    const later = updateCustom(words, id, { text: 'Hi again', vi: 'Chào lại' }, undefined, 6000).list;
+    expect(later[0]).toMatchObject({ textAt: 5000, updatedAt: 6000 });
+    expect(sanitizeCustom(JSON.parse(JSON.stringify(later)))[0].textAt).toBe(5000);
+    expect(sanitizeCustom([{ ...list[0], textAt: 'x' }])[0].textAt).toBeUndefined();
+  });
+  it('textAt is the time on this machine, even for a sentence made on one whose clock is ahead', () => {
+    const { list } = addCustom([], [{ text: 'Hi there' }], 9000);
+    const edited = updateCustom(list, list[0].id, { text: 'Hi again' }, undefined, 5000).list[0];
+    // updatedAt has to win the merge; a score made here right after the edit (from 5000 on) is for the new words
+    expect(edited).toMatchObject({ updatedAt: 9001, textAt: 5000 });
+  });
   it('removes by id and converts to a Sentence', () => {
     const { list } = addCustom([], [{ text: 'Hi there', vi: 'Chào' }], 1);
     const s = toSentence(list[0], ['linking']);

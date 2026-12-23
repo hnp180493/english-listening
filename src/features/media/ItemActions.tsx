@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { MoreHorizontal, PencilLine, RotateCcw, Trash2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import Popover from '../../components/Popover';
-import { MAX_TITLE_LENGTH, isStarted, resetProgress, type MediaItem } from './library';
+import { MAX_TITLE_LENGTH, isStarted, renameItem, resetProgress, type MediaItem } from './library';
 import { deleteItem, updateItem } from './store';
 import { tl } from '../../i18n';
 
@@ -64,7 +64,7 @@ export function useItemActions(item: MediaItem): { menu: ReactNode; form: ReactN
         onSubmit={(e) => {
           e.preventDefault();
           const t = name.trim().slice(0, MAX_TITLE_LENGTH);
-          if (t) updateItem(item.id, (it) => ({ ...it, title: t }));
+          if (t) updateItem(item.id, (it) => renameItem(it, t));
           cancel();
         }}
       >
@@ -104,7 +104,7 @@ export function useItemActions(item: MediaItem): { menu: ReactNode; form: ReactN
             type="button"
             className="btn"
             onClick={() => {
-              updateItem(item.id, resetProgress);
+              updateItem(item.id, (it) => resetProgress(it));
               cancel();
             }}
           >

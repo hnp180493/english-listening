@@ -90,7 +90,7 @@ describe('merger laws', () => {
       .map((id, i) =>
         maybe(0.4)
           ? { id, text: 'orig ' + id, vi: '', level: 1, createdAt: T0 + i }
-          : { id, text: pick(['x', 'y', 'z']), vi: '', level: 1, createdAt: T0 + i, updatedAt: T0 + 10 + ri(3) },
+          : { id, text: pick(['x', 'y', 'z']), vi: '', level: 1, createdAt: T0 + i, updatedAt: T0 + 10 + ri(3), ...(maybe() ? { textAt: T0 + 10 } : {}) },
       ),
   );
 
@@ -102,8 +102,11 @@ describe('merger laws', () => {
         title: pick(['x', 'y']),
         createdAt: T0 + i,
         openedAt: T0 + ri(3),
+        // renamed / reset ("Làm lại") on some copies
+        ...(maybe() ? { titleAt: T0 + 1 + ri(3) } : {}),
+        ...(maybe() ? { resetAt: T0 + 1 + ri(2) } : {}),
         units: [],
-        progress: { unitIndex: ri(2), done: [ri(3)], scores: { [ri(3)]: ri(3) / 2 }, ...(maybe() ? { heard: [...new Set([ri(4), ri(4)])].sort((x, y) => x - y) } : {}) },
+        progress: { unitIndex: ri(12), done: [ri(3)], scores: { [ri(3)]: ri(3) / 2 }, ...(maybe() ? { heard: [...new Set([ri(4), ri(4)])].sort((x, y) => x - y) } : {}) },
       })),
     prefs: { speed: pick([0.75, 1]), autoLoop: maybe(), showSubs: true, mode: 'watch', changedAt: T0 + 1 + ri(4) },
   }));
@@ -362,6 +365,14 @@ describe('merger laws', () => {
       weeks: Object.fromEntries(['2026-12-07', '2026-12-14', '2026-12-21', 'bad', '__proto__'].filter(() => maybe(0.6)).map((w) => [w, pick<unknown>([{ best: pick([0, 55, 70, 90, 100, 140, -3]), at: pick([T0, T0 + 1, T0 + 5, 0]) }, 'x', null])])),
     };
   });
+  // more weeks than are kept, so the pruning (newest WEEKS_KEEP and the best ever) is under the laws too
+  const manyWeeks = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 0, 5 + 7 * i)).toISOString().slice(0, 10));
+  checkLaws(
+    'weekly challenge, pruned',
+    mergeWeekly,
+    () => ({ version: 1, weeks: Object.fromEntries(manyWeeks.filter(() => maybe(0.8)).map((w) => [w, { best: pick([60, 70, 80, maybe(0.1) ? 95 : 75]), at: T0 + ri(3) }])) }),
+    400,
+  );
   // chat-threads (docs/chat.md): per person the later clear time, messages a union by id, the newest kept
   checkLaws('chat threads', mergeChats, () => {
     if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { threads: 3 }]);
@@ -528,6 +539,7 @@ describe('merger laws', () => {
   checkLaws('drill daily (two local days)', mergeDrill, () => ({
     version: 1,
     newPerDay: 10,
+    ...(maybe() ? { newPerDay: pick([5, 10, 20]), newPerDayAt: T0 + 1 + ri(3) } : {}),
     cards: {},
     daily: drillDaily(pick(days)),
     ...(maybe(0.3) ? { otherDaily: drillDaily(pick(days)) } : {}),

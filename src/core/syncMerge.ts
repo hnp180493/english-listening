@@ -254,7 +254,7 @@ export const mergeShadowing: Merger = (newer, older) => {
 };
 
 /**
- * drill-cards: { version, newPerDay, cards: id → CardState, daily }. Cards carry no review time,
+ * drill-cards: { version, newPerDay, newPerDayAt?, cards: id → CardState, daily }. Cards carry no review time,
  * so the card with more history wins: more lapses (only ever grows), then more reps, then later due.
  */
 export const mergeDrill: Merger = (newer, older) => {
@@ -265,6 +265,12 @@ export const mergeDrill: Merger = (newer, older) => {
     return d >= 0 ? a : b;
   });
   const out: Obj = { ...o, ...n, cards };
+  // "Thẻ mới mỗi ngày": the choice made last (newPerDayAt); without one on either side the newer side's, as before
+  const chosen = num(n.newPerDayAt) - num(o.newPerDayAt) || (num(n.newPerDayAt) > 0 ? num(n.newPerDay) - num(o.newPerDay) : 0);
+  if (chosen < 0) {
+    out.newPerDay = o.newPerDay;
+    out.newPerDayAt = o.newPerDayAt;
+  }
   const days = mergeDays(n, o, (nd, od) => {
     const ids = new Set<unknown>([...(Array.isArray(od.studiedIds) ? od.studiedIds : []), ...(Array.isArray(nd.studiedIds) ? nd.studiedIds : [])]);
     return {
@@ -459,7 +465,7 @@ function unionById(newer: unknown[], older: unknown[], pick: (n: Obj, o: Obj) =>
 export const customStamp = (r: Obj): number => Math.max(num(r.updatedAt), num(r.createdAt));
 
 /**
- * custom-sentences: [{ id, text, vi, level, createdAt, updatedAt? }]. Union by id; per sentence the version edited
+ * custom-sentences: [{ id, text, vi, level, createdAt, updatedAt?, textAt? }]. Union by id; per sentence the version edited
  * last wins (updatedAt, else createdAt), whatever else either machine did since. Two versions without updatedAt
  * (from before it existed) keep the newer side, as before. Ordered by createdAt, then id. Deleted ids are removed
  * by mergeData (tombstones).
@@ -479,21 +485,35 @@ export const mergeCustomSentences: Merger = (newer, older) => {
 /** When a media item last changed in a way a delete must respect: added or opened. */
 export const mediaStamp = (r: Obj): number => Math.max(num(r.createdAt), num(r.openedAt));
 
-/** An item without its merged progress lists: the tie-break key (unchanged by a merge, so the merge is associative). */
-function mediaTieKey(it: Obj): string {
-  const p = isObj(it.progress) ? { ...it.progress, done: undefined, scores: undefined, heard: undefined } : it.progress;
-  return JSON.stringify({ ...it, progress: p });
-}
+/** -1 / 0 / 1 by JSON text: the tie-break of two copies opened at the same moment. */
+const byText = (a: unknown, b: unknown): number => {
+  const x = String(JSON.stringify(a));
+  const y = String(JSON.stringify(b));
+  return x > y ? 1 : x < y ? -1 : 0;
+};
 
+/**
+ * One item on both sides. The copy opened last gives the item and where the learner left off; the title is the one
+ * renamed last (titleAt; never renamed: the copy opened last); done lines and best scores are a union, but only of the
+ * copies that have seen the latest "Làm lại" (resetAt). Each part is ordered by values that travel with it, so the
+ * merge stays associative.
+ */
 function mergeMediaItem(n: Obj, o: Obj): Obj {
-  const d = num(n.openedAt) - num(o.openedAt);
-  const base = d > 0 ? n : d < 0 ? o : mediaTieKey(n) >= mediaTieKey(o) ? n : o;
+  const opened = num(n.openedAt) - num(o.openedAt);
+  const rest = (it: Obj): Obj => ({ ...it, title: undefined, titleAt: undefined, resetAt: undefined, progress: undefined });
+  const base = (opened || byText(rest(n), rest(o))) >= 0 ? n : o;
+  const renamed = num(n.titleAt) - num(o.titleAt) || (num(n.titleAt) > 0 ? 0 : opened) || byText(n.title, o.title);
+  const named = renamed >= 0 ? n : o;
+  const reset = maxOf(n.resetAt, o.resetAt);
+  const nLive = num(n.resetAt) >= reset;
+  const oLive = num(o.resetAt) >= reset;
   const np = isObj(n.progress) ? n.progress : {};
   const op = isObj(o.progress) ? o.progress : {};
+  const live = [...(nLive ? [np] : []), ...(oLive ? [op] : [])];
   const done = new Set<number>();
-  for (const p of [np, op]) if (Array.isArray(p.done)) for (const x of p.done) if (finite(x)) done.add(x);
+  for (const p of live) if (Array.isArray(p.done)) for (const x of p.done) if (finite(x)) done.add(x);
   const best: Obj = {};
-  for (const p of [op, np]) {
+  for (const p of live) {
     if (!isObj(p.scores)) continue;
     for (const [k, v] of Object.entries(p.scores)) if (!UNSAFE.has(k) && finite(v)) best[k] = Math.max(num(best[k]), v);
   }
@@ -502,11 +522,19 @@ function mergeMediaItem(n: Obj, o: Obj): Obj {
   // lines whose audio was played on either machine (MediaProgress.heard): union, left out while empty
   const heard = new Set<number>();
   for (const p of [np, op]) if (Array.isArray(p.heard)) for (const x of p.heard) if (finite(x)) heard.add(x);
-  const bp = base === n ? np : op;
+  const place = (p: Obj): Obj => ({ ...p, done: undefined, scores: undefined, heard: undefined });
+  const nPlace = (opened || num(n.resetAt) - num(o.resetAt) || byText(place(np), place(op))) >= 0;
+  // opened last but before it saw the reset: back at the first line
+  const bp: Obj = (nPlace ? nLive : oLive) ? (nPlace ? np : op) : { unitIndex: 0 };
   const progress: Obj = { ...bp, done: [...done].sort((a, b) => a - b), scores };
   if (heard.size) progress.heard = [...heard].sort((a, b) => a - b);
   else delete progress.heard;
-  return { ...base, progress };
+  const out: Obj = { ...base, title: named.title, progress };
+  if (num(named.titleAt) > 0) out.titleAt = named.titleAt;
+  else delete out.titleAt;
+  if (reset > 0) out.resetAt = reset;
+  else delete out.resetAt;
+  return out;
 }
 
 /**
@@ -526,6 +554,9 @@ export const mergeMedia: Merger = (newer, older) => {
   return out;
 };
 
+/** Same limit as features/decoder/pageModel.ts (HISTORY_MAX). */
+const HISTORY_LEN = 10;
+
 /** decoder-history: recent inputs, newest first. */
 export const mergeHistory: Merger = (newer, older) => {
   const n = Array.isArray(newer) ? newer : [];
@@ -537,7 +568,7 @@ export const mergeHistory: Merger = (newer, older) => {
     seen.add(t);
     out.push(t);
   }
-  return out.slice(0, Math.max(n.length, o.length));
+  return out.slice(0, Math.max(HISTORY_LEN, n.length, o.length));
 };
 
 /** onboarding: once finished on any machine it stays finished. */
@@ -848,6 +879,31 @@ function applyTombstones(out: DataMap): DataMap {
   return out;
 }
 
+/**
+ * Dictation scores of a custom sentence from before its words last changed (textAt) are for other words: dropped from
+ * each side before the merge, so a machine that had not seen the edit does not bring them back.
+ */
+function dropOldWordScores(local: DataMap, remote: DataMap, remoteNewer: boolean): [DataMap, DataMap] {
+  const ck = STORAGE_PREFIX + KEYS.customSentences;
+  const dk = STORAGE_PREFIX + KEYS.dictation;
+  const l = local[ck];
+  const r = remote[ck];
+  const customs = parsedOr(typeof l === 'string' && typeof r === 'string' ? mergeValue(KEYS.customSentences, l, r, remoteNewer) : (l ?? r));
+  if (!Array.isArray(customs)) return [local, remote];
+  const edited = customs.filter((c): c is Obj => isObj(c) && typeof c.id === 'string' && num(c.textAt) > 0);
+  const clean = (side: DataMap): DataMap => {
+    const scores = parsedOr(side[dk]);
+    if (!isObj(scores)) return side;
+    const kept = { ...scores };
+    for (const c of edited) {
+      const p = Object.hasOwn(kept, c.id as string) ? kept[c.id as string] : undefined;
+      if (isObj(p) && num(p.lastAt) < num(c.textAt)) delete kept[c.id as string];
+    }
+    return Object.keys(kept).length === Object.keys(scores).length ? side : { ...side, [dk]: JSON.stringify(kept) };
+  };
+  return [clean(local), clean(remote)];
+}
+
 export interface MergeDataOptions {
   /**
    * Drop values older than a reset the other side has seen (default true). Off for a first connection, where the
@@ -863,6 +919,7 @@ export interface MergeDataOptions {
  */
 export function mergeData(local: DataMap, remote: DataMap, remoteNewer: boolean, opts: MergeDataOptions = {}): DataMap {
   if (opts.honorReset !== false) [local, remote] = dropPreReset(local, remote);
+  [local, remote] = dropOldWordScores(local, remote, remoteNewer);
   const out: DataMap = {};
   const keys = new Set([...Object.keys(local), ...Object.keys(remote)]);
   for (const k of [...keys].sort()) {

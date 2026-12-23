@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAY, MAX_INTERVAL_DAYS, MIN_EASE, newCard } from '../../core/srs';
 import { localDay } from '../../core/stats';
 import { KEYS, STORAGE_PREFIX } from '../../core/storage';
-import { applyGrade, emptyDrillStore, gradeBase, isDrillStorageKey, parseDrillStore, rollDaily } from './drillStore';
+import { applyGrade, emptyDrillStore, gradeBase, isDrillStorageKey, parseDrillStore, rollDaily, withNewPerDay } from './drillStore';
 
 const NOW = new Date(2026, 10, 5, 10, 0, 0).getTime(); // local time
 const TODAY = localDay(NOW);
@@ -87,6 +87,16 @@ describe('rollDaily / applyGrade', () => {
     expect(s.daily.newIntroduced).toBe(1);
     expect(s.daily.reviews).toBe(2);
     expect(s.daily.studiedIds).toEqual(['c1']);
+  });
+});
+
+describe('withNewPerDay', () => {
+  it('stamps the choice past any earlier one, and the stamp survives parsing', () => {
+    const a = withNewPerDay(emptyDrillStore(NOW), 20, NOW);
+    expect(a).toMatchObject({ newPerDay: 20, newPerDayAt: NOW });
+    expect(withNewPerDay(a, 5, NOW - 1000).newPerDayAt).toBe(NOW + 1); // a clock behind
+    expect(parseDrillStore(JSON.parse(JSON.stringify(a)), NOW)).toEqual(a);
+    expect(parseDrillStore({ newPerDayAt: 'x' }, NOW)).not.toHaveProperty('newPerDayAt');
   });
 });
 

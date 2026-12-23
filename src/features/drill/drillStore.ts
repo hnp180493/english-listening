@@ -18,6 +18,8 @@ export interface DailyCounters {
 export interface DrillStore {
   version: 1;
   newPerDay: NewPerDay;
+  /** Epoch ms of the last choice of newPerDay (account sync keeps the one chosen last); absent = never chosen. */
+  newPerDayAt?: number;
   cards: Record<string, CardState>;
   daily: DailyCounters;
   /**
@@ -88,6 +90,8 @@ export function parseDrillStore(raw: unknown, now: number): DrillStore {
     else if (/^\d{4}-\d{2}-\d{2}$/.test(d.day) && d.day > today && (!ahead || d.day > ahead.day)) ahead = sanitizeDaily(d, d.day);
   }
   const out: DrillStore = { version: 1, newPerDay, cards, daily: daily ?? emptyDaily(today) };
+  const chosenAt = num(root.newPerDayAt, 0);
+  if (chosenAt > 0) out.newPerDayAt = chosenAt;
   if (ahead) out.otherDaily = ahead;
   return out;
 }
@@ -158,6 +162,11 @@ export function applyGrade(store: DrillStore, id: string, updated: CardState, wa
       studiedIds: studied,
     },
   };
+}
+
+/** Another "Thẻ mới mỗi ngày"; its time moves past any earlier choice (a clock may be behind). */
+export function withNewPerDay(store: DrillStore, n: NewPerDay, now: number): DrillStore {
+  return { ...store, newPerDay: n, newPerDayAt: Math.max(now, (store.newPerDayAt ?? 0) + 1) };
 }
 
 export function emptyDrillStore(now: number = Date.now()): DrillStore {

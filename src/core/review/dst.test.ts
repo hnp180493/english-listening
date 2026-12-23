@@ -1,7 +1,7 @@
 // DST behaviour of the review layer, checked in a time zone that has it. Node re-reads process.env.TZ at
 // runtime (same pattern as features/stats/progressModel.dst.test.ts).
 import { afterAll, describe, expect, it } from 'vitest';
-import { availableAt, newCard } from '../srs';
+import { availableAt, grade, isDueToday, newCard, previewIntervals } from '../srs';
 import { gradeAuto } from './schedule';
 import { localDayDiff, startOfLocalDay } from './time';
 
@@ -33,6 +33,16 @@ describe('DST (America/New_York)', () => {
     const d = startOfLocalDay(at(2026, 10, 31, 23), 2);
     expect(d - c).toBe(25 * HOUR);
     expect(new Date(d).getDate()).toBe(2);
+  });
+
+  it.skipIf(!hasDst())('a phrase card graded just after midnight of the 25-hour day comes back tomorrow, not the same day', () => {
+    const t = at(2026, 11, 1, 0, 30);
+    const card = grade(newCard('c', t), 'good', t);
+    expect(card.interval).toBe(1);
+    expect(isDueToday(card, at(2026, 11, 1, 23, 59))).toBe(false);
+    expect(isDueToday(card, at(2026, 11, 2, 0, 1))).toBe(true);
+    // the button names the interval: the 23-hour night of spring is still one day
+    expect(previewIntervals(newCard('c', t), at(2026, 3, 7, 20)).good).toBe('1 ngày');
   });
 
   it.skipIf(!hasDst())('localDayDiff counts calendar days across a DST change', () => {

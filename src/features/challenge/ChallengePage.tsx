@@ -21,7 +21,7 @@ import './challenge.css';
 type Phase = { kind: 'intro' } | { kind: 'run'; index: number; take: number } | { kind: 'done'; score: number; beat: boolean };
 
 export default function ChallengePage() {
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const week = weekOf(now);
   const sentences = useMemo(() => weeklySentences(SENTENCES, week), [week]);
   const store = useWeekly();
@@ -38,6 +38,7 @@ export default function ChallengePage() {
   }, [phase]);
 
   const start = () => {
+    setNow(Date.now()); // the page may have been open since last week
     setAnswers(sentences.map(() => null));
     setCheckedKey('');
     setPhase({ kind: 'run', index: 0, take: 0 });
@@ -46,7 +47,7 @@ export default function ChallengePage() {
   const finish = (list: (WeeklyAnswer | null)[]) => {
     const score = weeklyScore(list.map((a) => a ?? { score: 0, firstListen: false }), sentences.length || WEEKLY_SIZE);
     const before = weekBest(store, week);
-    recordWeeklyRun(score);
+    recordWeeklyRun(score, week);
     setPhase({ kind: 'done', score, beat: before === null || score > before });
   };
 

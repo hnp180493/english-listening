@@ -10,6 +10,8 @@ import { useReview } from '../../core/review';
 import { useSettings } from '../../core/settings';
 import { buildQueue, grade as gradeCard, newCard, nextDue, type Grade } from '../../core/srs';
 import { recordAttempt } from '../../core/stats';
+import { KEYS } from '../../core/storage';
+import { recordKeyReset } from '../../core/syncMarkers';
 import type { Chunk } from '../../core/types';
 import { CHUNKS } from '../../data/chunks';
 import { buildChoices, cardKind, choiceSeed } from './choice';
@@ -24,6 +26,7 @@ import {
   loadDrillStore,
   rollDaily,
   saveDrillStore,
+  withNewPerDay,
   type DrillStore,
   type NewPerDay,
 } from './drillStore';
@@ -204,7 +207,10 @@ function Drill({ focus, list }: { focus: FocusKey | null; list: boolean }) {
     [current, currentExtra, store, chunks, focus, heldBack],
   );
 
-  const setNewPerDay = (n: NewPerDay) => setStore((s) => ({ ...s, newPerDay: n }));
+  const setNewPerDay = (n: NewPerDay) => {
+    const t = Date.now();
+    setStore((s) => withNewPerDay(s, n, t));
+  };
 
   const start = () => {
     const t = Date.now();
@@ -239,7 +245,9 @@ function Drill({ focus, list }: { focus: FocusKey | null; list: boolean }) {
 
   const resetProgress = () => {
     const t = Date.now();
-    setStore({ ...emptyDrillStore(t), newPerDay: store.newPerDay });
+    // the reset must reach the other machines (account sync would otherwise merge their older cards back)
+    recordKeyReset([KEYS.drill], t);
+    setStore({ ...emptyDrillStore(t), newPerDay: store.newPerDay, newPerDayAt: store.newPerDayAt });
     setCurrentId(null);
     setGradedCount(0);
     setNow(t);

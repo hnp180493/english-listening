@@ -177,7 +177,8 @@ copied as before.
 - **`chat-threads`** (`core/chat/threads.ts`): `{ version: 1, threads: { <who>: { msgs, cleared } } }`. The last
   `THREAD_MAX` (60) messages per person; the learner's message carries its review. Synced so a chat goes on from another
   machine and the person remembers it there. Merge: per person the later `cleared` ("Xóa đoạn chat": a time, so the
-  delete reaches every machine without per-message tombstones; messages at or before it are dropped), messages a union
+  delete reaches every machine without per-message tombstones; messages at or before it are dropped; a turn whose answer
+  was still on its way then lands after it, whole: `turns.ts`), messages a union
   by id (the words never edited; a clash of two copies: the JSON that sorts last; the reaction on it by its own time, §14), the newest 60. Commutative, idempotent,
   associative.
 - **`writing-notes`** (`core/chat/notes.ts`): `{ version: 1, notes: [{ id, at, who, text, fixed, mistakes, gone? }] }`,
@@ -219,7 +220,7 @@ browser voice; only a learner who chose the paid AI voice (`voiceEngine 'ai'`) g
 Speaking a message (owner 2026-12-20, "ý tao là tao nói"): the mic button left of "Gửi" (`features/chat/speakIn.ts`)
 listens through the browser's speech recognition (`core/speech.ts`, en-US, continuous, interim) and writes what it
 hears into the box after what was typed (`withSpoken`); ■ stops it. Nothing is sent by itself: the learner reads it
-over and presses Gửi (sending also stops the mic). Free, no AI request: Chrome / Edge send the audio to their own speech
+over and presses Gửi (sending also stops the mic, and so does editing the box by hand, or the next word heard would undo the edit). Free, no AI request: Chrome / Edge send the audio to their own speech
 service (Internet needed); no button where the browser has no recognizer (Firefox) or the page is not secure. The
 recognizer writes standard spelling, so the quiet review sees grammar and word choice, not pronunciation. Characters'
 voice messages (a bubble heard before it is read): §15.
@@ -233,7 +234,8 @@ voice messages (a bubble heard before it is read): §15.
 - The review is an AI's opinion; the fix is one good way to say it. The sanitizer drops a point that does not quote the
   learner, nothing more.
 - A chat left while a reply is on its way still stores the reply (the request was paid for), but that visit's summary
-  misses it.
+  misses it. Opened again before that, it shows the message still on its way; one that failed is there with "Thử lại"
+  (`features/chat/pendingTurn.ts`, in memory only: a reload forgets it).
 - The persona knows the Sổ tay facts and recent union events, not every line of every episode heard.
 
 ## 8. Sổ trí nhớ: what each person remembers (2026-12-07)
@@ -254,7 +256,8 @@ tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last mes
 - **No extra request.** The answer's JSON gains `"memory": { "notes": [...], "summary": "..." }`: 0–2
   notes per answer (`MEMORY_OPS_MAX`), only from what the learner said, never guessed; a note with the `ref` of a note
   it was shown (`#2`) updates it in place (exam done → "passed IELTS 6.5, happy"; id and first time kept), without a
-  ref it is new. A missing or broken memory part changes nothing.
+  ref it is new. A missing or broken memory part changes nothing. The ref is the note as it was numbered in the request: one
+  deleted before the answer lands is not updated and does not come back; "Quên hết" pressed meanwhile drops the whole part.
 - **Sent with every message**: the person's live notes (the most important, then the newest first, each with its ref,
   kind and how long ago: "3 game days ago") and the summary, in the system prompt ("WHAT YOU REMEMBER ABOUT …"). The window of
   recent messages grew from 16 to 24 (`WINDOW_MSGS`). Rough size per request: system prompt with persona ~1,200 tokens,
@@ -335,13 +338,15 @@ the learner opened Nhắn tin, the text then came from the learner's own move; t
 the page in front of them (`features/chat/pings.ts usePartnerTextRunner`, every 10 s, never with the page hidden), or
 when Nhắn tin opens and one is still due: ONE message by the AI (`core/chat/partnerText.ts writePartnerText`,
 `features/chat/partnerTexts.ts sendDuePartnerTexts`, one run at a time); the next time is set before the request, so
-nothing pays twice, and a failed request waits for the next time. A toast gives the first words ("Lily nhắn: “…” ·
+nothing pays twice, and a failed request waits for the next time (no retry; only the AI layer's one try on the lighter
+model after a 5xx or a timeout, as for a "Gửi"). A toast gives the first words ("Lily nhắn: “…” ·
 Chơi → Nhắn tin"), and the dots of §12 stay until it is read. **An ex** (a breakup or a divorce, not together again:
 `chatExes`) texts too, every 3 to 5 game days (owner: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30
 ngày", then "4-7 ngày", then "3-5"), and can be texted back whatever the hearts. **The first text** of a partner on a browser comes 2 to 5 minutes into the town (owner, same day:
 "Cho tới sớm": dating since the night before, nothing had come), the next ones 0.5 to 1.5 game days apart; a partner who
 has not written yet whose time is further off (set by an earlier build) is pulled in (`partnerScheduleFix`; the mark
-`<who>#wrote` sits in the same device-local schedule).
+`<who>#wrote` sits in the same device-local schedule). A break-up or a reunion draws a new time by the new rule (the mark
+`<who>#ex` says which rule drew the one there is).
 
 - **The schedule is this browser's** (`KEYS.chatPartnerNext`, device-local): a time of the game clock, and every machine
   keeps its own game clock (`gameClock.ts`: holds and sleeps per browser). Kept in the synced threads at first, it was
@@ -386,9 +391,11 @@ and "không chỉ gemini, chatgpt other provider nữa".
   changed in Cài đặt → Trợ lý AI → Nâng cao → "Model ảnh". No provider has a free tier for pictures (Gemini's pricing
   page: "Not available"): every photo is paid.
 - **Where it is kept:** the message says so (`ChatMsg.photo`: the line and the device id, synced like the rest of the
-  thread); the picture stays on the browser that made it (`core/chat/photos.ts`, IndexedDB `nghe-noi-am-photos`, the
+  thread); the picture stays on the browser that made it (`core/chat/photos.ts`, IndexedDB `nghe-noi-am-photos`,
+  the admin sandbox its own `nghe-noi-am-admin-photos`, the
   newest `PHOTOS_KEPT` (120)): a few hundred kB each would fill localStorage and the account. Another machine shows
-  "Ảnh nằm ở máy đã nhận nó."; the same machine without it (site data cleared) offers "Thử lại".
+  "Ảnh nằm ở máy đã nhận nó."; the same machine without it (site data cleared) offers "Thử lại". "Xóa dữ liệu" and
+  "Chơi lại thị trấn từ đầu" delete the pictures of the browser they are pressed on (`clearPhotos`).
 
 Not checked with a real key: no picture was made by any provider; the request shapes are tested against the docs, not
 against the live APIs. Not seen on a phone.

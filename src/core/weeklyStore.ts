@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from './storage';
-import { emptyWeekly, mergeWeeklyStores, parseWeekly, weekOf, withRun, type WeeklyStore } from './weekly';
+import { emptyWeekly, mergeWeeklyStores, parseWeekly, withRun, type WeeklyStore } from './weekly';
 
 /** Set only while the last write failed: this session's runs live here. */
 let session: WeeklyStore | null = null;
@@ -58,10 +58,13 @@ export function useWeekly(): WeeklyStore {
   return useSyncExternalStore(subscribe, loadWeekly, () => EMPTY);
 }
 
-/** A run of this week's challenge was finished with `score`: kept if it beats the week's best. Returns the store. */
-export function recordWeeklyRun(score: number, now: number = Date.now()): WeeklyStore {
+/**
+ * A run of the challenge of `week` (the week whose sentences were played, even when it ends after Sunday midnight) was
+ * finished with `score`: kept if it beats that week's best. Returns the store.
+ */
+export function recordWeeklyRun(score: number, week: string, now: number = Date.now()): WeeklyStore {
   const before = loadWeekly();
-  const next = withRun(before, weekOf(now), score, now);
+  const next = withRun(before, week, score, now);
   if (next === before) return before;
   const saved = saveJSON(KEYS.weekly, next);
   session = saved ? null : next;

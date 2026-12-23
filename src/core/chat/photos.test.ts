@@ -1,9 +1,10 @@
 // Nhắn tin's photos (docs/chat.md §11): the prompt offers them only when they can be made, the answer's "photo" is
 // kept, the message carries it through sync, and a browser makes at most PHOTOS_PER_DAY a day.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ADMIN_FLAG } from '../admin';
 import { isDeviceLocalKey, KEYS } from '../storage';
 import { photoPrompt } from '../../features/chat/takePhoto';
-import { countPhoto, photosLeftToday, PHOTOS_PER_DAY } from './photos';
+import { clearPhotos, countPhoto, loadPhoto, photosLeftToday, PHOTOS_PER_DAY, savePhoto } from './photos';
 import { chatSystem, pullPhotoLine, sanitizeChatTurn, type ChatContext } from './prompt';
 import { parseMsg } from './threads';
 
@@ -48,6 +49,33 @@ describe('the answer and the message', () => {
     expect(them?.photo).toEqual({ desc: 'a selfie', dev: 'dev-1' });
     expect(parseMsg({ id: 'abc-2', at: 5, from: 'me', text: 'x', photo: { desc: 'a', dev: 'd' } })?.photo).toBeUndefined();
     expect(parseMsg({ id: 'abc-3', at: 5, from: 'them', text: 'x', photo: { desc: '' } })?.photo).toBeUndefined();
+  });
+});
+
+describe('the pictures kept on this browser', () => {
+  it('are all gone once cleared ("Xóa dữ liệu", "Chơi lại thị trấn từ đầu")', async () => {
+    await savePhoto('p-1', new Blob(['x']), 1);
+    expect(await loadPhoto('p-1')).not.toBeNull();
+    await clearPhotos();
+    expect(await loadPhoto('p-1')).toBeNull();
+  });
+
+  it("the admin sandbox keeps its own: clearing it there never reaches the learner's", async () => {
+    const opened: string[] = [];
+    vi.stubGlobal('indexedDB', {
+      open: (name: string) => {
+        opened.push(name);
+        throw new Error('no database in a test');
+      },
+    });
+    for (const admin of [false, true]) {
+      if (admin) window.localStorage.setItem(ADMIN_FLAG, '1');
+      vi.resetModules(); // the mode is fixed when the app loads
+      await (await import('./photos')).clearPhotos();
+    }
+    expect(opened).toHaveLength(2);
+    expect(opened[0]).toBe('nghe-noi-am-photos');
+    expect(opened[1]).not.toBe(opened[0]);
   });
 });
 

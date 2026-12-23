@@ -17,6 +17,7 @@ export interface CustomSentence {
   level: Level;
   createdAt: number; // epoch ms
   updatedAt?: number; // epoch ms of the last edit (account sync keeps the version edited last); absent = never edited
+  textAt?: number; // epoch ms of the last edit of the WORDS: a dictation score from before it is for other words (core/syncMerge)
 }
 
 export interface CustomInput {
@@ -174,6 +175,7 @@ export function sanitizeCustom(raw: unknown, analyze?: Analyzer): CustomSentence
     texts.add(key);
     const c: CustomSentence = { id, text, vi: cleanText(r.vi, MAX_VI_CHARS), level, createdAt };
     if (typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) && r.updatedAt > 0) c.updatedAt = r.updatedAt;
+    if (typeof r.textAt === 'number' && Number.isFinite(r.textAt) && r.textAt > 0) c.textAt = r.textAt;
     out.push(c);
   }
   return out;
@@ -272,12 +274,16 @@ export function updateCustom(
   const text = cleanText(input.text);
   const next = [...list];
   const prev = list[idx];
+  const at = Number.isFinite(now) ? now : 0;
+  const updatedAt = Math.max(at, Math.max(prev.updatedAt ?? 0, prev.createdAt) + 1);
   next[idx] = {
     ...prev,
     text,
     vi: cleanText(input.vi, MAX_VI_CHARS),
     level: estimateLevel(wordCount(text), safeAnalyze(analyze, text)),
-    updatedAt: Math.max(Number.isFinite(now) ? now : 0, Math.max(prev.updatedAt ?? 0, prev.createdAt) + 1),
+    updatedAt,
+    // the plain time, not updatedAt: that one may lie ahead of this clock, and scores made here meanwhile would be dropped
+    ...(dedupeKey(text) !== dedupeKey(prev.text) ? { textAt: at } : {}),
   };
   return { list: next, error: null };
 }

@@ -1,8 +1,9 @@
 // Reactive media library store backed by src/core/storage (KEYS.media).
 
 import { useSyncExternalStore } from 'react';
-import { KEYS, loadJSON, saveJSON } from '../../core/storage';
-import { recordTombstone } from '../../core/syncMarkers';
+import { KEYS, loadJSON, saveJSON, STORAGE_PREFIX } from '../../core/storage';
+import { mediaStamp, mergeMedia } from '../../core/syncMerge';
+import { parseTombstones, recordTombstone, tombstoneAt } from '../../core/syncMarkers';
 import {
   MAX_LIBRARY_CHARS,
   emptyLibrary,
@@ -35,6 +36,16 @@ function readMerged(): MediaLibrary {
   if (sessionOnly.size === 0 || !current) return stored;
   const extra = current.items.filter((i) => sessionOnly.has(i.id) && !stored.items.some((s) => s.id === i.id));
   return { ...stored, items: [...extra, ...stored.items] };
+}
+
+/**
+ * Another tab saved the library while this tab holds progress it could not save: both are kept, with the rules of the
+ * account sync (an item deleted in the other tab stays deleted).
+ */
+function readOverUnsaved(mine: MediaLibrary): MediaLibrary {
+  const merged = sanitizeLibrary(mergeMedia(mine, loadJSON<unknown>(KEYS.media, null)));
+  const gone = parseTombstones(loadJSON<unknown>(KEYS.tombstones, null));
+  return { ...merged, items: merged.items.filter((i) => tombstoneAt(gone, 'media', i.id) === 0 || tombstoneAt(gone, 'media', i.id) < mediaStamp({ ...i })) };
 }
 
 /** Writes the library (minus session-only items); false when the browser refused the write. */
@@ -92,6 +103,18 @@ export function dismissSaveWarning(): void {
   emitSave();
 }
 
+// Another tab changed the library. Listened to for the page's whole life, not only while a component shows the library:
+// every change here saves the whole of `current`, so an old copy would wipe what the other tab saved.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== null && e.key !== STORAGE_PREFIX + KEYS.media) return;
+    if (!current) return; // not read yet
+    // nothing stored = everything was cleared there: this tab's unsaved progress goes too
+    current = saveFailed && loadJSON<unknown>(KEYS.media, null) !== null ? readOverUnsaved(current) : readMerged();
+    listeners.forEach((fn) => fn());
+  });
+}
+
 export function getLibrary(): MediaLibrary {
   if (!current) current = read();
   return current;
@@ -107,17 +130,8 @@ function commit(next: MediaLibrary): boolean {
 
 function subscribe(fn: () => void): () => void {
   listeners.add(fn);
-  // pick up changes made in another tab
-  const onStorage = (e: StorageEvent) => {
-    if (e.key && e.key.endsWith(KEYS.media)) {
-      current = readMerged();
-      fn();
-    }
-  };
-  window.addEventListener('storage', onStorage);
   return () => {
     listeners.delete(fn);
-    window.removeEventListener('storage', onStorage);
   };
 }
 

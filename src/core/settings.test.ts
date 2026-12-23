@@ -43,6 +43,18 @@ describe('settings across tabs', () => {
     expect(JSON.parse(map.get(KEY)!)).toMatchObject({ theme: 'dark', rate: 0.8 });
   });
 
+  it('the paid AI voice turned off or on in another tab is followed here, although the settings key did not change', async () => {
+    const { map, fire } = stubWindow();
+    const { getSettings, updateSettings } = await freshSettings();
+    updateSettings({ voiceEngine: 'ai' });
+    map.delete(VOICE_AI_KEY); // the other tab picked the shipped clips: the synced copy already said 'clips'
+    fire(VOICE_AI_KEY);
+    expect(getSettings().voiceEngine).toBe('clips');
+    map.set(VOICE_AI_KEY, 'true');
+    fire(VOICE_AI_KEY);
+    expect(getSettings().voiceEngine).toBe('ai');
+  });
+
   it('reloads and notifies on a storage event for the settings key only', async () => {
     const { map, fire } = stubWindow();
     const { getSettings, updateSettings } = await freshSettings();

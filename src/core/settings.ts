@@ -140,10 +140,11 @@ const listeners = new Set<() => void>();
 /** True while the last write failed (blocked/full storage). */
 let unsaved = false;
 
-// Another tab saved settings: pick them up so this tab neither shows nor writes back stale values.
+// Another tab saved settings: pick them up so this tab neither shows nor writes back stale values. The AI voice choice
+// has a key of its own: turning the paid voice off there writes only that one, and must stop the paid requests here too.
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('storage', (e) => {
-    if (e.key === null || e.key === STORAGE_PREFIX + KEYS.settings) {
+    if (e.key === null || e.key === STORAGE_PREFIX + KEYS.settings || e.key === STORAGE_PREFIX + KEYS.voiceAi) {
       current = read();
       unsaved = false;
       listeners.forEach((fn) => fn());
