@@ -4,7 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CITY_PLACES, CITY_WORLD } from '../../../data/cityWorld';
 import { TownSim } from '../engine/sim';
 import { getHeat, setHeat } from '../jobs/heatStore';
+import { HORSE_CAR_SHOUTS, HORSE_STREET_SHOUTS } from '../../../data/city/horseShouts';
 import type { StageExtraCtx } from '../three/scene/stageExtra';
+import { RIDES, rideScaleOf } from '../three/scene/vehicles3d';
 
 vi.mock('../three/scene/traffic', () => ({
   TrafficLayer: class {
@@ -20,6 +22,7 @@ vi.mock('../three/scene/traffic', () => ({
 
 const { StreetsWorld } = await import('./streetsWorld');
 const { streets, resetStreets } = await import('./streetsStore');
+const { blockShoutNow, clearBlockShout } = await import('./laneHold');
 const door = (id: string) => CITY_PLACES.find((p) => (p.id as string) === id)!.door;
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_800_000_000_000 }));
@@ -63,6 +66,36 @@ it('a red light run while a job drives raises no heat and calls nobody; at the l
   resetStreets();
   expect(ride(true)).toBe(0);
   expect(streets.search()).toBeNull();
+});
+
+it('a horse the job rides brushes a car or a bin and nobody shouts at the learner; one they ride themselves, somebody does', () => {
+  const HORSE = new Set([...HORSE_CAR_SHOUTS, ...HORSE_STREET_SHOUTS].map((l) => l.id));
+  const k = rideScaleOf();
+  const shouts = (driven: boolean): number => {
+    let said = 0;
+    for (const [from, to] of [['pete', 'osei'], ['whitlock', 'mei']]) {
+      const sim = new TownSim(CITY_WORLD, () => 0.5, door(from));
+      sim.setRideSpeed(RIDES.horse.speed);
+      sim.setRideBody((RIDES.horse.body ?? []).map((q) => ({ along: q.along * k, r: q.r * k })));
+      const w = new StreetsWorld({ sim, rideLook: () => ({ kind: 'horse', v: 0 }), rideWear: () => null, inRoom: () => false } as unknown as StageExtraCtx);
+      w.driven = driven;
+      let there = false;
+      sim.walkToDoor(to as never, () => (there = true));
+      for (let i = 0; i < 120 * 30 && !there; i++) {
+        vi.advanceTimersByTime(1000 / 30);
+        sim.update(1 / 30);
+        w.update(1 / 30);
+        if (HORSE.has(blockShoutNow()?.id ?? '')) said++;
+      }
+      expect(there).toBe(true);
+      clearBlockShout();
+      clearBlockShout();
+      resetStreets();
+    }
+    return said;
+  };
+  expect(shouts(false)).toBeGreaterThan(0);
+  expect(shouts(true)).toBe(0);
 });
 
 it('a job given up on the way leaves the car standing where it is: nobody drives on through a red light', () => {

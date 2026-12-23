@@ -274,10 +274,11 @@ export class StreetsWorld implements StageExtra {
   /**
    * A horse ridden into something: nobody is hurt and the police hear nothing, somebody shouts (owner, 2026-12-23:
    * "cưỡi ngựa ở thành phố thì không bị chấn thương chỉ bị chửi"). `car`: the one hit, its driver shouts; null: a thing of
-   * the street or a wall, a passer-by does. Not over a street fight's lines, nor over the last scolding.
+   * the street or a wall, a passer-by does. Not over a street fight's lines, nor over the last scolding, nor while a job
+   * rides (`driven`: the learner does not steer).
    */
   private scoldRider(car: TrafficCar | null): void {
-    if (this.fight || this.t - this.scoldAt < 2.4) return;
+    if (this.driven || this.fight || this.t - this.scoldAt < 2.4) return;
     this.scoldAt = this.t;
     const n = this.scoldN++;
     const l = horseShout(!!car, n + Math.floor(this.rnd() * 2), this.scoldLast);
