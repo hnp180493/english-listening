@@ -38,7 +38,7 @@ body {
 @media (min-width: 900px) {
   .shell {
     display: grid;
-    grid-template-columns: 236px minmax(0, 1fr);
+    grid-template-columns: calc(236px * var(--wide-nav, 1)) minmax(0, 1fr);
     align-items: start;
   }
 }
@@ -61,14 +61,11 @@ body {
 }
 
 /*
- * One column beside the sidebar, starting at the same left edge on every page. The game fills 1240px; other pages set
- * their own width (.page-browse 1004px, .page-focus 760px, src/index.css).
+ * One column in the middle of what the sidebar leaves. The game fills 1240px (its stage grows from there,
+ * core/town/stageSize.ts); other pages set their own width (.page-browse, .page-focus, src/index.css).
  */
-.shell-content {
-  max-width: 1240px;
-}
-/* the game keeps the middle of a wide window: its stage grows from there (core/town/stageSize.ts) */
 .shell-main.is-game > .shell-content {
+  max-width: 1240px;
   margin-inline: auto;
 }
 

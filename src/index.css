@@ -646,19 +646,50 @@ button.tile:hover {
  * - .page-browse: lists and two-column pages (Pairs picker, Media library, Stats, Home): 1004px. The game's page
  *   (.town-page) keeps the whole shell column.
  * - .page-focus: one column of reading or settings: 760px.
- * Both start at the same left edge, beside the sidebar: changing pages never moves the title.
+ * Both stand in the middle of what the sidebar leaves. From 1700px on, the columns get wider and everything in them
+ * grows with the window (--wide, a zoom; the columns of a session too): a big screen is filled, not left empty.
  * A round of practice is a session: <SessionScreen> (components/session), no menu, no template class.
  */
 .page-focus {
   width: 100%;
   max-width: 760px;
+  margin-inline: auto;
 }
 .page-browse {
   width: 100%;
   max-width: 1004px;
+  margin-inline: auto;
 }
 .page-browse.town-page {
   max-width: none;
+}
+@media (min-width: 1700px) {
+  :root {
+    --wide: 1.1;
+    --wide-nav: 1.05;
+  }
+  .page-focus {
+    max-width: 860px;
+  }
+  .page-browse {
+    max-width: 1240px;
+  }
+  :is(.page-focus, .page-browse):not(.town-page, .is-dict),
+  .shell.is-session :is(.sess:not(.media-sess) :is(.sess-top-in, .sess-body, .sess-dock-in), .rev-lead) {
+    zoom: var(--wide);
+  }
+}
+@media (min-width: 1880px) {
+  :root {
+    --wide: 1.2;
+    --wide-nav: 1.1;
+  }
+}
+@media (min-width: 2300px) {
+  :root {
+    --wide: 1.3;
+    --wide-nav: 1.2;
+  }
 }
 
 /* ───────────────────────── Page header ───────────────────────── */

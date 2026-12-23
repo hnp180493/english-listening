@@ -171,14 +171,16 @@ export default function Popover({
       if (typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches) return; // bottom sheet
       const span = visibleSpan(panel);
       const room = span.right - span.left;
+      // the page is zoomed on a wide window (src/index.css): rects are the window's pixels, styles the page's
+      const zoom = (panel as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
       let r = panel.getBoundingClientRect();
       if (r.width > room && room > 0) {
-        panel.style.maxWidth = `${room}px`;
+        panel.style.maxWidth = `${room / zoom}px`;
         panel.style.minWidth = '0';
         r = panel.getBoundingClientRect();
       }
       const dx = shiftInto(r.left, r.right, span);
-      if (dx !== 0) panel.style.translate = `${Math.round(dx)}px 0`;
+      if (dx !== 0) panel.style.translate = `${Math.round(dx / zoom)}px 0`;
     };
     place();
     window.addEventListener('resize', place);

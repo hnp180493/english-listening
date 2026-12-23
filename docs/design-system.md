@@ -23,7 +23,7 @@ All CSS is global. Prefix every class you add with your feature prefix (`dict-`,
 6. **One control row above the work area** (`.toolbar`), and it never wraps at 1280 or wider. More than 4 options → `.select` or `FilterButton`. In a session: at most one quiet control in the top bar.
 7. **Help is opt-in.** No `<kbd>` or keyboard hints in content (they live in `ShortcutsHelp`). Explainers longer than 2 lines are a closed `details.how` at the end of the page.
 8. **Lines before boxes.** Things in a list are rows split by a hairline; a box (`.card`) is for one thing that stands apart (a form, a chart). Never a page made of a stack of cards.
-9. **One left edge.** Browse pages are 1004px (`.page-browse`), single-column pages 760px (`.page-focus`), both starting at the same left edge beside the sidebar.
+9. **A big window is filled.** Browse pages are 1004px (`.page-browse`), single-column pages 760px (`.page-focus`), both in the middle of what the sidebar leaves. From 1700px they are 1240px and 860px and grow with the window: `--wide` (a zoom: 1.1, 1.2 from 1880px, 1.3 from 2300px) on the pages and the columns of a session, `--wide-nav` on the sidebar (`src/index.css`). The owner's window is about 2540px wide (2026-12-23: "trống nguyên mảng bên phải"): look at 1920 and 2540, not only 1280–1600. Inside a zoomed page a `vh` / `vw` is divided by `var(--wide, 1)`, and a rect turned into a style by `currentCSSZoom`. The game is not zoomed.
 
 ---
 
@@ -190,8 +190,8 @@ A page outside a session gets **one** template class on its root (the `.stack-lg
 
 | Class | Width | Pages |
 | --- | --- | --- |
-| `.page-browse` | 1004px | Home, Stats and the report, Pairs picker, Media library (with items), the challenge's start |
-| `.page-focus` | 760px | Course list, course page, drill list, shadowing list, decoder, listening log, settings, empty states |
+| `.page-browse` | 1004px (1240px from 1700px) | Home, Stats and the report, Pairs picker, Media library (with items), the challenge's start |
+| `.page-focus` | 760px (860px from 1700px) | Course list, course page, drill list, shadowing list, decoder, listening log, settings, empty states |
 
 Practice itself is a session: no template class, no `PageHeader`.
 
