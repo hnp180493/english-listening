@@ -55,9 +55,9 @@ export function missCall(jobId: string, from: string, now: number = Date.now()):
   return add({ kind: 'missed', from, at: now, jobId, deadline: callbackDeadline(now), status: 'new' });
 }
 
-/** A voice message left for the learner (a job's briefing). */
-export function leaveVoicemail(jobId: string, from: string, lines: readonly string[], now: number = Date.now()): PhoneEntry {
-  return add({ kind: 'voicemail', from, at: now, jobId, lines, status: 'new' });
+/** A voice message left for the learner (a job's briefing); `time`: the appointment it says. */
+export function leaveVoicemail(jobId: string, from: string, lines: readonly string[], now: number = Date.now(), time?: Pick<PhoneEntry, 'minute' | 'clock'>): PhoneEntry {
+  return add({ kind: 'voicemail', from, at: now, jobId, lines, ...time, status: 'new' });
 }
 
 /** A call taken during a job (the log only). */

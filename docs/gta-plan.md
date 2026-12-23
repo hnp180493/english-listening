@@ -348,7 +348,7 @@ Dựng: trạm gác cũ chưa có trên bản đồ nên nhịp 1 diễn ở ch�
 là chỗ của Mr Whitlock bên hông Meridian; Kemp là người mới, giọng trình duyệt (`SCENE_VOICES`), đứng quanh Station
 Avenue khi không có việc (`features/town/jobs/jobCast.ts`, một "guest" của thế giới). Hệ quả: sai tên (Kemp sửa "có
 chữ P", Rico nói đúng tên ở cuối), chờ nhầm cửa (Kemp gọi điện), ghi giờ sớm (Rico mất một khách ở ga), ghi giờ muộn
-hoặc tới muộn (Kemp chờ nửa tiếng), tới quá 30 phút (Kemp lên xe Bayline: Hỏng, bỏ đoạn trong xe, vẫn ra sạp bà Mei),
+hoặc tới muộn (Kemp chờ nửa tiếng), tới muộn quá một phút thật (Kemp lên xe Bayline: Hỏng, bỏ đoạn trong xe, vẫn ra sạp bà Mei),
 hỏi nhầm người, chở nhầm chỗ (Kemp đi bộ trước, người chơi lỡ ba câu đầu ở sạp), trả lời sai bà Mei.
 
 **Giọng của người chơi** (chủ dự án đã duyệt 2026-11-27, cùng lúc với việc người chơi nói trong mọi cuộc trò chuyện ở
@@ -501,7 +501,7 @@ vẽ, không chặn đường đi.
 
 **Điện thoại** (`core/town/phone.ts`, `features/town/phone/`). Nút trên HUD ở Westbay, có số đếm (cuộc gọi nhỡ còn hạn,
 tin nhắn chưa nghe), rung khi có phi vụ gọi. Phi vụ đổ chuông 30 giây không nghe (hoặc bấm "Để sau") thành **cuộc gọi
-nhỡ** có tin nhắn "Call me back before {giờ}": hạn là giờ chẵn đầu tiên cách ít nhất 90 phút game. Gọi lại trước hạn thì
+nhỡ** có tin nhắn "Call me back before {giờ}": hạn là giờ chẵn đầu tiên cách ít nhất 3 phút thật. Gọi lại trước hạn thì
 phi vụ bắt đầu; quá hạn thì việc biến mất tới ngày game sau (thẻ nhiệm vụ không còn, chuông không reo), gọi lại muộn
 thì người gọi nói "Too late now, that one's gone." Thẻ nhiệm vụ ghi "Gọi lại Rico trước 18:00". **Tin nhắn thoại**: sổ
 tay `via: 'voicemail'` để lại tin trên điện thoại, nghe từ đó rồi mới ghi; mẫu: cuộc của Nell ở "Ghế của bà Delaney".
@@ -529,7 +529,7 @@ lại "Ba chữ một lần" và "Ghế của bà Delaney" ghi sai hết tới m
 **Chưa làm / chưa kiểm:** chưa ai nghe bằng tai hay chơi bằng tay, chưa thử trên điện thoại thật; chưa ai thấy xe chạy vào
 đỗ (chỉ ảnh lúc đã đỗ); manh mối radio chỉ được cấp khi Bay FM đọc bản tin sống (cứ hai lần bật radio một lần) và nghe
 hết; cảnh `ce-ferry-2` chỉ ra vào ngày có phà và theo lượt; điện thoại nằm trong bộ nhớ nên tải lại trang là mất cuộc gọi
-nhỡ; phần chia, 30 giây đổ chuông, 90 phút game là đoán. Người chơi đi bộ cũng "chở" người `'ride'` (họ chỉ biến mất khỏi
+nhỡ; phần chia, 30 giây đổ chuông, 3 phút thật để gọi lại là đoán. Người chơi đi bộ cũng "chở" người `'ride'` (họ chỉ biến mất khỏi
 đường); người đi cùng chưa nói câu nào ở các phi vụ khác.
 
 ## 18. Act II's engine and five of its jobs as built (2026-11-27)

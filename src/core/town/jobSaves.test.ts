@@ -35,6 +35,13 @@ describe('phoneFromSaved', () => {
     expect(phoneFromSaved({ log: many }, 0).log).toHaveLength(PHONE_LOG_MAX);
   });
 
+  it('a voice message keeps the time it says; a broken one is dropped, the message kept', () => {
+    const timed = { ...vm, minute: 1290, clock: 'ten' };
+    expect(phoneFromSaved({ log: [timed] }, 0).log).toEqual([timed]);
+    expect(phoneFromSaved({ log: [{ ...vm, minute: 'x', clock: 'noon' }] }, 0).log).toEqual([vm]);
+    expect(phoneFromSaved({ log: [{ ...vm, minute: 1440 }] }, 0).log).toEqual([vm]);
+  });
+
   it('an offer gone until a game time already past is back', () => {
     const p = phoneFromSaved({ log: [], gone: { 'job-a': 100, 'job-b': 900, 'bad id!': 999, 'job-c': 'x' } }, 500);
     expect(p.gone).toEqual({ 'job-b': 900 });

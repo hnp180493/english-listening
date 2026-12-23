@@ -23,6 +23,7 @@ import {
   arrivedLate,
   chooseTurn,
   CLARITY_VOLUME,
+  dueAt,
   FAINT_WITHIN,
   fillLine,
   lineRef,
@@ -31,6 +32,7 @@ import {
   minutesPast,
   NOTICED_WITHIN,
   noteAnswer,
+  notedAt,
   overhearClarity,
   realTimeOf,
   timeSide,
@@ -42,8 +44,8 @@ import {
   type NoteEntry,
   type Turn,
 } from '../../../core/town/job';
-import { evalCond, gradeHits, saidNow, type CondState, type CrewRole, type IntentStep, type JobDoc, type Said, type Step, type Track } from '../../../core/town/jobDoc';
-import { enrolJobMisses, jobPaidToday, payJob } from '../../../core/town/jobStore';
+import { evalCond, factRight, gradeHits, saidNow, type CondState, type CrewRole, type IntentStep, type JobDoc, type Said, type Step, type Track } from '../../../core/town/jobDoc';
+import { enrolJobMisses, jobDoneToday, payJob } from '../../../core/town/jobStore';
 import { hasClue, jobDone, jobUnlocked, pastFlag } from '../../../core/town/jobProgress';
 import { courtStage, partnerOf } from '../../../core/town/life';
 import { loadTownLife } from '../../../core/town/lifeStore';
@@ -60,6 +62,10 @@ import { PHONE_LINES } from '../../../data/city/phoneLines';
 import { callBack, leaveVoicemail, logCall, missCall, offerHeld, phoneState, ringing as phoneRinging, usePhone } from '../phone/phoneStore';
 import CrewPicker from './CrewPicker';
 import PhonePanel, { PhoneButton } from '../phone/PhonePanel';
+import { sayVoicemail } from '../phone/voicemail';
+import { ambulanceAsk } from '../streets/ambulanceRide';
+import { tumbleNow } from '../streets/tumble';
+import { carry } from './carry';
 import { makeParkedLayer, setParked } from './jobCars';
 import { JOB_SPOTS } from '../../../data/city/jobs/spots';
 import { hideoutOwned } from '../../../core/town/hideoutStore';
@@ -98,6 +104,8 @@ export interface JobRunState {
   doc: JobDoc;
   /** The appointment (a minute of the game's day). */
   minute: number;
+  /** When it comes round: a time of the game (core/town/job.ts dueAt). */
+  due: number;
   seed: number;
   picks: Record<string, string>;
   /** Times each fact was heard: a notebook entry's key, a junction's id, a fact's id. */
@@ -133,6 +141,8 @@ export interface JobRunState {
 }
 
 type UiKind = 'idle' | 'ringing' | 'crew' | 'voicemail' | 'patrol' | 'threads' | 'pick' | 'spot' | 'call' | 'notes' | 'go' | 'find' | 'ride' | 'phone' | 'radio' | 'scene' | 'overhear' | 'intent' | 'password' | 'closing' | 'debrief';
+/** Steps whose lines are not all said through `say` (the scanner, threads at once): `speaking` alone does not tell a line is on. */
+const saysByItself = (k: UiKind): boolean => k === 'patrol' || k === 'threads';
 
 /** What is on the screen now. */
 interface Ui {
@@ -207,6 +217,7 @@ const TURN_KEY: Readonly<Record<string, Turn>> = { ArrowLeft: 'left', ArrowUp: '
 const blank = (doc: JobDoc, now: number): JobRunState => ({
   doc,
   minute: appointment(now, doc.clock ?? 'quarter'),
+  due: dueAt(appointment(now, doc.clock ?? 'quarter'), now),
   seed: Math.floor(now / 1000),
   picks: {},
   heard: {},
@@ -267,6 +278,8 @@ export interface CityJob {
   speaking: string | null;
   /** The stage takes no input: a sheet of the job is open, or the car is taking the passenger's way. */
   sheet: boolean;
+  /** The job drives the learner now (a `ride` step): not their driving, and no getting off. */
+  carried: boolean;
   node: ReactNode;
 }
 
@@ -313,6 +326,12 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
   useEffect(() => {
     genderRef.current = playerGender;
   }, [playerGender]);
+
+  /** Nothing of the page's own is over the stage (a ride waits meanwhile: ./carry.ts). */
+  const freeRef = useRef(free);
+  useEffect(() => {
+    freeRef.current = free;
+  }, [free]);
 
   // ── waits and cancelling ──
   const token = useRef(0);
@@ -449,15 +468,20 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
     const d = doorOf(place);
     return !!d && dist(s.player, d) < r;
   };
-  /** The car takes the way to a place or a tile by itself (a walk the stage makes; a dip to dark where there is none). */
+  /**
+   * The car takes the way to a place or a tile by itself (a walk the stage makes; a dip to dark where there is none; sent
+   * on again when something put the learner off it: ./carry.ts). Given up, it settles too: look at the run after it.
+   */
   const travel = useCallback(
-    (to: { kind: 'place'; id: string } | { kind: 'tile'; x: number; y: number }): Promise<void> =>
-      new Promise((res) => {
-        const st = stage.current;
-        if (!st) return res();
-        const target = to.kind === 'place' ? targetOf(to.id) : to;
-        if (!st.travelTo(target, 'walk', () => res()) && !st.travelTo(target, 'warp', () => res())) res();
-      }),
+    (to: { kind: 'place'; id: string } | { kind: 'tile'; x: number; y: number }): Promise<void> => {
+      const tok = token.current;
+      return carry({
+        stage: () => stage.current,
+        target: to.kind === 'place' ? targetOf(to.id) : to,
+        alive: () => token.current === tok,
+        held: () => !freeRef.current || !!tumbleNow() || ambulanceAsk() !== 'none',
+      });
+    },
     [stage],
   );
 
@@ -476,7 +500,9 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       show({ ...uiRef.current, intent: null });
       const o = i.options[pick];
       await say([o.say]);
+      if (!alive(tok)) return;
       await say(now(o.reply), bubble);
+      if (!alive(tok)) return;
       if (o.flag) flag(o.flag);
       if (i.check) {
         const right = typeof i.check.right === 'number' ? pick === i.check.right : i.check.right.includes(pick);
@@ -552,6 +578,8 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
   );
   const switchTrack = useCallback(
     (id: string) => {
+      // (one after another, each heard whole: nothing to switch to)
+      if (!rulesOf(runRef.current).together) return;
       trackRef.current = id;
       stopSpeaking();
       setSpeaking(null);
@@ -582,9 +610,9 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       switch (st.kind) {
         case 'goto': {
           stage.current?.endListen();
-          const due = st.deadline ? (st.deadline.seconds ? Date.now() + st.deadline.seconds * 1000 * rulesOf(runRef.current).patience : realTimeOf(runRef.current!.minute, Date.now())) : undefined;
+          const due = st.deadline ? (st.deadline.seconds ? Date.now() + st.deadline.seconds * 1000 * rulesOf(runRef.current).patience : realTimeOf(r0.due, Date.now())) : undefined;
           // the card shows the time the learner WROTE (a wrong note runs a wrong clock); it is judged by the real one
-          const noted = st.deadline && !st.deadline.seconds && runRef.current!.picks.time !== undefined ? realTimeOf(Number(runRef.current!.picks.time), Date.now()) : due;
+          const noted = st.deadline && !st.deadline.seconds && runRef.current!.picks.time !== undefined ? realTimeOf(notedAt(Number(runRef.current!.picks.time), r0.minute, r0.due), Date.now()) : due;
           show({ kind: 'go', target: st.place, label: st.label, ...(due !== undefined ? { deadline: noted, timed: true } : {}) });
           await until(near(st.place));
           if (!alive(tok)) return;
@@ -612,7 +640,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
           nbRef.current = st;
           if (st.via === 'voicemail') {
             const from = now(st.call).map((id) => jobLine(id)?.line.who).find((w) => w && w !== 'player') ?? r0.doc.from;
-            const vm = leaveVoicemail(r0.doc.id, from, now(st.call));
+            const vm = leaveVoicemail(r0.doc.id, from, now(st.call), Date.now(), { minute: r0.minute, ...(r0.doc.clock ? { clock: r0.doc.clock } : {}) });
             vmRef.current = vm.id;
             show({ kind: 'voicemail', via: 'voicemail', label: from });
             const heardIt = await wait<true>('voicemail');
@@ -652,7 +680,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
           stage.current?.endListen();
           const r = runRef.current!;
           let target = st.places[r.picks[st.entry] ?? ''] ?? st.place;
-          const noted = r.picks.time !== undefined ? realTimeOf(Number(r.picks.time), Date.now()) : null;
+          const noted = r.picks.time !== undefined ? realTimeOf(notedAt(Number(r.picks.time), r.minute, r.due), Date.now()) : null;
           for (;;) {
             show({ kind: 'go', target, label: target === st.place && runRef.current!.hits.includes(st.wrongPlace.consequence) ? tr('Đi lại chỗ vừa được chỉ') : '', deadline: noted });
             const ok = await until((s) => near(target)(s) || near(st.place)(s));
@@ -666,14 +694,14 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
             await say(now(st.wrongPlace.lines), 'player');
             target = st.place;
           }
-          const m = runRef.current!.minute;
-          if (st.gone && minutesPast(m, Date.now()) > st.gone.after * rulesOf(runRef.current).patience) {
+          const due = runRef.current!.due;
+          if (st.gone && minutesPast(due, Date.now()) > st.gone.after * rulesOf(runRef.current).patience) {
             hit(st.gone.consequence);
             show({ kind: 'phone' });
             await say(now(st.gone.lines), 'player');
             return;
           }
-          if (arrivedLate(m, Date.now())) {
+          if (arrivedLate(due, Date.now())) {
             flag('late');
             const f = r0.doc.facts.find((x) => x.id === 'time');
             if (f) hit(f.consequence);
@@ -732,7 +760,9 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
                 show({ kind: 'ride', junction: j, choosing: false });
                 const way = j.ways[t]!;
                 await travel({ kind: 'tile', ...way.to });
+                if (!alive(tok)) return;
                 if (way.line) await say([way.line], 'player');
+                if (!alive(tok)) return;
                 await travel({ kind: 'tile', ...j.at });
               }
             }
@@ -776,7 +806,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
             if (id === st.word && c !== 'none') patch((x) => ({ ...x, heardWord: true, heard: bump(x.heard, ['word']) }));
             return CLARITY_VOLUME[c];
           };
-          const halt = { now: false };
+          const halt: { now: boolean; said?: Promise<boolean> } = { now: false };
           // too near before the word was heard: they notice and stop (only a step with `noticed`)
           const watch = window.setInterval(() => {
             const s = snapshot();
@@ -788,7 +818,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
               halt.now = true;
               hit(st.noticed.consequence);
               show({ ...uiRef.current, noticed: true });
-              void say([st.noticed.line]);
+              halt.said = say([st.noticed.line]);
             }
           }, 250);
           const loop = (async () => {
@@ -801,8 +831,11 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
           })();
           // the one to give the password to can be gone up to at any time
           const asked = pw ? wait<string>('ask').then((v) => (v === CANCEL ? null : v)) : new Promise<null>(() => undefined);
-          const first = await Promise.race([loop.then(() => 'loop' as const), asked.then(() => 'ask' as const)]);
+          let first = await Promise.race([loop.then(() => 'loop' as const), asked.then(() => 'ask' as const)]);
           window.clearInterval(watch);
+          // noticed: their line is heard out before the job goes on (its next line would cut it)
+          if (first === 'loop' && halt.said) first = await Promise.race([halt.said.then(() => 'loop' as const), asked.then(() => 'ask' as const)]);
+          if (!alive(tok)) return;
           if (first === 'ask') {
             halt.now = true;
             speech.current++;
@@ -972,18 +1005,18 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       const t = Date.now();
       const role = r.crew ? doc.crew?.roles.find((x) => x.who === r.crew) : undefined;
       const title = titleIndex();
-      const repeat = jobPaidToday(doc.id, t);
+      const repeat = jobDoneToday(doc.id, t);
       const { xu, take } = payJob(doc.id, grade, t, role?.cut ?? 0, r.speech);
       if (role?.with === 'ride') stage.current?.passenger(role.who as PlaceId, false);
       unpark();
       for (const stop of boatsRef.current.splice(0)) stop();
       if (inRoomRef.current) stage.current?.endTalk();
       inRoomRef.current = false;
-      // the lines behind what was not caught: a fact whose consequence was hit, a junction taken wrong, the password
+      // the lines behind what was not caught: a fact heard wrong (core/town/jobDoc.ts factRight), a junction taken wrong, the password
       // not typed right at once; only what was said in this run
       const said = new Set(runRef.current!.log.map((l) => l.ref));
       const ids = [
-        ...doc.facts.filter((f) => hits.has(f.consequence) || (f.early && hits.has(f.early))).map((f) => f.line),
+        ...doc.facts.filter((f) => !factRight(f, doc, r)).map((f) => f.line),
         ...doc.steps.flatMap((s) => (s.kind === 'ride' ? (s.junctions ?? []).filter((j) => r.wrongAt.includes(j.id)).map((j) => j.line) : [])),
         ...doc.steps.flatMap((s) => (s.kind === 'password' && r.password === 'helped' ? [s.line] : [])),
       ];
@@ -1001,12 +1034,12 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       // each junction heard, right the first time or not
       const saidLines = new Set(runRef.current!.log.map((l) => l.line.id));
       const results = [
-        ...doc.facts.filter((f) => saidLines.has(f.line)).map((f) => !hits.has(f.consequence) && !(f.early && hits.has(f.early))),
+        ...doc.facts.filter((f) => saidLines.has(f.line)).map((f) => factRight(f, doc, r)),
         ...doc.steps.flatMap((s) => (s.kind === 'ride' ? (s.junctions ?? []).filter((j) => (r.heard[j.id] ?? 0) > 0).map((j) => !r.wrongAt.includes(j.id)) : [])),
       ];
       if (!r.pinned) recordSpeechRun(results, t);
       // the facts understood count for the town's tasks of the day, the job for the title
-      // (not a job done again on the same day: it is not paid either)
+      // (not a job done again on the same day; one past the day's paid ones counts: docs/town.md §53)
       const facts = repeat ? [] : jobEarFacts(doc, r);
       const heard = facts.filter((f) => f.right);
       const gain: WestbayGain = { tasksPaid: countWestbay({ asked: facts.length, lines: heard.length, first: heard.filter((f) => f.plays === 1).length }, t), newTitle: titleSince(title) };
@@ -1126,6 +1159,8 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
   const quit = useCallback(() => {
     const r = runRef.current;
     cancelAll();
+    // (the car goes no further by itself: from here on its red lights are the learner's)
+    if (uiRef.current.kind === 'ride') stage.current?.stopWalk();
     stage.current?.endListen();
     const aboard = r ? aboardOf(r.flags) : '';
     if (aboard) stage.current?.passenger(aboard as PlaceId, false);
@@ -1154,6 +1189,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       const res = callBack(entryId);
       if (!res) return;
       setPhoneOpen(false);
+      speech.current++; // (a voice message still being said ends)
       await sayPhoneLine(res === 'ok' ? PHONE_LINES.there : PHONE_LINES.tooLate, doc.from, null);
       if (res === 'ok') accept(doc);
     },
@@ -1166,8 +1202,11 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       if (!e) return;
       if (vmRef.current === entryId && resolve('voicemail', true)) return;
       setPhoneOpen(false);
+      // a message ends when anything else speaks (every say, a job taken or left bumps `speech`), another message too
+      const mineTok = ++speech.current;
+      stopSpeaking();
       if (e.kind === 'missed' && e.deadline) void sayPhoneLine(PHONE_LINES.ringBack, e.from, timeWords(e.deadline.minute));
-      else if (e.lines?.length) void (async () => { for (const id of e.lines!) { const l = jobLine(id)?.line; if (l) await sayJobLine(l, 2); } })();
+      else void sayVoicemail(e, (l) => sayJobLine(l, 2), () => speech.current === mineTok && !(runRef.current && saysByItself(uiRef.current.kind)));
     },
     [resolve, setPhoneOpen],
   );
@@ -1279,7 +1318,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
         case 'patrol':
           return ui.guard ? tr('Nghe kênh đêm của Bayline') : tr('Nghe bộ đàm cảnh sát');
         case 'threads':
-          return tr('Mấy chuyện cùng lúc: chọn nghe chuyện nào');
+          return rulesOf(run).together ? tr('Mấy chuyện cùng lúc: chọn nghe chuyện nào') : tr('Nghe cho kỹ');
         case 'pick':
           return tr('Nghe từng đoạn, chọn đúng đoạn');
         case 'spot':
@@ -1404,7 +1443,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
           </div>
         );
       case 'threads':
-        return ui.tracks ? <JobThreads tracks={ui.tracks} current={ui.track ?? ''} speaking={speaking !== null} onSwitch={switchTrack} /> : null;
+        return ui.tracks ? <JobThreads tracks={ui.tracks} current={ui.track ?? ''} speaking={speaking !== null} onSwitch={rulesOf(run).together ? switchTrack : null} /> : null;
       case 'pick':
         return <JobPick count={ui.clips ?? 0} onPlay={(i) => pickRef.current && void say([pickRef.current[i]], 'player')} onPick={(i) => resolve('pick', i)} />;
       case 'spot':
@@ -1459,6 +1498,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
                 Xin nhắc lại
               </button>
             )}
+            {giveUp}
           </div>
         );
       }
@@ -1520,6 +1560,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
           contacts={contactsOf(jobs, crewWorld)}
           clues={loadTownJobs().clues ?? {}}
           busy={active && ui.kind !== 'voicemail'}
+          talking={active && (speaking !== null || saysByItself(ui.kind))}
           onCallBack={(id) => void returnCall(id)}
           onPlay={playVoicemail}
           onClose={() => setPhoneOpen(false)}
@@ -1609,6 +1650,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
     start,
     speaking,
     sheet: ui.kind === 'notes' || ui.kind === 'password' || ui.kind === 'debrief' || ui.kind === 'ride' || ui.kind === 'crew' || ui.kind === 'pick' || phoneOpen,
+    carried: ui.kind === 'ride',
     node,
   };
 }

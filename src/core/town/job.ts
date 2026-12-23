@@ -13,6 +13,7 @@
 // features/town/jobs/.
 // Nothing here is a measure of level: grades and xu are a game score (docs/progress-report.md §6).
 
+import { gameNow } from './gameClock';
 import { GAME_DAY_MS, gameMinutes } from './sky';
 import { muffle } from './skyRules';
 import { tr } from '../../i18n';
@@ -87,14 +88,20 @@ export interface Junction {
 
 // ───────────────────────── the clock: an appointment in the game's time ─────────────────────────
 
-/** Real milliseconds in a minute of the game (a game day is 48 real minutes). */
+/** Real milliseconds in a minute of the game (./clockMath.ts GAME_DAY_MS). */
 export const GAME_MINUTE_MS = GAME_DAY_MS / (24 * 60);
 const DAY_MIN = 24 * 60;
 
+/**
+ * So many REAL minutes, in minutes of the game: what the learner must get done meanwhile (hear people out, write, drive)
+ * takes real time, so the waits below stay as long as they were when a game day took 48 real minutes.
+ */
+export const inGameMinutes = (real: number): number => Math.round((real * 60_000) / GAME_MINUTE_MS);
+
 /** How far ahead of the call the appointment is, at least (game minutes; 2.5 real minutes). */
-export const APPOINT_AHEAD = 75;
-/** Minutes late that still count as on time. */
-export const ON_TIME_GRACE = 5;
+export const APPOINT_AHEAD = inGameMinutes(2.5);
+/** Minutes late that still count as on time (10 real seconds). */
+export const ON_TIME_GRACE = inGameMinutes(1 / 6);
 
 /** A minute of the day into 0 … 1439. */
 export const dayMinute = (m: number): number => ((Math.round(m) % DAY_MIN) + DAY_MIN) % DAY_MIN;
@@ -169,20 +176,34 @@ export function timeOptions(minute: number, style: ClockStyle = 'quarter', count
   return [...three, fourth];
 }
 
-/** Signed game minutes from `minute` to the clock at `nowMs` (late > 0), within half a day either way. */
-export function minutesPast(minute: number, nowMs: number): number {
-  const d = dayMinute(gameMinutes(nowMs) - minute);
-  return d > DAY_MIN / 2 ? d - DAY_MIN : d;
+/**
+ * When the game's clock next shows `minute`, seen from `nowMs`: a time of the game (ms, ./gameClock.ts gameNow). A run
+ * keeps its appointment so: by the minute of the day alone, half a game day late (7 real minutes) would read as early.
+ */
+export function dueAt(minute: number, nowMs: number): number {
+  const d = (((minute - gameMinutes(nowMs)) % DAY_MIN) + DAY_MIN) % DAY_MIN;
+  return gameNow(nowMs) + d * GAME_MINUTE_MS;
 }
 
-/** The real time (epoch ms) at which the game's clock next shows `minute`, seen from `nowMs` (now if it is now). */
-export function realTimeOf(minute: number, nowMs: number): number {
-  return nowMs - minutesPast(minute, nowMs) * GAME_MINUTE_MS;
+/** When a time written for the appointment (`minute`, due at `due`) comes round: within half a day of it, either way. */
+export function notedAt(noted: number, minute: number, due: number): number {
+  const d = dayMinute(noted - minute);
+  return due + (d > DAY_MIN / 2 ? d - DAY_MIN : d) * GAME_MINUTE_MS;
+}
+
+/** Signed game minutes from `due` (dueAt) to the clock at `nowMs` (late > 0). */
+export function minutesPast(due: number, nowMs: number): number {
+  return (gameNow(nowMs) - due) / GAME_MINUTE_MS;
+}
+
+/** The real time (epoch ms) of a time of the game (dueAt, notedAt), seen from `nowMs`. */
+export function realTimeOf(due: number, nowMs: number): number {
+  return nowMs + (due - gameNow(nowMs));
 }
 
 /** Got to the pickup after the appointment (and its grace)? */
-export function arrivedLate(minute: number, nowMs: number): boolean {
-  return minutesPast(minute, nowMs) > ON_TIME_GRACE;
+export function arrivedLate(due: number, nowMs: number): boolean {
+  return minutesPast(due, nowMs) > ON_TIME_GRACE;
 }
 
 // ───────────────────────── the notebook ─────────────────────────

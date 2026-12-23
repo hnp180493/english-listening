@@ -20,7 +20,7 @@
 // staged at Gus's hut next door ('gus'). Kemp is new (browser voice, core/town/sceneTypes SCENE_VOICES); he stands
 // in the city by Station Avenue (features/town/jobs/jobCast.ts). Nobody of the town speaks: no clips.
 
-import type { JobLine, NoteEntry } from '../../../core/town/job';
+import { inGameMinutes, type JobLine, type NoteEntry } from '../../../core/town/job';
 import type { JobDoc } from '../../../core/town/jobDoc';
 
 const id = (key: string) => `job-m2-${key}`;
@@ -226,7 +226,7 @@ export const JOB_MACHINE2: JobDoc = {
       places: { kiosk: 'whitlock', front: 'priya', loom: 'vivian' },
       place: 'whitlock',
       wrongPlace: { lines: [id('25e'), id('25e2')], consequence: 'door' },
-      gone: { after: 30, lines: [id('25f'), id('25f2')], consequence: 'gone' },
+      gone: { after: inGameMinutes(1), lines: [id('25f'), id('25f2')], consequence: 'gone' },
       arrive: [{ line: id('25c2'), if: { note: 'time', is: 'early' } }],
       crowd: ['whitlock', 'hana', 'dev', 'kemp'],
       passenger: 'kemp',

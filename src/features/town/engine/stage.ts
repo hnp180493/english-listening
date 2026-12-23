@@ -183,6 +183,8 @@ export interface TownStageHandle {
   gather: (at: PlaceId | { x: number; y: number }, who: readonly PlaceId[]) => void;
   /** A passenger of a Westbay job (features/town/jobs): out of sight in the vehicle while `on`, then set down beside the player. */
   passenger: (id: PlaceId, on: boolean) => void;
+  /** The player's walk or drive ends here and now, its `then` never run (a Westbay job given up while it drives them). */
+  stopWalk: () => void;
   /** A little picture popping up over somebody's head. */
   emote: (target: 'player' | PlaceId, kind: EmoteKind) => void;
   /** Somebody plays a short animation once: a nod ('yes'), a head shake ('no'), a wave. Nothing under reduced motion. */

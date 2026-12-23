@@ -4,14 +4,14 @@
 // are heard from it, then noted. Its contacts are the crew. Pure: the store (in memory) is
 // features/town/phone/phoneStore.ts.
 
-import { GAME_MINUTE_MS } from './job';
+import { GAME_MINUTE_MS, inGameMinutes, type ClockStyle } from './job';
 import { GAME_DAY_MS, gameMinutes } from './sky';
 import { gameNow } from './gameClock';
 
 /** A ringing job is missed after this long unanswered (real ms). */
 export const RING_MS = 30_000;
-/** A missed call's deadline is the first full hour of the game at least this many game minutes away. */
-export const CALLBACK_AHEAD = 90;
+/** A missed call's deadline is the first full hour of the game at least this many game minutes away (3 real minutes). */
+export const CALLBACK_AHEAD = inGameMinutes(3);
 
 /**
  * The game day a real time falls in (counted from 1970; a game day is GAME_DAY_MS long), on this machine's clock (a
@@ -47,6 +47,9 @@ export interface PhoneEntry {
   deadline?: { minute: number; at: number };
   /** The job lines a voice message says (by id). */
   lines?: readonly string[];
+  /** The appointment those lines say (`{time}`: a minute of the day), and how it is said (JobDoc.clock). */
+  minute?: number;
+  clock?: ClockStyle;
   status: CallStatus;
 }
 
