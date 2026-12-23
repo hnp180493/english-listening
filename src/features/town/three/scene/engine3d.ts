@@ -66,7 +66,7 @@ import { getTownUi } from '../../townUi';
 const AVATAR_WAIT_MS = 9000;
 import type { CharAction, Character3D, Pet3D } from '../contracts';
 import { CITY_CINEMA_DIST_MAX, CITY_CINEMA_DIST_MIN, CITY_CINEMA_FOV, CITY_CINEMA_VIEW, cityCinemaFov, cityCinemaPitchDelta } from './cinemaView';
-import { cameraPosition, rideStiffness, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
+import { cameraPosition, rideStiffness, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, insetShift, keyDirection, PITCH, restDistance, stickDirection, YAW0, yawAfter, zoomAfter } from './cameraRig';
 import { angleDiff, headingOf, middleOf, octantHeading, towardViewer, type P3 } from './coords';
 import { WARP_FAR } from '../../map/mapCard';
 import { pick3, stickyTile, type Hit3, type PickBox, type PickPerson, type Ray } from './pick3d';
@@ -509,8 +509,8 @@ export class TownEngine3D {
   /** The night amount the sky dome was set for (-1: not yet). */
   private skyFor = -1;
   private readonly raycaster = new Raycaster();
-  /** A finger held on the stage (CSS px), null = none (holdAt / holdEnd). */
-  private hold: { x: number; y: number } | null = null;
+  /** The walking stick under a finger, pulled this way on the screen (0, 0 = its middle); null = none (stick / stickEnd). */
+  private pull: { x: number; y: number; run: boolean } | null = null;
   private readonly v = new Vector3();
   /** Scratch: a point somebody looks at (lookAt copies it), the tip of an umbrella over a head. */
   private readonly gaze = new Vector3();
@@ -789,6 +789,7 @@ export class TownEngine3D {
     if (paused !== this.paused) this.quiet();
     this.paused = paused;
     if (paused) {
+      this.pull = null;
       this.releaseKeys();
       this.setHover(null);
     }
@@ -2923,49 +2924,44 @@ export class TownEngine3D {
   }
 
   /**
-   * A finger held on the stage (or dragged over it): the player walks towards the ground under it, on and on, and runs
-   * when it is far (docs/town.md §7 "Moving about"); `holdAt` again as the finger moves. False = the town takes no
-   * walking now (a panel, a dip, a room). A quick tap still walks by `click`.
+   * The walking stick under a finger (docs/town.md §7 "Moving about"): the player goes the way it is pulled on the screen
+   * (null = its middle: they stand), running when it is pulled all the way. Called again as the finger moves. False = the
+   * town takes no walking now (a panel, a dip, a room). A quick tap still walks by `click`.
    */
-  holdAt(x: number, y: number): boolean {
-    if (this.paused || !this.ready || this.busy()) return false;
-    if (!this.hold) {
+  stick(way: { x: number; y: number } | null, run: boolean): boolean {
+    if (this.paused || !this.ready || this.busy() || this.cinema) return false;
+    if (way && !(this.pull?.x || this.pull?.y)) {
       this.pointerLive = false;
       this.setHover(null);
       this.cancelWalk();
     }
-    this.hold = { x, y };
-    this.steerHold();
+    this.pull = { x: way?.x ?? 0, y: way?.y ?? 0, run: !!way && run };
+    this.steerStick();
     return true;
   }
 
   /** The finger is lifted: the player stops where they are. */
-  holdEnd(): void {
-    if (!this.hold) return;
-    this.hold = null;
+  stickEnd(): void {
+    if (!this.pull) return;
+    this.pull = null;
     this.sim.setRun(false);
-    if (this.keysHeld()) this.steerKeys();
-    else this.sim.steer(null);
+    this.steerKeys();
   }
 
-  /** Steer towards the ground under the held finger, as the camera stands this frame. */
-  private steerHold(): void {
-    const h = this.hold;
-    if (!h) return;
-    if (this.paused || this.busy()) {
-      this.sim.steer(null);
-      return;
-    }
-    const p = this.sim.player;
-    const way = holdDirection(this.rayAt(h.x, h.y), { x: p.x, y: this.town.lift(p.x, p.y), z: p.y });
-    this.sim.setRun(!!way && way.dist > HOLD_RUN);
+  /** Steer the way the stick is pulled, as the camera stands this frame. */
+  private steerStick(): void {
+    const s = this.pull;
+    if (!s) return;
+    const way = this.paused || this.busy() ? null : stickDirection(s.x, s.y, this.yaw);
+    this.sim.setRun(!!way && s.run);
     this.sim.steer(way);
   }
 
+  /** The held keys are let go (the window lost the keyboard: their lift is never told). A finger's stick stays. */
   releaseKeys(): void {
-    this.hold = null;
-    this.sim.setRun(false);
     this.keys.up = this.keys.down = this.keys.left = this.keys.right = false;
+    if (this.pull) return;
+    this.sim.setRun(false);
     this.steerKeys();
   }
 
@@ -3022,7 +3018,7 @@ export class TownEngine3D {
     this.t += dt;
     if (++this.frames % 60 === 0) this.still = prefersReducedMotion();
     // held keys go relative to the camera as it stands this frame (it may be turning)
-    if (this.hold) this.steerHold();
+    if (this.pull) this.steerStick();
     else if (this.keysHeld()) this.steerKeys();
     this.sim.update(dt);
     // the player's pace on the ground, for the camera's lead (smoothed: a slide or a bump never twitches the view)

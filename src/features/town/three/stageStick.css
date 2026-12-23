@@ -1,0 +1,56 @@
+/* the walking stick (StageStick.tsx): over the world and the low buttons, clear enough to see both through it */
+.town-stick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+.town-stick.is-up {
+  opacity: 1;
+  transition-duration: 60ms;
+}
+.town-stick-ring {
+  position: absolute;
+  top: -60px;
+  left: -60px;
+  width: 120px;
+  height: 120px;
+  fill: rgb(43 32 38 / 0.34);
+  stroke: rgb(255 246 226 / 0.7);
+  stroke-width: 2;
+}
+.town-stick-ring path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.town-stick-knob {
+  position: absolute;
+  top: -23px;
+  left: -23px;
+  width: 46px;
+  height: 46px;
+  border: 2px solid rgb(255 246 226 / 0.95);
+  border-radius: 50%;
+  background: rgb(255 246 226 / 0.55);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+/* pulled all the way: a run */
+.town-stick.is-run .town-stick-ring {
+  stroke: #ffc64f;
+}
+.town-stick.is-run .town-stick-knob {
+  border-color: #ffc64f;
+  background: rgb(255 198 79 / 0.75);
+}
+@media (prefers-reduced-motion: reduce) {
+  .town-stick {
+    transition: none;
+  }
+}

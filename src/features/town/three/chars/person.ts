@@ -57,6 +57,8 @@ export interface Character3DPlus extends Character3D {
   ride: string | null;
   /** The hat worn now (a loot id of data/townGame.ts), or null: an avatar puts the same one on its own head. */
   readonly hatId: string | null;
+  /** The outfit colour worn now (setOutfit): an avatar that arrives later puts it on its own top. */
+  readonly outfitColor: string | null;
   /** While fishing: the line runs from the rod's tip to this world point (the float), or hangs from it (null). */
   castLine(point: Vector3 | null): void;
   /**
@@ -459,6 +461,9 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
       return sceneOutfitNow;
     },
     ride: null,
+    get outfitColor() {
+      return outfitNow;
+    },
     get hatId() {
       return hatNow;
     },

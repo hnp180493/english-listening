@@ -10,6 +10,7 @@ import { talkIsFar, TownEngine3D } from './scene/engine3d';
 import { SoftFpsCheck } from '../softStage';
 import { StageResize } from '../StageResize';
 import type { SoftPlace } from '../../../core/town/soft3d';
+import { StageStick, type StageStickHandle } from './StageStick';
 import { DRAG_PX, StageTouch } from './stageTouch';
 
 /** What the map reads from the engine (engine/stage.ts MapSnapshot). */
@@ -87,6 +88,7 @@ export default function TownStage3D({
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
+  const stickRef = useRef<StageStickHandle>(null);
   const skyRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<TownEngine3D | null>(null);
   const flatRef = useRef(flat);
@@ -212,7 +214,30 @@ export default function TownStage3D({
           return { x: ev.clientX - r.left, y: ev.clientY - r.top };
         };
         // pointers: a click walks; a left-button drag (past DRAG_PX) turns the view (middle / right too); fingers: ./stageTouch.ts
-        const fingers = new StageTouch({ hold: (x, y) => e.holdAt(x, y), holdEnd: () => e.holdEnd(), pinch: (k) => e.zoomBy({ pinch: k }) });
+        const fingers = new StageTouch({
+          stick: (s, id) => {
+            const ok = e.stick(s.way, s.run);
+            stickRef.current?.show(ok ? s : null);
+            // (a finger that came down on a button of the town: from here on it is the stage's, even if the button goes)
+            if (ok && !canvas.hasPointerCapture(id)) {
+              try {
+                canvas.setPointerCapture(id);
+              } catch {
+                // (the finger is gone already: its lift is on its way)
+              }
+            }
+            return ok;
+          },
+          stickEnd: () => {
+            e.stickEnd();
+            stickRef.current?.show(null);
+          },
+          pinch: (k) => e.zoomBy({ pinch: k }),
+          scrolls: () => !ours && document.documentElement.scrollHeight > document.documentElement.clientHeight + 1,
+        });
+        // the buttons low on the stage, where a thumb walks: a finger down on one is a press of it, or the stick
+        const onButton = new Set<number>();
+        const lowButton = (t: EventTarget | null) => t instanceof Element && !!t.closest('.town-prompt');
         // (cinema: a finger pans the view, two pinch; nothing walks)
         const touches = new Map<number, { x: number; y: number }>();
         let drag: { x: number; y: number; turned: number; button: number; turning: boolean } | null = null;
@@ -221,8 +246,9 @@ export default function TownStage3D({
         let swallowTimer = 0;
         // this touch is ours whole (onTouch): no click follows it, its tap is told by its lift
         let ours = false;
-        // the click after a hold or a pinch, where the browser still makes one, is not a tap
+        // the click after a walk or a pinch, where the browser still makes one, is not a tap (nor a press of a button)
         let notTap = false;
+        let notPress = false;
         let liftedAt = -Infinity;
         const onDown = (ev: PointerEvent) => {
           const p = local(ev);
@@ -254,7 +280,7 @@ export default function TownStage3D({
           const p = local(ev);
           if (ev.pointerType === 'touch') {
             if (!latest.current.cinema) {
-              fingers.move(ev.pointerId, p);
+              fingers.move(ev.pointerId, p, ev.timeStamp);
               return;
             }
             const was = touches.get(ev.pointerId);
@@ -295,14 +321,17 @@ export default function TownStage3D({
           if (ev.pointerType === 'touch') {
             touches.delete(ev.pointerId);
             if (touches.size < 2) pinch = 0;
-            const tap = fingers.up(ev.pointerId, ev.timeStamp, ev.type === 'pointercancel');
+            const lift = fingers.up(ev.pointerId, ev.timeStamp, ev.type === 'pointercancel');
+            const tap = lift === 'tap';
             if (latest.current.cinema) {
               e.cinemaRelease();
               return;
             }
-            notTap = !tap;
             liftedAt = ev.timeStamp;
-            if (tap && ours) {
+            const button = onButton.delete(ev.pointerId);
+            notTap = button || !tap;
+            notPress = button && lift === 'other';
+            if (tap && ours && !button) {
               // (as the click that no longer comes: the keyboard goes to the town, a field's own keyboard shuts)
               canvas.focus({ preventScroll: true });
               tapAt(local(ev));
@@ -330,10 +359,31 @@ export default function TownStage3D({
         };
         const onClick = (ev: MouseEvent) => {
           if (swallowClick || latest.current.cinema) return;
-          // (a finger's click: told already, or the end of a hold or a pinch)
-          const kind = (ev as Partial<PointerEvent>).pointerType;
-          if ((ours || notTap) && (kind ? kind === 'touch' : ev.timeStamp - liftedAt < CLICK_AFTER_MS)) return;
+          // (a finger's click: told already, or the end of a walk or a pinch)
+          if ((ours || notTap) && fingerClick(ev)) return;
           tapAt(local(ev));
+        };
+        const fingerClick = (ev: MouseEvent) => {
+          const kind = (ev as Partial<PointerEvent>).pointerType;
+          return kind ? kind === 'touch' : ev.timeStamp - liftedAt < CLICK_AFTER_MS;
+        };
+        // a finger that comes down on one of the low buttons, until the stick is up (then its moves are the canvas's)
+        const onBoxDown = (ev: PointerEvent) => {
+          if (ev.pointerType !== 'touch' || latest.current.cinema || !lowButton(ev.target)) return;
+          ours = false;
+          onButton.add(ev.pointerId);
+          onDown(ev);
+        };
+        const onBoxMove = (ev: PointerEvent) => {
+          if (ev.target !== canvas && onButton.has(ev.pointerId)) onMove(ev);
+        };
+        const onBoxUp = (ev: PointerEvent) => {
+          if (ev.target !== canvas && onButton.has(ev.pointerId)) onUp(ev);
+        };
+        const onBoxClick = (ev: MouseEvent) => {
+          if (!notPress || !lowButton(ev.target) || !fingerClick(ev)) return;
+          ev.preventDefault();
+          ev.stopPropagation();
         };
         // where a finger has nothing to scroll (full screen, cinema) the touch is the town's whole: the browser's long
         // press (a menu, a selection) never cancels a finger held still. In the page it stays the browser's, or the page
@@ -341,7 +391,11 @@ export default function TownStage3D({
         const onTouch = (ev: TouchEvent) => {
           ours = ev.cancelable && (latest.current.full || latest.current.cinema);
           if (ours) ev.preventDefault();
-          if (!latest.current.cinema) fingers.count(ev.targetTouches.length, ev.timeStamp);
+          if (!latest.current.cinema) fingers.count(ev.touches.length, ev.timeStamp);
+        };
+        // in the page: with the stick up, the finger pulls it and does not scroll
+        const onTouchMove = (ev: TouchEvent) => {
+          if (fingers.stickUp && ev.cancelable) ev.preventDefault();
         };
         const onHidden = () => {
           if (document.hidden) fingers.clear();
@@ -384,6 +438,12 @@ export default function TownStage3D({
         canvas.addEventListener('pointercancel', onUp);
         canvas.addEventListener('pointerleave', onLeave);
         canvas.addEventListener('touchstart', onTouch, { passive: false });
+        box.addEventListener('touchmove', onTouchMove, { passive: false });
+        box.addEventListener('pointerdown', onBoxDown);
+        box.addEventListener('pointermove', onBoxMove);
+        box.addEventListener('pointerup', onBoxUp);
+        box.addEventListener('pointercancel', onBoxUp);
+        box.addEventListener('click', onBoxClick, true);
         document.addEventListener('visibilitychange', onHidden);
         canvas.addEventListener('click', onClick);
         canvas.addEventListener('wheel', onWheel, { passive: false });
@@ -402,6 +462,12 @@ export default function TownStage3D({
           canvas.removeEventListener('pointercancel', onUp);
           canvas.removeEventListener('pointerleave', onLeave);
           canvas.removeEventListener('touchstart', onTouch);
+          box.removeEventListener('touchmove', onTouchMove);
+          box.removeEventListener('pointerdown', onBoxDown);
+          box.removeEventListener('pointermove', onBoxMove);
+          box.removeEventListener('pointerup', onBoxUp);
+          box.removeEventListener('pointercancel', onBoxUp);
+          box.removeEventListener('click', onBoxClick, true);
           document.removeEventListener('visibilitychange', onHidden);
           canvas.removeEventListener('click', onClick);
           canvas.removeEventListener('wheel', onWheel);
@@ -644,6 +710,7 @@ export default function TownStage3D({
         </>
       )}
       {children}
+      {!flat && <StageStick ref={stickRef} />}
       <StageResize box={boxRef} />
     </div>
   );

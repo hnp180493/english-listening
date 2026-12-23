@@ -27,15 +27,21 @@
   display: block;
   width: 100%;
   height: 100%;
-  /* a finger still scrolls the page; a tap walks, a finger held (or dragged sideways) walks on until it is lifted */
+  /* a finger still scrolls the page; a tap walks, a finger held (or dragged sideways) brings up the walking stick */
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   user-select: none;
 }
-/* full screen: nothing to scroll, so any drag of one finger walks (two still pinch) */
-.town-stage.is-full .town-stage-canvas {
+/* full screen: nothing to scroll, so any drag of one finger pulls the walking stick (two still pinch) */
+.town-stage.is-full .town-stage-canvas,
+.town-stage.is-full .town-prompt > .btn {
   touch-action: none;
+}
+/* a thumb walks from here too (TownStage3D onBoxDown): no long press of the browser's on the words */
+.town-prompt > .btn {
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 .town-stage-canvas:focus-visible {
   outline-offset: -3px;
