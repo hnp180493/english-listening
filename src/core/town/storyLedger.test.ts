@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe('the story days the boot sync brought', () => {
-  it('are read at once, and stay when the next game day is written', async () => {
+  it.each([true, false])('stay when the next game day is written, and are read at once when told (told: %s)', async (told) => {
     const map = new Map<string, string>([[STORAGE_PREFIX + KEYS.deviceId, JSON.stringify(HERE)]]);
     const storage = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) };
     vi.stubGlobal('window', { localStorage: storage, addEventListener: () => {}, setInterval: () => 0 });
@@ -29,8 +29,11 @@ describe('the story days the boot sync brought', () => {
     const before = storyDay(now);
     // cloudSync writes the merged ledger straight into storage; main.tsx then reloads it
     map.set(STORY, JSON.stringify(mergeStoryLedgers(mine, steadyLedger(now - 5 * GAME_DAY_MS, now, GAME_DAY_MS, THERE))));
-    reloadStoryDays();
-    expect(storyDay(now) > before).toBe(true);
+    // (a sync that lands later tells nobody)
+    if (told) {
+      reloadStoryDays();
+      expect(storyDay(now) > before).toBe(true);
+    }
     tickStoryDays(now + 1.5 * GAME_DAY_MS);
     const after = parseStoryLedger(JSON.parse(map.get(STORY)!));
     setStoryClock(null);

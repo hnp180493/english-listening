@@ -367,10 +367,21 @@ function pendingShut(real: number): number {
   return from === null ? 0 : Math.max(0, real - from);
 }
 
+/**
+ * The machine slept with this page open in the town: real ms from its last beat to `real`, once that beat is longer ago
+ * (at `now`) than SEEN_GAP_MS. Read as well as counted (`count`), so what reads the clock on waking before the first
+ * beat (the story's ledger) does not see the hours slept. A page outside the town holds them already.
+ */
+function asleep(h: Hold, real: number, now: number): number {
+  if (!resumed || openHolds.has('away') || h.at === null || now - h.at <= SEEN_GAP_MS) return 0;
+  return Math.max(0, Math.min(real, now) - h.at);
+}
+
 /** Real ms the clock has stood still for talks, up to a real time. */
 function heldAt(real: number): number {
   const h = currentHold();
-  return h.total + (h.since !== null ? Math.round(Math.max(0, real - h.since) * h.frac) : 0) + pendingShut(real);
+  const slept = Math.round(asleep(h, real, Date.now()) * (1 - h.frac));
+  return h.total + (h.since !== null ? Math.round(Math.max(0, real - h.since) * h.frac) : 0) + slept + pendingShut(real);
 }
 
 function writeHold(h: Hold): void {
@@ -388,6 +399,12 @@ function count(real: number): Hold {
     h.seen = null;
     h.at = real;
     if (h.since !== null) h.since = real;
+  }
+  // (what an open talk does not hold of it: the rest is the talk's, below)
+  const slept = asleep(h, real, real);
+  if (slept > 0) {
+    h.total += Math.round(slept * (1 - h.frac));
+    h.at = real;
   }
   if (h.since !== null && !(openHolds.has('away') && townElsewhere(h, real))) {
     h.total += Math.round(Math.max(0, real - h.since) * h.frac);
@@ -455,10 +472,10 @@ export function setTownHold(inTown: boolean, real: number = Date.now()): void {
 export function leaveAwayHold(real: number, away: boolean): void {
   const h = count(real);
   const elsewhere = away && townElsewhere(h, real);
-  if (away) openHolds.delete('away');
-  const share = heldShare();
-  h.since = share > 0 ? real : null;
-  h.frac = share;
+  // (a talk ends here too: its own end, called after this one, would count the clock on and undo the close)
+  openHolds.clear();
+  h.since = null;
+  h.frac = 0;
   if (elsewhere) return;
   h.awayFrom = real;
   h.seen = null;
@@ -468,7 +485,10 @@ export function leaveAwayHold(real: number, away: boolean): void {
   writeHold(h);
 }
 
-/** A page that stops beating for longer than this (real ms) without closing was shut or asleep: its silence is held. */
+/**
+ * A page that stops beating for longer than this (real ms) without closing was shut or asleep: its silence is held, by
+ * the page opened next (`shutFrom`) or by the same page when it wakes (`asleep`).
+ */
 export const SEEN_GAP_MS = 90 * 1000;
 
 /** The page is open and in front: it was seen now (a few times a minute). */
@@ -515,9 +535,14 @@ export function gameDay(real: number = Date.now()): number {
   return 1 + Math.floor(now / GAME_DAY_MS) - h.dayBase;
 }
 
+/** Real ms this machine's clock is off the shared one at a real time: the sleeps, the time held, the admin's speed. */
+export function clockLead(real: number = Date.now(), shift: Shift | null = liveShift(real)): number {
+  return offsetAt(real, shift) + extraAt(real, scale) - heldAt(real);
+}
+
 /** THE game's time now (or at a real time), as this machine's clock shows it. */
 export function gameNow(real: number = Date.now()): number {
-  return shownAt(real, liveShift(real)) + extraAt(real, scale) - heldAt(real);
+  return real + clockLead(real);
 }
 
 /** Sleep now until the evening or the morning (`nextDay`: the morning of the next game day). Always allowed. */

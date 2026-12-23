@@ -136,6 +136,7 @@ describe('time away after a sleep does not undo the sleep', () => {
     const q = await b.open(r + 21 * MIN, false);
     expect(q.now(r + 21 * MIN)).toBe(left);
     const later = ends + 20 * MIN;
+    pass([q], r + 21 * MIN, later - 1);
     expect(q.run(later, (c) => c.liveShift(later)!.until)).toBe(later);
     expect(q.now(later - 1) - q.now(later)).toBeGreaterThan(GAME_HOUR_MS);
   });
@@ -146,7 +147,61 @@ describe('time away after a sleep does not undo the sleep', () => {
     b.map.set(SHIFT, JSON.stringify({ offset: 8 * GAME_HOUR_MS, until: r + 5 * MIN, slept: r - MIN, days: 0 }));
     const p = await b.open(r, false);
     expect(p.now(r)).toBe(r + 8 * GAME_HOUR_MS);
+    pass([p], r, r + 5 * MIN);
     expect(p.now(r + 5 * MIN)).toBe(r + 5 * MIN);
+  });
+});
+
+describe('the time nobody played is not game time', () => {
+  it.each([false, true])('the app shut while a conversation is open (the tab hidden first: %s): the clock stands where it was left', async (hidden) => {
+    const b = new Browser();
+    const r = at(9);
+    const p = await b.open(r, false);
+    p.run(r, (c) => c.holdGameClock(r, 'talk'));
+    const shut = r + 2 * MIN;
+    pass([p], r, shut);
+    const left = p.now(shut);
+    if (hidden) p.show(shut, { front: false });
+    p.close(shut);
+    p.run(shut, (c) => c.releaseGameClock(shut, 'talk')); // TownPage's own pagehide, after App's
+    const q = await b.open(shut + MIN, false);
+    expect(q.now(shut + MIN)).toBe(left);
+    expect(q.now(shut + 2 * MIN)).toBe(left + MIN);
+  });
+
+  it.each([false, true])('the machine slept with the town in front (a conversation open: %s): the clock goes on from where it stood, read before the first beat too', async (talk) => {
+    const p = await new Browser().open(at(9), false);
+    const r = at(9);
+    if (talk) p.run(r, (c) => c.holdGameClock(r, 'talk'));
+    const slept = r + 2 * MIN;
+    pass([p], r, slept);
+    const left = p.now(slept);
+    const woke = slept + 8 * 60 * MIN;
+    expect(p.now(woke)).toBe(left);
+    p.beat(woke);
+    expect(p.now(woke)).toBe(left);
+    // (awake again: what is ahead is read at the clock's own pace)
+    expect(p.run(woke, (c) => c.gameNow(woke + 10 * MIN))).toBe(left + (talk ? 5 : 10) * MIN);
+    pass([p], woke, woke + 3 * MIN);
+    if (talk) p.run(woke + 3 * MIN, (c) => c.releaseGameClock(woke + 3 * MIN, 'talk'));
+    expect(p.now(woke + 3 * MIN)).toBe(left + (talk ? 1.5 : 3) * MIN);
+  });
+
+  it.each([0, 1])('two windows side by side, one in the town, the machine slept: the night is held once (window %s wakes first)', async (first) => {
+    const b = new Browser();
+    const r = at(9);
+    const other = await b.open(r, true);
+    const town = await b.open(r + SEC, false);
+    pass([town, other], r + SEC, r + 5 * MIN);
+    const slept = r + 5 * MIN;
+    const left = town.now(slept);
+    const woke = slept + 8 * 60 * MIN;
+    const pages = first === 0 ? [town, other] : [other, town];
+    pages.forEach((p) => p.beat(woke));
+    expect(Math.abs(town.now(woke) - left)).toBeLessThanOrEqual(15 * SEC);
+    const go = town.now(woke);
+    pass([town, other], woke, woke + 5 * MIN);
+    expect(town.now(woke + 5 * MIN)).toBe(go + 5 * MIN);
   });
 });
 

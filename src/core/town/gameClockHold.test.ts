@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAME_DAY_MS } from './clockMath';
 import {
   beatGameClock,
@@ -62,9 +62,18 @@ describe('being away from the town holds the game clock still', () => {
 
 describe('the app shut or asleep in the town does not run the game on', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     setShiftForTests(null);
     resetHoldForTests();
   });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  /** The page opens at a time, which is then the machine's own time too. */
+  const reopen = (real: number) => {
+    vi.setSystemTime(real);
+    resumeAwayHold(real, false);
+  };
 
   it('a page closed in the town holds the time it stays shut', () => {
     const t0 = 1_000_000_000_000;
@@ -72,7 +81,7 @@ describe('the app shut or asleep in the town does not run the game on', () => {
     const closed = t0 + 5 * 60 * 1000;
     const before = gameNow(closed);
     leaveAwayHold(closed, false);
-    resumeAwayHold(closed + 10 * 60 * 60 * 1000, false);
+    reopen(closed + 10 * 60 * 60 * 1000);
     expect(gameNow(closed + 10 * 60 * 60 * 1000)).toBe(before);
     // and goes on from there
     expect(gameNow(closed + 10 * 60 * 60 * 1000 + 60 * 1000)).toBe(before + 60 * 1000);
@@ -83,7 +92,7 @@ describe('the app shut or asleep in the town does not run the game on', () => {
     setTownHold(true, t0);
     beatGameClock(t0 + 60 * 1000);
     const before = gameNow(t0 + 60 * 1000);
-    resumeAwayHold(t0 + 60 * 1000 + 3 * 60 * 60 * 1000, false);
+    reopen(t0 + 60 * 1000 + 3 * 60 * 60 * 1000);
     expect(gameNow(t0 + 60 * 1000 + 3 * 60 * 60 * 1000)).toBe(before);
   });
 
@@ -98,7 +107,7 @@ describe('the app shut or asleep in the town does not run the game on', () => {
     const open = closed + 2 * 60 * 60 * 1000;
     expect(gameNow(open)).toBe(before);
     expect(gameDay(open)).toBe(gameDay(closed));
-    resumeAwayHold(open, false);
+    reopen(open);
     expect(gameNow(open)).toBe(before);
     expect(gameNow(open + 60 * 1000)).toBe(before + 60 * 1000);
   });
@@ -109,7 +118,7 @@ describe('the app shut or asleep in the town does not run the game on', () => {
     beatGameClock(t0);
     const before = gameNow(t0);
     expect(gameNow(t0 + 3 * 60 * 60 * 1000)).toBe(before);
-    resumeAwayHold(t0 + 3 * 60 * 60 * 1000, false);
+    reopen(t0 + 3 * 60 * 60 * 1000);
     expect(gameNow(t0 + 3 * 60 * 60 * 1000 + 1000)).toBe(before + 1000);
   });
 
@@ -117,7 +126,7 @@ describe('the app shut or asleep in the town does not run the game on', () => {
     const t0 = 1_000_000_000_000;
     setTownHold(true, t0);
     beatGameClock(t0);
-    resumeAwayHold(t0 + 30 * 1000, false);
+    reopen(t0 + 30 * 1000);
     expect(gameNow(t0 + 30 * 1000)).toBe(gameNow(t0) + 30 * 1000);
   });
 });

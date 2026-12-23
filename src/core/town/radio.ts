@@ -15,7 +15,7 @@
 import { CHANGE_LEADS, CITY_EVENT_LINES, CLOCK, EVENT_Q, EVENTS_LEAD, greeting, HOUR_WORDS, IDENTS, laterVi, LIVE_INTRO, LIVE_TITLE, MINUTE_WORDS, NEWS_LEADS, partOfDayVi, SIGN_OFFS, SKY_GIST, SKY_NOW, SKY_SHORT, skyChange, STAYS, SUMMARY, THEN_LEAD, TIME_LEADS, TOWN_EVENT_LINES, WEEKDAYS, WHEN, WHEN_Q, whenWhatVi, type CityRadioEvent, type Piece } from '../../data/scenes/radioLive';
 import type { ListenScene, SceneLine, SceneQuestion, Weather } from './sceneTypes';
 import { GAME_DAY_MS, gameMinutes, SKIES, skyAt, type Sky } from './sky';
-import { liveShift, offsetAt, type Shift } from './gameClock';
+import { aheadAt, clockLead, liveShift, type Shift } from './gameClock';
 import type { TownEvent } from './world';
 import { AD_LEADS, RADIO_ADS, type RadioAd, type RadioCall } from '../../data/scenes/radioCalls';
 import { trafficReport, type TrafficFacts, type TrafficSnapshot } from './radioTraffic';
@@ -97,9 +97,9 @@ export function spokenTime(minutes: number): Piece {
  * "midnight", "seven tomorrow morning"), else the clock ("quarter past six"). `at` and `now` are real times.
  */
 export function whenSaid(at: number, now: number): Piece {
-  // (on this machine's clock: moved on by a sleep in the hideout, ./gameClock.ts; a forecast never looks past the
-  // moment it comes back, so `at` and `now` share the offset)
-  const off = offsetAt(now, liveShift(now));
+  // (on this machine's clock: moved on by a sleep in the hideout, behind by the time it stood still, ./gameClock.ts; a
+  // forecast never looks past the moment a sleep comes back, so `at` and `now` share the offset)
+  const off = clockLead(now);
   const minutes = (at + off - dayStart(now + off)) / GAME_MINUTE_MS;
   const tomorrow = minutes >= 24 * 60;
   const m = Math.round(minutes) % (24 * 60);
@@ -155,20 +155,20 @@ export interface Forecast {
 
 /**
  * The forecast at a real time, by the day's weather at any time (as the world reads it: skyAt(t, weatherAt(t))). The
- * times are named on this machine's clock (a sleep in the hideout moves it on: ./gameClock.ts), the weather is the
+ * times are named on this machine's clock (a sleep moves it on, time away holds it: ./gameClock.ts), the weather is the
  * real time's; while the clock is moved on the forecast looks no further than the moment it comes back (a time named
  * across the jump back would not be the time the learner then sees). All times returned are real ms. `skyOf`: the sky at
  * a real time when it is not the weather's alone (a day leaned by study: ./radioStore).
  */
 export function forecastAt(now: number, weatherAt: (t: number) => Weather, shift: Shift | null = liveShift(now), skyOf: (t: number) => Sky = (t) => skyAt(t, weatherAt(t)).sky): Forecast {
-  const off = offsetAt(now, shift);
+  const off = clockLead(now, shift);
   const nowSky = skyOf(now);
   // the clock's marks, on the clock as shown (u = real + off); `at` gives the real time of a mark
   const start = dayStart(now + off);
   const nowMin = (now + off - start) / GAME_MINUTE_MS;
   // the marks of the clock after now: every five minutes of the game
   const first = Math.floor(nowMin / STEP_MIN) * STEP_MIN + STEP_MIN;
-  const last = off > 0 && shift ? Math.min(nowMin + HORIZON_MIN, (shift.until - 1 + off - start) / GAME_MINUTE_MS) : nowMin + HORIZON_MIN;
+  const last = aheadAt(now, shift) > 0 && shift ? Math.min(nowMin + HORIZON_MIN, (shift.until - 1 + off - start) / GAME_MINUTE_MS) : nowMin + HORIZON_MIN;
   const at = (min: number): number => start + min * GAME_MINUTE_MS - off;
   const changes: SkyChange[] = [];
   let cur = nowSky;
