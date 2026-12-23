@@ -16,7 +16,7 @@ import {
   type KeyLike,
 } from './shortcuts';
 import { DEVICE_LOCAL_KEYS, KEYS } from './storage';
-import { dispatchKey, keptBack, swallowUnused, type Registration, type TargetInfo } from '../components/useShortcuts';
+import { dispatchKey, keepHeld, keptBack, swallowUnused, type Registration, type TargetInfo } from '../components/useShortcuts';
 
 function key(code: string, mods: Partial<Pick<KeyLike, 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>> = {}, extra: Partial<KeyLike> = {}): KeyLike {
   return { code, key: '', ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods, ...extra };
@@ -248,6 +248,16 @@ describe('a combo nothing takes never presses the focused control', () => {
     expect(keptBack({ ...key('KeyA'), repeat: true }, false), 'another key').toBe(false);
     expect(keptBack(key('Space'), false), 'pressed again').toBe(false);
     expect(keptBack(repeat, false), 'and held').toBe(false);
+  });
+  it('the digit that graded a card, still held when the next answer box has the cursor, types nothing there', () => {
+    const digit = { ...key('Digit1'), defaultPrevented: true };
+    const repeat = { ...key('Digit1'), repeat: true };
+    // whichever listener hears the press first
+    keepHeld(digit);
+    expect(keptBack(digit, false)).toBe(false);
+    expect(keptBack(repeat, false)).toBe(true);
+    keptBack(key('Digit1'), false);
+    expect(keptBack(repeat, false), 'typed there, and held').toBe(false);
   });
   it('plain keys, other combos, popovers and keys already handled go on as usual', () => {
     expect(swallowUnused(key('Escape'), { excluded: false }, DEFAULT_PREFS)).toBe(false);

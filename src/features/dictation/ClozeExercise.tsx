@@ -68,6 +68,8 @@ export default function ClozeExercise({
   const { plays } = player;
 
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
+  /** The first blank still empty (all filled: the first). */
+  const emptyBlank = () => inputsRef.current[Math.max(0, answers.findIndex((a) => !normalizeText(a)))];
   useEffect(() => {
     if (focusOnMount && !isCoarsePointer()) inputsRef.current[0]?.focus();
   }, [focusOnMount]);
@@ -199,9 +201,9 @@ export default function ClozeExercise({
                 className="link-btn"
                 onClick={(e) => {
                   setHintShown(true);
-                  refocusAnswer();
+                  refocusAnswer(emptyBlank());
                   // pressed by key: this button is about to go, on to the first blank still empty
-                  if (e.detail === 0 && !isCoarsePointer()) inputsRef.current[Math.max(0, answers.findIndex((a) => !normalizeText(a)))]?.focus({ preventScroll: true });
+                  if (e.detail === 0 && !isCoarsePointer()) emptyBlank()?.focus({ preventScroll: true });
                 }}
               >
                 <Icon icon={Lightbulb} size={18} />
@@ -216,7 +218,7 @@ export default function ClozeExercise({
           {note && <p className="meta dict-note">{note}</p>}
         </SessionBody>
         <SessionDock>
-          <ListenKeys player={player} go={listenFirst} />
+          <ListenKeys player={player} go={listenFirst} box={emptyBlank} />
           <button type="button" className={'btn btn-lg dock-main ' + (typed ? 'btn-primary' : 'is-off')} onClick={() => check()} aria-keyshortcuts="Control+Enter">
             Kiểm tra
           </button>

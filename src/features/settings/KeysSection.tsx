@@ -77,6 +77,8 @@ export default function KeysSection() {
   };
 
   const onRecordKey = (e: KeyboardEvent<HTMLButtonElement>, action: ShortcutAction) => {
+    // the keys just recorded, held on a little (Ctrl+Space): the repeats would press this button again
+    if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) return e.preventDefault();
     if (recording !== action) return;
     if (e.key === 'Tab') {
       setRecording(null);

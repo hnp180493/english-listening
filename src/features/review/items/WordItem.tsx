@@ -19,14 +19,14 @@ import { useSettings } from '../../../core/settings';
 import { GRADES, type CardState, type Grade } from '../../../core/srs';
 import { recordAttempt } from '../../../core/stats';
 import { speak, stopSpeaking, ttsSupported } from '../../../core/tts';
-import { tl, tr } from '../../../i18n';
+import { asIs, tl, tr } from '../../../i18n';
 import { tooSoonAfterCheck } from '../../dictation/constants';
 import { parseMark, parseMd, type MdSpan } from '../../lessons/logic';
 import { gradeOptions } from '../grades';
 import type { Resolved } from '../resolve';
 import { markWordIn, wordAudio, wordPlan, type WordPlan } from '../wordModel';
 import { NextButton } from './ItemResult';
-import { ignoreKey } from './keys';
+import { gradeKey, ignoreKey } from './keys';
 import type { ItemBaseProps } from './types';
 import { useEnter } from './useEnter';
 
@@ -198,7 +198,7 @@ function ListenView({ source, plan, lead, back, onAnswer, onNext }: ListenViewPr
             {lead && <p className="sess-lab">{lead}</p>}
             <h2 className="sess-ask rev-ask" ref={askRef} tabIndex={-1}>
               {reading
-                ? tl`Từ “${source.item.word}” trong câu bạn nghe đọc thế nào?`
+                ? tl`Từ “${asIs(source.item.word)}” trong câu bạn nghe đọc thế nào?`
                 : context
                   ? 'Nghe câu. Từ nào dưới đây có trong câu?'
                   : 'Nghe và chọn từ bạn nghe được'}
@@ -222,7 +222,7 @@ function ListenView({ source, plan, lead, back, onAnswer, onNext }: ListenViewPr
             <Verdict
               ok={ok}
               title={ok ? 'Đúng rồi!' : wrong ? 'Chưa đúng' : 'Đáp án'}
-              sub={chosen && (reading || !chosenSound ? tl`bạn chọn “${chosen}”` : tl`bạn chọn “${chosen}”, từ đó đọc là ${chosenSound}`)}
+              sub={chosen && (reading || !chosenSound ? tl`bạn chọn “${asIs(chosen)}”` : tl`bạn chọn “${asIs(chosen)}”, từ đó đọc là ${asIs(chosenSound)}`)}
             />
             <WordAnswer source={source} storyOpen={false} />
             {back && <p className="meta rev-line">{back}</p>}
@@ -301,11 +301,8 @@ function ReadView({ source, state, lead, context, onGrade }: ReadViewProps) {
         void speak(audio.text);
         return;
       }
-      const i = ['1', '2', '3', '4'].indexOf(e.key);
-      if (i >= 0) {
-        e.preventDefault();
-        choose(GRADES[i]);
-      }
+      const i = gradeKey(e);
+      if (i >= 0) choose(GRADES[i]);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -372,7 +369,7 @@ function ReadView({ source, state, lead, context, onGrade }: ReadViewProps) {
 function InSentence({ text, word }: { text: string; word: string }) {
   return (
     <span lang="en">
-      {markWordIn(text, word).map((p, i) => (p.hit ? <strong key={i}>{p.text}</strong> : <Fragment key={i}>{p.text}</Fragment>))}
+      {markWordIn(text, word).map((p, i) => (p.hit ? <strong key={i} lang="en">{p.text}</strong> : <span key={i} lang="en">{p.text}</span>))}
     </span>
   );
 }
@@ -418,19 +415,19 @@ function WordAnswer({ source, storyOpen }: { source: WordSource; storyOpen: bool
     <>
       <p className="say say--lg rev-word">
         <span lang="en">
-          <span className="sr-only">{item.word}</span>
+          <span className="sr-only" lang="en">{item.word}</span>
           <span aria-hidden="true">
             {parts.map((p, i) =>
               p.kind === 'mark' ? (
-                <mark key={i} className="rev-word-mark">
+                <mark key={i} className="rev-word-mark" lang="en">
                   {p.text}
                 </mark>
               ) : p.kind === 'silent' ? (
-                <s key={i} className="rev-word-silent">
+                <s key={i} className="rev-word-silent" lang="en">
                   {p.text}
                 </s>
               ) : (
-                <Fragment key={i}>{p.text}</Fragment>
+                <span key={i} lang="en">{p.text}</span>
               ),
             )}
           </span>
@@ -454,7 +451,7 @@ function WordAnswer({ source, storyOpen }: { source: WordSource; storyOpen: bool
       )}
       {item.why &&
         (storyOpen ? (
-          <section className="sess-part" aria-label={tl`Chuyện của từ ${item.word}`}>
+          <section className="sess-part" aria-label={tl`Chuyện của từ ${asIs(item.word)}`}>
             <Story md={item.why} />
           </section>
         ) : (

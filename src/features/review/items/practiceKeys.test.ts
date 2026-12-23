@@ -15,6 +15,7 @@ import { isConnectedSpeechItem } from '../../lessons/logic';
 import Quiz from '../../lessons/Quiz';
 import { quizShared } from '../../lessons/shortcuts';
 import { ITEM_KEYS } from '../shortcuts';
+import ItemResult from './ItemResult';
 import { useEnter } from './useEnter';
 import WordItem, { type WordItemProps } from './WordItem';
 import WriteItem, { type WriteItemProps } from './WriteItem';
@@ -115,6 +116,18 @@ describe('the "Bỏ qua" key', () => {
     expect(rows(ITEM_KEYS.lesson)).not.toContain('Bỏ qua, sang câu tiếp');
     expect(rows(ITEM_KEYS.write)).toContain('Bỏ qua, sang câu tiếp');
   });
+});
+
+it('"Câu tiếp" goes on from the result of a sound group or a lesson too, not in the first moment', () => {
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+  const onNext = vi.fn();
+  renderToString(createElement(ItemResult, { correct: 4, total: 4, detail: '', onNext }));
+  expect(H.keys.skip()).not.toBe(false);
+  expect(onNext).not.toHaveBeenCalled();
+  now.mockReturnValue(1_002_000);
+  H.keys.skip();
+  expect(onNext).toHaveBeenCalledTimes(1);
+  now.mockRestore();
 });
 
 it('a lesson lists "Rõ từng từ" exactly when its questions have the button', () => {

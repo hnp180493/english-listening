@@ -141,6 +141,9 @@ vi.mock('./media/useLinePlayer', () => ({ useLinePlayer: () => H.line }));
 vi.mock('./media/listenAutoLog', () => ({ useListenAutoLog: () => {} }));
 
 const { default: Segmented } = await import('../components/Segmented');
+const { default: Exercise } = await import('./dictation/Exercise');
+const { default: ClozeExercise } = await import('./dictation/ClozeExercise');
+const { default: ListenKeys } = await import('./dictation/ListenControls');
 const { default: DrillCard } = await import('./drill/DrillCard');
 const { default: DictationPanel } = await import('./media/DictationPanel');
 const { default: PlayerView } = await import('./media/PlayerView');
@@ -413,6 +416,51 @@ describe('Cụm từ', () => {
   });
 });
 
+it('the digit that graded a phrase card, held on, is not typed into the next card', () => {
+  const onGrade = vi.fn();
+  const page = open(DrillCard, { chunk: CHUNKS[0], kind: 'type', showIpa: false, autoPlay: false, onGrade });
+  press('Enter', H.body, { shiftKey: true, code: 'Enter' });
+  page.draw();
+  open(DrillCard, { chunk: CHUNKS[0], kind: 'type', showIpa: false, autoPlay: false, onGrade }).draw(); // (a card still to answer hears it too)
+  const box = new H.Area('textarea');
+  expect(press('1', H.body, { code: 'Digit1' })).toBe(true);
+  expect(onGrade).toHaveBeenCalledTimes(1);
+  expect(press('1', box, { code: 'Digit1', repeat: true })).toBe(true);
+  // let go, then typed there
+  expect(press('1', box, { code: 'Digit1' })).toBe(false);
+  expect(press('1', box, { code: 'Digit1', repeat: true })).toBe(false);
+});
+
+describe('Chép chính tả: the first sentence, where nothing has the cursor yet', () => {
+  const props = { sentence: SENTENCES[0], focus: null, autoPlay: false, focusOnMount: false, onChecked: () => {}, onNext: () => {}, onRetry: () => {}, onSkip: () => {} };
+  const nghe = (page: ReturnType<typeof open>) => elements((ListenKeys as Fn)(page.find((p) => 'player' in p && 'go' in p))).find((e) => e.props.label === 'Nghe')!.props as Record<string, Fn>;
+  it('a mouse click on "Nghe" puts it in the answer box; a tap does not', () => {
+    const page = open(Exercise, props);
+    const box = Object.assign(new H.Area('textarea'), { focus: vi.fn() });
+    (page.find((p) => 'inputRef' in p).inputRef as unknown as { current: unknown }).current = box;
+    click(new H.Node_());
+    nghe(page).onToggle();
+    expect(box.focus).toHaveBeenCalledTimes(1);
+    fire('pointerdown', { target: new H.Node_(), pointerType: 'touch' });
+    nghe(page).onToggle();
+    expect(box.focus).toHaveBeenCalledTimes(1);
+  });
+  it('"Điền từ": in the first blank still empty, from "Gợi ý chữ cái đầu" too', () => {
+    const page = open(ClozeExercise, props);
+    const blanks = page.draw().filter((e) => e.type === 'input').map((e) => {
+      const box = Object.assign(new H.Area('textarea'), { focus: vi.fn() });
+      (e.props.ref as Fn)(box);
+      return box;
+    });
+    click(new H.Node_());
+    nghe(page).onToggle();
+    expect(blanks[0].focus).toHaveBeenCalledTimes(1);
+    click(new H.Node_());
+    page.find((p) => p.className === 'link-btn' && String(p.children).includes('Gợi ý')).onClick({ detail: 1 });
+    expect(blanks[0].focus).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('the arrows of a group of options', () => {
   const day = (i: number) => ({ day: `2026-12-0${i + 1}`, count: 1, correct: 1, level: 1, future: false, isToday: i === 1 });
   const groups: [string, () => { key: Fn; moved: () => boolean }][] = [
@@ -466,6 +514,24 @@ it('recording a new key takes the focus itself: Safari gives a clicked button no
     (k.props.onClick as Fn)({ currentTarget: { focus } });
     expect(focus).toHaveBeenCalledTimes(1);
   }
+});
+
+it('Ctrl+Space recorded with the keys held on a little: the button is not pressed again', () => {
+  const page = open(KeysSection);
+  const button = () => page.draw().find((e) => String(e.props.className).includes('set-keys-key'))!.props as Record<string, Fn>;
+  const down = (over: object) => {
+    const e = { ...plainKey(' ', { code: 'Space', repeat: false, ...over }), nativeEvent: { code: 'Space', key: ' ', ctrlKey: true, altKey: false, metaKey: false, shiftKey: false } };
+    button().onKeyDown(e);
+    return e.preventDefault.mock.calls.length > 0;
+  };
+  button().onClick({ currentTarget: { focus: () => {} } });
+  expect(down({ ctrlKey: true })).toBe(true);
+  expect(button()['aria-pressed']).toBe(false);
+  // held on, Ctrl let go first: a plain Space, which would arm the button
+  expect(down({ ctrlKey: true, repeat: true })).toBe(true);
+  expect(down({ repeat: true })).toBe(true);
+  // pressed anew it is the button's own
+  expect(down({})).toBe(false);
 });
 
 it('a click on the key being recorded cancels it: the press must not blur it first (Safari), or the click records again', () => {

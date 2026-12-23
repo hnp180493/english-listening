@@ -24,7 +24,7 @@ import { asIs, tl, tr } from '../../../i18n';
 import { clickTooSoon, tooSoonAfterCheck } from '../../dictation/constants';
 import { gradeOptions } from '../grades';
 import type { Resolved } from '../resolve';
-import { ignoreKey } from './keys';
+import { gradeKey, ignoreKey } from './keys';
 import type { ItemBaseProps } from './types';
 import { useEnter } from './useEnter';
 
@@ -109,10 +109,8 @@ export default function WriteItem({ item, state, graded, onGraded, onNext, onSki
     if (!checked) return;
     const onKey = (e: KeyboardEvent) => {
       if (ignoreKey(e)) return;
-      const i = ['1', '2', '3', '4'].indexOf(e.key);
-      if (i < 0) return;
-      e.preventDefault();
-      choose(GRADES[i]);
+      const i = gradeKey(e);
+      if (i >= 0) choose(GRADES[i]);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

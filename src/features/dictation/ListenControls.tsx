@@ -11,15 +11,16 @@ import type { PlayMode, Player } from './usePlayer';
 /**
  * The listen keys at the start of the dock: Nghe · Chậm · Từng cụm. After the check "Rõ từng từ" (the written text,
  * slower) takes the last place: before, it would give the sentence away, and after it "Từng cụm" has nothing left to
- * help with (its key, Ctrl+., still works). `go`: listening is the next step (nothing heard or typed yet).
+ * help with (its key, Ctrl+., still works). `go`: listening is the next step (nothing heard or typed yet). `box`: the
+ * answer box a mouse click on them leaves the cursor in.
  */
-export default function ListenKeys({ player, go = false, checked = false }: { player: Player; go?: boolean; checked?: boolean }) {
+export default function ListenKeys({ player, go = false, checked = false, box }: { player: Player; go?: boolean; checked?: boolean; box?: () => HTMLElement | null | undefined }) {
   const { canSpeak, playing, pending, chunkPos, chunkCount, play } = player;
   const aria = { normal: useShortcutAria('replay'), slow: useShortcutAria('slow'), chunks: useShortcutAria('chunks'), careful: useShortcutAria('careful') };
   if (!canSpeak) return null;
   const press = (mode: PlayMode) => {
     void play(mode);
-    refocusAnswer(); // before the check, the cursor stays in the answer box; after it that box is gone
+    refocusAnswer(box?.()); // before the check, the cursor stays in the answer box; after it that box is gone
   };
   // the text is the player's own: each key only says which way
   const of = (mode: PlayMode) => ({ text: '', playing: playing === mode, pending: pending && playing === mode, onToggle: () => press(mode), keyShortcuts: aria[mode] });

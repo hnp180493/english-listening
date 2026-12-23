@@ -48,6 +48,9 @@ describe('Enter after the check', () => {
     expect(owns(new El('button', ['btn', 'btn-sm'], {}, new El('div', ['callout', 'ai-error'])))).toBe(true);
     expect(owns(new El('button', ['link-btn']))).toBe(true);
     expect(owns(trigger('false'))).toBe(true);
+    // a word of the sentence, the small ▶ of an opened place
+    expect(owns(new El('button', ['say-w']))).toBe(true);
+    expect(owns(new El('button', ['play-btn', 'play-bare']))).toBe(true);
   });
 
   it('goes on from a listen key, and from a fold that was clicked, until Tab is pressed', () => {

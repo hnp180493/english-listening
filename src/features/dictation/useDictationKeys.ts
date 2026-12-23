@@ -40,10 +40,10 @@ export function heldOnButton(e: Pick<KeyboardEvent, 'key' | 'repeat' | 'target'>
 }
 
 /**
- * A control that keeps its own Enter: a link, a fold (a missed place of the result too), the grade the learner moved to
- * with Tab, a menu of the bar, "Thử lại" after an AI error, ×.
+ * A control that keeps its own Enter: a link, a fold (a missed place of the result too), a word of the sentence and the
+ * small ▶ under it, the grade the learner moved to with Tab, a menu of the bar, "Thử lại" after an AI error, ×.
  */
-const OWN_ENTER = 'a, summary, .link-btn, .snd-head, .ai-error button, .popover-trigger, .sess-grades, .sess-exit';
+const OWN_ENTER = 'a, summary, .link-btn, .snd-head, .say-w, .play-bare, .ai-error button, .popover-trigger, .sess-grades, .sess-exit';
 
 // A control that was clicked keeps the focus but not Enter: after a click on "Hỏi AI" or a fold, Enter is still
 // "Câu tiếp" (the owner's habit, 2026-12-01). Only one reached with Tab owns it: until Tab is pressed a clicked one stays

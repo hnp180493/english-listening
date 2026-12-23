@@ -94,10 +94,18 @@ let held = '';
  * Is this key press kept from the page: a practice combo (`taken`), or the same key still held once its Ctrl was let go.
  * Those last repeats are a plain Space, which armed the focused "Câu tiếp" or typed spaces into the answer.
  */
-export function keptBack(e: KeyLike, taken: boolean): boolean {
+export function keptBack(e: KeyLike & { defaultPrevented?: boolean }, taken: boolean): boolean {
   if (taken) held = e.code;
-  else if (!e.repeat) held = '';
+  else if (!e.repeat && !e.defaultPrevented) held = '';
   return taken || (!!e.repeat && held !== '' && e.code === held);
+}
+
+/**
+ * The same for a plain key that turned the card (the digit of a grade): held on, it was typed into the answer box of the
+ * next one. Call it with the press, its default prevented.
+ */
+export function keepHeld(e: KeyLike): void {
+  held = e.code;
 }
 
 /**

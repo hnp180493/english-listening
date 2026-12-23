@@ -13,7 +13,7 @@ import SelfGrade from '../../components/session/SelfGrade';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import Verdict from '../../components/session/Verdict';
 import { inOpenPopover } from '../../components/popoverFocus';
-import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
+import { keepHeld, useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { WordByWord } from '../../components/WordByWord';
 import { GRADES, newCard, previewIntervals, type CardState, type Grade } from '../../core/srs';
 import { speakableFor } from '../../core/decoder';
@@ -200,6 +200,7 @@ export default function DrillCard({ chunk, state, kind, options, extra = false, 
       if (revealed) {
         e.preventDefault();
         e.stopPropagation();
+        keepHeld(e); // (held on, it is not typed into the next card)
         submitGrade(GRADES[idx]);
       } else if (choices?.[idx]) {
         e.preventDefault();
@@ -318,7 +319,7 @@ export default function DrillCard({ chunk, state, kind, options, extra = false, 
         <BigSentence result={phrase} size={phraseSize(chunk.written)} marks={slip} markLabel={choose ? 'bạn chọn' : undefined} heard={outcome === 'correct' ? 'all' : undefined} />
         {showIpa && chunk.ipa && <p className="ipa drill-ipa">{chunk.ipa}</p>}
         {outcome === 'wrong' && !slip && <p className="meta drill-said">{tl`Bạn gõ: “${asIs(answer)}”`}</p>}
-        {picked && outcome === 'wrong' && picked.spoken !== picked.written && <p className="meta drill-said">{tl`“${picked.written}” thì đọc là “${picked.spoken}”.`}</p>}
+        {picked && outcome === 'wrong' && picked.spoken !== picked.written && <p className="meta drill-said">{tl`“${asIs(picked.written)}” thì đọc là “${asIs(picked.spoken)}”.`}</p>}
         {chunk.meaning && <p className="sess-gloss">{chunk.meaning}</p>}
         {chunk.example && (
           // the example's own ▶ beside it (owner, 2026-12-20: "mấy chỗ này không nghe được câu ví dụ à?", on a "Câu ví
