@@ -555,6 +555,7 @@ export const SUITOR: Suitor = {
       title: 'Một con số sai',
       scene: 'Đêm sau, hai giờ sáng. Kit gõ cửa phòng thu của chính mình, như khách. Anh cầm hai ly trà và một tờ bản tin mới.',
       if: 'kit-date-9-b',
+      unless: 'kit-date-10',
       lines: [
         { who: 'narr', vi: 'Tách trà của Kit bốc khói giữa hai người. Anh chưa uống ngụm nào.' },
         { who: 'them', en: 'You read fifty. The station phoned. Six people asked where all the buses were.', vi: 'Em đọc năm mươi. Nhà ga gọi lên. Sáu người hỏi xe buýt đâu hết cả rồi.' },

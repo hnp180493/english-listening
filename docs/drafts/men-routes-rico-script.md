@@ -385,7 +385,7 @@ T | I got all of it. I got it the first time. | Anh nghe hết rồi. Anh nghe n
 > T@moved | A pan. The fridge. Somebody's knife. The sea, if I listen hard. And you. Five. | Một cái chảo. Cái tủ lạnh. Dao của ai đó. Biển, nếu anh nghe thật kỹ. Và em. Năm. | A pan. The fridge. Somebody's knife. The sea, if I listen hard. And you. Five.
 > T | That's the first time I've counted five and it was right. | Lần đầu tiên anh đếm tới năm mà đúng. | That's the first time I've counted five and it was right.
 
-== again rico-again-1 {if=rico-walked-out} | Sau đêm anh chở bạn về | After the night he drove you home | Sáng hôm sau bạn nhắn cho Rico. Anh gọi lại ngay, tiếng sóng và tiếng phà phía sau. | The next morning you text Rico. He rings back at once, with the sea and the ferry behind him.
+== again rico-again-1 {if=rico-walked-out unless=rico-date-12,rico-date-13} | Sau đêm anh chở bạn về | After the night he drove you home | Sáng hôm sau bạn nhắn cho Rico. Anh gọi lại ngay, tiếng sóng và tiếng phà phía sau. | The next morning you text Rico. He rings back at once, with the sea and the ferry behind him.
 T | Rico and Partner, Rico here. Where to? Oh. It's you. Hello. | Rico và Cộng sự đây, Rico nghe. Đi đâu ạ? Ồ. Là em. Chào em. | Rico and Partner, Rico here. Where to? Oh. It's you. Hello.
 Y | Hello, Rico. I'm not calling for a taxi. | Chào anh, Rico. Em không gọi để đi xe. | Hello, Rico. I'm not calling for a taxi.
 T@sad | I know. I'm sitting on the ferry steps. I've been here since six. | Anh biết. Anh đang ngồi ở bậc thang bến phà. Anh ngồi đây từ sáu giờ. | I know. I'm sitting on the ferry steps. I've been here since six.

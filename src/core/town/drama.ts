@@ -318,8 +318,8 @@ export interface Pending {
   cold: DramaCause | null;
   /** After the cold day: the apology to make. */
   apology: DramaCause | null;
-  /** A meeting set: where the learner noted, right or not, and whether today is its day. */
-  meet: { noted: string; ok: boolean; due: string } | null;
+  /** A meeting set: where the learner noted, right or not, whether today is its day, and when it was set. */
+  meet: { noted: string; ok: boolean; due: string; set: number } | null;
   /** Today's daily talk sets a meeting (one every PROMISE_EVERY days). */
   promiseToday: boolean;
   /** The birthday not yet told: today's daily talk tells it. */
@@ -425,7 +425,7 @@ export function marriedNow(
       const due = promise ? meetDue(storyDay(promise.at), meetWhen(u.who, promise.at)) : '';
       const lapsed = !!promise && !settled && today > due && !life.seen.includes(due);
       if (promise && !settled && !lapsed) {
-        if (today === due) pending.meet = { noted: promise.o ?? '', ok: !!promise.ok, due };
+        if (today === due) pending.meet = { noted: promise.o ?? '', ok: !!promise.ok, due, set: promise.at };
         else if (today > due) pending.quarrel = 'missed';
       }
       // (one from before the wedding ended then, in words or by itself: ./mood; the honeymoon knows none)

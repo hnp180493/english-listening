@@ -139,6 +139,78 @@ describe('married life through the store', () => {
     expect(Object.values(store.loadTownLife().events).filter((e) => e.kind === 'kept' || e.kind === 'missed').map((e) => e.kind)).toEqual(['missed']);
   });
 
+  it("the day's talk begun before the day turned and ended after it is kept, for the day it began on", async () => {
+    const { store, life } = await seed();
+    const book = map.get(P + KEYS.townLife)!;
+    let otherKind = 0;
+    for (let i = 6; i < 30; i++) {
+      map.set(P + KEYS.townLife, book);
+      const begun = new Date(T + i * DAY).setHours(23, 59, 30, 0);
+      const ended = begun + 60_000;
+      const talk = store.townRomanceSteps('cafe', begun).find((s) => s.kind === 'daily' && s.ready);
+      if (!talk) continue;
+      if (!store.townRomanceSteps('cafe', ended).some((s) => s.kind === 'daily' && s.heard === talk.heard)) otherKind++;
+      expect(store.finishRomanceStep(talk, null, undefined, ended, begun).ok).toBe(true);
+      expect(life.talkedOn(store.loadTownLife(), townDay(begun), 'spouse')).toBe(true);
+      expect(life.talkedOn(store.loadTownLife(), townDay(ended), 'spouse')).toBe(false);
+      // the same scene ended a second time (another tab) is not written again
+      expect(store.finishRomanceStep(talk, null, undefined, ended + 1000, begun).ok).toBe(false);
+    }
+    // some of those next days open with another talk: the one that was refused before
+    expect(otherKind).toBeGreaterThan(0);
+  });
+
+  it('a date open in two tabs over midnight is written once, and not at all once the two broke up', async () => {
+    const { store, life } = await seed();
+    let book = life.withProfile(life.emptyTownLife(), ME, T);
+    (['dating', 'date1', 'date2', 'date3'] as const).forEach((s, i) => (book = life.withStep(book, 'cafe', s, T + i * DAY)));
+    const begun = new Date(2026, 10, 23, 23, 59, 30).getTime();
+    const refused = { ok: false, points: 0, celebrations: [] };
+    const first = life.withEvent(life.withProfile(life.emptyTownLife(), ME, T), { kind: 'dating', who: 'cafe', at: T });
+    for (const b of [book, first])
+      for (const [one, two] of [[begun + 5000, begun], [begun, begun + 5000], [begun, begun]]) {
+        map.set(P + KEYS.townLife, JSON.stringify(b));
+        const date = store.townRomanceSteps('cafe', begun).find((s) => s.kind === 'date')!;
+        expect(store.finishRomanceStep(date, null, undefined, begun + 60_000, one).ok).toBe(true);
+        const events = Object.keys(store.loadTownLife().events).length;
+        expect(store.finishRomanceStep(date, null, undefined, begun + 70_000, two)).toEqual(refused);
+        expect(Object.keys(store.loadTownLife().events)).toHaveLength(events);
+      }
+    map.set(P + KEYS.townLife, JSON.stringify(life.withEvent(book, { kind: 'broke-up', who: 'cafe', at: begun + 50_000, o: 'you' })));
+    const date = store.townRomanceSteps('cafe', begun).find((s) => s.kind === 'date')!;
+    expect(store.finishRomanceStep(date, null, undefined, begun + 60_000, begun)).toEqual(refused);
+  });
+
+  it('a confession or a proposal open over midnight is refused when another tab meanwhile bound the learner to somebody else', async () => {
+    const { store, life } = await seed();
+    const progress = await import('./progress');
+    const friendship = await import('./friendship');
+    const { BOUQUET, RING } = await import('./romance');
+    const { suitorOf } = await import('../../data/romance');
+    let p = progress.emptyTownProgress();
+    for (const who of ['cafe', 'tess']) p = friendship.addFriendPoints(p, who, 1000, DEVICE).progress;
+    for (const gift of [BOUQUET, RING]) p = progress.addGiftCount(p, 'bought', gift, DEVICE);
+    map.set(P + KEYS.townCity, JSON.stringify({ version: 1, first: T, heard: { 'ct-tess-1': { at: T, best: 1, times: 1, last: T } } }));
+    const begun = new Date(2026, 10, 23, 23, 59, 30).getTime();
+    let dated = life.withProfile(life.emptyTownLife(), ME, T);
+    (['dating', 'date1', 'date2', 'date3'] as const).forEach((s, i) => (dated = life.withStep(dated, 'cafe', s, T + i * DAY)));
+    (suitorOf('cafe')?.moreDates ?? []).forEach((d, i) => (dated = life.withEvent(dated, { kind: 'scene', who: 'cafe', at: T + (4 + i) * DAY, o: d.id })));
+    const finish = (who: string, kind: string, meanwhile: 'dating' | 'engaged' | null, other: string) => {
+      map.set(P + KEYS.town, JSON.stringify(p));
+      map.set(P + KEYS.townLife, JSON.stringify(dated));
+      const step = store.townRomanceSteps(who, begun, who === 'tess' ? 'city' : 'town').find((s) => s.kind === kind)!;
+      expect(step, kind).toMatchObject({ ready: true });
+      if (meanwhile) map.set(P + KEYS.townLife, JSON.stringify(life.withStep(dated, other, meanwhile, begun + 30_000)));
+      return store.finishRomanceStep(step, null, undefined, begun + 60_000, begun).ok;
+    };
+    expect(finish('tess', 'confess', null, '')).toBe(true);
+    expect(finish('tess', 'confess', 'engaged', 'cafe')).toBe(false);
+    // dating somebody else as well is no reason to refuse a confession
+    expect(finish('tess', 'confess', 'dating', 'library')).toBe(true);
+    expect(finish('cafe', 'proposal', null, '')).toBe(true);
+    expect(finish('cafe', 'proposal', 'dating', 'tess')).toBe(false);
+  });
+
   it('a separation no talk mends ends in the divorce they file; the ex is capped, then the way back and a second wedding', async () => {
     const { store, life } = await seed();
     const d = T + 20 * DAY;

@@ -212,7 +212,7 @@ describe('the content rules of a branching scene', () => {
       for (const scene of suitorScenes(s)) {
         for (const l of scene.lines) expect(l.careful, `${scene.id}: careful only in a reply`).toBeUndefined();
         const lines = [...scene.lines, ...allChoices(scene).flatMap((c) => c.choice.options.flatMap((o) => o.reply))];
-        for (const f of [scene.if, scene.unless, ...lines.flatMap((l) => [l.if, l.unless])]) if (f) expect(flags.has(f) || ACT_GATES.includes(f), `${scene.id}: ${f}`).toBe(true);
+        for (const f of [scene.if, ...[scene.unless ?? []].flat(), ...lines.flatMap((l) => [l.if, l.unless])]) if (f) expect(flags.has(f) || ACT_GATES.includes(f), `${scene.id}: ${f}`).toBe(true);
       }
     }
   });

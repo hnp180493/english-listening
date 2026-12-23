@@ -250,7 +250,7 @@ export function setFlags(choices: Readonly<Record<string, { o: string }>>, suito
 
 /** Whether a scene with a scene-level `if` / `unless` is played with these flags. */
 export function sceneOpen(scene: RomanceScene, flags: ReadonlySet<string>): boolean {
-  return (!scene.if || flags.has(scene.if)) && (!scene.unless || !flags.has(scene.unless));
+  return (!scene.if || flags.has(scene.if)) && ![scene.unless ?? []].flat().some((f) => flags.has(f));
 }
 
 /**

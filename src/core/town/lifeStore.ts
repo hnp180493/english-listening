@@ -164,12 +164,22 @@ export interface RomanceDone {
  * A step was played through: record it, pay its friendship points (and each choice's, the first time), use up the
  * bouquet or the ring. `choice`: the option picked in the scene, or (a branching scene, ./romanceBranch) every pick
  * made, each under its branch point's key. `baby`: the name and boy / girl of a new child. Refused (ok false) when the
- * step is not ready any more (another tab did it, a new day).
+ * step is not ready any more (another tab did it).
+ * `begun`: when its scene started. One that ran past midnight counts for the day it started on (as finishDrama).
  */
-export function finishRomanceStep(step: RomanceStep, choice: { id: string; points: number } | readonly Omit<PickMade, 'heard'>[] | null, baby?: { name: string; gender: Kid['gender'] }, now: number = Date.now()): RomanceDone {
+export function finishRomanceStep(step: RomanceStep, choice: { id: string; points: number } | readonly Omit<PickMade, 'heard'>[] | null, baby?: { name: string; gender: Kid['gender'] }, ended: number = Date.now(), begun: number = ended): RomanceDone {
+  const now = storyDay(begun) === storyDay(ended) ? ended : begun;
   const fresh = townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === step.kind && s.kidId === step.kidId && s.heard === step.heard);
   if (!fresh?.ready) return { ok: false, points: 0, celebrations: [] };
   let life = loadTownLife();
+  // counted at the time it began, the step may have been played meanwhile in another tab whose scene began a little later,
+  // or the two may have broken up there
+  const later = now === ended ? [] : Object.values(life.events).filter((x) => x.at > now && x.at <= ended);
+  const since = later.filter((x) => x.who === step.placeId);
+  // or somebody else been promised there: a yes written before that would end at once (or end theirs: ./life relationsOf)
+  const bars = step.records === 'dating' ? ['engaged', 'married'] : step.records === 'engaged' ? ['dating', 'engaged', 'married'] : [];
+  if (later.some((x) => x.who !== step.placeId && bars.includes(x.kind))) return { ok: false, points: 0, celebrations: [] };
+  if (since.some((x) => x.kind === step.records || x.kind === 'broke-up' || (x.kind === 'scene' && !!step.heard && x.o === step.heard))) return { ok: false, points: 0, celebrations: [] };
   const device = townDevice();
   let progress = loadTownProgress();
   let points = STEP_POINTS[step.kind];
@@ -205,7 +215,7 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   if (step.kind === 'proposal' && step.records === 'engaged') progress = addGiftCount(progress, 'given', RING, device);
   const w = addFriendPoints(progress, step.placeId, points, device);
   const saved = writeLife(life);
-  const t = commitTown(w.progress, now);
+  const t = commitTown(w.progress, ended);
   return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations, kidId, ...(parted ? { parted } : {}), ...(bad ? { bad } : {}) };
 }
 

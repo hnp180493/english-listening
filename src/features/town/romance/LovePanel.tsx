@@ -66,7 +66,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
   // engaged / married: the partner; dating: the one it was opened beside, so a second confession can be made (QA NEW-C1)
   const [open, setOpen] = useState<string | null>(() => loveOpensOn(life, focus ?? null, courtable, Date.now()));
   const [playing, setPlaying] = useState<RomanceStep | null>(null);
-  // when the scene playing began: it counts for that day even if it ends after midnight (core/town/lifeStore finishDrama)
+  // when the scene playing began: it counts for that day even if it ends after midnight (core/town/lifeStore finishDrama, finishRomanceStep)
   const begunAt = useRef(0);
   const [baby, setBaby] = useState<{ name: string; gender: Kid['gender'] } | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -306,7 +306,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
     const branching = isBranching(playing.scene);
     const done = (choice: ChatOption | null, d: SceneDone) => {
       const glad = playing.kind === 'date' && isGlad(moodNow(playing.placeId));
-      const r = playing.kind === 'break-up' ? finishBreakUp(playing, d.picks) : playing.kind === 'max' ? finishMaxScene(playing, d.picks) : finishRomanceStep(playing, d.picks.length ? d.picks : choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined);
+      const r = playing.kind === 'break-up' ? finishBreakUp(playing, d.picks) : playing.kind === 'max' ? finishMaxScene(playing, d.picks) : finishRomanceStep(playing, d.picks.length ? d.picks : choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined, Date.now(), begunAt.current);
       setPlaying(null);
       setBaby(null);
       setPulse(null);

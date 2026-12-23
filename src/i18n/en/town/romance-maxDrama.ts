@@ -199,7 +199,7 @@ const romanceMaxDrama: Record<string, string> = {
   'Cửa ở đằng kia.': 'Door\'s there.',
   'Latte. Người kế.': 'Latte. Next.',
   'Max kể là bạn nhận lỗi. ...Vẫn không.': 'Max told me you owned up. ...Still no.',
-  'Túi miễn phí, pin thì không. ...Hôm nay thôi.': 'Bags are free, batteries aren\'t. ...Not today.',
+  'Túi miễn phí, pin thì không. ...Hôm nay thì không.': 'Bags are free, batteries aren\'t. ...Not today.',
   'Max là bạn tôi. Liệu mà ăn nói.': 'Max is my mate. Go easy.',
   'Sáng nay em chào Emma. Chị ấy nhìn chai sữa.': 'I said hi to Emma this morning. She looked at the milk.',
   'Em đi ngang cửa kính của anh ấy. Anh ấy không ngẩng lên.': 'I walked past his window. He didn\'t look up.',

@@ -284,6 +284,37 @@ describe('what the end of a scene writes', () => {
   });
 });
 
+describe("Zoe's way back after the public scene (cinema-again-2)", () => {
+  const D = 86400000;
+  /** She left in the street over Emma, Emma let go, Zoe asked out again thirty days later. */
+  const back = () => {
+    let l = dateOther(base({ dates: 1 }), 'cafe', T + 3000);
+    l = seen(l, SCENE.s8, T + 5 * D, 'cafe');
+    l = ev(l, { kind: 'broke-up', at: T + 5 * D + 1, o: 'them' });
+    l = seen(l, CODE.left, T + 5 * D + 2, 'cafe');
+    l = ev(l, { kind: 'broke-up', who: 'cafe', at: T + 6 * D, o: 'you' });
+    return dateOther(l, 'cinema', T + 30 * D);
+  };
+  const dateOf = (l: TownLife, now: number) => romanceSteps(l, 'cinema', FACTS, now).find((s) => s.kind === 'date');
+
+  it('a date that says {other} knows who that was', () => {
+    const step = dateOf(back(), T + 31 * D);
+    expect(step?.scene?.id).toBe('cinema-again-2');
+    expect(JSON.stringify(step?.scene)).toContain('{other}');
+    expect(step?.other).toBe('cafe');
+  });
+
+  it('is heard once: a later second courtship, after an ordinary break-up, does not play it again', () => {
+    let l = seen(back(), 'cinema-again-2', T + 31 * D);
+    l = withStep(l, 'cinema', 'date1', T + 31 * D);
+    l = ev(l, { kind: 'broke-up', at: T + 40 * D, o: 'you' });
+    l = dateOther(l, 'cinema', T + 70 * D);
+    const step = dateOf(l, T + 71 * D);
+    expect(step?.ready).toBe(true);
+    expect(step?.scene?.id).toBe('cinema-date-1');
+  });
+});
+
 describe('every way through every scene reaches an end', () => {
   const flagsOf = (...f: string[]) => ({ flags: new Set(f) });
   it('S8 for each hour, each other (town, Westbay) and V2', () => {

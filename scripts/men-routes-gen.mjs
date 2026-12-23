@@ -253,7 +253,11 @@ function sceneTs(s, ind) {
   const pad = ' '.repeat(ind);
   const out = [`${pad}{`, `${pad}  id: ${q(s.id)},`, `${pad}  title: ${q(s.title)},`, `${pad}  scene: ${q(s.scene)},`];
   if (s.p.if) out.push(`${pad}  if: ${q(s.p.if)},`);
-  if (s.p.unless) out.push(`${pad}  unless: ${q(s.p.unless)},`);
+  if (s.p.unless) {
+    // (a scene's may name several: unless=a,b)
+    const not = String(s.p.unless).split(',').map(q);
+    out.push(`${pad}  unless: ${not.length > 1 ? `[${not.join(', ')}]` : not[0]},`);
+  }
   if (s.p.kid) out.push(`${pad}  kid: ${q(s.p.kid)},`);
   out.push(`${pad}  lines: [`);
   for (const l of s.lines) out.push(`${pad}    ${lineTs(l)},`);
