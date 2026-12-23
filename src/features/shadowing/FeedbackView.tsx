@@ -1,152 +1,92 @@
-import type { CSSProperties } from 'react';
-import { ArrowRight, Info, Lightbulb } from 'lucide-react';
-import { Icon } from '../../components/Icon';
-import PhTag from '../../components/PhTag';
-import PlayButton from '../../components/PlayButton';
+import { useState } from 'react';
+import BigSentence from '../../components/BigSentence';
+import Verdict from '../../components/session/Verdict';
+import SoundNotes from '../../components/SoundNotes';
+import { marksOf } from '../../core/dictation/verdict';
 import { hrefFor } from '../../core/nav';
 import { PHENOMENON_INFO } from '../../core/phenomena';
-import { useSettings } from '../../core/settings';
-import type { Annotation, Phenomenon } from '../../core/types';
+import type { DecodeResult, Phenomenon } from '../../core/types';
 import { scoreVerdict, type ShadowFeedback } from './feedback';
 import { tl } from '../../i18n';
 
-type ColorStyle = CSSProperties & { '--shadow-p'?: string };
+const quoted = (words: readonly string[]): string => words.map((w) => `“${w}”`).join(', ');
 
-function AnnotationTip({ a, wordsMissed }: { a: Annotation; wordsMissed: string[] }) {
-  const { showIpa } = useSettings();
+/** What the recognizer made of the take, over the same big sentence the learner just imitated. */
+export default function FeedbackView({ fb, result, vi, onPlay }: { fb: ShadowFeedback; result: DecodeResult; vi?: string; onPlay: () => void }) {
+  const verdict = scoreVerdict(fb.percent);
+  const missed = fb.missedAnnotations;
+  const [openId, setOpenId] = useState<string | null>(missed[0]?.id ?? null);
+  // a place opened from the sentence that was not one of the missed ones gets its row too
+  const [picked, setPicked] = useState<string | null>(null);
+  const { marks, extras } = marksOf(fb.units);
+  const missedIds = new Set(missed.map((a) => a.id));
+  const heard = new Set(result.annotations.filter((a) => !missedIds.has(a.id)).map((a) => a.id));
+  const notes = result.annotations.filter((a) => missedIds.has(a.id) || a.id === picked);
+  const missedTypes: Phenomenon[] = [...new Set(missed.map((a) => a.type))];
+  const all = fb.matched === fb.total && fb.extra.length === 0;
+
+  const pick = (id: string) => {
+    onPlay();
+    setPicked(missedIds.has(id) ? picked : id);
+    setOpenId(id === openId ? null : id);
+  };
+
   return (
-    <li className="panel shadow-ann">
-      <div className="shadow-ann-head">
-        <PhTag p={a.type} />
-        <span className="shadow-ann-map">
-          <span lang="en">{a.original}</span>
-          <Icon icon={ArrowRight} size={14} className="shadow-arrow" />
-          <span className="respell" lang="en">
-            {a.spoken}
-          </span>
-          {showIpa && a.ipa && <span className="ipa">{a.ipa}</span>}
-        </span>
-        <PlayButton
-          text={a.speak?.trim() || a.original || a.spoken}
-          rate={0.8}
-          slow
-          mode="connected"
-          size="sm"
-          label="Nghe chậm"
-          variant="ghost"
-          title="Nghe riêng cụm này, chậm, vẫn nối âm"
+    <>
+      <Verdict
+        ok={all}
+        title={verdict.title}
+        sub={
+          <>
+            {fb.percent}%, {tl`máy nhận ra ${fb.matched}/${fb.total} từ`}
+            {fb.extra.length > 0 && tl`, thêm ${fb.extra.length} từ không có trong câu`}
+          </>
+        }
+      />
+      <BigSentence result={result} marks={marks} markLabel="máy nghe thành" extras={extras} heard={all ? 'all' : heard} activeId={openId} onPick={pick} />
+      {vi && <p className="sess-gloss">{vi}</p>}
+      <p className="shadow-line">{verdict.detail}</p>
+      <p className="shadow-line is-muted">
+        Máy nghe được: <q lang="en">{fb.heard}</q>
+      </p>
+      {fb.repeats && fb.repeats.length > 1 && <p className="shadow-line is-muted">{tl`Mỗi lần đọc: ${fb.repeats.map((p) => `${p}%`).join(', ')}`}</p>}
+      {fb.extra.length > 0 && (
+        <p className="shadow-line is-muted">{tl`Từ thừa: ${quoted(fb.extra)}. Có thể bạn thêm âm, hoặc nói tách hai từ đáng lẽ phải nối.`}</p>
+      )}
+
+      {notes.length > 0 && (
+        <SoundNotes
+          notes={notes}
+          segments={result.segments}
+          openId={openId}
+          onOpen={setOpenId}
+          onPlay={onPlay}
+          label="Vì sao máy chưa nhận ra?"
+          extra={(a) => {
+            const words = fb.classified.errors.filter((e) => e.annotationIds.includes(a.id)).map((e) => e.targetWord);
+            return words.length > 0 && <p className="shadow-line">{tl`Máy không nhận ra ${quoted(words)}. Khi nói, hãy nối cụm này thành “${a.spoken}”.`}</p>;
+          }}
         />
-      </div>
-      {a.rule && <p className="shadow-ann-rule">{a.rule}</p>}
-      {wordsMissed.length > 0 && (
-        <p className="muted shadow-ann-miss">
-          Máy không nhận ra: {wordsMissed.map((w) => `“${w}”`).join(', ')}. Khi nói, hãy nối cụm này thành “{a.spoken}”.
+      )}
+      {missed.length > 0 && (
+        <p className="shadow-line is-muted">Từ bị lỡ nằm đúng chỗ nối âm, nuốt âm hay rút gọn. Nói mượt được chỗ đó là sẽ nghe ra.</p>
+      )}
+      {fb.otherMisses.length > 0 && (
+        <p className="shadow-line is-muted">
+          {tl`${quoted(fb.otherMisses)} không nằm ở chỗ biến âm: có thể âm cuối hoặc trọng âm chưa rõ. Nghe mẫu chậm và nói rõ từng từ, nhất là phụ âm cuối.`}
         </p>
       )}
-    </li>
-  );
-}
-
-export default function FeedbackView({ fb }: { fb: ShadowFeedback }) {
-  const verdict = scoreVerdict(fb.percent);
-  const ringStyle: ColorStyle = { '--shadow-p': String(fb.percent) };
-  const missedTypes: Phenomenon[] = [...new Set(fb.missedAnnotations.map((a) => a.type))];
-
-  return (
-    <div className="shadow-fb">
-      <div className={`shadow-fb-head is-${verdict.tone}`}>
-        <div
-          className="shadow-ring"
-          style={ringStyle}
-          role="img"
-          aria-label={tl`Điểm ${fb.percent} phần trăm: đúng ${fb.matched} trên ${fb.total} từ`}
-        >
-          <span className="shadow-ring-num">
-            {fb.percent}
-            <small>%</small>
-          </span>
-        </div>
-        <div>
-          <p className="shadow-fb-title">{verdict.title}</p>
-          <p className="shadow-fb-detail">{verdict.detail}</p>
-          <p className="muted shadow-fb-count">
-            {tl`Máy nhận ra ${fb.matched}/${fb.total} từ`}
-            {fb.extra.length > 0 && tl`, thêm ${fb.extra.length} từ không có trong câu`}.
-          </p>
-          {fb.repeats && fb.repeats.length > 1 && (
-            <p className="muted shadow-fb-count">{tl`Mỗi lần đọc: ${fb.repeats.map((p) => `${p}%`).join(', ')}`}</p>
-          )}
-        </div>
-      </div>
-
-      <div className="shadow-fb-block">
-        <h3 className="shadow-h3">So với câu mẫu</h3>
-        <p className="shadow-words" aria-label="Từng từ trong câu mẫu: xanh là đúng, đỏ là máy không nhận ra">
-          {fb.words.map((w) => (
-            <span
-              key={w.index}
-              className={`shadow-word is-${w.status}`}
-              title={w.status === 'miss' ? (w.heard ? tl`Máy nghe thành “${w.heard}”` : 'Máy không nghe thấy từ này') : undefined}
-            >
-              <span className="shadow-word-text">
-                {w.status === 'miss' && <span className="shadow-sr">thiếu: </span>}
-                {w.raw}
-              </span>
-              {w.status === 'miss' && (
-                <span className="shadow-word-heard">{w.heard ? tl`nghe: ${w.heard}` : 'không nghe thấy'}</span>
-              )}
-            </span>
+      {missedTypes.length > 0 && (
+        <p className="shadow-more">
+          <span className="muted">Luyện nghe thêm:</span>
+          {missedTypes.map((p) => (
+            <a key={p} className="link-btn" href={hrefFor('dictation', { focus: p })}>
+              {PHENOMENON_INFO[p]?.label ?? p}
+            </a>
           ))}
         </p>
-        <p className="shadow-heard">
-          <span className="muted">Máy nghe được: </span>
-          <q>{fb.heard}</q>
-        </p>
-        {fb.extra.length > 0 && (
-          <p className="muted shadow-extra">
-            Từ thừa: {fb.extra.map((w) => `“${w}”`).join(', ')} — có thể bạn thêm âm, hoặc nói tách hai từ đáng lẽ phải nối.
-          </p>
-        )}
-      </div>
-
-      {fb.missedAnnotations.length > 0 && (
-        <div className="shadow-fb-block">
-          <h3 className="shadow-h3">Vì sao máy chưa nhận ra?</h3>
-          <p className="muted shadow-fb-why">Từ bị lỡ nằm đúng chỗ nối âm, nuốt âm hay rút gọn. Nói mượt được chỗ đó là sẽ nghe ra.</p>
-          <ul className="shadow-anns">
-            {fb.missedAnnotations.map((a) => (
-              <AnnotationTip
-                key={a.id}
-                a={a}
-                wordsMissed={fb.classified.errors.filter((e) => e.annotationIds.includes(a.id)).map((e) => e.targetWord)}
-              />
-            ))}
-          </ul>
-          <div className="row shadow-fb-links">
-            <span className="muted">Luyện nghe thêm:</span>
-            {missedTypes.map((p) => (
-              <a key={p} className="btn btn-ghost btn-sm" href={hrefFor('dictation', { focus: p })}>
-                {PHENOMENON_INFO[p]?.label ?? p}
-              </a>
-            ))}
-          </div>
-        </div>
       )}
-
-      {fb.otherMisses.length > 0 && (
-        <p className="callout callout-warn shadow-fb-other">
-          <Icon icon={Lightbulb} size={16} />
-          <span>
-            <b>{fb.otherMisses.map((w) => `“${w}”`).join(', ')}</b> không nằm ở chỗ biến âm: có thể âm cuối hoặc trọng âm chưa
-            rõ. Nghe mẫu chậm (0.8×) và nói rõ từng từ, nhất là phụ âm cuối.
-          </span>
-        </p>
-      )}
-
-      <p className="shadow-fb-note">
-        <Icon icon={Info} size={14} />
-        Điểm đo việc máy hiểu bạn nói gì (“nói cho người khác hiểu”), không chấm phát âm chi tiết.
-      </p>
-    </div>
+      <p className="shadow-line is-muted">Điểm đo việc máy hiểu bạn nói gì (“nói cho người khác hiểu”), không chấm phát âm chi tiết.</p>
+    </>
   );
 }

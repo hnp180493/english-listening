@@ -3,7 +3,6 @@ import { localDay, type Attempt } from '../../core/stats';
 import type { LessonMeta } from '../../core/lessons';
 import {
   activityHeatmap,
-  attemptsTodayCount,
   heatCellText,
   heatLevel,
   historyInfo,
@@ -16,7 +15,6 @@ import {
   sanitizeGoal,
   startOfLocalWeek,
   trendDelta,
-  trendPoints,
   weakestPhenomenon,
   weekKey,
   weeklyAccuracy,
@@ -78,14 +76,6 @@ describe('week bucketing', () => {
 });
 
 describe('trend', () => {
-  const box = { width: 300, height: 120, left: 30, right: 10, top: 10, bottom: 10 };
-  it('plots only weeks with data', () => {
-    const weeks = weeklyAccuracy([att({}), att({ at: NOW - 14 * DAY, correct: false })], NOW);
-    const pts = trendPoints(weeks, box);
-    expect(pts.map((p) => p.index)).toEqual([5, 7]);
-    expect(pts[1]).toEqual({ index: 7, x: 290, y: 10, pct: 100 });
-    expect(pts[0]).toMatchObject({ x: 215.7, y: 110, pct: 0 });
-  });
   it('computes the change between the last two weeks with data', () => {
     const weeks = weeklyAccuracy(
       [att({ correct: false }), att({}), att({ at: NOW - 21 * DAY, correct: false })],
@@ -93,6 +83,8 @@ describe('trend', () => {
     );
     expect(trendDelta(weeks)).toBe(50);
     expect(trendDelta(weeklyAccuracy([att({})], NOW))).toBeNull();
+    // a week with too few attempts says nothing
+    expect(trendDelta(weeks, 2)).toBeNull();
   });
 });
 
@@ -166,7 +158,7 @@ describe('activityHeatmap', () => {
     ];
     const h = activityHeatmap(list, NOW);
     const last = h.columns[11].cells;
-    expect(last[2]).toMatchObject({ day: '2026-11-04', count: 8, correct: 8, level: 4 });
+    expect(last[2]).toMatchObject({ day: '2026-11-04', count: 8, correct: 8, level: 2 });
     expect(last[1]).toMatchObject({ day: '2026-11-03', count: 1, correct: 0, level: 1 });
     expect(last[0]).toMatchObject({ count: 0, level: 0 });
     expect(h).toMatchObject({ total: 10, activeDays: 3, max: 8 });
@@ -181,7 +173,7 @@ describe('activityHeatmap', () => {
     expect(h.columns.filter((c) => c.monthLabel).length).toBeLessThanOrEqual(4);
   });
   it('quantises levels and describes cells in Vietnamese', () => {
-    expect([0, 1, 2, 5, 10].map((n) => heatLevel(n, 10))).toEqual([0, 1, 1, 2, 4]);
+    expect([0, 1, 5, 6, 10].map((n) => heatLevel(n, 10))).toEqual([0, 1, 1, 2, 2]);
     expect(heatLevel(3, 0)).toBe(0);
     const base = { day: '2026-11-04', label: '04/11/2026', weekday: 2, level: 1 as const, future: false, isToday: false, archived: false };
     expect(heatCellText({ ...base, count: 4, correct: 3 })).toBe('Thứ Tư, 04/11/2026: 4 lượt, 75% đúng');
@@ -201,15 +193,14 @@ describe('activityHeatmap', () => {
   });
 });
 
-describe('streaks, goal, today', () => {
+describe('streaks, goal', () => {
   it('finds the longest run of days across month and year ends', () => {
     expect(longestStreak(['2025-12-30', '2025-12-31', '2026-01-01', '2026-01-03'])).toBe(3);
     expect(longestStreak(['2026-02-28', '2026-03-01', '2026-03-01', 'junk', 5, null])).toBe(2);
     expect(longestStreak(['2026-03-05', '2026-03-01'])).toBe(1);
     expect(longestStreak(undefined)).toBe(0);
   });
-  it('counts today attempts and sanitises the goal', () => {
-    expect(attemptsTodayCount([att({}), att({ at: at(2026, 11, 5, 0, 0) }), att({ at: at(2026, 11, 4, 23, 59) })], NOW)).toBe(2);
+  it('sanitises the goal', () => {
     expect(sanitizeGoal(undefined)).toBe(30);
     expect(sanitizeGoal(500)).toBe(100);
     expect(sanitizeGoal(3)).toBe(10);

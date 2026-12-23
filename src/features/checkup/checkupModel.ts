@@ -13,9 +13,10 @@ import {
   type CheckupDraft,
   type CheckupResult,
 } from '../../core/benchmark';
+import type { DiffUnit } from '../../core/dictation/diff';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import { MIN_TREND_CHECKUPS, SCORE_NOISE, scoreClearGap } from '../../core/progressReport';
-import { PHENOMENA, type Phenomenon } from '../../core/types';
+import { PHENOMENA, type Annotation, type Phenomenon } from '../../core/types';
 import type { BenchmarkForm, BenchmarkFormId, BenchmarkPool, BenchmarkQuestion, BenchmarkSentence } from '../../data/benchmarkTypes';
 import { getLang, tl, tr } from '../../i18n';
 
@@ -204,20 +205,30 @@ export function nextLabel(s: TestState, form: BenchmarkForm): string {
   return item.index + 1 < item.count ? 'Đoạn tiếp' : 'Nộp bài';
 }
 
-/** Items finished before the current one, over the whole test (0..100). */
-export function progressPct(s: TestState, form: BenchmarkForm): number {
-  const total = form.sentences.length + form.questions.length;
-  if (!total || s.part === 'intro') return 0;
+/** Items finished before the current one, over the whole test. */
+export function itemsDone(s: TestState, form: BenchmarkForm): number {
+  if (s.part === 'intro') return 0;
   const before = s.part === 'dictation' ? s.index : form.sentences.length + s.index;
-  return Math.round((Math.min(before, total) / total) * 100);
+  return Math.min(before, form.sentences.length + form.questions.length);
 }
 
-/** Label of the listen button: "Nghe", then "Nghe (còn 1 lần)", then "Hết lượt nghe". */
+export function partLabel(s: Pick<TestState, 'part'>): string {
+  return s.part === 'comprehension' ? 'Phần 2 · Nghe hiểu' : 'Phần 1 · Chép chính tả';
+}
+
+/** Accessible name of the listen key: "Nghe", then "Nghe (còn 1 lần)", then "Hết lượt nghe". */
 export function playLabel(used: number, playing: boolean): string {
   if (playing) return 'Đang phát…';
   const left = MAX_PLAYS - Math.min(MAX_PLAYS, Math.max(0, used));
   if (used <= 0) return 'Nghe';
   return left > 0 ? tl`Nghe (còn ${left} lần)` : 'Hết lượt nghe';
+}
+
+/** The line over the keys: how many plays the rules still allow for this item. */
+export function playsNote(used: number): string {
+  const left = MAX_PLAYS - Math.min(MAX_PLAYS, Math.max(0, used));
+  if (used <= 0) return tl`Nghe tối đa ${MAX_PLAYS} lần, tốc độ tự nhiên`;
+  return left > 0 ? tl`Còn nghe được ${left} lần` : 'Hết lượt nghe';
 }
 
 /**
@@ -353,6 +364,15 @@ export function comparisonSummary(info: { cmp: CheckupComparison; first: Checkup
   // once only: the first test was a fixed short form, the previous one already drawn
   if (cmp.firstVersionDiffers) s += tr(' Lần đầu là bài ngắn kiểu cũ (một giọng, 10 câu + 4 đoạn), nên so với lần đầu chỉ để tham khảo.');
   return s;
+}
+
+/** The sound changes behind the mistakes of one sentence, in sentence order (what `CheckedSentence` explains). */
+export function missedIdsOf(annotations: readonly Annotation[], units: readonly DiffUnit[]): string[] {
+  const bad = units.flatMap((u) => (u.kind === 'wrong' || u.kind === 'missing' ? [u.targetIndex] : []));
+  return [...annotations]
+    .sort((a, b) => a.from - b.from || a.to - b.to)
+    .filter((a) => bad.some((i) => a.from <= i && i <= a.to))
+    .map((a) => a.id);
 }
 
 export interface PhenomenonRow {

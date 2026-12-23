@@ -191,7 +191,9 @@ export function checkSentence(sentence: Pick<BenchmarkSentence, 'id' | 'text'>, 
   const decoded = safeDecode(sentence.text);
   const targetRaw = decoded.tokens.length ? decoded.tokens.map((t) => t.raw) : splitWords(sentence.text);
   const answerRaw = splitWords(text);
-  const al = align(targetRaw, restoreBareContractions(targetRaw, answerRaw));
+  // plainTies: every checkup is scored by the one rule, so a new result compares with the old ones, and an old one
+  // opened again still adds up to the total it was saved with
+  const al = align(targetRaw, restoreBareContractions(targetRaw, answerRaw), { plainTies: true });
   const cls = classify(decoded, al.ops, answerRaw, targetRaw);
   return {
     item: {

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import type { RouteId } from '../core/nav';
 import { Icon } from './Icon';
+import MenuButton from './MenuButton';
 
 export interface PageHeaderProps {
   /** Page title (rendered as the page's only <h1>; the shell focuses it on navigation). */
@@ -21,7 +22,10 @@ export interface PageHeaderProps {
   titleId?: string;
 }
 
-/** Standard page header: [back] title + subtitle [actions][help]. Styles: .page-head in src/index.css. */
+/**
+ * Standard page header: [back] title + subtitle [actions][help], and the menu button at the end of the row on phones
+ * (hidden where the page has a bar with its own: the game). Styles: .page-head in src/index.css.
+ */
 export default function PageHeader({ title, subtitle, back, actions, help, className, titleId }: PageHeaderProps) {
   return (
     <header className={'page-head' + (className ? ' ' + className : '')}>
@@ -41,6 +45,7 @@ export default function PageHeader({ title, subtitle, back, actions, help, class
           {help}
         </div>
       )}
+      <MenuButton />
     </header>
   );
 }

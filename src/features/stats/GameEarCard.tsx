@@ -4,7 +4,6 @@
 // row says it is too few to tell. It is never added to the dictation's or the real videos' numbers: these are lines
 // written for a game and said by a machine.
 
-import { useId } from 'react';
 import { earPct, MIN_EAR_SAMPLE, type EarCount, type EarTotals } from '../../core/town/gameEar';
 import type { TownEarReport } from '../../core/town/townEarReport';
 import { tl, tr } from '../../i18n';
@@ -18,17 +17,11 @@ function row(name: string, c: EarCount): string | null {
 }
 
 export default function GameEarCard({ totals, town }: { totals: EarTotals; town?: TownEarReport | null }) {
-  const id = useId();
   const rows = [row('Nghe bằng giọng trình duyệt', totals.browser), row('Nghe bằng clip có sẵn', totals.clip)].filter((r): r is string => !!r);
   const showTown = !!town && !town.empty;
   if (rows.length === 0 && !showTown) return null;
   return (
-    <section className="card rep-card" aria-labelledby={id}>
-      <div className="rep-head">
-        <h2 id={id} className="rep-h2">
-          Nghe trong game
-        </h2>
-      </div>
+    <>
       {rows.length > 0 && (
         <>
           <p className="rep-note">Điều nghe ra lần đầu trong phi vụ và văn phòng điều xe mà bạn làm đúng sau đúng 1 lần nghe (không nhắc lại, không nghe chậm).</p>
@@ -44,6 +37,6 @@ export default function GameEarCard({ totals, town }: { totals: EarTotals; town?
         </>
       )}
       {showTown && <TownEarCard report={town} />}
-    </section>
+    </>
   );
 }

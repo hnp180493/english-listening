@@ -19,6 +19,11 @@ import { createResolver, type Resolver } from './resolve';
 const later = new Set<CardId>();
 let laterDay = '';
 
+/** "Bỏ qua": the card goes to the end of today's later sessions. */
+export function putOff(id: CardId): void {
+  laterSet(Date.now()).add(id);
+}
+
 export function laterSet(now: number): Set<CardId> {
   const d = localDay(now);
   if (d !== laterDay) {

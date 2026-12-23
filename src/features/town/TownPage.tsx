@@ -143,6 +143,7 @@ import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rid
 import { followed, requestQuests, townQuests, waitingQuest } from './quests';
 import './town.css';
 import './skin/skin.css';
+import './skin/chatNight.css';
 import { isPlayTile, type PlayTile } from '../../core/town/playMenu';
 import PlayTour from './PlayTour';
 import { notePlayUsed, usePlayMenu } from './playMenuUi';

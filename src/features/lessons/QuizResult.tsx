@@ -1,14 +1,19 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
-import { ArrowRight, Check, ChevronRight, History, RotateCcw, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import { ROUTE_ICON } from '../../components/routeIcons';
+import PlayButton from '../../components/PlayButton';
+import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import { PASS_SCORE } from '../../core/lessons';
 import { hrefFor, type RouteId } from '../../core/nav';
 import { lessonWordIds } from '../../core/review/words';
 import { PHENOMENON_INFO } from '../../core/phenomena';
+import { ttsSupported } from '../../core/tts';
 import type { CourseMeta } from '../../data/courses';
 import type { Lesson, QuizItem } from '../../data/lessonTypes';
+import { NoBreakRespell } from './LessonBits';
 import { isPass, itemSummary, letterGroups, optionLabels, percent, summaryIsEnglish, type QuizOutcome } from './logic';
+import { resultPlayback } from './quizPlayback';
+import { useDesk } from './useDesk';
 import { getLang, tl } from '../../i18n';
 
 export interface QuizResultProps {
@@ -110,7 +115,7 @@ function nextSteps(lesson: Lesson): NextStep[] {
   ];
 }
 
-/** "Bạn chọn: … · Đáp án: …" for a wrong answer. */
+/** "Bạn chọn … Đáp án …" of a wrong answer; the row above already says the sentence. */
 function answerLine(item: QuizItem, o: QuizOutcome) {
   const yours =
     item.type === 'listen-type'
@@ -123,33 +128,48 @@ function answerLine(item: QuizItem, o: QuizOutcome) {
   // 'choose' options may be Vietnamese, so they carry no lang.
   const english = item.type !== 'which-rule' && item.type !== 'choose';
   return (
-    <div>
+    <p className="lessons-yours">
       {yours && (
-        <>
+        <span>
           {item.type === 'listen-type' ? 'Bạn gõ' : 'Bạn chọn'}: <s lang={english ? 'en' : undefined}>{yours}</s>
-          {' · '}
-        </>
+        </span>
       )}
-      Đáp án: <strong lang={english ? 'en' : undefined}>{o.expected}</strong>
-    </div>
+      {/* a sentence picked by ear is its own row: the answer would be written twice */}
+      {item.type !== 'listen-choose' && (
+        <span>
+          Đáp án: <b lang={english ? 'en' : undefined}>{o.expected}</b>
+        </span>
+      )}
+    </p>
   );
 }
 
-/** Score screen shown after the last quiz item. */
-export default function QuizResult({
-  lesson,
-  outcomes,
-  score,
-  best,
-  firstPass,
-  next,
-  nextCourse,
-  onRetry,
-  onReview,
-  reviewNote,
-}: QuizResultProps) {
+/** The question answered wrong: ▶, its sentence, both answers, why. */
+function MissedRow({ item, outcome, course }: { item: QuizItem; outcome: QuizOutcome; course: string }) {
+  const play = resultPlayback(item, course);
+  const summary = itemSummary(item);
+  return (
+    <li className="lessons-line lessons-missed">
+      {play && ttsSupported() && <PlayButton variant="bare" text={play.text} mode={play.mode} ariaLabel={tl`Nghe: ${summary}`} />}
+      <div className="lessons-line-pick">
+        <p className="lessons-line-text" lang={summaryIsEnglish(item) ? 'en' : undefined}>
+          {summary}
+        </p>
+        {answerLine(item, outcome)}
+        <p className="lessons-line-note">
+          <NoBreakRespell text={item.explain} />
+        </p>
+      </div>
+    </li>
+  );
+}
+
+/** The end of the exercises: how many were right, what was missed, and one next step in the dock. */
+export default function QuizResult({ lesson, outcomes, score, best, firstPass, next, nextCourse, onRetry, onReview, reviewNote }: QuizResultProps) {
   const passed = isPass(score);
   const correct = outcomes.filter((o) => o.correct).length;
+  const higher = best !== null && best > score ? percent(best) : null;
+  const missed = lesson.quiz.flatMap((item, i) => (outcomes[i] && !outcomes[i].correct ? [{ item, outcome: outcomes[i], i }] : []));
   // One review line: the lesson card's note, then (after a pass) its word cards (docs/review-system.md §13.2).
   const words = passed ? lessonWordIds(lesson).length : 0;
   const review = [
@@ -161,132 +181,122 @@ export default function QuizResult({
   ]
     .filter(Boolean)
     .join(' ');
+  const desk = useDesk();
   const headRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    headRef.current?.focus();
+    headRef.current?.focus({ preventScroll: true });
   }, []);
 
+  const onward = passed
+    ? next
+      ? { href: hrefFor('lessons', { id: next.id }), label: 'Bài tiếp theo', name: next.title }
+      : nextCourse
+        ? { href: hrefFor('lessons', { course: nextCourse.id }), label: 'Khóa tiếp theo', name: nextCourse.title }
+        : { href: hrefFor('lessons', { course: lesson.course }), label: 'Về danh sách bài học', name: '' }
+    : null;
+  const nextLine = onward?.name && (
+    <span className="lessons-chosen">
+      <span className="lessons-chosen-text">
+        Tiếp theo:{' '}
+        <b>
+          <NoBreakRespell text={onward.name} />
+        </b>
+      </span>
+    </span>
+  );
+
   return (
-    <div className="lessons-result">
-      <div className={'card lessons-result-hero ' + (passed ? 'is-pass' : 'is-fail')}>
-        <div
-          className="lessons-result-score"
-          aria-hidden="true"
-          style={{ '--lessons-pct': `${Math.round(score * 100)}%` } as CSSProperties}
-        >
-          <span className="lessons-result-num tabular">{correct}</span>
-          <span className="lessons-result-den">/{outcomes.length}</span>
-        </div>
-        <div className="lessons-result-text">
-          <h2 ref={headRef} tabIndex={-1}>
-            {passed ? (firstPass ? 'Hoàn thành bài học!' : 'Đạt yêu cầu!') : 'Chưa đạt, thử lại nhé'}
-          </h2>
-          <p className="lessons-result-sub">
-            {tl`Đúng ${correct}/${outcomes.length} câu (${percent(score)}).`}{' '}
+    <>
+      <SessionBody className="lessons-result">
+        <h2 className="sess-done" ref={headRef} tabIndex={-1}>
+          {passed ? (firstPass ? 'Hoàn thành bài học!' : 'Đạt yêu cầu!') : 'Chưa đạt, thử lại nhé'}
+        </h2>
+        <p className="sess-fig">
+          <b className="tabular">
+            {correct}/{outcomes.length}
+          </b>{' '}
+          <span>câu đúng</span>
+        </p>
+        {(!passed || higher) && (
+          <p className="sess-lab">
             {passed
-              ? 'Bài học đã được đánh dấu là đã học.'
-              : tl`Cần đạt ${percent(PASS_SCORE)}. Xem lại các câu sai rồi làm lại.`}
+              ? tl`Cao nhất ${higher}`
+              : higher
+                ? best !== null && isPass(best)
+                  ? tl`Lần này chưa tới ${percent(PASS_SCORE)}. Bài này bạn đã qua rồi, cao nhất ${higher}.`
+                  : tl`Cần ${percent(PASS_SCORE)} để qua bài, cao nhất ${higher}`
+                : tl`Cần ${percent(PASS_SCORE)} để qua bài`}
           </p>
-          {review && (
-            <p className="lessons-result-review" role="status">
-              <Icon icon={History} size={15} className="lessons-result-review-icon" />
-              <span>{review}</span>
-            </p>
+        )}
+        {review && (
+          <p className="lessons-result-review" role="status">
+            {review}
+          </p>
+        )}
+
+        {missed.length > 0 && (
+          <section className="lessons-block" aria-labelledby="lessons-missed-title">
+            <h3 id="lessons-missed-title" className="lessons-block-title">
+              Câu làm sai
+            </h3>
+            <ul className="lessons-lines">
+              {missed.map((m) => (
+                <MissedRow key={m.i} item={m.item} outcome={m.outcome} course={lesson.course} />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="sess-links">
+          {passed && (
+            <button type="button" className="link-btn" onClick={onRetry}>
+              Làm lại bài tập
+            </button>
           )}
-          {best !== null && best > score && <span className="meta">Điểm cao nhất: {percent(best)}</span>}
-          <div className="row lessons-result-actions">
-            {passed && next && (
-              <a className="btn btn-primary" href={hrefFor('lessons', { id: next.id })}>
-                Bài tiếp theo: {next.title}
-                <Icon icon={ArrowRight} size={16} />
-              </a>
-            )}
-            {passed && !next && nextCourse && (
-              <a className="btn btn-primary" href={hrefFor('lessons', { course: nextCourse.id })}>
-                Khóa tiếp theo: {nextCourse.title}
-                <Icon icon={ArrowRight} size={16} />
-              </a>
-            )}
-            {passed && !next && !nextCourse && (
-              <a className="btn btn-primary" href={hrefFor('lessons', { course: lesson.course })}>
-                Về danh sách bài học
-              </a>
-            )}
-            <button type="button" className={'btn' + (passed ? ' btn-ghost' : ' btn-primary')} onClick={onRetry}>
-              <Icon icon={RotateCcw} size={16} />
-              Làm lại quiz
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={onReview}>
-              Xem lại bài học
-            </button>
-            {!passed && next && (
-              <a className="btn btn-ghost" href={hrefFor('lessons', { id: next.id })}>
-                Bài tiếp theo
-                <Icon icon={ArrowRight} size={16} />
-              </a>
-            )}
-          </div>
+          <button type="button" className="link-btn" onClick={onReview}>
+            Xem lại bài học
+          </button>
+          {!passed && next && (
+            <a className="link-btn" href={hrefFor('lessons', { id: next.id })}>
+              Bài tiếp theo
+            </a>
+          )}
         </div>
-      </div>
 
-      <section className="lessons-result-steps" aria-labelledby="lessons-steps-title">
-        <h3 id="lessons-steps-title" className="section-title">
-          Luyện tiếp để nhớ lâu
-        </h3>
-        <ul className="list-rows">
-          {nextSteps(lesson).map((s) => (
-            <li key={s.route + s.title}>
-              <a className="list-row" href={hrefFor(s.route, s.params)}>
-                <span className="list-row-lead" aria-hidden="true">
-                  <Icon icon={ROUTE_ICON[s.route]} size={18} />
-                </span>
-                <span className="list-row-body">
-                  <span className="list-row-title">
-                    <span className="list-row-text">{s.title}</span>
+        <section className="lessons-block" aria-labelledby="lessons-steps-title">
+          <h3 id="lessons-steps-title" className="lessons-block-title">
+            Luyện tiếp để nhớ lâu
+          </h3>
+          <ul className="list-rows">
+            {nextSteps(lesson).map((s) => (
+              <li key={s.route + s.title}>
+                <a className="list-row" href={hrefFor(s.route, s.params)}>
+                  <span className="list-row-body">
+                    <span className="lessons-row-title">{s.title}</span>
+                    <span className="lessons-row-sub">{s.hint}</span>
                   </span>
-                  <span className="list-row-meta lessons-step-hint">{s.hint}</span>
-                </span>
-                <span className="list-row-end">
-                  <Icon icon={ChevronRight} size={18} />
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="card lessons-review" aria-labelledby="lessons-review-title">
-        <div className="lessons-review-head">
-          <h3 id="lessons-review-title">Xem lại từng câu</h3>
-          <span className="meta">
-            {correct}/{outcomes.length} đúng
-          </span>
-        </div>
-        <ol className="lessons-review-list">
-          {lesson.quiz.map((item, i) => {
-            const o = outcomes[i];
-            const ok = !!o?.correct;
-            return (
-              <li key={i} className={ok ? 'is-correct' : 'is-wrong'}>
-                <span className="lessons-review-mark">
-                  <Icon icon={ok ? Check : X} size={14} strokeWidth={2.75} label={ok ? 'Đúng' : 'Sai'} />
-                </span>
-                <div>
-                  <div className="lessons-review-q" lang={summaryIsEnglish(item) ? 'en' : undefined}>
-                    {itemSummary(item)}
-                  </div>
-                  {!ok && (
-                    <div className="lessons-review-explain">
-                      {o && answerLine(item, o)}
-                      <div>{item.explain}</div>
-                    </div>
-                  )}
-                </div>
+                  <span className="list-row-end">
+                    <Icon icon={ChevronRight} size={20} />
+                  </span>
+                </a>
               </li>
-            );
-          })}
-        </ol>
-      </section>
-    </div>
+            ))}
+          </ul>
+        </section>
+      </SessionBody>
+      <SessionDock over={desk ? undefined : nextLine}>
+        {desk && nextLine}
+        {onward ? (
+          <a className="btn btn-primary btn-lg dock-main" href={onward.href}>
+            {onward.label}
+            <Icon icon={ArrowRight} size={19} />
+          </a>
+        ) : (
+          <button type="button" className="btn btn-primary btn-lg dock-main" onClick={onRetry}>
+            Làm lại bài tập
+          </button>
+        )}
+      </SessionDock>
+    </>
   );
 }

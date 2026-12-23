@@ -194,7 +194,7 @@ describe('evaluateShadow', () => {
     const r = decode('Turn it off, please.');
     const f = evaluateShadow(r, 'turn it off please');
     expect(f.percent).toBe(100);
-    expect(f.words.every((w) => w.status !== 'miss')).toBe(true);
+    expect(f.units.every((u) => u.kind === 'ok')).toBe(true);
     expect(f.missedAnnotations).toEqual([]);
   });
 
@@ -203,12 +203,18 @@ describe('evaluateShadow', () => {
     expect(evaluateShadow(r, 'I was gonna call you').percent).toBe(100);
   });
 
+  it('marks nothing where the recognizer only spells a word another way', () => {
+    const f = evaluateShadow(decode('I need a break today.'), 'i need a break to day');
+    expect(f.units.some((u) => u.kind === 'typo')).toBe(false);
+    expect(f.percent).toBe(100);
+  });
+
   it('marks missed words and maps them to connected-speech annotations', () => {
     const r = decode('Turn it off, please.');
     const f = evaluateShadow(r, 'turn of please');
     expect(f.percent).toBeLessThan(100);
-    const missed = f.words.filter((w) => w.status === 'miss').map((w) => w.raw);
-    expect(missed.length).toBeGreaterThan(0);
+    expect(f.units.map((u) => u.kind)).toEqual(['ok', 'missing', 'wrong', 'ok']);
+    expect(f.units[2]).toMatchObject({ target: 'off,', answer: 'of' });
     if (r.annotations.some((a) => a.from <= 1 && 1 <= a.to)) {
       expect(f.missedAnnotations.length).toBeGreaterThan(0);
     }
@@ -218,6 +224,7 @@ describe('evaluateShadow', () => {
     const r = decode('Did you eat yet?');
     const f = evaluateShadow(r, 'did you eat yet banana');
     expect(f.extra).toEqual(['banana']);
+    expect(f.units.at(-1)).toEqual({ kind: 'extra', answer: 'banana' });
     expect(f.percent).toBeLessThan(100);
     const empty = evaluateShadow(r, '   ');
     expect(empty.percent).toBe(0);
@@ -227,7 +234,7 @@ describe('evaluateShadow', () => {
   it('copes with an empty sentence', () => {
     const r: DecodeResult = { input: '', tokens: [], annotations: [], segments: [], spokenText: '' };
     const f = evaluateShadow(r, 'hello');
-    expect(f.words).toEqual([]);
+    expect(f.units.filter((u) => u.kind !== 'extra')).toEqual([]);
     expect(f.percent).toBe(0);
   });
 

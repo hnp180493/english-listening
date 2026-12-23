@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardId } from '../../core/review/types';
-import { countGameLines, GAME_ROUND_SIZE, gameRound } from './gameModel';
+import { countGameLines, GAME_ROUND_SIZE, gameGroups, gameRound } from './gameModel';
 
 const NOW = 1_000_000;
 const e = (id: string, availableAt: number) => ({ id: id as CardId, availableAt });
@@ -13,6 +13,18 @@ describe('countGameLines', () => {
       nextAt: NOW + 20,
     });
     expect(countGameLines([], NOW)).toEqual({ total: 0, due: 0, nextAt: null });
+  });
+});
+
+describe('gameGroups', () => {
+  it('lines by person: most due lines first, then most lines', () => {
+    const who: Record<string, string> = { 'talk:a': 'Tess', 'write:b': 'Tess', 'talk:c': 'Max', 'talk:d': 'Lily', 'talk:e': 'Max' };
+    const list = [e('talk:a', NOW + 5), e('write:b', NOW + 9), e('talk:c', NOW + 1), e('talk:d', NOW - 1), e('talk:e', NOW + 2)];
+    expect(gameGroups(list, NOW, (id) => who[id])).toEqual([
+      { who: 'Lily', ids: ['talk:d'], total: 1, due: 1, nextAt: null },
+      { who: 'Max', ids: ['talk:c', 'talk:e'], total: 2, due: 0, nextAt: NOW + 1 },
+      { who: 'Tess', ids: ['talk:a', 'write:b'], total: 2, due: 0, nextAt: NOW + 5 },
+    ]);
   });
 });
 

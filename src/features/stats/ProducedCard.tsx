@@ -2,13 +2,13 @@
 // texted in English, how much of it the AI found no error in, the kinds of errors and where to practise them, old mistakes
 // met again, situations got through. Shown only once there is something. Every judgement is the AI's and says so.
 
-import { useId } from 'react';
 import { CATEGORY_LABEL, INSIGHT_DAYS, helpFor, type WritingInsight } from '../../core/chat/notes';
 import { ddmmyyyy } from '../../core/listening';
 import { MIN_JUDGED, MIN_WEEK_JUDGED, oldText, vsText, type KindRow, type ProducedBucket, type ProducedReport } from '../../core/chat/producedReport';
 import { hrefFor } from '../../core/nav';
 import type { ChartUnit } from '../../core/progressReport';
 import { tl, tr } from '../../i18n';
+import Fold, { FoldList } from './Fold';
 import { DotLineChart } from './ReportCharts';
 
 const KINDS = 5;
@@ -16,7 +16,6 @@ const KINDS = 5;
 const FEW = 10;
 
 export default function ProducedCard({ report: r, insight, unit }: { report: ProducedReport; insight: WritingInsight; unit: ChartUnit }) {
-  const id = useId();
   const { sum } = r;
   const vs = vsText(r);
   const weeks = r.buckets.filter((b) => b.text + b.face > 0);
@@ -28,12 +27,7 @@ export default function ProducedCard({ report: r, insight, unit }: { report: Pro
   const kinds: KindRow[] = (noted ? insight.cats.map((c) => ({ cat: c.cat, n: c.notes, rates: null, change: null })) : r.kinds).slice(0, KINDS);
   const helps = insight.recurring.filter((c) => kinds.some((k) => k.cat === c.cat)).map((c) => ({ c, help: helpFor(c.cat) }));
   return (
-    <section className="card rep-card" aria-labelledby={id}>
-      <div className="rep-head">
-        <h2 id={id} className="rep-h2">
-          Nói và viết
-        </h2>
-      </div>
+    <>
       <p className="rep-note">Câu tiếng Anh bạn tự nói hoặc nhắn với người trong game. Đúng sai là do AI nhận định, có thể sai.</p>
       {!r.empty && (
         <ul className="rep-facts">
@@ -93,25 +87,23 @@ export default function ProducedCard({ report: r, insight, unit }: { report: Pro
           </p>
         </div>
       )}
-      {weeks.length > 1 && (
-        <details className="how">
-          <summary>{unit === 'day' ? 'Từng ngày' : unit === 'month' ? 'Từng tháng' : 'Từng tuần'}</summary>
-          <ul className="rep-facts">
-            {weeks.map((b) => (
-              <li key={b.key}>{bucketText(b)}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <details className="how">
-        <summary>Đọc các số này thế nào?</summary>
-        <div className="stack-sm">
+      <FoldList>
+        {weeks.length > 1 && (
+          <Fold title={unit === 'day' ? 'Từng ngày' : unit === 'month' ? 'Từng tháng' : 'Từng tuần'}>
+            <ul className="rep-facts">
+              {weeks.map((b) => (
+                <li key={b.key}>{bucketText(b)}</li>
+              ))}
+            </ul>
+          </Fold>
+        )}
+        <Fold title="Đọc các số này thế nào?">
           <p className="rep-note">Một lượt là một lần bấm Gửi. Lượt nào AI chưa kịp chấm thì vẫn tính là một lượt, nhưng không tính vào phần trăm. Góp ý cho tự nhiên hơn không phải là lỗi.</p>
           <p className="rep-note">Câu ngắn và dễ thì ít lỗi hơn, nên phần trăm cao hơn chưa chắc là giỏi hơn. AI có khi bỏ sót lỗi, có khi bắt nhầm. Đổi nhà cung cấp hay model AI thì cách bắt lỗi cũng đổi theo. Bỏ một lỗi AI bắt nhầm thì nó cũng thôi tính ở đây.</p>
           <p className="rep-note">Đây là gõ hoặc nói với nhân vật trong game. Nó không đo phát âm và không nói gì về lúc nói chuyện với người thật.</p>
-        </div>
-      </details>
-    </section>
+        </Fold>
+      </FoldList>
+    </>
   );
 }
 

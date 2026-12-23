@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { BookmarkPlus, ChevronDown, ClipboardPaste, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
-import { Icon, IconTile } from '../../components/Icon';
+import { ArrowRight, ClipboardPaste, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import { Icon } from '../../components/Icon';
 import SwapLabel from '../../components/SwapLabel';
 import PlayButton from '../../components/PlayButton';
 import {
@@ -23,7 +23,6 @@ import { annotationCount, detectedPhenomena, listPlayback } from './decodeCache'
 import { CONNECTED_TITLE } from '../../core/playback';
 import { scrollBehavior } from '../../core/motion';
 import { PHENOMENON_INFO } from '../../core/phenomena';
-import { PhenomenonChips } from './WhyWrong';
 import AiGenerator from '../ai/AiGenerator';
 import type { GeneratedItem } from '../../core/aiTasks';
 import { useAiStatus } from '../../core/ai';
@@ -42,13 +41,9 @@ function Preview({ text }: { text: string }) {
   if (!clean || !/[a-z]/i.test(clean)) return null;
   const level = estimateLevel(wordCount(clean), annotationCount(clean));
   return (
-    <div className="dict-mgr-preview" aria-live="polite">
-      <span className="badge">{LEVEL_LABEL[level]}</span>
-      {phen.length > 0 ? (
-        <PhenomenonChips list={phen} />
-      ) : (
-        <span className="muted">Chưa thấy chỗ nối âm nào, câu vẫn dùng để chép được.</span>
-      )}
+    <div className="meta dict-mgr-preview" aria-live="polite">
+      {tr(LEVEL_LABEL[level])}
+      {phen.length > 0 ? <> · {phen.map((p) => tr(PHENOMENON_INFO[p]?.label ?? p)).join(', ')}</> : <> · {tr('Chưa thấy chỗ nối âm nào, câu vẫn dùng để chép được.')}</>}
     </div>
   );
 }
@@ -58,18 +53,16 @@ export default function CustomManager({
   progress,
   onChange,
   onPractice,
-  defaultOpen,
 }: {
   list: CustomSentence[];
   progress: ProgressMap;
   onChange: (next: CustomSentence[], removedId?: string) => void;
-  onPractice: (id: string) => void;
-  defaultOpen: boolean;
+  /** Practise the list, or start with one sentence. */
+  onPractice: (id?: string) => void;
 }) {
   const uid = useId();
   // "Tạo bằng AI" only with a configured AI provider: without one the manager looks exactly as before
   const aiReady = useAiStatus().configured;
-  const [open, setOpen] = useState(defaultOpen);
   // the form opens only on request (an empty list shows one "Thêm câu" action instead)
   const [form, setForm] = useState<Form>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -113,7 +106,6 @@ export default function CustomManager({
       const c = list.find((x) => x.id === f.id);
       setText(c?.text ?? '');
       setVi(c?.vi ?? '');
-      setOpen(true);
     } else if (f?.kind === 'add') {
       setText('');
       setVi('');
@@ -179,7 +171,6 @@ export default function CustomManager({
     onChange(r.list);
     const skipped = Math.max(0, bulkLines - r.added.length);
     setFlash(tl`Đã thêm ${r.added.length} câu${skipped ? tl`, bỏ qua ${skipped} dòng trùng hoặc không hợp lệ` : ''}.`);
-    setOpen(true);
     closeForm();
   };
 
@@ -191,7 +182,6 @@ export default function CustomManager({
     }
     onChange(r.list);
     setFlash(tl`Đã thêm ${r.added.length} câu do AI tạo${r.rejected.length ? tl`, bỏ qua ${r.rejected.length} câu` : ''}.`);
-    setOpen(true);
     closeForm();
   };
 
@@ -214,87 +204,42 @@ export default function CustomManager({
     return q ? sorted.filter((c) => c.text.toLowerCase().includes(q) || c.vi.toLowerCase().includes(q)) : sorted;
   }, [list, q]);
 
-  const listId = `${uid}-list`;
-  // with sentences the exercise above holds the page's one gradient button; the form's submit is a soft one
-  const submitClass = 'btn btn-sm ' + (list.length === 0 ? 'btn-primary' : 'btn-soft');
   const editing = form?.kind === 'edit' ? form.id : null;
+  const full = list.length >= MAX_CUSTOM;
+  const empty = list.length === 0;
 
   return (
-    <section className={'card dict-mgr' + (list.length === 0 && !form ? ' empty-state' : '')} aria-labelledby={`${uid}-title`}>
-      {list.length === 0 && !form ? (
-        <>
-          <IconTile icon={BookmarkPlus} tint="var(--text-muted)" size="lg" />
-          <h2 id={`${uid}-title`}>Chưa có câu nào của bạn</h2>
-          <p>Thêm câu bạn gặp trong phim, podcast hay công việc để luyện nghe.</p>
-          <div className="row">
-            <button ref={emptyAddRef} type="button" className="btn btn-primary" onClick={() => openForm({ kind: 'add' })}>
-              <Icon icon={Plus} size={16} />
-              Thêm câu
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => openForm({ kind: 'bulk' })}>
-              <Icon icon={ClipboardPaste} size={16} />
-              Dán nhiều câu
-            </button>
-            {aiReady && (
-              <button type="button" className="btn btn-ghost" onClick={() => openForm({ kind: 'ai' })}>
-                <Icon icon={Sparkles} size={16} />
-                Tạo bằng AI
-              </button>
-            )}
-          </div>
-        </>
-      ) : (
+    <section className="dict-mgr">
+      {empty && !form && <p className="dict-empty">Thêm câu bạn gặp trong phim, podcast hay công việc để luyện nghe.</p>}
+      {!form && (
         <div className="dict-mgr-head">
-          <h2 id={`${uid}-title`} className="dict-mgr-title">
-            Câu của tôi {list.length > 0 && <span className="meta">· {list.length} câu</span>}
-          </h2>
-          <div className={'dict-mgr-btns' + (aiReady ? ' has-ai' : '')}>
-            <button
-              type="button"
-              className="btn btn-sm btn-soft"
-              onClick={() => openForm({ kind: 'add' })}
-              disabled={list.length >= MAX_CUSTOM}
-            >
-              <Icon icon={Plus} size={15} />
+          {empty ? (
+            <button ref={emptyAddRef} type="button" className="btn btn-primary btn-lg" onClick={() => openForm({ kind: 'add' })}>
+              <Icon icon={Plus} size={19} />
               Thêm câu
             </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-ghost"
-              onClick={() => openForm({ kind: 'bulk' })}
-              disabled={list.length >= MAX_CUSTOM}
-              aria-pressed={form?.kind === 'bulk'}
-              title="Dán nhiều câu"
-            >
-              <Icon icon={ClipboardPaste} size={15} />
-              <span className="dict-mgr-btn-label">Dán nhiều câu</span>
+          ) : (
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => onPractice()}>
+              {tl`Luyện ${list.length} câu này`}
+              <Icon icon={ArrowRight} size={19} />
             </button>
-            {aiReady && (
-              <button
-                type="button"
-                className="btn btn-sm btn-ghost"
-                onClick={() => openForm({ kind: 'ai' })}
-                disabled={list.length >= MAX_CUSTOM}
-                aria-pressed={form?.kind === 'ai'}
-                title="Tạo bằng AI"
-              >
-                <Icon icon={Sparkles} size={15} />
-                <span className="dict-mgr-btn-label">Tạo bằng AI</span>
-              </button>
-            )}
-            {list.length > 0 && (
-              <button
-                type="button"
-                className={'btn btn-sm btn-ghost dict-mgr-toggle' + (open ? ' is-open' : '')}
-                aria-expanded={open}
-                aria-controls={listId}
-                onClick={() => setOpen((v) => !v)}
-              >
-                <Icon icon={ChevronDown} size={15} />
-                <span className="dict-mgr-toggle-text"><SwapLabel show={open ? 0 : 1} labels={['Ẩn danh sách', 'Xem danh sách']} /></span>
-              </button>
-            )}
-          </div>
+          )}
+          {!empty && (
+            <button type="button" className="link-btn" onClick={() => openForm({ kind: 'add' })} disabled={full}>
+              <Icon icon={Plus} size={18} />
+              Thêm câu
+            </button>
+          )}
+          <button type="button" className="link-btn" onClick={() => openForm({ kind: 'bulk' })} disabled={full}>
+            <Icon icon={ClipboardPaste} size={18} />
+            Dán nhiều câu
+          </button>
+          {aiReady && (
+            <button type="button" className="link-btn" onClick={() => openForm({ kind: 'ai' })} disabled={full}>
+              <Icon icon={Sparkles} size={18} />
+              Tạo bằng AI
+            </button>
+          )}
         </div>
       )}
 
@@ -303,7 +248,7 @@ export default function CustomManager({
       </div>
 
       {(form?.kind === 'add' || form?.kind === 'edit') && (
-        <form className="panel dict-mgr-form" onSubmit={submitOne} onKeyDown={onFormKey}>
+        <form className="dict-mgr-form" onSubmit={submitOne} onKeyDown={onFormKey}>
           <label className="field-label" htmlFor={`${uid}-en`}>
             {form.kind === 'add' ? 'Câu tiếng Anh' : 'Sửa câu tiếng Anh'} <span className="dict-req">*</span>
           </label>
@@ -350,10 +295,10 @@ export default function CustomManager({
             </p>
           )}
           <div className="dict-mgr-form-btns">
-            <button type="submit" className={submitClass}>
+            <button type="submit" className="btn btn-primary">
               <SwapLabel show={form.kind === 'add' ? 0 : 1} labels={['Thêm', 'Lưu']} />
             </button>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={closeForm}>
+            <button type="button" className="btn btn-ghost" onClick={closeForm}>
               {form.kind === 'add' ? 'Đóng' : 'Hủy'}
             </button>
           </div>
@@ -361,7 +306,7 @@ export default function CustomManager({
       )}
 
       {form?.kind === 'bulk' && (
-        <form className="panel dict-mgr-form" onSubmit={submitBulk} onKeyDown={onFormKey}>
+        <form className="dict-mgr-form" onSubmit={submitBulk} onKeyDown={onFormKey}>
           <label className="field-label" htmlFor={`${uid}-bulk`}>
             Dán nhiều câu, mỗi dòng một câu
           </label>
@@ -395,10 +340,10 @@ export default function CustomManager({
             </p>
           )}
           <div className="dict-mgr-form-btns">
-            <button type="submit" className={submitClass} disabled={bulkValid === 0}>
+            <button type="submit" className="btn btn-primary" disabled={bulkValid === 0}>
               Thêm {bulkValid > 0 ? bulkValid : ''} câu
             </button>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={closeForm}>
+            <button type="button" className="btn btn-ghost" onClick={closeForm}>
               Hủy
             </button>
           </div>
@@ -416,8 +361,8 @@ export default function CustomManager({
         </>
       )}
 
-      {list.length > 0 && open && (
-        <div id={listId} className="dict-mgr-listwrap">
+      {list.length > 0 && (
+        <div className="dict-mgr-listwrap">
           {list.length >= SEARCH_FROM && (
             <div className="dict-mgr-searchwrap">
               <Icon icon={Search} size={16} className="dict-mgr-search-icon" />
@@ -434,7 +379,7 @@ export default function CustomManager({
           {shown.length === 0 ? (
             <p className="muted">Không có câu nào khớp “{query}”.</p>
           ) : (
-            <ul className="dict-mgr-list">
+            <ul className="list-rows">
               {shown.slice(0, limit).map((c) => {
                 const p = progress[c.id];
                 const phen = detectedPhenomena(c.text);
@@ -449,6 +394,7 @@ export default function CustomManager({
                 ].filter(Boolean);
                 return (
                   <li key={c.id} className={'dict-mgr-item' + (editing === c.id ? ' is-editing' : '')}>
+                    <PlayButton text={listPlayback(c).text} mode="connected" variant="bare" ariaLabel={tl`Nghe câu: ${c.text}`} title={CONNECTED_TITLE} />
                     <div className="dict-mgr-item-main">
                       <p className="dict-mgr-text" lang="en">
                         {c.text}
@@ -469,15 +415,7 @@ export default function CustomManager({
                       </div>
                     ) : (
                       <div className="dict-mgr-actions">
-                        <PlayButton
-                          text={listPlayback(c).text}
-                          mode="connected"
-                          size="sm"
-                          label="Nghe"
-                          variant="ghost"
-                          title={CONNECTED_TITLE}
-                        />
-                        <button type="button" className="btn btn-sm btn-ghost" onClick={() => onPractice(c.id)}>
+                        <button type="button" className="link-btn" onClick={() => onPractice(c.id)}>
                           Luyện
                         </button>
                         <button

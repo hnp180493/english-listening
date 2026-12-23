@@ -4,6 +4,7 @@ import type { SpeechMode } from '../core/playback';
 import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending, useSpeechPendingKind, type SpeakVoice } from '../core/tts';
 import { Icon } from './Icon';
 import { pendingWords } from './pendingLabel';
+import './session/session.css';
 import SwapLabel from './SwapLabel';
 
 export interface PlayButtonProps {
@@ -12,8 +13,12 @@ export interface PlayButtonProps {
   label?: string; // visible label; defaults to "Nghe"
   size?: 'sm' | 'md';
   primary?: boolean; // shorthand for variant="primary"
-  /** Visual style (see .btn variants in src/index.css). Default: plain .btn. */
-  variant?: 'default' | 'primary' | 'soft' | 'ghost';
+  /**
+   * Visual style. Default: plain .btn. 'key' / 'key-go': a listen key of a session's dock (components/session; -go =
+   * the honey one, the next step while nothing was heard yet). 'bare': the 44px round ▶ at the start of a row, no
+   * visible label (give `ariaLabel`).
+   */
+  variant?: 'default' | 'primary' | 'soft' | 'ghost' | 'key' | 'key-go' | 'bare';
   onPlay?: () => void; // called each time playback starts
   title?: string;
   /** Accessible name when the visible label alone is not enough (must contain the visible label). */
@@ -33,7 +38,12 @@ export interface PlayButtonProps {
   /** The page plays and stops this speech itself (a reply spoken as it arrives, a shortcut key): the button only shows
    *  `playing` and reports the click; it speaks nothing by itself. Both props go together. */
   playing?: boolean;
+  /** With `onToggle`: the page's playback is still waiting for its sound (a spinner). */
+  pending?: boolean;
   onToggle?: () => void;
+  /** Shown while playing instead of "Dừng" ("Cụm 2/5"); a click still stops. */
+  playingLabel?: string;
+  disabled?: boolean;
   /** `aria-keyshortcuts` of the shared practice key that does what this button does (useShortcutAria). */
   keyShortcuts?: string;
 }
@@ -56,7 +66,10 @@ export default function PlayButton({
   browserOnly,
   browserText,
   playing: shownPlaying,
+  pending: shownPending,
   onToggle,
+  playingLabel = 'Dừng',
+  disabled,
   keyShortcuts,
 }: PlayButtonProps) {
   const [ownPlaying, setPlaying] = useState(false);
@@ -70,7 +83,8 @@ export default function PlayButton({
   // while the second play is still speaking).
   const playGen = useRef(0);
   // AI voice: the clip is being generated (1–5 s). The button shows a spinner; a click still stops.
-  const pending = useSpeechPending(owner);
+  const ownPending = useSpeechPending(owner);
+  const pending = shownPending ?? ownPending;
   const pw = pendingWords(useSpeechPendingKind());
   useEffect(() => {
     alive.current = true;
@@ -81,7 +95,8 @@ export default function PlayButton({
     };
   }, [owner]);
 
-  if (!ttsSupported()) {
+  // (a caller that plays the sound itself, a video's own, needs no speech engine)
+  if (!onToggle && !ttsSupported()) {
     return (
       <button className="btn btn-sm" disabled title="Trình duyệt không hỗ trợ đọc giọng nói">
         <Icon icon={VolumeX} size={15} />
@@ -105,16 +120,25 @@ export default function PlayButton({
   };
 
   const look = variant ?? (primary ? 'primary' : 'default');
-  const cls = ['btn', 'play-btn', size === 'sm' ? 'btn-sm' : '', look !== 'default' ? `btn-${look}` : '', playing ? 'is-playing' : '']
+  const key = look === 'key' || look === 'key-go';
+  const bare = look === 'bare';
+  const cls = (
+    key
+      ? ['dock-key', 'play-btn', look === 'key-go' ? 'is-go' : '', playing ? 'is-playing' : '']
+      : bare
+        ? ['play-bare', 'play-btn', playing ? 'is-playing' : '']
+        : ['btn', 'play-btn', size === 'sm' ? 'btn-sm' : '', look !== 'default' ? `btn-${look}` : '', playing ? 'is-playing' : '']
+  )
     .filter(Boolean)
     .join(' ');
-  const iconSize = size === 'sm' ? 13 : 15;
+  const iconSize = key ? 20 : bare ? 15 : size === 'sm' ? 13 : 15;
   const boxSize = iconSize + 1; // the custom icon is drawn 1px larger; every icon sits in this box
   return (
     <button
       type="button"
       className={cls}
       onClick={onClick}
+      disabled={disabled}
       aria-pressed={playing}
       aria-busy={pending || undefined}
       aria-keyshortcuts={keyShortcuts}
@@ -136,7 +160,7 @@ export default function PlayButton({
           While the AI voice is generating, the spinner says so and the label stays "Dừng" (a click cancels; the title and
           accessible name say "Đang tải giọng" / "Đang tạo giọng AI"): a hidden "Đang tạo…" would widen every small button and fold the
           row on a phone. */}
-      <SwapLabel show={pending || playing ? 1 : 0} labels={[label, 'Dừng']} />
+      {!bare && <SwapLabel show={pending || playing ? 1 : 0} labels={[label, playingLabel]} />}
     </button>
   );
 }

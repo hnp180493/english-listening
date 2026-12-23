@@ -1,68 +1,60 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+// One sentence to imitate: hear it, say it, compare. It returns a session's body and dock (components/session) as
+// siblings; ShadowingPage wraps them in <SessionScreen>. The dock always starts with "Nghe mẫu" and ends with the next
+// step: record, stop, then the next sentence.
+
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeftRight,
   ArrowRight,
+  AudioLines,
   CircleAlert,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Frown,
-  Info,
-  Meh,
+  LoaderCircle,
   Mic,
   Play,
   RotateCcw,
   ScanText,
-  Smile,
+  SkipForward,
   Square,
   TriangleAlert,
+  Turtle,
   type LucideIcon,
 } from 'lucide-react';
+import BigSentence from '../../components/BigSentence';
 import { Icon } from '../../components/Icon';
-import SwapLabel from '../../components/SwapLabel';
-import PhTag from '../../components/PhTag';
 import PlayButton from '../../components/PlayButton';
-import SpokenSentence from '../../components/SpokenSentence';
-import { useShortcuts } from '../../components/useShortcuts';
-import { bindingsOf, comboText, DEFAULT_SHORTCUTS, useShortcutPrefs } from '../../core/shortcuts';
+import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import Verdict from '../../components/session/Verdict';
+import SoundNotes, { SoundMap } from '../../components/SoundNotes';
+import SwapLabel from '../../components/SwapLabel';
+import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
+import { WordByWord } from '../../components/WordByWord';
 import { decode } from '../../core/decoder';
 import { hrefFor, navigate } from '../../core/nav';
-import { useSettings } from '../../core/settings';
-import { KEYS, loadJSON, saveJSON } from '../../core/storage';
+import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_SLOW_TITLE, connectedText, naturalRate, sayOf } from '../../core/playback';
 import { secureContextOk } from '../../core/speech';
 import { recordAttempt } from '../../core/stats';
-import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_SLOW_TITLE, connectedText, sayOf, naturalRate } from '../../core/playback';
-import { speak, stopSpeaking, ttsSupported } from '../../core/tts';
-import type { Phenomenon } from '../../core/types';
+import { speak, stopSpeaking, ttsSupported, useSpeechPending } from '../../core/tts';
+import { clickTooSoon } from '../dictation/constants';
 import { transcriptCoversTarget } from './autostop';
 import { evaluateShadow, seenPhenomena } from './feedback';
 import FeedbackView from './FeedbackView';
-import type { ShadowSource } from './sources';
 import PrivacyNote from './PrivacyNote';
+import type { ShadowSource } from './sources';
 import StepGuide from './StepGuide';
 import { buildSteps } from './steps';
-import {
-  SELF_LABEL,
-  SELF_SCORE,
-  saveShadowAttempt,
-  toPercent,
-  type SelfRating,
-  type ShadowItem,
-  type ShadowState,
-} from './store';
+import { SELF_LABEL, SELF_SCORE, saveShadowAttempt, toPercent, type SelfRating, type ShadowItem, type ShadowState } from './store';
 import { useClipPlayer } from './useClipPlayer';
 import { useShadowRecorder, type RecOutcome } from './useRecorder';
 import { getLang, tl, tr } from '../../i18n';
 
 const RATINGS: SelfRating[] = ['good', 'ok', 'bad'];
-const RATING_ICON: Record<SelfRating, LucideIcon> = { good: Smile, ok: Meh, bad: Frown };
 
-type VarStyle = CSSProperties & Record<`--${string}`, string>;
+/** The ways to hear the model: as it is said, the same slower, the written words one by one. */
+type Way = 'normal' | 'slow' | 'careful';
 
 function delay(ms: number): Promise<void> {
   return new Promise((r) => window.setTimeout(r, ms));
 }
-
 
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
@@ -70,38 +62,31 @@ function isTypingTarget(t: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable;
 }
 
+/** The last takes of this sentence as one line. One take is no history: its score is already on the screen. */
 function History({ item }: { item: ShadowItem | undefined }) {
-  // One take is no history: its score is already in the result card.
   if (!item || item.attempts.length < 2) return null;
   return (
-    <section className="card shadow-history" aria-labelledby="shadow-history-title">
-      <div className="shadow-card-head shadow-card-head--row">
-        <h2 id="shadow-history-title" className="shadow-h2">
-          Lịch sử câu này
-        </h2>
-        <span className="meta shadow-history-sum">
-          Cao nhất {toPercent(item.best)}% · {item.total} lần
-        </span>
-      </div>
-      <ol className="shadow-bars" aria-label="Điểm các lần gần nhất, cũ nhất trước">
-          {item.attempts.map((a, i) => {
-            const p = toPercent(a.score);
-            const style: VarStyle = { '--shadow-p': String(Math.max(4, p)) };
-            return (
-              <li
-                key={`${a.at}-${i}`}
-                className="shadow-bar"
-                style={style}
-                title={new Date(a.at).toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN')}
-              >
-                <span className="shadow-bar-fill" aria-hidden="true" />
-                <span className="shadow-bar-label">{a.self ? SELF_LABEL[a.self] : `${p}%`}</span>
-                <span className="shadow-sr">{a.self ? tl`Tự chấm: ${SELF_LABEL[a.self]}` : tl`${p} phần trăm`}</span>
-              </li>
-            );
-          })}
+    <div className="shadow-history meta">
+      <span>{tl`Cao nhất ${toPercent(item.best)}% · ${item.total} lần`}</span>
+      <ol aria-label="Điểm các lần gần nhất, cũ nhất trước">
+        {item.attempts.map((a, i) => (
+          <li key={`${a.at}-${i}`} title={new Date(a.at).toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN')}>
+            {a.self ? SELF_LABEL[a.self] : `${toPercent(a.score)}%`}
+          </li>
+        ))}
       </ol>
-    </section>
+    </div>
+  );
+}
+
+/** A key of the dock that plays the learner's recording or records again (PlayButton is for the app's voice). */
+function DockKey({ icon, label, on, go, ...rest }: { icon: LucideIcon; label: string; on?: boolean; go?: boolean; onClick: () => void; disabled?: boolean; title?: string; keys?: string }) {
+  const { keys, ...btn } = rest;
+  return (
+    <button type="button" className={'dock-key' + (go ? ' is-go' : '')} aria-pressed={on} aria-keyshortcuts={keys} {...btn}>
+      <Icon icon={on ? Square : icon} size={20} {...(on || icon === Play ? { fill: 'currentColor', strokeWidth: 1.5 } : {})} />
+      <SwapLabel show={on ? 1 : 0} labels={[label, 'Dừng']} />
+    </button>
   );
 }
 
@@ -109,13 +94,16 @@ interface PracticePanelProps {
   source: ShadowSource;
   item: ShadowItem | undefined;
   nextId: string | null;
-  /** Nothing recorded in Nói nhại yet: where the recording goes is said in the card (later only in "Nói nhại là gì?"). */
+  /** Nothing recorded in Nói nhại yet: where the recording goes is said here (later only in "Nói nhại là gì?"). */
   firstTime: boolean;
+  /** "Ẩn chữ": the written text stays hidden until the learner shows it. */
+  blind: boolean;
+  /** How many of the three steps are done (nghe mẫu, nói theo, so sánh), for the session's bar. */
+  onStage: (done: number) => void;
   onSaved: (state: ShadowState) => void;
 }
 
-export default function PracticePanel({ source, item, nextId, firstTime, onSaved }: PracticePanelProps) {
-  const { showIpa } = useSettings();
+export default function PracticePanel({ source, item, nextId, firstTime, blind, onStage, onSaved }: PracticePanelProps) {
   const result = useMemo(() => decode(source.text), [source.text]);
   // The model the learner imitates must SOUND like the annotated sentence (tur-ni-doff), not a newsreader: the
   // connected version (say ?? speakText). "Rõ từng từ" is the only careful playback.
@@ -124,11 +112,13 @@ export default function PracticePanel({ source, item, nextId, firstTime, onSaved
   const [interruptKey, setInterruptKey] = useState(0);
   const [stepsOpen, setStepsOpen] = useState(false);
   const hasSteps = useMemo(() => buildSteps(result).length > 1, [result]);
-  const micBtn = useRef<HTMLButtonElement>(null);
-  const resultRef = useRef<HTMLElement>(null);
+  const canSpeak = ttsSupported();
 
+  const workRef = useRef<HTMLDivElement>(null);
+  const recRef = useRef<HTMLButtonElement>(null);
+  const meterRef = useRef<HTMLSpanElement>(null);
   const onLevel = useCallback((lv: number) => {
-    micBtn.current?.style.setProperty('--shadow-level', lv.toFixed(3));
+    meterRef.current?.style.setProperty('--shadow-level', lv.toFixed(3));
   }, []);
   const words = result.tokens.length;
   const targetRaw = useMemo(() => result.tokens.map((t) => t.raw), [result]);
@@ -138,14 +128,13 @@ export default function PracticePanel({ source, item, nextId, firstTime, onSaved
     onLevel,
     isComplete,
   });
+  const busy = rec.phase === 'recording' || rec.phase === 'starting' || rec.phase === 'stopping';
+  const noInput = !rec.canRecord && !rec.canRecognize;
   const customText = source.kind === 'custom' ? source.text : undefined;
   const outcome = rec.outcome;
   const clip = useClipPlayer(outcome?.audioUrl ?? null);
 
-  const fb = useMemo(
-    () => (outcome && outcome.transcript ? evaluateShadow(result, outcome.transcript) : null),
-    [outcome, result],
-  );
+  const fb = useMemo(() => (outcome && outcome.transcript ? evaluateShadow(result, outcome.transcript) : null), [outcome, result]);
   const seen = useMemo(() => seenPhenomena(result, source.focus), [result, source.focus]);
 
   // Auto-scored take: save once per outcome.
@@ -163,9 +152,18 @@ export default function PracticePanel({ source, item, nextId, firstTime, onSaved
     });
   }, [fb, outcome, onSaved, seen, source.itemId, customText]);
 
-  // Move focus to the result when a take finishes (keyboard / screen-reader users).
   useEffect(() => {
-    if (rec.phase === 'done') resultRef.current?.focus({ preventScroll: false });
+    window.scrollTo({ top: 0 });
+  }, []);
+  // The result takes the focus when a take finishes (keyboard / screen-reader users); Enter then goes on.
+  const doneAt = useRef(0);
+  useEffect(() => {
+    // "Nói lại" is gone once the take starts: the keyboard goes on from the button that stops it
+    if (rec.phase === 'starting' && document.activeElement === document.body) recRef.current?.focus({ preventScroll: true });
+    if (rec.phase !== 'done') return;
+    doneAt.current = Date.now();
+    workRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
   }, [rec.phase]);
 
   // Self rating (no recognition, or nothing recognised).
@@ -182,22 +180,57 @@ export default function PracticePanel({ source, item, nextId, firstTime, onSaved
       seen,
       missed: r === 'bad' ? seen : [],
     });
+    workRef.current?.focus({ preventScroll: true }); // the three buttons are gone
   };
 
-  // Model then learner ("So sánh A-B").
+  // ---------------------------------------------------------------- playback: the model, the learner, one after the other
+  const [heard, setHeard] = useState(false);
+  const [heardSelf, setHeardSelf] = useState<RecOutcome | null>(null);
+  const [owner] = useState<object>(() => ({}));
+  const pending = useSpeechPending(owner);
+  const [saying, setSaying] = useState<Way | null>(null);
+  const sayRun = useRef(0);
   const abToken = useRef(0);
   const [abPlaying, setAbPlaying] = useState(false);
-  /** Nghe trước, ẩn chữ: the written text stays hidden until the learner shows it (this visit only). */
-  const [blind, setBlind] = useState<boolean>(() => loadJSON<boolean>(KEYS.shadowBlind, false) === true);
-  useEffect(() => {
-    saveJSON(KEYS.shadowBlind, blind);
-  }, [blind]);
   const stopAB = useCallback(() => {
     abToken.current++;
     setAbPlaying(false);
   }, []);
+  /** Everything but the app's voice (what speaks next takes that over by itself). */
+  const quiet = () => {
+    setInterruptKey((k) => k + 1);
+    stopAB();
+    clip.stop();
+  };
+  const hush = () => {
+    sayRun.current++;
+    setSaying(null);
+    stopSpeaking();
+  };
+
+  const say = (way: Way) => {
+    if (busy || !canSpeak) return false; // the model voice must not leak into the microphone
+    quiet();
+    const run = ++sayRun.current;
+    setSaying(way);
+    setHeard(true);
+    const spoken =
+      way === 'careful'
+        ? speak(source.text, { rate: CAREFUL_RATE, mode: 'careful', owner })
+        : speak(model, { rate: way === 'slow' ? 0.8 : naturalRate(), mode: 'connected', slow: way === 'slow', owner });
+    void spoken.then(() => {
+      if (run === sayRun.current) setSaying(null);
+    });
+  };
+  const toggleSay = (way: Way) => {
+    if (saying === way) hush();
+    else say(way);
+  };
+
   const playAB = async () => {
     const t = ++abToken.current;
+    sayRun.current++;
+    setSaying(null);
     setAbPlaying(true);
     clip.stop();
     await speak(model, { rate: naturalRate(), mode: 'connected' });
@@ -212,13 +245,18 @@ export default function PracticePanel({ source, item, nextId, firstTime, onSaved
       stopAB();
       stopSpeaking();
       clip.stop();
-    } else void playAB();
+      return;
+    }
+    setHeardSelf(outcome);
+    void playAB();
   };
   const onUserClip = () => {
+    const was = clip.playing && !abPlaying;
     stopAB();
-    stopSpeaking();
-    if (clip.playing) clip.stop();
-    else void clip.play();
+    hush();
+    if (was) return clip.stop();
+    setHeardSelf(outcome);
+    void clip.play();
   };
   useEffect(
     () => () => {
@@ -228,77 +266,49 @@ export default function PracticePanel({ source, item, nextId, firstTime, onSaved
     [],
   );
 
-  const busy = rec.phase === 'recording' || rec.phase === 'starting' || rec.phase === 'stopping';
+  // ---------------------------------------------------------------- recording
   const onMic = () => {
     if (!busy) {
-      setInterruptKey((k) => k + 1);
-      stopAB();
-      clip.stop();
+      quiet();
       setRating(null);
+      setHeard(true);
     }
     rec.toggle();
-  };
-  const retry = () => {
-    setInterruptKey((k) => k + 1);
-    stopAB();
-    clip.stop();
-    setRating(null);
-    rec.start();
-    micBtn.current?.focus();
   };
   const goNext = () => {
     if (nextId) navigate('shadowing', { id: nextId });
   };
 
-  // The shared practice keys (core/shortcuts.ts), the same as the buttons of step 1. Not while recording: the model
-  // voice must not leak into the microphone (the buttons are disabled then too).
-  const playModel = (rate: number, slow: boolean) => {
-    if (busy) return false;
-    setInterruptKey((x) => x + 1);
-    stopAB();
-    clip.stop();
-    void speak(model, { rate, mode: 'connected', slow });
-  };
-  // The shared keys (core/shortcuts.ts): Ctrl+Space replay, Ctrl+Shift+Space slow, as on every practice page.
-  const shared = bindingsOf(useShortcutPrefs());
-  const replayKey = comboText(shared.replay ?? DEFAULT_SHORTCUTS.replay);
-  const slowKey = comboText(shared.slow ?? DEFAULT_SHORTCUTS.slow);
+  // The shared practice keys (core/shortcuts.ts), the same as the keys of the dock.
   useShortcuts({
-    replay: () => playModel(naturalRate(), false),
-    slow: () => playModel(0.8, true),
-    careful: () => {
-      if (busy) return false;
-      setInterruptKey((x) => x + 1);
-      stopAB();
-      clip.stop();
-      void speak(source.text, { rate: CAREFUL_RATE, mode: 'careful' });
-    },
+    replay: () => say('normal'),
+    slow: () => say('slow'),
+    careful: () => say('careful'),
     skip: () => (nextId && !busy ? goNext() : false),
   });
+  const aria = { normal: useShortcutAria('replay'), slow: useShortcutAria('slow'), careful: useShortcutAria('careful') };
 
-  // Keyboard shortcuts: R record / stop (say it again), Enter next sentence. Replay and slow use the shared keys (useShortcuts).
-  // Keys pressed inside the nav (incl. the modal drawer) or any dialog, or already handled, are not ours.
+  // The page's own keys: R record / stop, Enter next sentence. Keys pressed inside the nav (incl. the modal drawer) or
+  // any dialog, or already handled, are not ours.
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   const onKey = (e: KeyboardEvent) => {
     if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
     if (e.target instanceof Element && e.target.closest('nav, [data-popover], [role="dialog"], [role="alertdialog"]')) return;
     const k = e.key.toLowerCase();
-    if (k === 'r') {
+    if (k === 'r' && !noInput) {
       e.preventDefault();
       onMic();
     } else if (e.key === 'Enter' && nextId && !busy) {
       // Enter on a focused button or link keeps its own action; only the bare page takes Enter as "next".
       if (e.target instanceof Element && e.target.closest('button, a, input, select, textarea, [role="button"]')) return;
       e.preventDefault();
-      goNext();
+      if (!clickTooSoon(doneAt.current, Date.now(), 0)) goNext();
     } else if (k === 'escape' && busy) {
       // while recording Esc still stops (the shared Esc = "Nghe lại" does nothing then: replay returns false)
       e.preventDefault();
       if (rec.phase === 'recording' || rec.phase === 'starting') rec.stop();
-      setInterruptKey((x) => x + 1);
-      stopAB();
-      stopSpeaking();
-      clip.stop();
+      quiet();
+      hush();
     }
   };
   useEffect(() => {
@@ -310,398 +320,379 @@ export default function PracticePanel({ source, item, nextId, firstTime, onSaved
     return () => window.removeEventListener('keydown', h);
   }, []);
 
+  // ---------------------------------------------------------------- what is on the screen
+  const settled = !!fb || !!rated;
+  const stage = settled ? 3 : outcome ? 2 : heard ? 1 : 0;
+  useEffect(() => onStage(stage), [stage, onStage]);
+
   const activeAnnotation = result.annotations.find((a) => a.id === activeAnn) ?? null;
-  const phTypes: Phenomenon[] = [...new Set(result.annotations.map((a) => a.type))];
+  const hidden = blind && !outcome;
+  const gloss = source.vi && !hidden && <p className="sess-gloss">{source.vi}</p>;
+  const pick = (id: string) => {
+    quiet();
+    setActiveAnn(id === activeAnn ? null : id);
+  };
 
-  const noInput = !rec.canRecord && !rec.canRecognize;
-  const micLabel =
-    rec.phase === 'starting'
-      ? 'Đang mở micro… (cho phép micro nếu trình duyệt hỏi)'
-      : rec.phase === 'recording'
-        ? 'Đang ghi — nói xong bấm để dừng'
-        : rec.phase === 'stopping'
-          ? 'Đang xử lý…'
-          : outcome
-            ? 'Bấm để nói lại'
-            : 'Bấm để bắt đầu nói';
+  const stepsLink = hasSteps && (
+    <button type="button" className="link-btn" aria-expanded={stepsOpen} aria-controls="shadow-steps" onClick={() => setStepsOpen((o) => !o)}>
+      <Icon icon={AudioLines} size={18} />
+      Luyện từng cụm
+    </button>
+  );
+  const steps = stepsOpen && (
+    <div id="shadow-steps" className="sess-part">
+      <StepGuide result={result} interruptKey={interruptKey} disabled={busy} blind={hidden} />
+    </div>
+  );
 
-  const showResult = !!outcome || noInput;
+  /** "Tự chấm": where nothing was recognised, or nothing can be. */
+  const selfGrade = !settled && !busy && (outcome || (noInput && heard)) && (
+    <div className="shadow-self" role="group" aria-labelledby="shadow-self-title">
+      <p id="shadow-self-title" className="sess-grade-q">
+        <b>Tự chấm:</b> bạn nói giống mẫu đến đâu?
+      </p>
+      <div className="shadow-rates">
+        {RATINGS.map((r) => (
+          <button key={r} type="button" className="sess-grade-btn" onClick={() => rateSelf(r)}>
+            {SELF_LABEL[r]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const ratedLine = rated && (
+    <p className="shadow-line" role="status">
+      Đã ghi nhận: {SELF_LABEL[rated]}. {rated === 'good' ? 'Thử câu tiếp theo nhé!' : 'Luyện từng cụm rồi nói lại một lần nữa.'}
+    </p>
+  );
+  const selfTips = (
+    <ul className="shadow-tips">
+      <li>Các từ trong cùng một cụm màu có được nối liền?</li>
+      <li>Âm yếu (to, and, of…) có lướt nhẹ như mẫu?</li>
+      <li>Nhịp, trọng âm và ngữ điệu có giống?</li>
+    </ul>
+  );
+
+  const modelKey = (go: boolean) => (
+    <PlayButton
+      text=""
+      variant={go ? 'key-go' : 'key'}
+      label="Nghe mẫu"
+      title="Nghe mẫu, nói nhanh như ngoài đời"
+      playing={saying === 'normal'}
+      pending={pending && saying === 'normal'}
+      onToggle={() => toggleSay('normal')}
+      disabled={busy}
+      keyShortcuts={aria.normal}
+    />
+  );
+  const nextButton = (go: boolean): ReactNode =>
+    nextId && (
+      <button
+        type="button"
+        className={'btn btn-lg dock-main ' + (go ? 'btn-primary' : 'is-off')}
+        // "Câu tiếp" comes where "Dừng" was: the second tap of a double tap must not skip the result
+        onClick={(e) => {
+          if (!clickTooSoon(doneAt.current, Date.now(), e.detail)) goNext();
+        }}
+        aria-keyshortcuts="Enter"
+      >
+        Câu tiếp
+        <Icon icon={ArrowRight} size={19} />
+      </button>
+    );
+
+  // ---------------------------------------------------------------- after a take
+  if (outcome && !busy) {
+    const hasClip = !!outcome.audioUrl;
+    // not scored: the learner compares first, then grades; without a recording the only way on is to say it again
+    const hearGo = !settled && hasClip && heardSelf !== outcome;
+    const againGo = !settled && !hasClip;
+    return (
+      <div className="shadow-ex">
+        <SessionBody>
+          <div className="shadow-work" ref={workRef} tabIndex={-1}>
+            {fb ? (
+              <FeedbackView fb={fb} result={result} vi={source.vi} onPlay={quiet} />
+            ) : (
+              <>
+                <Verdict title="So với câu mẫu" />
+                <BigSentence result={result} activeId={activeAnn} onPick={pick} />
+                {gloss}
+                <p className="shadow-line">
+                  {outcome.usedRecognition
+                    ? tr(outcome.recognitionError?.message ?? 'Máy chưa nhận ra câu nào. Hãy nói to, rõ và gần micro hơn rồi thử lại.') +
+                      (hasClip ? tr(' Trong lúc đó, bạn có thể nghe lại bản ghi và tự chấm.') : '')
+                    : 'Hãy nghe lại giọng mình, so sánh A-B với mẫu, rồi tự chấm thật lòng.'}
+                </p>
+                {rated ? ratedLine : selfTips}
+              </>
+            )}
+            <div className="sess-links is-grid">
+              {hasClip && canSpeak && (
+                <button type="button" className="link-btn" onClick={onAB} aria-pressed={abPlaying} title="Phát câu mẫu, rồi ngay sau đó phát giọng bạn">
+                  <Icon icon={abPlaying ? Square : ArrowLeftRight} size={18} {...(abPlaying ? { fill: 'currentColor', strokeWidth: 1.5 } : {})} />
+                  <SwapLabel show={abPlaying ? 1 : 0} labels={['So sánh A-B', 'Dừng']} />
+                </button>
+              )}
+              {canSpeak && (
+                <button type="button" className="link-btn" onClick={() => toggleSay('slow')} aria-pressed={saying === 'slow'} aria-keyshortcuts={aria.slow} title={CONNECTED_SLOW_TITLE}>
+                  <Icon icon={Turtle} size={18} />
+                  <SwapLabel show={saying === 'slow' ? 1 : 0} labels={['Mẫu chậm', 'Dừng']} />
+                </button>
+              )}
+              {canSpeak && (
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => toggleSay('careful')}
+                  aria-pressed={saying === 'careful'}
+                  aria-keyshortcuts={aria.careful}
+                  aria-label={CAREFUL_ARIA}
+                  title={CAREFUL_TITLE}
+                >
+                  <Icon icon={WordByWord} size={18} />
+                  <SwapLabel show={saying === 'careful' ? 1 : 0} labels={[CAREFUL_LABEL, 'Dừng']} />
+                </button>
+              )}
+              {stepsLink}
+            </div>
+            {steps}
+            <History item={item} />
+          </div>
+        </SessionBody>
+        <SessionDock under={selfGrade}>
+          {modelKey(false)}
+          <DockKey
+            icon={Play}
+            label="Nghe mình"
+            go={hearGo}
+            on={clip.playing && !abPlaying}
+            onClick={onUserClip}
+            disabled={!hasClip}
+            title={hasClip ? 'Nghe lại bản ghi của bạn' : 'Không có bản ghi âm'}
+          />
+          {nextId ? (
+            <>
+              <DockKey icon={Mic} label="Nói lại" go={againGo} onClick={onMic} title="Ghi âm (R)" keys="R" />
+              {nextButton(settled)}
+            </>
+          ) : (
+            <button type="button" className={'btn btn-lg dock-main ' + (settled || againGo ? 'btn-primary' : 'is-off')} onClick={onMic} aria-keyshortcuts="R" title="Ghi âm (R)">
+              Nói lại
+              <Icon icon={RotateCcw} size={19} />
+            </button>
+          )}
+        </SessionDock>
+      </div>
+    );
+  }
+
+  // ---------------------------------------------------------------- hear it, say it
+  const live = rec.phase === 'recording' || rec.phase === 'stopping';
+  const scoring = rec.canRecognize && !rec.notice;
+  const recordGo = heard || !canSpeak || busy;
+  const over = noInput ? undefined : (
+    <span className="shadow-over" role="status">
+      {rec.phase === 'starting' ? (
+        'Đang mở micro…'
+      ) : rec.phase === 'recording' ? (
+        <>
+          <i className="shadow-dot" aria-hidden="true" />
+          <span>Đang ghi âm</span>
+          <span className="shadow-meter" ref={meterRef} aria-hidden="true">
+            <i />
+          </span>
+        </>
+      ) : rec.phase === 'stopping' ? (
+        'Đang xử lý…'
+      ) : !heard && canSpeak ? (
+        'Nghe mẫu rồi nói theo'
+      ) : rec.canRecognize ? (
+        'Nói xong thì ngừng, máy tự dừng.'
+      ) : (
+        'Nói xong thì bấm lần nữa để dừng.'
+      )}
+    </span>
+  );
 
   return (
-    <div className="shadow-panel">
-      {/* One card, one job: hear it, then say it. Phrase by phrase is there for a sentence that is too long. */}
-      <section className="card shadow-target" aria-label="Nghe mẫu rồi nói theo">
-        <div className="shadow-top">
-          {phTypes.length > 0 && <PhTag p={phTypes[0]} more={phTypes.length - 1} />}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm shadow-blind"
-            onClick={() => setBlind((b) => !b)}
-            aria-pressed={blind}
-            title={blind ? 'Hiện chữ' : 'Ẩn chữ: nghe trước, chữ hiện khi bạn bấm'}
-          >
-            <Icon icon={blind ? Eye : EyeOff} size={15} />
-            {blind ? 'Hiện chữ' : 'Ẩn chữ'}
-          </button>
-        </div>
-
-        {blind && (
-          <p className="muted shadow-vi">Nghe trước, chữ sẽ hiện khi bạn bấm “Hiện chữ”.</p>
-        )}
-
-        {!blind && source.chunk && (
-          <p className="shadow-chunk">
-            <span lang="en">{source.chunk.written}</span>
-            <span className="respell-sep" aria-hidden="true">
-              →
-            </span>
-            <span className="respell" lang="en">
-              {source.chunk.spoken}
-            </span>
-            <span className="muted"> · {source.chunk.meaning}</span>
-          </p>
-        )}
-
-        {!blind && (
-          <p className="shadow-text" lang="en">
-            {source.text}
-          </p>
-        )}
-        {!blind && source.vi && <p className="muted shadow-vi">{source.vi}</p>}
-
-        {!blind && result.tokens.length > 0 && (
-          <div className="panel shadow-spoken">
-            <SpokenSentence
-              result={result}
-              activeAnnotationId={activeAnn}
-              onAnnotationClick={setActiveAnn}
-              onAnnotationClose={() => setActiveAnn(null)}
-            />
-          </div>
-        )}
-
-        {blind ? null : activeAnnotation ? (
-          <div className="panel shadow-annbox" aria-live="polite">
-            <p className="shadow-annbox-head">
-              <PhTag p={activeAnnotation.type} />
-              <span lang="en">{activeAnnotation.original}</span>
-              <Icon icon={ArrowRight} size={14} className="shadow-arrow" />
-              <span className="respell" lang="en">
-                {activeAnnotation.spoken}
-              </span>
-              {showIpa && activeAnnotation.ipa && <span className="ipa">{activeAnnotation.ipa}</span>}
-            </p>
-            <p className="shadow-annbox-rule">{activeAnnotation.rule}</p>
-            <a className="btn btn-ghost btn-sm shadow-link" href={hrefFor('decoder', { text: source.text })}>
-              <Icon icon={ScanText} size={15} />
-              Giải mã chi tiết
-            </a>
-          </div>
-        ) : (
-          !item && result.annotations.length > 0 && (
-            <p className="shadow-hint">
-              <Icon icon={Info} size={14} />
-              Đọc liền các từ trong cùng một cụm. Bấm cụm có màu để xem quy tắc.
-            </p>
-          )
-        )}
-
-        {/* Disabled while recording: the model voice must not leak into the microphone. */}
-        <fieldset className="row shadow-model shadow-fieldset" disabled={busy} aria-label="Nghe câu mẫu">
-          <PlayButton
-            text={model}
-            rate={naturalRate()}
-            mode="connected"
-            label="Nghe"
-            variant="soft"
-            title={`${tr('Nghe mẫu, nói nhanh như ngoài đời')} (${replayKey})`}
-            onPlay={() => setInterruptKey((k) => k + 1)}
-          />
-          <PlayButton
-            text={model}
-            rate={0.8}
-            slow
-            mode="connected"
-            label="Chậm"
-            title={`${tr(CONNECTED_SLOW_TITLE)} (${slowKey})`}
-            onPlay={() => setInterruptKey((k) => k + 1)}
-          />
-          <PlayButton
-            text={source.text}
-            rate={CAREFUL_RATE}
-            mode="careful"
-            label={CAREFUL_LABEL}
-            variant="ghost"
-            title={CAREFUL_TITLE}
-            ariaLabel={CAREFUL_ARIA}
-            onPlay={() => setInterruptKey((k) => k + 1)}
-          />
-        </fieldset>
-        {!secureContextOk() && (
-          <p className="callout callout-warn shadow-alert">
-            <Icon icon={TriangleAlert} size={16} />
-            <span>
-              Trang đang mở qua kết nối không bảo mật (http), nên trình duyệt sẽ chặn micro. Hãy mở ứng dụng bằng https:// hoặc
-              http://localhost.
-            </span>
-          </p>
-        )}
-        {!rec.canRecognize && rec.canRecord && (
-          <p className="callout shadow-alert">
-            <Icon icon={Info} size={16} />
-            <span>
-              Trình duyệt này không có nhận dạng giọng nói (ví dụ Firefox), nên máy không chấm tự động. Bạn vẫn ghi âm, so sánh
-              A-B và tự chấm. Dùng Chrome hoặc Edge để được chấm tự động.
-            </span>
-          </p>
-        )}
-        {noInput && (
-          <p className="callout callout-warn shadow-alert">
-            <Icon icon={TriangleAlert} size={16} />
-            <span>Trình duyệt này không cho dùng micro. Bạn vẫn luyện được: nghe mẫu, nói to theo, rồi tự chấm ở phần kết quả.</span>
-          </p>
-        )}
-
-        {!noInput && (
-          <div className="shadow-mic-wrap">
-            <button
-              ref={micBtn}
-              type="button"
-              className={`shadow-mic is-${rec.phase}` + (outcome && !busy ? ' is-again' : '')}
-              onClick={onMic}
-              disabled={rec.phase === 'stopping'}
-              aria-label={rec.phase === 'recording' ? 'Dừng ghi âm' : rec.phase === 'starting' ? 'Hủy mở micro' : 'Bắt đầu ghi âm'}
-              aria-describedby="shadow-mic-label"
-              aria-keyshortcuts="R"
-              title="Ghi âm (R)"
-            >
-              <span className="shadow-mic-ring" aria-hidden="true" />
-              {rec.phase === 'recording' ? (
-                <Icon icon={Square} size={24} fill="currentColor" strokeWidth={1.5} />
-              ) : (
-                <Icon icon={Mic} size={30} strokeWidth={2.2} />
-              )}
-            </button>
-            <p id="shadow-mic-label" className="shadow-mic-label">
-              {micLabel}
-              {!busy && !outcome && (
-                <span className="shadow-mic-sub">
-                  {rec.canRecognize ? 'Nói xong thì ngừng, máy tự dừng.' : 'Nói xong thì bấm lần nữa để dừng.'}
-                </span>
-              )}
-            </p>
-          </div>
-        )}
-
-        {(rec.phase === 'recording' || rec.phase === 'stopping') && (
-          <div className="shadow-live" aria-live="polite">
-            <span className="shadow-live-tag">{rec.canRecognize && !rec.notice ? 'Máy đang nghe' : 'Đang ghi âm'}</span>
-            <p className={'shadow-live-text' + (rec.interim ? '' : ' is-empty')} lang={rec.interim ? 'en' : undefined}>
-              {rec.interim ||
-                (rec.canRecognize && !rec.notice ? 'Hãy bắt đầu nói…' : 'Nói cả câu, xong bấm nút để dừng.')}
-            </p>
-            {rec.notice && <p className="shadow-live-note">{rec.notice}</p>}
-          </div>
-        )}
-
-        {rec.error && (
-          <div className="callout callout-bad shadow-alert" role="alert">
-            <Icon icon={CircleAlert} size={16} />
-            <div>
-              <p>
-                {rec.error.kind === 'permission' ? (
-                  <>
-                    <b>Micro đang bị chặn.</b> Hãy cho phép trang dùng micro:
-                  </>
-                ) : (
-                  rec.error.message
-                )}
-              </p>
-              {rec.error.kind === 'permission' && (
-                <ol className="shadow-alert-steps">
-                  <li>Bấm biểu tượng ổ khóa / micro ở bên trái thanh địa chỉ.</li>
-                  <li>Ở mục “Micro”, chọn “Cho phép”.</li>
-                  <li>Tải lại trang rồi bấm micro lần nữa.</li>
-                </ol>
-              )}
-            </div>
-          </div>
-        )}
-
-        {firstTime && !noInput && <PrivacyNote recognition={rec.canRecognize} />}
-
-        <div className="shadow-foot">
-          {hasSteps && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm shadow-steps-toggle"
-              aria-expanded={stepsOpen}
-              aria-controls="shadow-steps"
-              onClick={() => setStepsOpen((o) => !o)}
-            >
-              Luyện từng cụm
-              <Icon icon={ChevronDown} size={15} />
-            </button>
-          )}
-          {nextId && !showResult && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm shadow-foot-next"
-              onClick={goNext}
-              disabled={busy}
-              aria-keyshortcuts="Enter"
-              title="Câu tiếp (Enter)"
-            >
-              Câu tiếp
-              <Icon icon={ArrowRight} size={15} />
-            </button>
-          )}
-        </div>
-        <div id="shadow-steps" hidden={!stepsOpen}>
-          {stepsOpen && <StepGuide result={result} interruptKey={interruptKey} disabled={busy} blind={blind} />}
-        </div>
-      </section>
-
-      {/* The result, once there is one */}
-      {showResult && (
-        <section
-          className="card shadow-result"
-          aria-labelledby="shadow-result-title"
-          ref={resultRef}
-          tabIndex={-1}
-        >
-          <div className="shadow-card-head">
-            <h2 id="shadow-result-title" className="shadow-h2">
-              Kết quả
-            </h2>
-          </div>
-
-          {fb ? (
-            <FeedbackView fb={fb} />
-          ) : outcome ? (
-            <div className={'callout shadow-alert' + (outcome.usedRecognition ? ' callout-warn' : '')}>
-              <Icon icon={outcome.usedRecognition ? TriangleAlert : Info} size={16} />
-              <span>
-                {outcome.usedRecognition
-                  ? tr(outcome.recognitionError?.message ?? 'Máy chưa nhận ra câu nào. Hãy nói to, rõ và gần micro hơn rồi thử lại.') +
-                    (outcome.audioUrl ? tr(' Trong lúc đó, bạn có thể nghe lại bản ghi và tự chấm.') : '')
-                  : 'Hãy nghe lại giọng mình, so sánh A-B với mẫu, rồi tự chấm thật lòng.'}
-              </span>
-            </div>
-          ) : null}
-
-          {(outcome || ttsSupported()) && (
-            <div className="row shadow-playback" role="group" aria-label="Nghe lại">
-              <PlayButton
-                text={model}
-                rate={naturalRate()}
-                mode="connected"
-                label="Nghe mẫu"
-                variant="soft"
-                onPlay={() => {
-                  stopAB();
-                  clip.stop();
-                }}
-              />
-              {outcome && (
-                <>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={onUserClip}
-                    disabled={!outcome.audioUrl}
-                    aria-pressed={clip.playing && !abPlaying}
-                    title={outcome.audioUrl ? 'Nghe lại bản ghi của bạn' : 'Không có bản ghi âm'}
-                  >
-                    <span className="btn-icon-box" style={{ width: 16, height: 16 }}>
-                      {clip.playing && !abPlaying ? (
-                        <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} />
-                      ) : (
-                        <Icon icon={Play} size={15} fill="currentColor" strokeWidth={1.5} />
-                      )}
-                    </span>
-                    <SwapLabel show={clip.playing && !abPlaying ? 1 : 0} labels={['Nghe giọng bạn', 'Dừng']} />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={onAB}
-                    disabled={!outcome.audioUrl || !ttsSupported()}
-                    aria-pressed={abPlaying}
-                    title="Phát câu mẫu, rồi ngay sau đó phát giọng bạn"
-                  >
-                    <span className="btn-icon-box" style={{ width: 16, height: 16 }}>
-                      {abPlaying ? (
-                        <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} />
-                      ) : (
-                        <Icon icon={ArrowLeftRight} size={16} />
-                      )}
-                    </span>
-                    <SwapLabel show={abPlaying ? 1 : 0} labels={['So sánh A-B', 'Dừng']} />
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-
-          {!fb && (
-            <div className="panel shadow-self" role="group" aria-labelledby="shadow-self-title">
-              <p id="shadow-self-title" className="shadow-self-title">
-                <b>Tự chấm:</b> bạn nói giống mẫu đến đâu?
-              </p>
-              <ul className="muted shadow-self-tips">
-                <li>Các từ trong cùng một cụm màu có được nối liền?</li>
-                <li>Âm yếu (to, and, of…) có lướt nhẹ như mẫu?</li>
-                <li>Nhịp, trọng âm và ngữ điệu có giống?</li>
-              </ul>
-              <div className="row shadow-rates">
-                {RATINGS.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    className={`btn shadow-rate is-${r}` + (rated === r ? ' is-picked' : '')}
-                    onClick={() => rateSelf(r)}
-                    disabled={!!rated}
-                    aria-pressed={rated === r}
-                  >
-                    <Icon icon={RATING_ICON[r]} size={16} />
-                    {SELF_LABEL[r]}
-                  </button>
-                ))}
-              </div>
-              {rated && (
-                <p className="muted shadow-self-done" role="status">
-                  Đã ghi nhận: {SELF_LABEL[rated]}.{' '}
-                  {rated === 'good' ? 'Thử câu tiếp theo nhé!' : 'Luyện từng cụm rồi nói lại một lần nữa.'}
+    <div className="shadow-ex">
+      <SessionBody mid>
+        <div className="shadow-work" ref={workRef} tabIndex={-1}>
+          {hidden ? (
+            <p className="shadow-hidden">Nghe trước, chữ sẽ hiện khi bạn bấm “Hiện chữ”.</p>
+          ) : (
+            <>
+              <BigSentence result={result} activeId={activeAnn} onPick={busy ? undefined : pick} tapToHear={!busy} />
+              {gloss}
+              {source.chunk && (
+                <p className="shadow-chunk">
+                  <SoundMap a={{ original: source.chunk.written, spoken: source.chunk.spoken }} />
+                  <span className="muted">{source.chunk.meaning}</span>
                 </p>
               )}
+            </>
+          )}
+
+          {rec.error && !busy && (
+            <div className="callout callout-bad shadow-alert" role="alert">
+              <Icon icon={CircleAlert} size={16} />
+              <div>
+                {rec.error.kind === 'permission' ? (
+                  <>
+                    <p>
+                      <b>Micro đang bị chặn.</b> Hãy cho phép trang dùng micro:
+                    </p>
+                    <ol>
+                      <li>Bấm biểu tượng ổ khóa / micro ở bên trái thanh địa chỉ.</li>
+                      <li>Ở mục “Micro”, chọn “Cho phép”.</li>
+                      <li>Tải lại trang rồi bấm “Ghi âm” lần nữa.</li>
+                    </ol>
+                  </>
+                ) : (
+                  <p>{rec.error.message}</p>
+                )}
+              </div>
             </div>
           )}
 
-          <div className="row shadow-next">
-            {!noInput && (
-              <button type="button" className="btn" onClick={retry} disabled={busy}>
-                <Icon icon={RotateCcw} size={15} />
-                Nói lại
-              </button>
-            )}
-            {noInput && rated && (
-              <button type="button" className="btn" onClick={() => setRating(null)}>
-                <Icon icon={RotateCcw} size={15} />
-                Chấm lần nữa
-              </button>
-            )}
-            {nextId && (
-              <button type="button" className="btn btn-primary" onClick={goNext} disabled={busy} aria-keyshortcuts="Enter" title="Câu tiếp (Enter)">
-                Câu tiếp
-                <Icon icon={ArrowRight} size={16} />
-              </button>
-            )}
-          </div>
-        </section>
-      )}
+          {rec.phase === 'starting' && (
+            <div className="sess-part">
+              <p className="shadow-live-text is-empty">Nếu trình duyệt hỏi, hãy cho phép dùng micro.</p>
+            </div>
+          )}
+          {live && (
+            <div className="sess-part" aria-live="polite">
+              {scoring && <p className="sess-lab">Máy đang nghe</p>}
+              <p className={'shadow-live-text' + (rec.interim ? '' : ' is-empty')} lang={rec.interim ? 'en' : undefined}>
+                {rec.interim || (scoring ? 'Hãy bắt đầu nói…' : 'Nói cả câu, xong bấm nút để dừng.')}
+              </p>
+              {rec.notice && <p className="shadow-line">{rec.notice}</p>}
+            </div>
+          )}
 
-      <History item={item} />
+          {!busy && (
+            <>
+              {!hidden && activeAnnotation && (
+                <SoundNotes
+                  notes={[activeAnnotation]}
+                  segments={result.segments}
+                  openId={activeAnnotation.id}
+                  onOpen={() => setActiveAnn(null)}
+                  onPlay={quiet}
+                  extra={() => (
+                    <a className="link-btn" href={hrefFor('decoder', { text: source.text })}>
+                      <Icon icon={ScanText} size={18} />
+                      Giải mã chi tiết
+                    </a>
+                  )}
+                />
+              )}
+              {!secureContextOk() && (
+                <p className="callout callout-warn shadow-alert">
+                  <Icon icon={TriangleAlert} size={16} />
+                  <span>
+                    Trang đang mở qua kết nối không bảo mật (http), nên trình duyệt sẽ chặn micro. Hãy mở ứng dụng bằng https:// hoặc
+                    http://localhost.
+                  </span>
+                </p>
+              )}
+              {noInput && (
+                <p className="callout callout-warn shadow-alert">
+                  <Icon icon={TriangleAlert} size={16} />
+                  <span>Trình duyệt này không cho dùng micro. Bạn vẫn luyện được: nghe mẫu, nói to theo, rồi tự chấm.</span>
+                </p>
+              )}
+              {!hidden && !activeAnnotation && !item && !rec.error && !(noInput && heard) && result.annotations.length > 0 && (
+                <p className="shadow-line is-muted">Đọc liền các từ trong cùng một cụm. Bấm cụm có màu để xem quy tắc.</p>
+              )}
+              {rated && ratedLine}
+              {noInput && !rated && heard && selfTips}
+              <div className="sess-links">
+                {stepsLink}
+                {noInput && rated && (
+                  <button type="button" className="link-btn" onClick={() => setRating(null)}>
+                    <Icon icon={RotateCcw} size={18} />
+                    Chấm lần nữa
+                  </button>
+                )}
+                {nextId && !noInput && (
+                  <button type="button" className="link-btn" onClick={goNext} aria-keyshortcuts="Enter">
+                    <Icon icon={SkipForward} size={18} />
+                    Câu tiếp
+                  </button>
+                )}
+              </div>
+              {steps}
+              {!rec.canRecognize && rec.canRecord && (
+                <p className="shadow-line is-muted">
+                  Trình duyệt này không có nhận dạng giọng nói (ví dụ Firefox), nên máy không chấm tự động. Bạn vẫn ghi âm, so sánh
+                  A-B và tự chấm. Dùng Chrome hoặc Edge để được chấm tự động.
+                </p>
+              )}
+              {!canSpeak && <p className="shadow-line is-muted">Trình duyệt này không có giọng đọc mẫu.</p>}
+              {firstTime && !noInput && !stepsOpen && <PrivacyNote recognition={rec.canRecognize} />}
+              <History item={item} />
+            </>
+          )}
+        </div>
+      </SessionBody>
+      <SessionDock over={over} under={selfGrade}>
+        {canSpeak && (
+          <>
+            {modelKey(!heard)}
+            <PlayButton
+              text=""
+              variant="key"
+              icon={Turtle}
+              label="Chậm"
+              title={CONNECTED_SLOW_TITLE}
+              playing={saying === 'slow'}
+              pending={pending && saying === 'slow'}
+              onToggle={() => toggleSay('slow')}
+              disabled={busy}
+              keyShortcuts={aria.slow}
+            />
+            <PlayButton
+              text=""
+              variant="key"
+              icon={WordByWord}
+              label={CAREFUL_LABEL}
+              ariaLabel={CAREFUL_ARIA}
+              title={CAREFUL_TITLE}
+              playing={saying === 'careful'}
+              pending={pending && saying === 'careful'}
+              onToggle={() => toggleSay('careful')}
+              disabled={busy}
+              keyShortcuts={aria.careful}
+            />
+          </>
+        )}
+        {noInput ? (
+          nextButton(!!rated)
+        ) : (
+          <button
+            ref={recRef}
+            type="button"
+            className={'btn btn-lg dock-main shadow-rec ' + (recordGo && rec.phase !== 'starting' ? 'btn-primary' : 'is-off')}
+            onClick={onMic}
+            disabled={rec.phase === 'stopping'}
+            aria-keyshortcuts="R"
+            title="Ghi âm (R)"
+          >
+            <span>
+              <Icon
+                icon={rec.phase === 'recording' ? Square : rec.phase === 'stopping' || rec.phase === 'starting' ? LoaderCircle : Mic}
+                size={20}
+                className={rec.phase === 'stopping' || rec.phase === 'starting' ? 'icon-spin' : undefined}
+                {...(rec.phase === 'recording' ? { fill: 'currentColor', strokeWidth: 1.5 } : {})}
+              />
+              {rec.phase === 'recording' ? 'Dừng' : rec.phase === 'starting' ? 'Hủy' : 'Ghi âm'}
+            </span>
+          </button>
+        )}
+      </SessionDock>
     </div>
   );
 }

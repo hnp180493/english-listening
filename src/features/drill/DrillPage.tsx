@@ -1,20 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, List, Plus, SlidersHorizontal } from 'lucide-react';
-import { Icon, IconTile } from '../../components/Icon';
+// Cụm từ: a start page (today's cards, or one sound change), the list of every phrase (?view=list), and the round, which
+// is a session (components/session). `?focus=<sound change>` opens the round of that group at once.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '../../components/PageHeader';
-import Segmented from '../../components/Segmented';
+import SessionScreen from '../../components/session/SessionScreen';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { hrefFor, navigate, useRoute } from '../../core/nav';
 import { useReview } from '../../core/review';
 import { useSettings } from '../../core/settings';
-import {
-  buildQueue,
-  formatInterval,
-  grade as gradeCard,
-  newCard,
-  nextDue,
-  type Grade,
-} from '../../core/srs';
+import { buildQueue, grade as gradeCard, newCard, nextDue, type Grade } from '../../core/srs';
 import { recordAttempt } from '../../core/stats';
 import type { Chunk } from '../../core/types';
 import { CHUNKS } from '../../data/chunks';
@@ -23,7 +17,6 @@ import { sanitizeChunks } from './chunkData';
 import ChunkList from './ChunkList';
 import DrillCard from './DrillCard';
 import {
-  NEW_PER_DAY_OPTIONS,
   applyGrade,
   emptyDrillStore,
   gradeBase,
@@ -44,12 +37,13 @@ import {
   type FocusSession,
   type FocusKey,
 } from './focus';
-import { FocusBanner, FocusDone } from './FocusPanels';
-import FocusPicker from './FocusPicker';
+import { focusInfo } from './focusInfo';
 import { DRILL_SHARED, DRILL_SHORTCUTS } from './labels';
+import { FocusDone, TodayDone } from './RoundEnd';
+import StartPage from './StartPage';
 import { computeDrillSummary, EXTRA_NEW, extraAfterLearnMore, newCardQuota } from './summary';
 import './drill.css';
-import { getLang, tl } from '../../i18n';
+import { tl } from '../../i18n';
 
 /** Cards in a learning step (again/hard) come back within the same session. */
 const LEARN_AHEAD_MS = 20 * 60_000;
@@ -57,8 +51,6 @@ const TICK_MS = 30_000;
 
 const ALL_CHUNKS: Chunk[] = sanitizeChunks(CHUNKS);
 const CHUNK_MAP: ReadonlyMap<string, Chunk> = new Map(ALL_CHUNKS.map((c) => [c.id, c]));
-
-type View = 'study' | 'list';
 
 /** `heldBack`: Ôn tập has a backlog, so only the explicit "Học thêm" new cards are served (review-system D9). */
 function queueFor(chunks: readonly Chunk[], store: DrillStore, now: number, heldBack: boolean): Chunk[] {
@@ -69,42 +61,35 @@ function queueFor(chunks: readonly Chunk[], store: DrillStore, now: number, held
   });
 }
 
-function formatWhen(ts: number): string {
-  try {
-    return new Date(ts).toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      day: '2-digit',
-      month: '2-digit',
-    });
-  } catch {
-    return '';
-  }
-}
+/** A browser plays nothing before the first click or key on the page (a link opened straight into a round). */
+const mayPlay = () => typeof navigator === 'undefined' || (navigator.userActivation?.hasBeenActive ?? false);
 
 /** Route wrapper: a new `focus` param starts a fresh session (the inner component remounts). */
 export default function DrillPage() {
   const route = useRoute();
   const focus = parseFocus(route.params.focus);
-  return <DrillSession key={focus ?? 'all'} focus={focus} />;
+  return <Drill key={focus ?? 'all'} focus={focus} list={route.params.view === 'list'} />;
 }
 
-function DrillSession({ focus }: { focus: FocusKey | null }) {
+function Drill({ focus, list }: { focus: FocusKey | null; list: boolean }) {
   const chunks = ALL_CHUNKS;
   const chunkMap = CHUNK_MAP;
   const settings = useSettings();
   const review = useReview();
   const heldBack = review.summary.heldBack;
 
-  const [view, setView] = useState<View>('study');
+  /** Today's cards are being practised ("Bắt đầu"); a focus round needs no start. */
+  const [running, setRunning] = useState(false);
+  /** Back on the start page from a round: its button takes the focus. */
+  const [returning, setReturning] = useState(false);
+  /** The page was opened by a click in the app, so the first card may speak by itself. */
+  const [clicked] = useState(mayPlay);
   const [store, setStore] = useState<DrillStore>(() => loadDrillStore());
   const [now, setNow] = useState(() => Date.now());
   /** Card locked on screen (normal mode) so a background tick never swaps it mid-answer. */
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [gradedCount, setGradedCount] = useState(0);
-  const [session, setSession] = useState<FocusSession | null>(() =>
-    focus ? startFocusSession(chunks, store.cards, focus, now) : null,
-  );
+  const [session, setSession] = useState<FocusSession | null>(() => (focus ? startFocusSession(chunks, store.cards, focus, now) : null));
   /**
    * When the current focus card was put on screen. "Extra practice" is decided at that moment,
    * so a background tick never flips a card between practice and a real review mid-answer.
@@ -156,10 +141,13 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
   }, []);
 
   const queue = useMemo(() => queueFor(chunks, store, now, heldBack > 0), [chunks, store, now, heldBack]);
+  const inRound = !list && (focus ? !!session && session.total > 0 : running);
 
-  const current: Chunk | null = focus
-    ? ((session?.queue[0] ? chunkMap.get(session.queue[0]) : undefined) ?? null)
-    : ((currentId ? chunkMap.get(currentId) : queue[0]) ?? null);
+  const current: Chunk | null = !inRound
+    ? null
+    : focus
+      ? ((session?.queue[0] ? chunkMap.get(session.queue[0]) : undefined) ?? null)
+      : ((currentId ? chunkMap.get(currentId) : queue[0]) ?? null);
 
   useEffect(() => {
     shownRef.current = current?.id ?? null;
@@ -175,9 +163,9 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
 
   // Same function as Home / Stats (drillSummary), so the numbers always agree.
   const today = useMemo(() => computeDrillSummary(chunks, store, now, heldBack > 0), [chunks, store, now, heldBack]);
-  const unseenTotal = useMemo(() => chunks.filter((c) => !store.cards[c.id]).length, [chunks, store.cards]);
+  const unseen = useMemo(() => chunks.filter((c) => !store.cards[c.id]).length, [chunks, store.cards]);
   const counts = useMemo(() => phenomenonCounts(chunks, store.cards, now), [chunks, store.cards, now]);
-  const studied = store.daily.studiedIds.length;
+  const next = nextDue(chunks, store.cards, now);
 
   const onGrade = useCallback(
     (g: Grade) => {
@@ -185,25 +173,20 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
       const t = Date.now();
       // Grade on top of a fresh read so a grade made in another tab is not lost.
       const base = gradeBase(store, lastSaveOkRef.current, () => loadDrillStore(t), t);
-      let next = base;
+      let after = base;
       const prevCard = base.cards[current.id];
       // Extra practice (focus mode, card not due) never touches the schedule.
       if (!currentExtra) {
         const updated = gradeCard(prevCard ?? newCard(current.id, t), g, t);
-        next = applyGrade(base, current.id, updated, !prevCard, t);
+        after = applyGrade(base, current.id, updated, !prevCard, t);
         // Persist the schedule first: a stats failure must never lose the grade.
-        setStore(next);
+        setStore(after);
       }
       // 'hard' is a pass in SRS: only 'again' counts the phenomena as missed.
       const { correct, missed } = gradeOutcome(g, current.phenomena);
       try {
-        recordAttempt({
-          module: 'drill',
-          itemId: current.id,
-          correct,
-          seen: current.phenomena,
-          missed,
-        }, { inReview: !!prevCard || currentExtra }); // a card met before is a review, and "đúng" here is the learner's own grade (audit finding 5)
+        // a card met before is a review, and "đúng" here is the learner's own grade (audit finding 5)
+        recordAttempt({ module: 'drill', itemId: current.id, correct, seen: current.phenomena, missed }, { inReview: !!prevCard || currentExtra });
       } catch {
         // stats are best-effort
       }
@@ -212,7 +195,7 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
       if (focus) {
         setSession((s) => (s ? advanceFocus(s, current.id, g) : s));
       } else {
-        const q = queueFor(chunks, next, t, heldBack > 0);
+        const q = queueFor(chunks, after, t, heldBack > 0);
         const following = q.find((c) => c.id !== current.id) ?? q[0] ?? null;
         setCurrentId(following ? following.id : null);
       }
@@ -223,25 +206,44 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
 
   const setNewPerDay = (n: NewPerDay) => setStore((s) => ({ ...s, newPerDay: n }));
 
+  const start = () => {
+    const t = Date.now();
+    setNow(t);
+    setShownAt(t);
+    setCurrentId(null);
+    setGradedCount(0);
+    setRunning(true);
+    window.scrollTo({ top: 0 });
+  };
+
   const learnMore = () => {
     setStore((s) => {
       const base = rollDaily(s, Date.now());
       // Make sure 5 more actually fit, even if the daily limit was lowered (or held back) after studying.
       return { ...base, daily: { ...base.daily, extraNew: extraAfterLearnMore(base, heldBack > 0) } };
     });
+    start();
+  };
+
+  const leave = () => {
+    if (focus) {
+      navigate('drill');
+      return;
+    }
     setNow(Date.now());
     setCurrentId(null);
+    setRunning(false);
+    setReturning(true);
+    window.scrollTo({ top: 0 });
   };
 
   const resetProgress = () => {
     const t = Date.now();
-    const fresh = { ...emptyDrillStore(t), newPerDay: store.newPerDay };
-    setStore(fresh);
+    setStore({ ...emptyDrillStore(t), newPerDay: store.newPerDay });
     setCurrentId(null);
     setGradedCount(0);
     setNow(t);
     setShownAt(t);
-    if (focus) setSession(startFocusSession(chunks, fresh.cards, focus, t));
   };
 
   const restartFocus = () => {
@@ -251,150 +253,72 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
     setShownAt(t);
     setSession(startFocusSession(chunks, store.cards, focus, t));
     setGradedCount((n) => n + 1);
+    window.scrollTo({ top: 0 });
   };
 
-  /** "Luyện nhóm này" from the list: same phenomenon → back to the session, else start a new one. */
-  const practice = (p: FocusKey) => {
-    if (p === focus) setView('study');
-    else navigate('drill', { focus: p });
-  };
-
-  const nextDueTs = nextDue(chunks, store.cards, now);
-  const remaining = focus
-    ? Math.max(0, (session?.queue.length ?? 0) - 1)
-    : current
-      ? queue.filter((c) => c.id !== current.id).length
-      : 0;
-
-  const card = current ? (
-    <DrillCard
-      key={`${current.id}-${gradedCount}`}
-      chunk={current}
-      state={currentState}
-      kind={kind === 'choose' && options ? 'choose' : 'type'}
-      options={options}
-      extra={currentExtra}
-      showIpa={settings.showIpa}
-      autoPlay={gradedCount > 0}
-      onGrade={onGrade}
-      // A focus session shows its own bar in the banner.
-      progress={focus ? undefined : { done: gradedCount, total: gradedCount + remaining + 1 }}
-    />
-  ) : null;
-
-  const optionsBox = (
-    <details className="how drill-options-box">
-      <summary>
-        <Icon icon={SlidersHorizontal} size={18} />
-        Tùy chọn
-      </summary>
-      <div className="drill-limit">
-        <span className="drill-limit-label" id="drill-limit-label">
-          Thẻ mới mỗi ngày
-        </span>
-        <Segmented
-          ariaLabel="Thẻ mới mỗi ngày"
-          value={store.newPerDay}
-          onChange={setNewPerDay}
-          options={NEW_PER_DAY_OPTIONS.map((n) => ({ value: n, label: String(n) }))}
-        />
-      </div>
-    </details>
-  );
-
-  let study: ReactNode;
-  if (chunks.length === 0) {
-    study = (
-      <div className="card empty-state">
-        <h2>Chưa có cụm từ nào</h2>
-        <p>
-          Bộ cụm từ đang được biên soạn. Trong lúc chờ, hãy thử <strong>Giải mã câu</strong> hoặc <strong>Chép chính tả</strong>.
-        </p>
-      </div>
-    );
-  } else if (focus && session) {
-    study = (
-      <>
-        <FocusBanner session={session} />
-        {card ?? <FocusDone session={session} chunkMap={chunkMap} onRestart={restartFocus} />}
-        <FocusPicker counts={counts} current={focus} title="Đổi hiện tượng" />
-        {optionsBox}
-      </>
-    );
-  } else {
-    study = (
-      <>
-        {card ?? (
-          <div className="card drill-done">
-            <IconTile icon={Check} tint="var(--ok)" size="lg" className="drill-done-icon" />
-            <h2>Xong bài hôm nay!</h2>
-            <p className="muted">
-              {studied > 0 ? tl`Bạn đã học ${studied} cụm từ hôm nay. ` : ''}
-              {nextDueTs !== null
-                ? tl`Thẻ tiếp theo đến hạn sau ${formatInterval(nextDueTs - now)} (${formatWhen(nextDueTs)}).`
-                : 'Chưa có thẻ nào cần ôn.'}
-            </p>
-            {unseenTotal > 0 ? (
-              <button type="button" className="btn btn-primary" onClick={learnMore}>
-                <Icon icon={Plus} size={16} />
-                {tl`Học thêm ${Math.min(EXTRA_NEW, unseenTotal)} thẻ mới`}
-              </button>
-            ) : (
-              <p className="drill-done-all">Bạn đã bắt đầu học tất cả {chunks.length} cụm từ.</p>
-            )}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setView('list')}>
-              <Icon icon={List} size={15} />
-              Xem danh sách cụm từ
-            </button>
-          </div>
+  if (inRound) {
+    const left = focus ? (session?.queue.length ?? 0) : current ? 1 + queue.filter((c) => c.id !== current.id).length : 0;
+    const planned = focus ? (session?.done ?? 0) + left : gradedCount + left;
+    const done = planned - left;
+    return (
+      <SessionScreen
+        title={focus ? tl`Cụm từ: ${focusInfo(focus).label}` : 'Cụm từ'}
+        onExit={leave}
+        steps={focus ? { total: planned, done, open: !!current } : undefined}
+        fill={focus ? undefined : done / Math.max(1, planned)}
+        count={current ? (focus ? `${done + 1}/${planned}` : tl`Còn ${left} thẻ`) : undefined}
+        help={
+          current && <ShortcutsHelp look="text" shared={DRILL_SHARED} items={DRILL_SHORTCUTS} note="R, C và số chỉ dùng được khi con trỏ không nằm trong ô gõ." />
+        }
+      >
+        {current ? (
+          <DrillCard
+            key={`${current.id}-${gradedCount}`}
+            chunk={current}
+            state={currentState}
+            kind={kind === 'choose' && options ? 'choose' : 'type'}
+            options={options}
+            extra={currentExtra}
+            showIpa={settings.showIpa}
+            autoPlay={clicked || running || gradedCount > 0}
+            onGrade={onGrade}
+            // what this sound change is, once, on the first card of its round
+            note={focus && done === 0 ? focusInfo(focus).summary : undefined}
+          />
+        ) : focus && session ? (
+          <FocusDone session={session} chunkMap={chunkMap} onRestart={restartFocus} onLeave={leave} />
+        ) : (
+          <TodayDone studied={store.daily.studiedIds.length} next={next} now={now} more={Math.min(EXTRA_NEW, unseen)} total={chunks.length} onMore={learnMore} />
         )}
-        {heldBack > 0 && (
-          <p className="meta drill-review-note">
-            Bạn đang có {heldBack} mục tồn trong Ôn tập. Ôn xong rồi học cụm mới nhé.{' '}
-            <a className="drill-review-link" href={hrefFor('review')}>
-              Mở Ôn tập
-              <Icon icon={ArrowRight} size={14} />
-            </a>
-          </p>
-        )}
-        <FocusPicker counts={counts} />
-        {optionsBox}
-      </>
+      </SessionScreen>
     );
   }
 
-  const cardsToday = today.due + today.newAvailable;
-  return (
-    // One 760 column for both views: the header and the view switch never move when switching (the list is one column).
-    <div className="drill stack-lg page-focus">
-      <PageHeader
-        title="Cụm từ"
-        subtitle="Nghe cụm từ, gõ lại, nhớ lâu."
-        help={<ShortcutsHelp shared={DRILL_SHARED} items={DRILL_SHORTCUTS} note="R, C và số chỉ dùng được khi con trỏ không nằm trong ô gõ." />}
-      />
-
-      <div className="toolbar">
-        <Segmented
-          ariaLabel="Chế độ"
-          value={view}
-          onChange={setView}
-          options={[
-            {
-              value: 'study',
-              label: focus ? 'Luyện tập' : 'Ôn tập',
-              count: focus ? undefined : cardsToday,
-              title: focus || cardsToday === 0 ? undefined : tl`${today.due} cần ôn · ${today.newAvailable} thẻ mới`,
-            },
-            { value: 'list', label: 'Danh sách' },
-          ]}
-        />
+  if (list) {
+    return (
+      <div className="drill stack-lg page-focus">
+        <PageHeader back={{ href: hrefFor('drill'), label: 'Cụm từ' }} title="Danh sách cụm từ" />
+        <ChunkList chunks={chunks} cards={store.cards} now={now} onReset={resetProgress} onPractice={(p) => navigate('drill', { focus: p })} />
       </div>
+    );
+  }
 
-      {view === 'list' ? (
-        <ChunkList chunks={chunks} cards={store.cards} now={now} onReset={resetProgress} initialFocus={focus} onPractice={practice} />
-      ) : (
-        study
-      )}
-    </div>
+  return (
+    <StartPage
+      today={today}
+      counts={counts}
+      missing={focus ? focusInfo(focus).label : null}
+      studied={store.daily.studiedIds.length}
+      unseen={unseen}
+      total={chunks.length}
+      next={next}
+      now={now}
+      heldBack={heldBack}
+      newPerDay={store.newPerDay}
+      onNewPerDay={setNewPerDay}
+      onStart={start}
+      onMore={learnMore}
+      returning={returning}
+    />
   );
 }

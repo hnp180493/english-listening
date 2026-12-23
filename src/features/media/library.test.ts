@@ -11,6 +11,7 @@ import {
   findYouTubeDuplicate,
   guessFileType,
   isMediaFile,
+  isStarted,
   nextUndone,
   playWindow,
   recordScore,
@@ -19,8 +20,10 @@ import {
   sanitizeLibrary,
   setDone,
   setUnitIndex,
+  slowerThan,
   sortItems,
   stripExtension,
+  toContinue,
   transcriptTooLarge,
   unitAtTime,
   wordCount,
@@ -167,7 +170,31 @@ describe('progress updates', () => {
   });
 });
 
+describe('what to go on with', () => {
+  it('a line done, dictated or left behind starts an item', () => {
+    expect(isStarted(yt())).toBe(false);
+    expect(isStarted(setDone(yt(), 0, true))).toBe(true);
+    expect(isStarted(recordScore(yt(), 0, 0.2))).toBe(true);
+    expect(isStarted(setUnitIndex(yt(), 1))).toBe(true);
+  });
+
+  it('the first one that still has a line to do, else none', () => {
+    const finished = UNITS.reduce((it, _, i) => setDone(it, i, true), yt());
+    const half = { ...setDone(yt(), 0, true), id: 'half' };
+    expect(toContinue([finished, half])?.id).toBe('half');
+    expect(toContinue([finished])).toBeNull();
+    expect(toContinue([{ ...yt(), units: [] }])).toBeNull();
+    expect(toContinue([])).toBeNull();
+  });
+});
+
 describe('playback helpers', () => {
+  it('"Chậm" is one step under the chosen speed, never under 0.5×', () => {
+    expect(slowerThan(1)).toBe(0.75);
+    expect(slowerThan(0.75)).toBe(0.5);
+    expect(slowerThan(0.5)).toBe(0.5);
+  });
+
   it('unitAtTime finds the unit that started last', () => {
     expect(unitAtTime(UNITS, -1)).toBe(-1);
     expect(unitAtTime(UNITS, 0)).toBe(0);

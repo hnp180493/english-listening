@@ -39,7 +39,6 @@ const listening: Record<string, string> = {
   'Chọn nội dung hơi khó: hiểu khoảng 70% là vừa sức. Hiểu dưới 30% thì nên chọn nội dung dễ hơn.': 'Pick material that’s a little hard: understanding about 70% is about right. Below 30%, choose something easier.',
   'Ưu tiên không phụ đề hoặc phụ đề tiếng Anh. Phụ đề tiếng Việt khiến bạn đọc nhiều hơn nghe.': 'Prefer no subtitles or English subtitles. Vietnamese subtitles make you read more than you listen.',
   'Nghe đều mỗi ngày tốt hơn dồn một lần. Video thật trong app được ghi tự động.': 'A little listening every day beats one long session. Real videos in the app are logged automatically.',
-  'Khoảng 2 tuần một lần, làm bài kiểm tra định kỳ 10 phút để xem tai nghe của bạn tiến bộ ra sao.': 'About every 2 weeks, take the 10-minute checkup to see how your listening is progressing.',
   'Chưa lưu được. Kiểm tra lại số phút.': 'Couldn’t save. Check the minutes.',
   'Đã ghi {}.': 'Logged {0}.',
   'Ví dụ: Friends tập 3': 'For example: Friends episode 3',
@@ -59,6 +58,7 @@ const listening: Record<string, string> = {
   'Thêm chi tiết: tên, link, mức hiểu, phụ đề': 'More details: title, link, how much you understood, subtitles',
   'Mở link: {}': 'Open link: {0}',
   'Link chưa đúng. Dán cả đường link, ví dụ https://www.youtube.com/watch?v=…': 'That link doesn\'t look right. Paste the full link, e.g. https://www.youtube.com/watch?v=…',
+  'Khoảng 2 tuần một lần, làm bài kiểm tra định kỳ (khoảng 12 phút) để xem tai nghe của bạn tiến bộ ra sao.': 'About every 2 weeks, take the checkup (about 12 minutes) to see how your listening is progressing.',
 };
 
 export default listening;

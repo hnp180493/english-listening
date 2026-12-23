@@ -2,14 +2,13 @@
 // missed in Thị trấn (talk), said in its speaker's voice.
 
 import { useRef, useState } from 'react';
-import { Clapperboard, ExternalLink, MessageCircle } from 'lucide-react';
-import { Icon } from '../../../components/Icon';
 import { hrefFor } from '../../../core/nav';
 import { recordTypedCheck } from '../../../core/practice/outcome';
 import type { ReviewContext } from '../../../core/review';
+import { isSecondVoiceTurn } from '../../../core/studyVoice';
 import { tl } from '../../../i18n';
 import Exercise, { type CheckedInfo } from '../../dictation/Exercise';
-import { talkVoice, type Resolved } from '../resolve';
+import { talkSource, talkVoice, type Resolved } from '../resolve';
 import type { ItemBaseProps } from './types';
 
 type DictLike = Extract<Resolved, { kind: 'dict' | 'media' | 'talk' }>;
@@ -25,7 +24,35 @@ export interface DictItemProps extends ItemBaseProps {
   ctx?: ReviewContext;
 }
 
-export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSkip, ctx = 'review' }: DictItemProps) {
+/** Where the line came from: "Câu từ video · giọng đọc máy · Mở video". Nothing for a sentence of Chép chính tả. */
+function Source({ item, ctx }: { item: DictLike; ctx: ReviewContext }) {
+  if (item.kind === 'dict') return null;
+  if (item.kind === 'media') {
+    return (
+      <span className="rev-note-line">
+        Câu từ video · giọng đọc máy{' · '}
+        <a className="rev-note-link" href={hrefFor('media', { id: item.itemId, unit: item.unit })}>
+          Mở video
+        </a>
+      </span>
+    );
+  }
+  return (
+    <span className="rev-note-line">
+      {tl`${item.speaker} · ${talkSource(item)} · giọng đọc máy`}
+      {ctx === 'review' && (
+        <>
+          {' · '}
+          <a className="rev-note-link" href={hrefFor('town')}>
+            Mở thị trấn
+          </a>
+        </>
+      )}
+    </span>
+  );
+}
+
+export default function DictItem({ item, state, graded, onGraded, onNext, onRetry, onSkip, lead, back, ctx = 'review' }: DictItemProps) {
   // A second check in the same tick (or after a retry remount) must not grade twice.
   const doneRef = useRef(false);
   // "Làm lại câu này" remounts with graded = true: the answer was just shown, so no "Nghe 1 lần là đúng" praise.
@@ -34,6 +61,8 @@ export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSk
   // a town line is said by its own speaker (the same voice, so the same shipped clip, as in the town)
   // (a line of a Westbay job: its speaker in the browser's voice, never a clip or the paid voice)
   const [voice] = useState(() => (item.kind === 'talk' ? talkVoice(item) : null));
+  // a sentence of Chép chính tả that comes back: every other time in a man's voice, where that clip is made
+  const [secondVoice] = useState(() => item.kind === 'dict' && isSecondVoiceTurn(state?.reps ?? 0));
 
   const onChecked = (info: CheckedInfo) => {
     if (graded || doneRef.current) return; // a retry is practice only
@@ -43,34 +72,28 @@ export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSk
   };
 
   return (
-    <div className="stack-sm rev-item">
-      {item.kind === 'media' && (
-        <div className="row-between rev-media-note">
-          <span className="muted rev-media-label">
-            <Icon icon={Clapperboard} size={15} />
-            Câu từ video · giọng đọc máy
-          </span>
-          <a className="btn btn-ghost btn-sm" href={hrefFor('media', { id: item.itemId, unit: item.unit })}>
-            <Icon icon={ExternalLink} size={14} />
-            Mở video
-          </a>
-        </div>
-      )}
-      {item.kind === 'talk' && (
-        <div className="row-between rev-media-note">
-          <span className="muted rev-media-label">
-            <Icon icon={MessageCircle} size={15} />
-            {item.job ? tl`${item.speaker} · Phi vụ ở Westbay: ${item.episodeTitle}` : item.episodeOrder > 0 ? <>{item.speaker} · Tập {item.episodeOrder}: {item.episodeTitle}</> : <>{item.speaker} · {item.episodeTitle}</>} · giọng đọc máy
-          </span>
-          {ctx === 'review' && (
-            <a className="btn btn-ghost btn-sm" href={hrefFor('town')}>
-              <Icon icon={ExternalLink} size={14} />
-              Mở thị trấn
-            </a>
-          )}
-        </div>
-      )}
-      <Exercise sentence={item.sentence} known={retried} autoPlay focusOnMount onChecked={onChecked} onNext={onNext} onRetry={onRetry} onSkip={onSkip} voice={voice} browserOnly={item.kind === 'talk' && !!item.job} />
-    </div>
+    <Exercise
+      sentence={item.sentence}
+      known={retried}
+      autoPlay
+      focusOnMount
+      onChecked={onChecked}
+      onNext={onNext}
+      onRetry={onRetry}
+      onSkip={onSkip}
+      voice={voice}
+      secondVoice={secondVoice}
+      lead={lead}
+      browserOnly={item.kind === 'talk' && !!item.job}
+      nextLabel={ctx === 'review' ? 'Thẻ tiếp' : undefined}
+      note={
+        back || item.kind !== 'dict' ? (
+          <>
+            {back && <span className="rev-note-line">{back}</span>}
+            <Source item={item} ctx={ctx} />
+          </>
+        ) : undefined
+      }
+    />
   );
 }

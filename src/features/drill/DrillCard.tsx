@@ -1,21 +1,34 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowDown, CircleCheck, CircleX, Eye, Headphones } from 'lucide-react';
+// One phrase card: listen, type it (or pick it out of four), then grade yourself. It returns a session's body and dock
+// (components/session) as siblings: the page around it renders the <SessionScreen>. Used by Cụm từ and by Ôn tập.
+
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Eye, Turtle } from 'lucide-react';
+import BigSentence from '../../components/BigSentence';
 import { Icon } from '../../components/Icon';
-import PhTag from '../../components/PhTag';
 import PlayButton from '../../components/PlayButton';
-import OptionKey from '../../components/OptionKey';
+import AnswerField from '../../components/session/AnswerField';
+import ChoiceList from '../../components/session/ChoiceList';
+import SelfGrade from '../../components/session/SelfGrade';
+import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import Verdict from '../../components/session/Verdict';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
+import { WordByWord } from '../../components/WordByWord';
 import { GRADES, newCard, previewIntervals, type CardState, type Grade } from '../../core/srs';
 import { speakableFor } from '../../core/decoder';
+import { PHENOMENON_INFO } from '../../core/phenomena';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_SLOW_RATE, CONNECTED_SLOW_TITLE, CONNECTED_TITLE, naturalRate } from '../../core/playback';
+import { isSecondVoiceTurn, secondVoiceFor } from '../../core/studyVoice';
 import { speak, stopSpeaking } from '../../core/tts';
-import type { Chunk } from '../../core/types';
+import type { Chunk, Phenomenon } from '../../core/types';
+import { clickTooSoon, tooSoonAfterCheck } from '../dictation/constants';
+import { enterBlocked, ownsEnter } from '../dictation/useDictationKeys';
 import type { CardKind } from './choice';
 import { GRADE_LABEL } from './labels';
 import { citationText, isGuessCorrect, splitHighlight } from './match';
+import { phraseResult, phraseSize, slipMarks } from './phrase';
 import { tl, tr } from '../../i18n';
 
-type Verdict = 'correct' | 'wrong' | 'skipped';
+type Outcome = 'correct' | 'wrong' | 'skipped';
 
 export interface DrillCardProps {
   chunk: Chunk;
@@ -29,8 +42,10 @@ export interface DrillCardProps {
   showIpa: boolean;
   autoPlay: boolean;
   onGrade: (g: Grade) => void;
-  /** Session progress, drawn as a thin bar at the top of the card (cards done / session size). */
-  progress?: { done: number; total: number };
+  /** One muted line above the question: why the card is here (Ôn tập). Gone once it is answered. */
+  lead?: ReactNode;
+  /** One muted line under the question, gone once it is answered. */
+  note?: ReactNode;
 }
 
 function isTypingTarget(t: EventTarget | null): boolean {
@@ -51,55 +66,60 @@ function inPopover(t: EventTarget | null): boolean {
   return !!modal && !(t instanceof Node && modal.contains(t));
 }
 
-export default function DrillCard({
-  chunk,
-  state,
-  kind,
-  options,
-  extra = false,
-  showIpa,
-  autoPlay,
-  onGrade,
-  progress,
-}: DrillCardProps) {
-  const choose = kind === 'choose' && !!options && options.length > 1;
+/** "T bật (giọng Mỹ)" → "T bật": three names share the verdict's line on a phone. */
+const shortName = (p: Phenomenon) => tr(PHENOMENON_INFO[p]?.label ?? p).replace(/ \(.+\)$/, '');
+
+const hasKeyboard = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: fine)').matches;
+
+export default function DrillCard({ chunk, state, kind, options, extra = false, showIpa, autoPlay, onGrade, lead, note }: DrillCardProps) {
+  const choices = kind === 'choose' && options && options.length > 1 ? options : null;
+  const choose = choices !== null;
   const [guess, setGuess] = useState('');
+  const [nudge, setNudge] = useState(false);
   const [picked, setPicked] = useState<Chunk | null>(null);
-  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [revealedAt, setRevealedAt] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const firstOptionRef = useRef<HTMLButtonElement>(null);
-  const gradeRefs = useRef<Partial<Record<Grade, HTMLButtonElement | null>>>({});
+  const rootRef = useRef<HTMLDivElement>(null);
+  const askRef = useRef<HTMLHeadingElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   // One grade per card: blocks double clicks / repeated keys before the parent re-renders.
   const gradedRef = useRef(false);
 
-  const revealed = verdict !== null;
-  const suggested: Grade = verdict === 'correct' ? 'good' : 'again';
+  const revealed = outcome !== null;
+  const suggested: Grade = outcome === 'correct' ? 'good' : 'again';
   // The example sentence as it is really said (connected: "I'm gonna call her tonight."), like the chunk's own
   // ttsText. In "choose" the learner must hear WHICH chunk is in the sentence: the written text read like a
   // newsreader ("going to" in full) would give it away and train the wrong ear.
   const exampleAudio = useMemo(() => (chunk.example ? speakableFor(chunk.example) : ''), [chunk.example]);
-  /** What the big play button says on the front: the chunk, or the whole sentence for "choose". */
+  // every other time the card comes back a man says it, where that clip is made (core/studyVoice)
+  const again = isSecondVoiceTurn(state?.reps ?? 0);
+  const phraseVoice = useMemo(() => secondVoiceFor('connected', chunk.ttsText, again), [chunk.ttsText, again]);
+  const exampleVoice = useMemo(() => (exampleAudio ? secondVoiceFor('connected', exampleAudio, again) : undefined), [exampleAudio, again]);
+  /** What "Nghe" says before the answer: the phrase, or the whole sentence for "choose". */
   const frontAudio = choose ? exampleAudio : chunk.ttsText;
+  const nowAudio = revealed ? chunk.ttsText : frontAudio;
+  const frontVoice = choose ? exampleVoice : phraseVoice;
+  const nowVoice = revealed ? phraseVoice : frontVoice;
 
   // Play the prompt when a new card appears (only after the learner has interacted).
   useEffect(() => {
-    if (autoPlay) void speak(frontAudio, { rate: naturalRate(), mode: 'connected' });
+    if (autoPlay) void speak(frontAudio, { rate: naturalRate(), mode: 'connected', voice: frontVoice });
     return () => stopSpeaking();
-  }, [autoPlay, frontAudio]);
+  }, [autoPlay, frontAudio, frontVoice]);
 
-  // Focus the answer box / first option on devices with a real keyboard.
+  // The answer lines or the first choice take the focus where there is a real keyboard. Elsewhere the question does: a
+  // field would open the phone's keyboard over the card before anything was heard.
   useEffect(() => {
-    const fine = typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
-    if (!fine) return;
-    if (choose) firstOptionRef.current?.focus({ preventScroll: true });
-    else inputRef.current?.focus({ preventScroll: true });
+    const el = !hasKeyboard() ? askRef.current : choose ? rootRef.current?.querySelector<HTMLElement>('.sess-choice') : inputRef.current;
+    el?.focus({ preventScroll: true });
   }, [choose]);
 
   // After revealing: focus the suggested grade so Enter accepts it.
   useEffect(() => {
-    if (revealed) gradeRefs.current[suggested]?.focus({ preventScroll: true });
-  }, [revealed, suggested]);
+    if (!revealed) return;
+    rootRef.current?.querySelector<HTMLElement>('.sess-grade-btn.btn-primary')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [revealed]);
 
   const submitGrade = useCallback(
     (g: Grade) => {
@@ -110,9 +130,9 @@ export default function DrillCard({
     [onGrade],
   );
 
-  const reveal = useCallback((v: Verdict) => {
+  const reveal = useCallback((v: Outcome) => {
     setRevealedAt(Date.now());
-    setVerdict(v);
+    setOutcome(v);
   }, []);
 
   const choosePick = useCallback(
@@ -123,24 +143,30 @@ export default function DrillCard({
     [chunk.id, reveal],
   );
 
-  // The shared practice keys (they work while typing): replay = the big "Nghe" / "Tự nhiên", slow = "Nghe chậm" of a
-  // choose card (still connected), careful = "Rõ từng từ" after the answer, skip = "Không biết, xem đáp án".
-  useShortcuts({
-    replay: () => void speak(revealed ? chunk.ttsText : frontAudio, { rate: naturalRate(), mode: 'connected' }),
-    slow: () => (choose && !revealed ? void speak(exampleAudio, { rate: CONNECTED_SLOW_RATE, mode: 'connected', slow: true }) : false),
-    careful: () => (revealed ? void speak(citationText(chunk.written), { rate: CAREFUL_RATE, mode: 'careful' }) : false),
-    skip: () => (revealed ? false : reveal('skipped')),
-  });
-  const replayAria = useShortcutAria('replay');
-  const skipAria = useShortcutAria('skip');
+  // The shared practice keys (they work while typing): replay = "Nghe", slow = the same, slower and still connected,
+  // careful = "Rõ từng từ" after the answer, skip = "Không biết, xem đáp án", then the suggested grade (as Enter).
+  useShortcuts(
+    {
+      replay: () => void speak(nowAudio, { rate: naturalRate(), mode: 'connected', voice: nowVoice }),
+      slow: () => void speak(nowAudio, { rate: CONNECTED_SLOW_RATE, mode: 'connected', slow: true, voice: nowVoice }),
+      careful: () => (revealed ? void speak(citationText(chunk.written), { rate: CAREFUL_RATE, mode: 'careful' }) : false),
+      skip: () => {
+        if (!revealed) reveal('skipped');
+        else if (!tooSoonAfterCheck(revealedAt, Date.now())) submitGrade(suggested);
+      },
+    },
+    { root: rootRef },
+  );
+  const aria = { replay: useShortcutAria('replay'), slow: useShortcutAria('slow'), careful: useShortcutAria('careful'), skip: useShortcutAria('skip') };
 
-  // Keyboard: R nghe lại · C câu ví dụ · 1–4 chọn / chấm · Shift+Enter xem đáp án.
+  // Keyboard: R nghe lại · C câu ví dụ · 1–4 chọn / chấm · Shift+Enter xem đáp án · Enter chấm theo gợi ý, wherever a
+  // tap on "Nghe" left the focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (inPopover(e.target)) return;
       // A held-down key (Enter from submitting, a digit from choosing) must not also grade.
       if (e.repeat) {
-        if (e.key === 'Enter' || e.key === ' ' || /^[1-4]$/.test(e.key)) e.preventDefault();
+        if (e.key === 'Enter' || (!isTypingTarget(e.target) && (e.key === ' ' || /^[1-4]$/.test(e.key)))) e.preventDefault();
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -149,16 +175,22 @@ export default function DrillCard({
         reveal('skipped');
         return;
       }
+      if (revealed && e.key === 'Enter' && !enterBlocked(e) && !ownsEnter(e.target)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!tooSoonAfterCheck(revealedAt, Date.now())) submitGrade(suggested);
+        return;
+      }
       if (isTypingTarget(e.target)) return;
       const key = e.key.toLowerCase();
       if (key === 'r') {
         e.preventDefault();
-        void speak(revealed ? chunk.ttsText : frontAudio, { rate: naturalRate(), mode: 'connected' });
+        void speak(nowAudio, { rate: naturalRate(), mode: 'connected', voice: nowVoice });
         return;
       }
       if (key === 'c' && exampleAudio) {
         e.preventDefault();
-        void speak(exampleAudio, { rate: naturalRate(), mode: 'connected' });
+        void speak(exampleAudio, { rate: naturalRate(), mode: 'connected', voice: exampleVoice });
         return;
       }
       const idx = ['1', '2', '3', '4'].indexOf(e.key);
@@ -166,14 +198,14 @@ export default function DrillCard({
       if (revealed) {
         e.preventDefault();
         submitGrade(GRADES[idx]);
-      } else if (choose && options && options[idx]) {
+      } else if (choices?.[idx]) {
         e.preventDefault();
-        choosePick(options[idx]);
+        choosePick(choices[idx]);
       }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [revealed, submitGrade, reveal, choosePick, choose, options, chunk.ttsText, exampleAudio, frontAudio]);
+  }, [revealed, revealedAt, suggested, submitGrade, reveal, choosePick, choices, nowAudio, exampleAudio, nowVoice, exampleVoice]);
 
   const previews = useMemo(
     () => (revealed && !extra ? previewIntervals(state ?? newCard(chunk.id, revealedAt), revealedAt) : null),
@@ -184,200 +216,121 @@ export default function DrillCard({
     () => splitHighlight(chunk.example, [chunk.written, chunk.spoken, chunk.ttsText]),
     [chunk.example, chunk.written, chunk.spoken, chunk.ttsText],
   );
+  const phrase = useMemo(() => phraseResult(chunk), [chunk]);
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!guess.trim()) {
+  const typed = guess.trim() !== '';
+  const check = () => {
+    if (revealed) return;
+    if (!typed) {
+      setNudge(true);
       inputRef.current?.focus();
       return;
     }
     reveal(isGuessCorrect(guess, chunk) ? 'correct' : 'wrong');
   };
 
-  const typed = guess.trim() !== '';
-  const pct = progress && progress.total > 0 ? Math.min(100, (progress.done / progress.total) * 100) : 0;
-
-  return (
-    <article className="card drill-card" aria-live="polite" aria-label={choose ? 'Thẻ nghe câu và chọn' : 'Thẻ nghe và gõ'}>
-      {(progress || extra) && (
-        <div className="drill-card-top">
-          {progress && (
-            <div
-              className="progress drill-card-progress"
-              role="progressbar"
-              aria-label="Tiến độ lượt ôn"
-              aria-valuemin={0}
-              aria-valuemax={progress.total}
-              aria-valuenow={progress.done}
-            >
-              <span style={{ width: `${pct}%` }} />
-            </div>
-          )}
-          {extra && (
-            <span className="badge" title="Thẻ chưa đến hạn: chấm để luyện, lịch ôn giữ nguyên.">
-              Luyện thêm
-            </span>
-          )}
-        </div>
-      )}
-
-      {!revealed ? (
-        choose ? (
-          <div className="drill-front">
-            <p className="drill-prompt">Nghe cả câu. Cụm nào dưới đây có trong câu?</p>
-            <div className="drill-listen">
-              <div className="drill-bigplay">
-                <PlayButton text={exampleAudio} rate={naturalRate()} mode="connected" label="Nghe câu" variant="primary" title={CONNECTED_TITLE} />
-              </div>
-              {/* still connected: the careful version would read the answer out */}
-              <PlayButton
-                text={exampleAudio}
-                rate={CONNECTED_SLOW_RATE}
-                slow
-                mode="connected"
-                label="Nghe chậm"
-                size="sm"
-                variant="ghost"
-                title={CONNECTED_SLOW_TITLE}
-                ariaLabel={CONNECTED_SLOW_TITLE}
-              />
-            </div>
-            <div className="drill-options" role="group" aria-label="Chọn cụm từ bạn nghe thấy">
-              {options!.map((o, i) => (
-                <button
-                  key={o.id}
-                  ref={i === 0 ? firstOptionRef : undefined}
-                  type="button"
-                  className="drill-option"
-                  onClick={() => choosePick(o)}
-                  lang="en"
-                  aria-keyshortcuts={String(i + 1)}
-                >
-                  <OptionKey n={i + 1} />
-                  <span className="drill-option-text">{o.written}</span>
-                </button>
-              ))}
-            </div>
-            <button type="button" className="btn btn-ghost btn-sm drill-skip" onClick={() => reveal('skipped')} aria-keyshortcuts={skipAria}>
-              <Icon icon={Eye} size={15} />
-              Không biết, xem đáp án
-            </button>
-          </div>
-        ) : (
-          <div className="drill-front">
-            <p className="drill-prompt">Nghe và đoán cụm từ tiếng Anh</p>
-            <div className="drill-listen">
-              <div className="drill-bigplay">
-                {/* The one gradient action: "Nghe" until the learner has typed, then "Kiểm tra". */}
-                <PlayButton text={chunk.ttsText} rate={naturalRate()} mode="connected" label="Nghe cụm" variant={typed ? 'soft' : 'primary'} />
-              </div>
-              <PlayButton text={exampleAudio} rate={naturalRate()} mode="connected" label="Nghe trong câu" size="sm" variant="ghost" />
-            </div>
-
-            <form className="drill-answer" onSubmit={onSubmit}>
-              <label className="sr-only" htmlFor={`drill-guess-${chunk.id}`}>
-                Bạn nghe được gì?
-              </label>
-              <div className="drill-answer-row">
-                <input
-                  id={`drill-guess-${chunk.id}`}
-                  ref={inputRef}
-                  className="input"
-                  value={guess}
-                  onChange={(e) => setGuess(e.target.value)}
-                  placeholder="Bạn nghe được gì?"
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  enterKeyHint="done"
-                  aria-keyshortcuts={replayAria}
-                />
-                <button
-                  type="submit"
-                  className={'btn' + (typed ? ' btn-primary' : '')}
-                  disabled={!typed}
-                  aria-keyshortcuts="Enter"
-                >
-                  Kiểm tra
-                </button>
-              </div>
-            </form>
-            <button type="button" className="btn btn-ghost btn-sm drill-skip" onClick={() => reveal('skipped')} aria-keyshortcuts={skipAria}>
-              <Icon icon={Eye} size={15} />
-              Không biết, xem đáp án
-            </button>
-          </div>
-        )
-      ) : (
-        <div className="drill-back">
-          {verdict === 'correct' && (
-            <div className="callout callout-ok drill-verdict">
-              <Icon icon={CircleCheck} size={18} />
-              <span>
-                <strong>Chính xác!</strong> {choose ? 'Bạn chọn:' : 'Bạn gõ:'} <q lang="en">{choose ? picked?.written : guess.trim()}</q>
-              </span>
-            </div>
-          )}
-          {verdict === 'wrong' && (
-            <div className="callout callout-bad drill-verdict">
-              <Icon icon={CircleX} size={18} />
-              <span>
-                <strong>Chưa đúng.</strong> {choose ? 'Bạn chọn:' : 'Bạn gõ:'} <q lang="en">{choose ? picked?.written : guess.trim()}</q>
-                {choose && picked && picked.spoken !== picked.written && (
-                  <>
-                    {' '}
-                    — cụm đó đọc là <q lang="en">{picked.spoken}</q>
-                  </>
-                )}
-              </span>
-            </div>
-          )}
-          {verdict === 'skipped' && (
-            <div className="callout drill-verdict is-skip">
-              <Icon icon={Headphones} size={18} />
-              <span>Không sao — nghe lại vài lần rồi tự chấm nhé.</span>
-            </div>
-          )}
-
-          <div className="drill-answer-big">
-            <div className="drill-written" lang="en">
-              {chunk.written}
-            </div>
-            <Icon icon={ArrowDown} size={18} className="drill-arrow" />
-            <div className="drill-spoken" lang="en">
-              {chunk.spoken}
-            </div>
-            {showIpa && chunk.ipa && <div className="ipa drill-ipa">{chunk.ipa}</div>}
-            {chunk.phenomena.length > 0 && <PhTag p={chunk.phenomena[0]} more={chunk.phenomena.length - 1} />}
-          </div>
-
-          <div className="drill-play-row">
-            <PlayButton
-              text={citationText(chunk.written)}
-              rate={CAREFUL_RATE}
-              mode="careful"
-              label={CAREFUL_LABEL}
-              size="sm"
-              variant="ghost"
-              title={CAREFUL_TITLE}
-              ariaLabel={CAREFUL_ARIA}
+  if (!revealed) {
+    return (
+      <div className="drill-ex" ref={rootRef}>
+        <SessionBody mid>
+          {lead && <div className="sess-lab">{lead}</div>}
+          <h2 className="sess-ask drill-ask" ref={askRef} tabIndex={-1}>
+            {choose ? 'Nghe cả câu. Cụm nào dưới đây có trong câu?' : 'Nghe và đoán cụm từ tiếng Anh'}
+          </h2>
+          {choices ? (
+            <ChoiceList choices={choices.map((o) => ({ id: o.id, text: o.written }))} picked={null} right={-1} onPick={(i) => choosePick(choices[i])} label="Chọn cụm từ bạn nghe thấy" />
+          ) : (
+            <AnswerField
+              rows={1}
+              inputRef={inputRef}
+              value={guess}
+              onChange={(v) => {
+                setGuess(v);
+                if (nudge) setNudge(false);
+              }}
+              onSubmit={check}
+              placeholder="Bạn nghe được gì?"
             />
-            <PlayButton text={chunk.ttsText} rate={naturalRate()} mode="connected" label="Tự nhiên" size="sm" variant="soft" title={CONNECTED_TITLE} />
+          )}
+          {nudge && (
+            <p className="drill-nudge" role="status">
+              Hãy gõ những gì bạn nghe được, dù chỉ vài từ.
+            </p>
+          )}
+          <div className="sess-links">
+            <button type="button" className="link-btn" onClick={() => reveal('skipped')} aria-keyshortcuts={aria.skip}>
+              <Icon icon={Eye} size={18} />
+              Không biết, xem đáp án
+            </button>
           </div>
+          {note && <p className="meta drill-note">{note}</p>}
+        </SessionBody>
+        {choose ? (
+          <SessionDock>
+            <PlayButton text={exampleAudio} voice={exampleVoice} rate={naturalRate()} mode="connected" variant="key-go" label="Nghe câu" title={CONNECTED_TITLE} keyShortcuts={aria.replay} />
+            {/* still connected: the careful version would read the answer out */}
+            <PlayButton
+              text={exampleAudio}
+              voice={exampleVoice}
+              rate={CONNECTED_SLOW_RATE}
+              slow
+              mode="connected"
+              variant="key"
+              icon={Turtle}
+              label="Chậm"
+              title={CONNECTED_SLOW_TITLE}
+              keyShortcuts={aria.slow}
+            />
+          </SessionDock>
+        ) : (
+          <SessionDock>
+            {/* one honey button at a time: "Nghe cụm" until the learner has typed, then "Kiểm tra" */}
+            <PlayButton text={chunk.ttsText} voice={phraseVoice} rate={naturalRate()} mode="connected" variant={typed ? 'key' : 'key-go'} label="Nghe cụm" keyShortcuts={aria.replay} />
+            {exampleAudio && <PlayButton text={exampleAudio} voice={exampleVoice} rate={naturalRate()} mode="connected" variant="key" label="Trong câu" ariaLabel="Nghe trong câu" keyShortcuts="C" />}
+            <button type="button" className={'btn btn-lg dock-main ' + (typed ? 'btn-primary' : 'is-off')} onClick={check} aria-keyshortcuts="Enter">
+              Kiểm tra
+            </button>
+          </SessionDock>
+        )}
+      </div>
+    );
+  }
 
-          {chunk.meaning && <p className="drill-meaning">{chunk.meaning}</p>}
-
-          {chunk.example && (
-            // the example's own ▶ inside its box (owner, 2026-12-20: "mấy chỗ này không nghe được câu ví dụ à?", on a
-            // "Câu ví dụ" button up in the row above that read as missing)
-            <div className="panel drill-example">
-              <div className="drill-example-text">
-              <p className="drill-example-en" lang="en">
+  const answer = choose ? (picked?.written ?? '') : guess.trim();
+  const slip = outcome === 'wrong' ? slipMarks(answer) : undefined;
+  const phenomenon = PHENOMENON_INFO[chunk.phenomena[0]];
+  // "Kiểm tra" was where a grade button is now: the second tap of a double tap would grade the card unread
+  const guardGrade = (e: MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest('.sess-grade') && clickTooSoon(revealedAt, Date.now(), e.detail)) e.stopPropagation();
+  };
+  return (
+    <div className="drill-ex" ref={rootRef} onClickCapture={guardGrade}>
+      <SessionBody>
+        <Verdict
+          ok={outcome === 'correct'}
+          title={outcome === 'correct' ? 'Chính xác!' : outcome === 'wrong' ? 'Chưa đúng' : 'Đáp án'}
+          side={chunk.phenomena.map(shortName).join(', ')}
+        />
+        <BigSentence result={phrase} size={phraseSize(chunk.written)} marks={slip} markLabel={choose ? 'bạn chọn' : undefined} heard={outcome === 'correct' ? 'all' : undefined} />
+        {showIpa && chunk.ipa && <p className="ipa drill-ipa">{chunk.ipa}</p>}
+        {outcome === 'wrong' && !slip && <p className="meta drill-said">{tl`Bạn gõ: “${answer}”`}</p>}
+        {picked && outcome === 'wrong' && picked.spoken !== picked.written && <p className="meta drill-said">{tl`“${picked.written}” thì đọc là “${picked.spoken}”.`}</p>}
+        {chunk.meaning && <p className="sess-gloss">{chunk.meaning}</p>}
+        {chunk.example && (
+          // the example's own ▶ beside it (owner, 2026-12-20: "mấy chỗ này không nghe được câu ví dụ à?", on a "Câu ví
+          // dụ" button up in the row of keys that read as missing)
+          <div className="drill-example">
+            {exampleAudio && (
+              <span className="drill-example-play">
+                <PlayButton text={exampleAudio} voice={exampleVoice} rate={naturalRate()} mode="connected" variant="bare" ariaLabel="Nghe câu ví dụ" title={CONNECTED_TITLE} keyShortcuts="C" />
+              </span>
+            )}
+            <div className="drill-example-text">
+              <p className="drill-example-en" lang="en" style={{ '--c': phenomenon?.color } as CSSProperties}>
                 {highlight ? (
                   <>
                     {highlight.before}
-                    <mark className="drill-mark">{highlight.match}</mark>
+                    <u>{highlight.match}</u>
                     {highlight.after}
                   </>
                 ) : (
@@ -385,39 +338,45 @@ export default function DrillCard({
                 )}
               </p>
               {chunk.exampleVi && <p className="drill-example-vi">{chunk.exampleVi}</p>}
-              </div>
-              {exampleAudio && (
-                <PlayButton text={exampleAudio} rate={naturalRate()} mode="connected" size="sm" variant="ghost" ariaLabel="Nghe câu ví dụ" title={CONNECTED_TITLE} />
-              )}
-            </div>
-          )}
-
-          <div className="drill-grade-wrap">
-            <p className="drill-grade-hint">
-              {extra ? 'Thẻ chưa đến hạn: chấm để luyện, lịch ôn giữ nguyên.' : 'Bạn nhớ cụm này thế nào?'}
-            </p>
-            <div className="drill-grades" role="group" aria-label="Tự chấm">
-              {GRADES.map((g, i) => (
-                <button
-                  key={g}
-                  type="button"
-                  ref={(el) => {
-                    gradeRefs.current[g] = el;
-                  }}
-                  className={`drill-grade is-${g}` + (g === suggested ? ' is-suggested' : '')}
-                  onClick={() => submitGrade(g)}
-                  aria-label={`${tr(GRADE_LABEL[g])}${previews ? tl`, ôn lại sau ${previews[g]}` : ''}`}
-                  aria-keyshortcuts={String(i + 1)}
-                >
-                  <OptionKey n={i + 1} />
-                  <span className="drill-grade-label">{GRADE_LABEL[g]}</span>
-                  <span className="drill-grade-when">{previews ? previews[g] : 'giữ lịch'}</span>
-                </button>
-              ))}
             </div>
           </div>
-        </div>
-      )}
-    </article>
+        )}
+      </SessionBody>
+      <SessionDock
+        under={
+          <SelfGrade
+            question={
+              extra ? (
+                'Thẻ chưa đến hạn: chấm để luyện, lịch ôn giữ nguyên.'
+              ) : (
+                <>
+                  Bạn nhớ cụm này thế nào? <span className="muted">Bấm là sang thẻ sau.</span>
+                </>
+              )
+            }
+            options={GRADES.map((g) => ({ label: GRADE_LABEL[g], when: previews ? previews[g] : 'giữ lịch' }))}
+            suggested={GRADES.indexOf(suggested)}
+            onGrade={(i) => submitGrade(GRADES[i])}
+          />
+        }
+      >
+        <span className="drill-key">
+          <PlayButton text={chunk.ttsText} voice={phraseVoice} rate={naturalRate()} mode="connected" variant="key" label="Nghe" title={CONNECTED_TITLE} keyShortcuts={aria.replay} />
+        </span>
+        <span className="drill-key">
+          <PlayButton
+            text={citationText(chunk.written)}
+            rate={CAREFUL_RATE}
+            mode="careful"
+            variant="key"
+            icon={WordByWord}
+            label={CAREFUL_LABEL}
+            title={CAREFUL_TITLE}
+            ariaLabel={CAREFUL_ARIA}
+            keyShortcuts={aria.careful}
+          />
+        </span>
+      </SessionDock>
+    </div>
   );
 }

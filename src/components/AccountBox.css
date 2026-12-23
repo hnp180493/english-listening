@@ -63,20 +63,17 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 52px;
-  padding: 8px 10px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  min-height: 48px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: box-shadow var(--dur) var(--ease);
 }
-.acct-row:hover {
-  box-shadow: var(--shadow-md);
+.acct-row:hover .acct-row-title {
+  color: var(--accent-hover);
 }
 .acct-row-text {
   display: flex;
@@ -99,12 +96,8 @@
   font-weight: 500;
   color: var(--text-muted);
 }
-/* under the goal card: closer than the sidebar's / drawer's own gap */
-.nav-sidebar > .acct--row {
-  margin-top: -16px;
-}
-.nav-drawer > .acct--row {
-  margin-top: -12px;
+.nav-foot > .acct--row {
+  margin-top: 6px;
 }
 
 /* ───────── Round button: phone top bar ───────── */
@@ -210,7 +203,7 @@
     position: fixed;
     top: auto;
     right: auto;
-    left: 272px;
+    left: 244px;
     bottom: 18px;
   }
 }

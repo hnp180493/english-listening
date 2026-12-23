@@ -1,11 +1,17 @@
-import { useCallback, useMemo, useState } from 'react';
-import { ArrowRight, ChevronUp, CircleHelp, List, TriangleAlert } from 'lucide-react';
+// "Nói nhại": pick a sentence (a page), then hear it, say it and compare (a session, PracticePanel).
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowRight, CircleHelp, Eye, EyeOff, TriangleAlert } from 'lucide-react';
+import BigSentence from '../../components/BigSentence';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
+import SessionScreen from '../../components/session/SessionScreen';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
-import { navigate, useRoute } from '../../core/nav';
+import { decode } from '../../core/decoder';
+import { hrefFor, useRoute } from '../../core/nav';
 import { enrolSeen, makeCardId } from '../../core/review';
 import { microphoneSupported, secureContextOk, speechRecognitionSupported } from '../../core/speech';
+import { KEYS, loadJSON, saveJSON } from '../../core/storage';
 import { ttsSupported } from '../../core/tts';
 import { CHUNKS } from '../../data/chunks';
 import { SENTENCES } from '../../data/sentences';
@@ -19,30 +25,30 @@ import { loadShadowing, type ShadowState } from './store';
 import './shadowing.css';
 
 const HOWTO: { title: string; text: string }[] = [
-  { title: 'Nghe mẫu', text: 'Xem chỗ các từ dính vào nhau.' },
+  { title: 'Nghe câu mẫu', text: 'Xem chỗ các từ dính vào nhau.' },
   { title: 'Nói từng cụm', text: 'Máy đọc cụm ngắn, bạn nhắc lại.' },
-  { title: 'Thu âm cả câu', text: 'Máy chấm từng từ và chỉ chỗ vấp.' },
+  { title: 'Ghi âm cả câu', text: 'Máy chấm từng từ và chỉ chỗ vấp.' },
 ];
 
-/** The next sentence to practise: one card, one action. */
+/** The three steps of one sentence, named at the end of the session's bar. */
+const STEPS = ['Nghe mẫu', 'Nói theo', 'So sánh'] as const;
+
+/** The next sentence to practise: one action. */
 function Suggestion({ history }: { history: ShadowState }) {
   const suggestion = useMemo(() => suggestSentence(SENTENCES, history), [history]);
-  if (!suggestion) return null;
+  const result = useMemo(() => (suggestion ? decode(suggestion.text) : null), [suggestion]);
+  if (!suggestion || !result) return null;
   return (
-    <section className="card shadow-suggest" aria-labelledby="shadow-suggest-title">
-      <h2 id="shadow-suggest-title" className="shadow-h2">
+    <section aria-labelledby="shadow-suggest-title">
+      <h2 id="shadow-suggest-title" className="section-title">
         Câu nên luyện tiếp
       </h2>
-      <p className="shadow-suggest-text" lang="en">
-        {suggestion.text}
-      </p>
-      <p className="muted shadow-suggest-vi">{suggestion.vi}</p>
-      <div className="row shadow-suggest-actions">
-        <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('shadowing', { id: suggestion.id })}>
-          Bắt đầu luyện câu này
-          <Icon icon={ArrowRight} size={17} />
-        </button>
-      </div>
+      <BigSentence result={result} size="sm" className="shadow-suggest" />
+      <p className="shadow-suggest-vi">{suggestion.vi}</p>
+      <a className="btn btn-primary btn-lg shadow-go" href={hrefFor('shadowing', { id: suggestion.id })}>
+        Bắt đầu luyện câu này
+        <Icon icon={ArrowRight} size={19} />
+      </a>
     </section>
   );
 }
@@ -95,74 +101,74 @@ export default function ShadowingPage() {
   );
   const nextId = source ? nextItemId(source.itemId, SENTENCES, CHUNKS) : null;
   const wanted = !!(route.params.id || route.params.text);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const fresh = Object.keys(history).length === 0;
+  const [done, setDone] = useState(0); // steps of the open sentence behind the learner (PracticePanel)
+  /** Nghe trước, ẩn chữ: the written text stays hidden until the learner shows it. */
+  const [blind, setBlind] = useState<boolean>(() => loadJSON<boolean>(KEYS.shadowBlind, false) === true);
+  useEffect(() => {
+    saveJSON(KEYS.shadowBlind, blind);
+  }, [blind]);
 
-  // A new item was chosen: fold the list away so the practice panel is in view.
-  const sourceKey = source ? `${source.itemId}|${source.text}` : '';
-  const [lastKey, setLastKey] = useState(sourceKey);
-  if (lastKey !== sourceKey) {
-    setLastKey(sourceKey);
-    setPickerOpen(false);
-  }
-
-  const showPicker = !source || pickerOpen;
-  const picker = (
-    <div id="shadow-picker" hidden={!showPicker}>
-      <SourcePicker source={source} history={history} open={showPicker} onPick={() => setPickerOpen(false)} />
-    </div>
-  );
-
-  return (
-    <div className="shadow page-focus">
-      <PageHeader
+  if (source) {
+    return (
+      <SessionScreen
         title="Nói nhại"
-        subtitle="Nghe, nói theo, so sánh. Nói được chỗ nối âm là nghe ra chúng."
-        className="shadow-head page-head-inline"
-        actions={
-          source && (
+        exitHref={hrefFor('shadowing')}
+        exitLabel="Chọn câu khác"
+        steps={{ total: STEPS.length, done, open: true }}
+        count={STEPS[Math.min(done, STEPS.length - 1)]}
+        tools={
+          done < 2 && (
             <button
               type="button"
-              className="btn btn-ghost btn-sm shadow-toggle"
-              aria-expanded={pickerOpen}
-              aria-controls="shadow-picker"
-              onClick={() => setPickerOpen((o) => !o)}
+              className="link-btn is-muted"
+              onClick={() => setBlind((b) => !b)}
+              aria-pressed={blind}
+              title={blind ? 'Hiện chữ' : 'Ẩn chữ: nghe trước, chữ hiện khi bạn bấm'}
             >
-              <Icon icon={pickerOpen ? ChevronUp : List} size={16} />
-              {pickerOpen ? 'Ẩn danh sách' : 'Đổi câu'}
+              <Icon icon={blind ? Eye : EyeOff} size={18} />
+              {blind ? 'Hiện chữ' : 'Ẩn chữ'}
             </button>
           )
         }
-        help={source ? <ShortcutsHelp shared={SHADOW_SHARED} items={SHADOW_SHORTCUTS} /> : undefined}
-      />
+        help={<ShortcutsHelp look="text" shared={SHADOW_SHARED} items={SHADOW_SHORTCUTS} />}
+      >
+        <PracticePanel
+          key={`${source.itemId}|${source.text}`}
+          source={source}
+          item={history[source.itemId]}
+          nextId={nextId}
+          firstTime={fresh}
+          blind={blind}
+          onStage={setDone}
+          onSaved={onSaved}
+        />
+      </SessionScreen>
+    );
+  }
 
-      {wanted && !source && (
+  return (
+    <div className="stack-lg page-focus">
+      <PageHeader title="Nói nhại" subtitle="Nghe, nói theo, so sánh. Nói được chỗ nối âm là nghe ra chúng." />
+
+      {wanted && (
         <p className="callout callout-warn" role="status">
           <Icon icon={TriangleAlert} size={16} />
           <span>Không tìm thấy câu được yêu cầu. Hãy chọn một câu khác trong danh sách bên dưới.</span>
         </p>
       )}
 
-      {source ? (
-        <>
-          {picker}
-          <PracticePanel key={sourceKey} source={source} item={history[source.itemId]} nextId={nextId} firstTime={fresh} onSaved={onSaved} />
-        </>
-      ) : (
-        <>
-          <Suggestion history={history} />
-          <SupportWarning />
-          {picker}
-        </>
-      )}
+      <Suggestion history={history} />
+      <SupportWarning />
 
-      <details className="how shadow-how" open={fresh && !source}>
+      {/* over the list, not under it: the list grows as it is scrolled and has no foot to reach */}
+      <details className="how">
         <summary>
           <Icon icon={CircleHelp} size={18} />
           Nói nhại là gì?
         </summary>
         <div className="stack-sm">
-          <p className="muted">
+          <p>
             Nghe câu mẫu (giọng máy) rồi <b>nói theo y hệt</b>: cùng nhịp, cùng chỗ nối âm. Miệng nói được thì tai sẽ nghe ra.
           </p>
           <ol className="shadow-howto">
@@ -175,6 +181,8 @@ export default function ShadowingPage() {
           <PrivacyNote recognition={speechRecognitionSupported()} />
         </div>
       </details>
+
+      <SourcePicker history={history} />
     </div>
   );
 }

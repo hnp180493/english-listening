@@ -9,57 +9,76 @@
 :root {
   color-scheme: light dark;
 
-  /* ── Surfaces: separated by layer + shadow, not by borders ── */
-  --bg: light-dark(#f5f6fa, #0b0d17); /* page background */
-  --surface: light-dark(#ffffff, #131626); /* cards */
-  --surface-raised: light-dark(#ffffff, #262b47); /* popovers, active segment, menus: sits above a card (visibly lighter in dark) */
-  --surface-2: light-dark(#f1f3f8, #1b1f33); /* inset panel / track / hover fill inside a card */
-  --surface-3: light-dark(#e8ebf3, #252a42); /* pressed / stronger inset */
-  --border: light-dark(#e3e6ee, #262b42); /* hairline, only where a line is really needed */
-  --border-strong: light-dark(#cdd2df, #363c5a); /* form field outlines */
-  --hairline: light-dark(rgb(15 18 34 / 0.06), rgb(255 255 255 / 0.06)); /* edge ring of cards */
-  --overlay: light-dark(rgb(15 18 34 / 0.4), rgb(0 0 0 / 0.6));
-  /* Track of segmented controls: translucent, so it reads on the page background AND inside a card. */
-  --track: light-dark(rgb(15 18 34 / 0.06), rgb(255 255 255 / 0.055));
+  /* ── Surfaces: warm paper / blue-black (the owner keeps the first dark theme), flat. Things are set apart by space and a line, seldom by a box ── */
+  --bg: light-dark(#f6f2ec, #0b0d17); /* page background */
+  --surface: light-dark(#fffefb, #131626); /* the dock, sheets, fields, the few cards left */
+  --surface-raised: light-dark(#fffefb, #262b47); /* popovers, menus: sits above a card */
+  --surface-2: light-dark(#efe8df, #1b1f33); /* inset panel / hover fill inside a card */
+  --surface-3: light-dark(#e6ddd3, #252a42); /* pressed / stronger inset */
+  --key: light-dark(#e6ddd3, #222740); /* a plain button, a listen key, the track of a segmented control */
+  --key-hover: light-dark(#dacfc3, #2e3454);
+  --border: light-dark(#dcd2c8, #262b42); /* the line between two rows */
+  --border-strong: light-dark(#938380, #646b8f); /* form field and choice outlines (≥ 3:1) */
+  --hairline: light-dark(rgb(48 34 42 / 0.09), rgb(255 255 255 / 0.06)); /* edge ring of cards */
+  --overlay: light-dark(rgb(40 26 22 / 0.45), rgb(0 0 0 / 0.6));
+  /* Track of segmented controls and bars: translucent, so it reads on the page background AND inside a card. */
+  --track: light-dark(rgb(94 66 44 / 0.15), rgb(255 255 255 / 0.1));
+  --seg-on: light-dark(#fffefb, #0b0d17); /* the chosen segment */
 
   /* ── Text ── */
-  --text: light-dark(#0f1222, #e8eaf4);
-  --text-muted: light-dark(#5b6178, #9aa0b8); /* secondary text: ≥ 5:1 on --surface and --bg */
-  --text-subtle: light-dark(#6b7186, #858ba3); /* tertiary, still ≥ 4.5:1 on --surface */
+  --text: light-dark(#30222a, #e8eaf4);
+  --text-muted: light-dark(#6b565b, #9aa0b8); /* secondary text: ≥ 5:1 on every surface */
+  --text-subtle: light-dark(#725d61, #8e94ac); /* tertiary, still ≥ 4.5:1 */
 
-  /* ── Accent: indigo → violet ── */
-  --accent: light-dark(#4f46e5, #8e8cff); /* links, active states, focus; text-safe on surfaces */
-  --accent-hover: light-dark(#4338ca, #a5a4ff);
-  --accent-contrast: light-dark(#ffffff, #0b0d17); /* text on a solid var(--accent) fill */
-  --accent-soft: light-dark(#eef0fe, #1f2147); /* tinted fill; var(--accent) text on it is ≥ 5:1 */
-  --accent-soft-hover: light-dark(#e2e5fd, #282b5c);
-  --accent-gradient: linear-gradient(135deg, light-dark(#4f46e5, #5850ec) 0%, light-dark(#7c3aed, #8048f0) 100%);
-  --accent-gradient-hover: linear-gradient(135deg, light-dark(#4338ca, #4f46e5) 0%, light-dark(#6d28d9, #7c3aed) 100%);
-  --on-gradient: #ffffff; /* text on --accent-gradient: ≥ 5:1 in both themes */
+  /*
+   * ── The next step: honey, the game's button; indigo to violet on the dark theme ──
+   * ONLY the one thing to press next (.btn-primary, the main key of a session's dock): a fill from --go to --go-2, so
+   * use both. Never a link, a chosen item, a bar or a chart: those are --accent.
+   */
+  --go: light-dark(#ffc552, #5850ec);
+  --go-2: light-dark(#ffc552, #8048f0);
+  --go-hover: light-dark(#ffd27a, #4f46e5);
+  --go-hover-2: light-dark(#ffd27a, #7c3aed);
+  --go-ink: light-dark(#3b2208, #ffffff);
+  --go-edge: light-dark(#b8741b, #4236b8);
+  --go-shadow: inset 0 -3px 0 var(--go-edge), inset 0 0 0 1px light-dark(var(--go-edge), transparent);
+
+  /* ── Accent: ink on paper, periwinkle on the dark theme. Links, the chosen item, bars, charts ── */
+  --accent: light-dark(#30222a, #8e8cff);
+  --accent-hover: light-dark(#7a3f10, #a5a4ff);
+  --accent-contrast: light-dark(#fffefb, #0b0d17); /* text on a solid var(--accent) fill */
+  --accent-soft: light-dark(#e6ddd3, #1f2147); /* fill of a chosen row, a soft button */
+  --accent-soft-hover: light-dark(#dacfc3, #282b5c);
+  --accent-gradient: linear-gradient(var(--accent), var(--accent)); /* legacy name: a flat fill */
+  --accent-gradient-hover: linear-gradient(var(--accent-hover), var(--accent-hover));
+  --on-gradient: light-dark(#fffefb, #0b0d17); /* text on --accent-gradient */
+  /* quiet fills of a chart or a calendar: a little, a lot */
+  --level-1: light-dark(#b9a89f, #565e8c);
+  --level-2: light-dark(#6d565d, #a5a4ff);
 
   /* ── Status ── */
-  --ok: light-dark(#137333, #4ade80);
-  --ok-bg: light-dark(#e6f6eb, #10291b);
-  --bad: light-dark(#c62828, #f87171);
-  --bad-bg: light-dark(#fdecec, #33141a);
-  --warn: light-dark(#a24b07, #fbbf24);
-  --warn-bg: light-dark(#fef4e4, #2f250c);
+  --ok: light-dark(#2c6a35, #4ade80);
+  --ok-bg: light-dark(#e0edd9, #10291b);
+  --bad: light-dark(#ad3720, #f87171);
+  --bad-bg: light-dark(#f9e2da, #33141a);
+  --warn: light-dark(#8a4a00, #fbbf24);
+  --warn-bg: light-dark(#faebcf, #2f250c);
   /* a suggestion that is not an error (the chat's pink dot) */
   --suggest: light-dark(#be185d, #f472b6);
 
   /*
-   * ── Phenomenon colors: text-safe on --surface and on a 12–16% tint of themselves ──
-   * Allowed ONLY in .ss-* (SpokenSentence), the annotation text paired with a coloured segment, the
-   * phenomena guide and .ph-dot. Never as chip/badge/card/bar/tile fill or title colour (docs §1).
+   * ── Phenomenon colours: one per sound change, ≥ 4.5:1 on --bg, --surface and --key in both themes ──
+   * Allowed ONLY in a sentence (.bs-*, .ss-*, a tie), the row that explains a coloured segment, the phenomena guide
+   * and the dot before a phenomenon's name. Never as chip/badge/card/bar/tile fill or title colour (docs §1).
    */
-  --ph-linking: light-dark(#1d5bd6, #6ea8ff);
-  --ph-elision: light-dark(#c81e1e, #f79090);
-  --ph-assimilation: light-dark(#8a2be2, #c99bff);
-  --ph-weak: light-dark(#556070, #a8b3c7);
-  --ph-flap: light-dark(#b93d0a, #f5a874);
-  --ph-reduction: light-dark(#0d7068, #3dd9c5);
-  --ph-h: light-dark(#b3175a, #f39ac6);
-  --ph-contraction: light-dark(#66620e, #d2cc84);
+  --ph-linking: light-dark(#2261a5, #6ea8ff);
+  --ph-elision: light-dark(#a00c50, #f79090);
+  --ph-assimilation: light-dark(#5433a6, #c99bff);
+  --ph-weak: light-dark(#4f6176, #a8b3c7);
+  --ph-flap: light-dark(#803200, #f5a874);
+  --ph-reduction: light-dark(#00544a, #3dd9c5);
+  --ph-h: light-dark(#6a1070, #f39ac6);
+  --ph-contraction: light-dark(#646200, #d2cc84);
 
   /* ── Module tints (icon tiles, nav). Pair with .mod-<route> or use directly. ── */
   --mod-home: light-dark(#d97706, #fbbf24);
@@ -87,27 +106,24 @@
 
   /* ── Shape ── */
   --radius-xs: 6px;
-  --radius-sm: 10px; /* buttons, inputs, small panels */
-  --radius-md: 14px; /* inset panels, list rows */
+  --radius-sm: 12px; /* buttons, inputs, small panels */
+  --radius-md: 14px; /* listen keys, the honey button, choices, inset panels */
   --radius-lg: 18px; /* cards */
-  --radius-xl: 24px; /* hero / dialogs */
+  --radius-xl: 20px; /* sheets, dialogs */
   --radius-full: 999px;
   --radius: var(--radius-lg); /* legacy name: card radius */
 
-  /* ── Elevation ── */
-  --shadow-xs: 0 1px 2px light-dark(rgb(15 18 34 / 0.06), rgb(0 0 0 / 0.4));
-  --shadow-sm: 0 1px 2px light-dark(rgb(15 18 34 / 0.04), rgb(0 0 0 / 0.35)),
-    0 2px 6px -1px light-dark(rgb(15 18 34 / 0.06), rgb(0 0 0 / 0.3));
-  --shadow-md: 0 2px 4px -1px light-dark(rgb(15 18 34 / 0.05), rgb(0 0 0 / 0.4)),
-    0 8px 20px -4px light-dark(rgb(15 18 34 / 0.1), rgb(0 0 0 / 0.45));
-  --shadow-lg: 0 4px 8px -2px light-dark(rgb(15 18 34 / 0.06), rgb(0 0 0 / 0.45)),
-    0 20px 44px -12px light-dark(rgb(15 18 34 / 0.22), rgb(0 0 0 / 0.65));
-  --shadow-accent: 0 6px 16px -6px light-dark(rgb(79 70 229 / 0.55), rgb(88 80 236 / 0.6));
+  /* ── Elevation: only what floats (popover, drawer, toast) has a shadow ── */
+  --shadow-xs: 0 0 0 0 transparent;
+  --shadow-sm: 0 0 0 0 transparent;
+  --shadow-md: 0 1px 2px light-dark(rgb(60 38 24 / 0.08), rgb(0 0 0 / 0.35)), 0 6px 18px -6px light-dark(rgb(60 38 24 / 0.18), rgb(0 0 0 / 0.5));
+  --shadow-lg: 0 2px 6px light-dark(rgb(60 38 24 / 0.08), rgb(0 0 0 / 0.4)), 0 20px 44px -12px light-dark(rgb(60 38 24 / 0.3), rgb(0 0 0 / 0.7));
+  --shadow-accent: 0 0 0 0 transparent;
   --shadow: var(--shadow-sm); /* legacy name */
 
   /* ── Focus ── */
-  --focus-ring-color: var(--accent);
-  --focus-ring: 0 0 0 3px light-dark(rgb(79 70 229 / 0.28), rgb(142 140 255 / 0.35)); /* box-shadow halo for fields */
+  --focus-ring-color: light-dark(#b8741b, #8e8cff);
+  --focus-ring: 0 0 0 3px light-dark(rgb(184 116 27 / 0.3), rgb(142 140 255 / 0.35)); /* box-shadow halo for fields */
 
   /* ── Spacing scale (4px base) ── */
   --space-1: 4px;
@@ -128,6 +144,13 @@
   --fs-xl: 22px;
   --fs-2xl: 28px;
   --fs-3xl: 34px;
+  /* The English sentence: the biggest thing on a practice screen (components/BigSentence.tsx). The four sizes are the
+     whole scale for English text on its own; the phone's come here, the desktop's in the media rule under this block. */
+  --fs-say: 33px; /* the sentence of a dictation, a video line, a shadowing model */
+  --fs-say-lg: 46px; /* one phrase alone: a review card, a drill card */
+  --fs-say-sm: 27px; /* the sentence of the day, a weak spot's example */
+  --fs-say-row: 18px; /* an example in a list, a choice */
+  --pad: 22px; /* side padding of a page and of a session on a phone */
   --measure: 68ch; /* max width for paragraphs */
 
   --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -138,6 +161,23 @@
 
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur: 140ms;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --fs-say: 46px;
+    --fs-say-lg: 68px;
+    --fs-say-sm: 30px;
+    --fs-say-row: 20px;
+    --pad: 0px;
+  }
+}
+@media (max-width: 380px) {
+  :root {
+    --fs-say: 31px;
+    --fs-say-lg: 42px;
+    --pad: 16px;
+  }
 }
 
 :root[data-theme='light'] {
@@ -188,12 +228,12 @@ h3,
 h4 {
   line-height: 1.25;
   margin: 0;
-  letter-spacing: -0.015em;
-  font-weight: 700;
+  letter-spacing: -0.018em;
+  font-weight: 600;
+  text-wrap: balance;
 }
 h1 {
   font-size: var(--fs-2xl);
-  letter-spacing: -0.025em;
 }
 /* The ONE card / section title style (--fs-lg, 600, --text) on every page; pages do not resize or mute it.
    A muted label above content is an .eyebrow, not an h2. */
@@ -222,7 +262,7 @@ b {
 }
 
 ::selection {
-  background: light-dark(rgb(79 70 229 / 0.18), rgb(142 140 255 / 0.3));
+  background: light-dark(rgb(255 197 82 / 0.5), rgb(142 140 255 / 0.3));
 }
 
 /* One focus style everywhere; components may refine the offset. */
@@ -317,7 +357,7 @@ b {
 /* ───────────────────────── Buttons ───────────────────────── */
 
 .btn {
-  --btn-h: 40px;
+  --btn-h: 44px;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -327,13 +367,10 @@ b {
   padding: 0 16px;
   border: 0;
   border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1px var(--border),
-    var(--shadow-xs);
+  background: var(--key);
   color: var(--text);
   font-size: var(--fs-base);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
@@ -346,7 +383,7 @@ b {
     transform var(--dur) var(--ease);
 }
 .btn:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--key-hover);
   color: var(--text);
 }
 .btn:active:not(:disabled) {
@@ -384,17 +421,26 @@ b {
   }
 }
 
+/* The one next step, with a solid lower edge like the game's button. Exactly one on a screen. */
 .btn-primary {
-  background: var(--accent-gradient);
-  box-shadow: var(--shadow-accent);
-  color: var(--on-gradient);
+  padding-bottom: 2px;
+  background: linear-gradient(135deg, var(--go), var(--go-2));
+  box-shadow: var(--go-shadow);
+  color: var(--go-ink);
+  font-weight: 600;
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-gradient-hover);
-  color: var(--on-gradient);
+  background: linear-gradient(135deg, var(--go-hover), var(--go-hover-2));
+  color: var(--go-ink);
+}
+/* The game is honey in both themes: its skin sets --go and --go-edge, and these are worked out from them there. */
+.town-stage {
+  --go-2: var(--go);
+  --go-hover-2: var(--go-hover);
+  --go-shadow: inset 0 -3px 0 var(--go-edge), inset 0 0 0 1px light-dark(var(--go-edge), transparent);
 }
 
-/* Accent-tinted secondary action (e.g. "Nghe"). */
+/* Same fill as the plain button; kept for the places that ask for "the important second one" (usually "Nghe"). */
 .btn-soft {
   background: var(--accent-soft);
   box-shadow: none;
@@ -405,10 +451,13 @@ b {
   color: var(--accent);
 }
 
-/* Quiet action: no fill until hover. */
+/* Quiet action: words (and a muted icon), no fill until hover. */
 .btn-ghost {
   background: transparent;
   box-shadow: none;
+  color: var(--text);
+}
+.btn-ghost > svg:not([fill='currentColor']) {
   color: var(--text-muted);
 }
 .btn-ghost:hover:not(:disabled) {
@@ -421,8 +470,59 @@ b {
   background: var(--surface);
 }
 
+/* An action or a link as words (and a muted icon), without a button's box: "Gợi ý", "Hỏi AI", "Xem cả 8". 44px to press. */
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link-btn:hover:not(:disabled) {
+  color: var(--accent-hover);
+}
+.link-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.link-btn > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.link-btn.is-muted {
+  color: var(--text-muted);
+}
+
+/* The ▶ at the start of a row (PlayButton variant="bare"). */
+.play-bare {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.play-bare:hover {
+  background: var(--key);
+}
+
 .btn-danger {
-  background: var(--surface);
+  background: transparent;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 35%, transparent);
   color: var(--bad);
 }
@@ -432,17 +532,20 @@ b {
 }
 
 .btn-sm {
-  --btn-h: 32px;
+  --btn-h: 36px;
   gap: 6px;
   padding: 0 12px;
-  border-radius: 9px;
+  border-radius: 10px;
   font-size: var(--fs-sm);
 }
 .btn-lg {
-  --btn-h: 48px;
-  padding: 0 22px;
+  --btn-h: 56px;
+  padding: 0 26px;
   border-radius: var(--radius-md);
   font-size: var(--fs-md);
+}
+.btn-lg.btn-primary {
+  padding-bottom: 2px;
 }
 .btn-block {
   width: 100%;
@@ -455,6 +558,8 @@ b {
 
 /* ───────────────────────── Surfaces ───────────────────────── */
 
+/* A box around one thing that must be told apart from the page (a form, a notice, a picked item). The work of a screen
+   and a list of rows are never in one: they lie straight on the page. */
 .card {
   background: var(--surface);
   border: 1px solid var(--hairline);
@@ -496,7 +601,6 @@ b {
 a.tile:hover,
 button.tile:hover {
   background: var(--surface-2);
-  box-shadow: var(--shadow-md);
   color: var(--text);
 }
 
@@ -507,14 +611,14 @@ button.tile:hover {
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--accent-soft);
+  background: var(--surface-2);
   color: var(--text);
   font-size: var(--fs-sm);
   line-height: 1.55;
 }
 .callout > svg {
   margin-top: 2px;
-  color: var(--accent);
+  color: var(--text-muted);
 }
 .callout-warn {
   background: var(--warn-bg);
@@ -538,19 +642,23 @@ button.tile:hover {
 /* ───────────────────────── Page templates ───────────────────────── */
 
 /*
- * Every page root (the .stack-lg holding PageHeader) gets ONE template class:
- * - .page-browse: lists and grids (Pairs picker, Media library, Stats, Home). Full shell column (1240px).
- * - .page-focus: one task (exercise, lesson, decoder, settings, review, Drill in both views).
- *   Header + work share a centred 760px column.
- * A page whose sub-view changes template (picker → round) switches the class with the view.
+ * Every page OUTSIDE a session (the .stack-lg holding PageHeader) gets ONE template class:
+ * - .page-browse: lists and two-column pages (Pairs picker, Media library, Stats, Home): 1004px. The game's page
+ *   (.town-page) keeps the whole shell column.
+ * - .page-focus: one column of reading or settings: 760px.
+ * Both start at the same left edge, beside the sidebar: changing pages never moves the title.
+ * A round of practice is a session: <SessionScreen> (components/session), no menu, no template class.
  */
 .page-focus {
   width: 100%;
   max-width: 760px;
-  margin-inline: auto;
 }
 .page-browse {
   width: 100%;
+  max-width: 1004px;
+}
+.page-browse.town-page {
+  max-width: none;
 }
 
 /* ───────────────────────── Page header ───────────────────────── */
@@ -572,7 +680,7 @@ button.tile:hover {
   min-width: 0;
 }
 .page-head h1 {
-  font-size: var(--fs-2xl);
+  font-size: var(--fs-3xl);
 }
 /* Back link above the title (Lesson view, Media player): <PageHeader back={{ href, label }} />. */
 .page-head .page-head-back {
@@ -597,23 +705,36 @@ button.tile:hover {
 .page-head > .icon-tile {
   display: none;
 }
-@media (max-width: 599px) {
+/* Phone and tablet: there is no bar above the page; the title's row carries the menu button (MenuButton) at its end. */
+@media (max-width: 899px) {
   .page-head {
+    display: grid;
+    grid-template: 'text menu' auto 'act act' auto / minmax(0, 1fr) auto;
+    align-items: start;
     margin-bottom: var(--space-5);
   }
+  .page-head-text {
+    grid-area: text;
+    align-self: center;
+  }
+  .page-head-actions {
+    grid-area: act;
+  }
+  .page-head > .shell-tools {
+    grid-area: menu;
+  }
   .page-head h1 {
-    font-size: var(--fs-xl);
+    font-size: var(--fs-2xl);
   }
-  /* A short title with one ghost action ("Bộ lọc"): the action stays in the title's row, not in a row of its own. */
+  /* A short title with one quiet action ("Bộ lọc"): the action stays in the title's row. */
   .page-head-inline {
-    flex-wrap: nowrap;
-  }
-  .page-head-inline > .page-head-text {
-    flex-basis: 0;
+    grid-template: 'text act menu' auto / minmax(0, 1fr) auto auto;
   }
   .page-head-inline > .page-head-actions {
     flex-wrap: nowrap;
   }
+}
+@media (max-width: 599px) {
   /* Single-task screens: the work starts right under the title on a phone. */
   .page-focus .page-head-sub {
     display: none;
@@ -764,20 +885,17 @@ button.chip:hover {
 }
 
 /*
- * Option key: the number that picks a choice (components/OptionKey.tsx), a small muted circle at the start of the
+ * Option key: the number that picks a choice (components/OptionKey.tsx), a small muted figure at the start of the
  * option. Touch screens have no number keys, so it is hidden there.
  */
 .opt-key {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  background: var(--surface-3);
+  min-width: 10px;
   color: var(--text-muted);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -793,8 +911,8 @@ button.chip:hover {
 .textarea,
 .select {
   width: 100%;
-  min-height: 42px;
-  padding: 9px 14px;
+  min-height: 48px;
+  padding: 11px 14px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -822,7 +940,7 @@ button.chip:hover {
 .textarea:focus,
 .select:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--focus-ring-color);
   box-shadow: var(--focus-ring);
 }
 .input:disabled,
@@ -894,14 +1012,14 @@ input[type='radio'] {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(15 18 34 / 0.3);
+  background: var(--surface);
   transition: transform var(--dur) var(--ease);
 }
 .switch:checked {
-  background: var(--accent-gradient);
+  background: var(--accent);
 }
 .switch:checked::after {
+  background: var(--accent-contrast);
   transform: translateX(16px);
 }
 .switch:disabled {
@@ -919,7 +1037,7 @@ input[type='radio'] {
   max-width: 100%;
   padding: 3px;
   border-radius: 12px;
-  background: var(--track);
+  background: var(--key);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -949,7 +1067,7 @@ input[type='radio'] {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 34px;
+  min-height: 40px;
   padding: 0 14px;
   border: 0;
   border-radius: 9px;
@@ -974,12 +1092,9 @@ input[type='radio'] {
 .seg-btn[aria-pressed='true'],
 .seg-btn[aria-selected='true'],
 .seg-btn.is-active {
-  background: var(--surface-raised);
+  background: var(--seg-on);
   color: var(--text);
   font-weight: 600;
-  box-shadow:
-    0 0 0 1px var(--hairline),
-    var(--shadow-sm);
 }
 .seg-btn[aria-checked='true'] > .icon,
 .seg-btn[aria-pressed='true'] > .icon,
@@ -1012,7 +1127,7 @@ input[type='radio'] {
 
 .progress {
   display: block;
-  height: 8px;
+  height: 4px;
   border-radius: var(--radius-full);
   background: var(--track);
   overflow: hidden;
@@ -1021,7 +1136,7 @@ input[type='radio'] {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--progress-color, var(--accent-gradient));
+  background: var(--progress-color, var(--accent));
   transition: width 0.4s var(--ease);
 }
 .progress.is-done > span {
@@ -1055,7 +1170,7 @@ input[type='radio'] {
 /* ───────────────────────── Phenomenon tag ───────────────────────── */
 
 /*
- * <PhTag p="linking" />: neutral pill + 7px coloured dot. Only where the phenomenon IDENTIFIES ONE item (drill card,
+ * <PhTag p="linking" />: neutral pill + 8px coloured dot. Only where the phenomenon IDENTIFIES ONE item (drill card,
  * decoder details, results, why-wrong). Lists/grids show the label as plain muted text instead. Max one per item.
  */
 .ph-tag {
@@ -1084,8 +1199,8 @@ input[type='radio'] {
 .ph-dot {
   flex: none;
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--ph, var(--text-subtle));
 }
@@ -1179,6 +1294,15 @@ input[type='radio'] {
 .popover-trigger[aria-expanded='true'] {
   background: var(--accent-soft);
   color: var(--accent);
+}
+/* a word that opens a sheet has no box, open or not */
+.popover-trigger.link-btn[aria-expanded='true'] {
+  background: none;
+}
+/* On the dark theme a panel is lighter than the page: its lines and the track of a segmented control are set for it. */
+.popover-panel:not(.town-stage *) {
+  --border: light-dark(#dcd2c8, #3b4166);
+  --key: light-dark(#e6ddd3, #1b1f33);
 }
 .popover-panel {
   position: absolute;
@@ -1326,19 +1450,19 @@ input[type='radio'] {
  * no history yet. Summary: muted CircleHelp icon + a short label ("Cách chơi"). A chevron is drawn by CSS.
  */
 details.how {
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border-block: 1px solid var(--border);
+}
+details.how + details.how {
+  border-top: 0;
+  margin-top: calc(-1 * var(--space-6));
 }
 details.how > summary {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 52px;
-  padding: var(--space-4) var(--space-5);
-  border-radius: inherit;
-  font-weight: 600;
+  min-height: 54px;
+  padding: var(--space-2) 4px var(--space-2) 0;
+  font-weight: 500;
   cursor: pointer;
   list-style: none;
 }
@@ -1363,30 +1487,15 @@ details.how[open] > summary::after {
   transform: translateY(2px) rotate(-135deg);
 }
 details.how > summary:hover {
-  background: var(--surface-2);
-}
-details.how[open] > summary:hover {
-  background: transparent;
-}
-details.how > summary:focus-visible {
-  outline-offset: -2px;
+  color: var(--accent-hover);
 }
 details.how > :not(summary) {
   margin: 0;
-  padding: 0 var(--space-5) var(--space-5);
+  padding: 0 0 var(--space-5);
 }
 details.how p {
   max-width: var(--measure);
 }
-@media (max-width: 520px) {
-  details.how > summary {
-    padding: var(--space-4);
-  }
-  details.how > :not(summary) {
-    padding: 0 var(--space-4) var(--space-4);
-  }
-}
-
 /* ───────────────────────── Grid cards ───────────────────────── */
 
 /*
@@ -1438,7 +1547,6 @@ details.how p {
 a.item-card:hover,
 button.item-card:hover {
   background: var(--surface-2);
-  box-shadow: var(--shadow-md);
   color: var(--text);
 }
 .item-card[aria-pressed='true'],
@@ -1479,55 +1587,72 @@ button.item-card:hover {
 
 /*
  * <ul className="list-rows"> of .list-row (Lessons, Drill list, Shadowing list):
- * lead (neutral tile/icon) · body (title + ONE muted line) · max 1 badge on the title line · one trailing control.
+ * lead (a muted number or icon) · body (title + ONE muted line) · max 1 badge on the title line · one trailing control.
+ * Rows lie on the page with a line between them, no box around each.
  */
 .list-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .list-row {
+  position: relative;
+  z-index: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 56px;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  min-height: 62px;
+  padding: 11px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
   color: var(--text);
   font: inherit;
   text-align: left;
   text-decoration: none;
-  transition:
-    background-color var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease);
+}
+.list-rows > :first-child > .list-row,
+.list-rows > .list-row:first-child {
+  border-top: 0;
+}
+/* every row is a layer of its own: with its menu open it lies over the next rows and a phone's tab bar */
+.list-row:has(.popover-trigger[aria-expanded='true']) {
+  z-index: 62;
+}
+/* the fill of a pointed or chosen row reaches a little past the text on both sides */
+.list-row::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -12px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  transition: background-color var(--dur) var(--ease);
 }
 a.list-row:hover,
 button.list-row:hover {
-  background: var(--surface-2);
   color: var(--text);
 }
-.list-row.is-selected,
-.list-row[aria-current='true'] {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+a.list-row:hover::before,
+button.list-row:hover::before {
+  background: var(--surface-2);
+}
+.list-row.is-selected::before,
+.list-row[aria-current='true']::before {
+  background: var(--key);
 }
 .list-row-lead {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 36px;
+  min-width: 24px;
   height: 36px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
   color: var(--text-muted);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .list-row-body {
@@ -1540,7 +1665,7 @@ button.list-row:hover {
   gap: var(--space-2);
   min-width: 0;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 .list-row-text {
   min-width: 0;

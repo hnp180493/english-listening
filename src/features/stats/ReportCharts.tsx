@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import {
   bandCenter,
   barHeight,
+  barPath,
   barWidth,
   labelStride,
   linePoints,
@@ -14,6 +15,7 @@ import {
   minuteTicks,
   scaleY,
   showLabel,
+  valueLabelY,
   type ChartBox,
 } from './chartGeometry';
 import { tr } from '../../i18n';
@@ -52,6 +54,9 @@ function Frame({ label, height, children }: { label: string; height: number; chi
 /** Approximate width (px) of a 13px axis label. */
 const labelWidth = (text: string) => text.length * 7.4;
 
+/** Room one x label needs: the widest of them and a gap ("Sep 28" is wider than "28/09"). */
+const labelRoom = (labels: readonly string[]) => Math.max(0, ...labels.map((t) => labelWidth(tr(t)))) + 8;
+
 /**
  * x position and anchor of an axis label centred at `cx`, kept inside the drawing (the last label, "Nay", used
  * to be clipped at the right edge on a phone).
@@ -71,7 +76,10 @@ export interface BarDatum {
   current?: boolean;
 }
 
-/** Weekly listening minutes as bars, with an optional dashed goal line (its legend sits under the chart). */
+/** Up to this many bars each one carries its own number, so no axis is needed. */
+const LABELLED_BARS = 8;
+
+/** Listening minutes as bars, with an optional dashed goal line (its legend sits under the chart). */
 export function MinutesBarChart({
   data,
   max,
@@ -87,67 +95,60 @@ export function MinutesBarChart({
   label: string;
 }) {
   const height = 200;
+  const n = data.length;
+  const labelled = n <= LABELLED_BARS;
   return (
     <Frame label={label} height={height}>
       {(width) => {
-        const box: ChartBox = { width, height, left: 56, right: 8, top: 18, bottom: 28 };
-        const ticks = minuteTicks(Math.max(max, goal));
-        const top = ticks[ticks.length - 1];
-        const bw = barWidth(data.length, box);
-        const stride = labelStride(data.length, box);
-        const base = scaleY(0, 0, top, box);
-        const showValues = data.length <= 8 && width >= 320;
+        const box: ChartBox = labelled
+          ? { width, height, left: 0, right: 0, top: 26, bottom: 30 }
+          : { width, height, left: 56, right: 0, top: 12, bottom: 30 };
+        const ticks = labelled ? [] : minuteTicks(Math.max(max, goal));
+        const top = labelled ? Math.max(max, goal, 1) : ticks[ticks.length - 1];
+        const y = (v: number) => scaleY(v, 0, top, box);
+        const bw = labelled ? barWidth(n, box, 120, 0.84) : barWidth(n, box);
+        const step = (width - box.left - box.right) / Math.max(1, n);
+        const stride = labelStride(n, box, labelRoom(data.map((d) => d.label)));
+        const base = y(0);
+        const goalY = goal > 0 ? y(goal) : null;
         return (
           <>
             {ticks.map((t) => (
               <g key={t}>
-                <line className="rep-gridline" x1={box.left} x2={width - box.right} y1={scaleY(t, 0, top, box)} y2={scaleY(t, 0, top, box)} />
-                <text className="rep-axis" x={box.left - 8} y={scaleY(t, 0, top, box) + 4.5} textAnchor="end">
+                {t > 0 && <line className="rep-gridline" x1={box.left} x2={width} y1={y(t)} y2={y(t)} />}
+                <text className="rep-axis" x={box.left - 8} y={y(t) + 4.5} textAnchor="end">
                   {minuteTickLabel(t)}
                 </text>
               </g>
             ))}
+            {goalY !== null && <line className="rep-goal" x1={box.left} x2={width} y1={goalY} y2={goalY} />}
             {data.map((d, i) => {
               const h = barHeight(d.value, top, box);
-              const cx = bandCenter(i, data.length, box);
+              const cx = bandCenter(i, n, box);
+              const partialY = d.current && goalCurrent > 0 && goalCurrent < goal ? y(goalCurrent) : null;
+              const a = labelAnchor(d.label, cx, width, box.left);
               return (
                 <g key={d.key}>
-                  {h > 0 && (
-                    <rect className={'rep-bar' + (d.current ? ' is-current' : '')} x={cx - bw / 2} y={base - h} width={bw} height={h} rx={Math.min(4, bw / 2)}>
-                      <title>{d.title}</title>
-                    </rect>
-                  )}
-                  {showValues && d.value > 0 && (
-                    <text className="rep-value" x={cx} y={base - h - 6} textAnchor="middle">
+                  {h > 0 && <path className={'rep-bar' + (d.current ? ' is-current' : '')} d={barPath(cx, base, bw, h, Math.min(6, bw / 3))} />}
+                  {partialY !== null && <line className="rep-goal is-partial" x1={cx - bw / 2} x2={cx + bw / 2} y1={partialY} y2={partialY} />}
+                  {labelled && d.value > 0 && (
+                    <text className="rep-value" x={cx} y={valueLabelY(base - h, [goalY, partialY].filter((v): v is number => v !== null))} textAnchor="middle">
                       {minuteTickLabel(d.value)}
                     </text>
                   )}
-                  {showLabel(i, data.length, stride) &&
-                    (() => {
-                      const a = labelAnchor(d.label, cx, width, box.left);
-                      return (
-                        <text className={'rep-axis' + (d.current ? ' is-current' : '')} x={a.x} y={height - 8} textAnchor={a.anchor}>
-                          {d.label}
-                        </text>
-                      );
-                    })()}
-                  {d.current && goalCurrent > 0 && goalCurrent < goal && (
-                    <line
-                      className="rep-goal is-partial"
-                      x1={cx - bw / 2 - 4}
-                      x2={cx + bw / 2 + 4}
-                      y1={scaleY(goalCurrent, 0, top, box)}
-                      y2={scaleY(goalCurrent, 0, top, box)}
-                    >
-                      <title>Mục tiêu tính đến hôm nay</title>
-                    </line>
+                  {showLabel(i, n, stride) && (
+                    <text className={'rep-axis' + (d.current ? ' is-current' : '')} x={a.x} y={height - 8} textAnchor={a.anchor}>
+                      {d.label}
+                    </text>
                   )}
+                  {/* the whole band answers the pointer, also where the bar is low or there is none */}
+                  <rect className="rep-hit" x={cx - step / 2} y={0} width={step} height={height}>
+                    <title>{d.title}</title>
+                  </rect>
                 </g>
               );
             })}
-            {goal > 0 && (
-              <line className="rep-goal" x1={box.left} x2={width - box.right} y1={scaleY(goal, 0, top, box)} y2={scaleY(goal, 0, top, box)} />
-            )}
+            <line className="rep-base" x1={box.left} x2={width} y1={base} y2={base} />
           </>
         );
       }}
@@ -203,7 +204,7 @@ export function DotLineChart({
         const pts = linePoints(values, min, max, box);
         const segs = lineSegments(pts);
         const n = values.length;
-        const stride = labelStride(n, box);
+        const stride = labelStride(n, box, labelRoom(xLabels));
         const showValues = showValueLabels && pts.length <= 14 && width / Math.max(1, n) >= 26;
         const shown = (i: number) => (labelEnds ? i === 0 || i === n - 1 || ((n - 1 - i) % stride === 0 && i >= stride) : showLabel(i, n, stride));
         return (

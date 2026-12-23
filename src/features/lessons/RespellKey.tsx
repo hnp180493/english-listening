@@ -1,4 +1,4 @@
-import { CircleHelp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 
 /**
@@ -24,13 +24,13 @@ const KEY: readonly (readonly [string, string, string])[] = [
   ['eer · eər', '/ɪr/ · /ɛr/', 'neer = near, heər = hair'],
 ];
 
-/** A closed "how to read this" box above the first word table of a section. */
+/** A closed "how to read this" above the first word table of a part. */
 export default function RespellKey() {
   return (
-    <details className="how lessons-respell-key">
-      <summary>
-        <Icon icon={CircleHelp} size={18} />
+    <details className="lessons-respell-key">
+      <summary className="link-btn is-muted">
         Đọc cột cách đọc thế nào?
+        <Icon icon={ChevronDown} size={18} />
       </summary>
       <p>
         Sau chữ <b>đọc</b> là cách đọc của từ, viết lại bằng chữ cái. Mỗi âm luôn được viết một kiểu:

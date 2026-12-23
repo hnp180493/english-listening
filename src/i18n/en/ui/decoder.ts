@@ -107,7 +107,6 @@ const decoder: Record<string, string> = {
   'Không sao chép tự động được. Hãy sao chép liên kết dưới đây:': 'Couldn\'t copy it automatically. Copy the link below:',
   'Nghe như: {}. {} biến âm.': 'Sounds like: {0}. {1} {1|sound change|sound changes}.',
   'Không tìm thấy từ tiếng Anh nào để phân tích.': 'No English words found to analyse.',
-  'Dán một câu tiếng Anh, xem người bản xứ thực sự nói thế nào.': 'Paste an English sentence and see how native speakers really say it.',
   'Nhập câu': 'Enter a sentence',
   'Nhập câu tiếng Anh…': 'Type an English sentence…',
   'Xóa câu': 'Clear the sentence',
@@ -119,11 +118,8 @@ const decoder: Record<string, string> = {
   'Chia sẻ liên kết': 'Share link',
   'Sao chép liên kết mở đúng câu này': 'Copy a link that opens this sentence',
   'Câu này khá rõ, không có biến âm đáng chú ý.': 'This sentence is fairly clear, with no sound changes worth noting.',
-  'Chi tiết ·': 'Details ·',
-  'biến âm': '{#|sound change|sound changes}',
   'Luyện tiếp với câu này': 'Keep practising this sentence',
   'Thêm vào “Câu của tôi” rồi mở phần Chép chính tả': 'Add it to “My sentences” and open Dictation',
-  'Chép chính tả câu này': 'Dictate this sentence',
   'Nghe rồi nói theo, ghi âm để so sánh': 'Listen, then say it after the voice and record yourself to compare',
   'Liên kết chia sẻ': 'Link to share',
   'Không tìm thấy từ tiếng Anh nào để phân tích. Hãy thử một câu khác.': 'No English words found to analyse. Try another sentence.',
@@ -132,6 +128,9 @@ const decoder: Record<string, string> = {
   'Dán một câu tiếng Anh, xem khi nói nhanh nó được nối âm thế nào.': 'Paste an English sentence and see how its sounds link up when said fast.',
   'Kết quả giải mã': 'Decoding result',
   'Trong \'{}\', âm /t/ đứng ngay sau /n/ và trước âm tiết không nhấn, nên giọng Mỹ nói nhanh hay nuốt mất /t/: nghe thành \'{}\'.': 'In \'{0}\', the /t/ comes right after /n/ and before an unstressed syllable, so fast American speech often drops the /t/: it sounds like \'{1}\'.',
+  'Nghe câu {}': 'Listen to sentence {0}',
+  '{} biến âm': '{0} {0|sound change|sound changes}',
+  'Chép câu này': 'Type this sentence',
 };
 
 export default decoder;

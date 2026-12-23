@@ -2,18 +2,9 @@
 
 import { align, extraAnswerTokens } from '../../core/dictation/align';
 import { classify, type ClassifyResult } from '../../core/dictation/classify';
+import { buildDiff, type DiffUnit } from '../../core/dictation/diff';
 import { splitWords } from '../../core/dictation/normalize';
 import type { Annotation, DecodeResult, Phenomenon } from '../../core/types';
-
-export type WordStatus = 'ok' | 'miss' | 'plain';
-
-export interface WordMark {
-  index: number; // token index in the decode result
-  raw: string; // as written
-  status: WordStatus; // plain = punctuation-only token, not scored
-  heard?: string; // what the recognizer heard instead (substitution)
-  phenomena: Phenomenon[]; // connected-speech spots covering this word (only for misses)
-}
 
 export interface ShadowFeedback {
   heard: string; // the transcript as recognised
@@ -21,7 +12,7 @@ export interface ShadowFeedback {
   percent: number;
   matched: number;
   total: number;
-  words: WordMark[];
+  units: DiffUnit[]; // the sentence with what was heard instead, for the marks over it
   extra: string[]; // words heard that are not in the sentence
   classified: ClassifyResult;
   missedAnnotations: Annotation[]; // connected-speech spots where words were missed, in sentence order
@@ -76,20 +67,8 @@ function evaluateOne(result: DecodeResult, transcript: string, answerRaw: string
   const al = align(targetRaw, answerRaw);
   const classified = classify(result, al.ops, answerRaw, targetRaw);
 
-  const errByIndex = new Map(classified.errors.map((e) => [e.targetIndex, e]));
-  const words: WordMark[] = result.tokens.map((t) => {
-    const e = errByIndex.get(t.index);
-    if (e) {
-      return {
-        index: t.index,
-        raw: t.raw,
-        status: 'miss',
-        ...(e.kind === 'sub' && e.answerWord ? { heard: e.answerWord } : {}),
-        phenomena: e.phenomena,
-      };
-    }
-    return { index: t.index, raw: t.raw, status: HAS_WORD.test(t.raw) ? 'ok' : 'plain', phenomena: [] };
-  });
+  // the recognizer spells for the learner: a near spelling that counts as right is no slip of theirs, so no mark
+  const units = buildDiff(targetRaw, answerRaw, al.ops).map((u): DiffUnit => (u.kind === 'typo' ? { kind: 'ok', targetIndex: u.targetIndex, target: u.target } : u));
 
   const extraIdx = [...extraAnswerTokens(al.ops)].sort((a, b) => a - b);
   const extra = extraIdx.map((i) => answerRaw[i]).filter((w): w is string => !!w);
@@ -107,7 +86,7 @@ function evaluateOne(result: DecodeResult, transcript: string, answerRaw: string
     percent: Math.round(score * 100),
     matched: al.matched,
     total: al.total,
-    words,
+    units,
     extra,
     classified,
     missedAnnotations,
@@ -122,9 +101,9 @@ export function scoreVerdict(percent: number): { tone: Tone; title: string; deta
   if (percent >= 90)
     return { tone: 'ok', title: 'Rất tốt!', detail: 'Máy nhận ra gần như trọn câu. Thử nói ở tốc độ 1.0× và nối âm mượt hơn nữa.' };
   if (percent >= 70)
-    return { tone: 'ok', title: 'Khá tốt', detail: 'Phần lớn câu đã rõ. Nghe lại những chỗ màu đỏ rồi nói lại một lần nữa.' };
+    return { tone: 'ok', title: 'Khá tốt', detail: 'Phần lớn câu đã rõ. Nghe lại những từ máy nghe sai, rồi nói lại một lần nữa.' };
   if (percent >= 40)
-    return { tone: 'warn', title: 'Tạm được', detail: 'Một số cụm chưa rõ. Dùng chế độ “Từng cụm” để luyện từng đoạn ngắn trước.' };
+    return { tone: 'warn', title: 'Tạm được', detail: 'Một số cụm chưa rõ. Dùng “Luyện từng cụm” để tập từng đoạn ngắn trước.' };
   return {
     tone: 'bad',
     title: 'Chưa nghe rõ',

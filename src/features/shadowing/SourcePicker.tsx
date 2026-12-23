@@ -1,16 +1,16 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronRight, Lightbulb, Play, Search, SearchX, TriangleAlert } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ChevronRight, Play, Search } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import LoadMore from '../../components/LoadMore';
 import { looksVietnamese, sanitizeCustom } from '../../core/dictation/custom';
 import { navigate } from '../../core/nav';
 import { KEYS, loadJSON } from '../../core/storage';
 import type { Level } from '../../core/types';
 import { CHUNKS } from '../../data/chunks';
 import { SENTENCES } from '../../data/sentences';
-import { CUSTOM_EXAMPLES, MAX_CUSTOM_LENGTH, cleanCustomText, filterChunks, filterSentences, type ShadowSource } from './sources';
+import { CUSTOM_EXAMPLES, MAX_CUSTOM_LENGTH, cleanCustomText, filterChunks, filterSentences } from './sources';
 import { customItemId, recentCustom, toPercent, type ShadowState } from './store';
 import { tl } from '../../i18n';
-import LoadMore from '../../components/LoadMore';
 
 /** Sentences the learner added in "Chép chính tả" (newest first), minus ones listed elsewhere. */
 function loadDictationCustom(exclude: ReadonlySet<string>, limit: number): { id: string; text: string; vi: string }[] {
@@ -43,65 +43,70 @@ const LEVELS: { id: Level | 0; label: string }[] = [
 /** Rows rendered at first, and added by each "Xem thêm". */
 const PAGE = 20;
 
+/** What the list was showing: leaving a sentence (×) comes back to the same list, not to its start. */
+let last: { tab: Tab; level: Level | 0; query: string; chunkQuery: string; custom: string } = { tab: 'sentences', level: 0, query: '', chunkQuery: '', custom: '' };
 
-function tabFor(source: ShadowSource | null): Tab {
-  if (!source) return 'sentences';
-  return source.kind === 'chunk' ? 'chunks' : source.kind === 'custom' ? 'custom' : 'sentences';
-}
-
-/** Best score as plain muted text right after the title ("82%"); nothing before the first take. */
-function Best({ history, id }: { history: ShadowState; id: string }) {
-  const item = history[id];
-  if (!item) return null;
-  const p = toPercent(item.best);
+function Row({ text, sub, subLang, best, onClick }: { text: ReactNode; sub?: string; subLang?: 'en'; best?: ReactNode; onClick: () => void }) {
   return (
-    <span className="meta shadow-best" title={tl`Cao nhất ${p}% · ${item.total} lần`}>
-      {p}%
-    </span>
+    <li>
+      <button type="button" className="list-row shadow-row" onClick={onClick}>
+        <span className="list-row-body">
+          <span className="shadow-row-text" lang="en">
+            {text}
+          </span>
+          {sub && (
+            <span className="shadow-row-sub" lang={subLang}>
+              {sub}
+            </span>
+          )}
+        </span>
+        <span className="list-row-end">
+          {best}
+          <Icon icon={ChevronRight} />
+        </span>
+      </button>
+    </li>
   );
 }
 
-/** How many rows to render: a page, grown by "Xem thêm", and always enough to include the open item. */
-function shownCount(limit: number, ids: readonly string[], selectedId: string | null): number {
-  const at = selectedId ? ids.indexOf(selectedId) : -1;
-  return Math.max(limit, at + 1);
+function SearchField({ id, label, placeholder, value, onChange }: { id: string; label: string; placeholder: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="shadow-search">
+      <Icon icon={Search} size={18} />
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <input id={id} type="search" className="input" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} />
+    </div>
+  );
 }
 
-interface SourcePickerProps {
-  source: ShadowSource | null;
-  history: ShadowState;
-  /** Visible right now (the list is kept mounted while folded away). Unused since the list has no scroll box. */
-  open: boolean;
-  /** Called on every pick, so the page can fold the list even when the source does not change. */
-  onPick?: () => void;
+function NoMatch({ text, onClear, clear }: { text: string; onClear?: () => void; clear: string }) {
+  return (
+    <div className="shadow-empty">
+      <p>{text}</p>
+      {onClear && (
+        <button type="button" className="link-btn" onClick={onClear}>
+          {clear}
+        </button>
+      )}
+    </div>
+  );
 }
 
-export default function SourcePicker({ source, history, onPick }: SourcePickerProps) {
-  // Picking the item that is already open changes no hash (no hashchange), so the page
-  // could not tell; tell it directly.
-  const pick = (params: { id: string } | { text: string }) => {
-    onPick?.();
-    navigate('shadowing', params);
-  };
+export default function SourcePicker({ history }: { history: ShadowState }) {
+  const pick = (params: { id: string } | { text: string }) => navigate('shadowing', params);
   const uid = useId();
-  const [tab, setTab] = useState<Tab>(() => tabFor(source));
-  const [level, setLevel] = useState<Level | 0>(() => source?.level ?? 0);
-  const [query, setQuery] = useState('');
-  const [chunkQuery, setChunkQuery] = useState('');
-  const [custom, setCustom] = useState(() => (source?.kind === 'custom' ? source.text : ''));
+  const [tab, setTab] = useState<Tab>(last.tab);
+  const [level, setLevel] = useState<Level | 0>(last.level);
+  const [query, setQuery] = useState(last.query);
+  const [chunkQuery, setChunkQuery] = useState(last.chunkQuery);
+  const [custom, setCustom] = useState(last.custom);
   const [limit, setLimit] = useState(PAGE);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const selectedId = source && source.kind !== 'custom' ? source.itemId : null;
-
-  // Follow route changes (e.g. "Câu tiếp" or a link from another page).
-  const [prevSource, setPrevSource] = useState(source);
-  if (prevSource !== source) {
-    setPrevSource(source);
-    if (source && source.kind !== prevSource?.kind) setTab(tabFor(source));
-    if (source?.kind === 'custom') setCustom(source.text);
-    if (source?.kind === 'sentence' && source.level && level !== 0 && level !== source.level) setLevel(source.level);
-  }
+  useEffect(() => {
+    last = { tab, level, query, chunkQuery, custom };
+  }, [tab, level, query, chunkQuery, custom]);
 
   const sentences = useMemo(() => filterSentences(SENTENCES, { level, query }), [level, query]);
   const chunks = useMemo(() => filterChunks(CHUNKS, chunkQuery), [chunkQuery]);
@@ -113,8 +118,6 @@ export default function SourcePicker({ source, history, onPick }: SourcePickerPr
     setLastListKey(listKey);
     setLimit(PAGE);
   }
-  const sentenceCount = shownCount(limit, sentences.map((x) => x.id), selectedId);
-  const chunkCount = shownCount(limit, chunks.map((x) => x.id), selectedId);
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     let next = -1;
@@ -128,6 +131,18 @@ export default function SourcePicker({ source, history, onPick }: SourcePickerPr
     tabRefs.current[next]?.focus();
   };
 
+  /** Best score at the end of a row ("82%"); nothing before the first take. */
+  const best = (id: string): ReactNode => {
+    const item = history[id];
+    if (!item) return null;
+    const p = toPercent(item.best);
+    return (
+      <span className="meta" title={tl`Cao nhất ${p}% · ${item.total} lần`}>
+        {p}%
+      </span>
+    );
+  };
+
   const cleanedCustom = cleanCustomText(custom);
   const customOk = /[a-zA-Z]/.test(cleanedCustom);
   const customVi = customOk && looksVietnamese(cleanedCustom);
@@ -138,8 +153,8 @@ export default function SourcePicker({ source, history, onPick }: SourcePickerPr
   };
 
   return (
-    <section className="card shadow-picker" aria-label="Chọn câu để luyện">
-      <h2 className="shadow-h2 shadow-picker-title">Chọn câu</h2>
+    <section aria-label="Chọn câu để luyện">
+      <h2 className="section-title">Chọn câu</h2>
       <div className="seg shadow-tabs" role="tablist" aria-label="Nguồn câu">
         {TABS.map((t, i) => (
           <button
@@ -153,7 +168,7 @@ export default function SourcePicker({ source, history, onPick }: SourcePickerPr
             aria-controls={`${uid}-panel-${t.id}`}
             aria-selected={tab === t.id}
             tabIndex={tab === t.id ? 0 : -1}
-            className="seg-btn shadow-tab"
+            className="seg-btn"
             onClick={() => setTab(t.id)}
             onKeyDown={(e) => onTabKey(e, i)}
           >
@@ -163,30 +178,10 @@ export default function SourcePicker({ source, history, onPick }: SourcePickerPr
       </div>
 
       {tab === 'sentences' && (
-        <div role="tabpanel" id={`${uid}-panel-sentences`} aria-labelledby={`${uid}-tab-sentences`} className="shadow-tabpanel">
-          <div className="toolbar shadow-filters">
-            <div className="toolbar-grow shadow-search-wrap">
-              <Icon icon={Search} size={16} className="shadow-search-icon" />
-              <label className="sr-only" htmlFor={`${uid}-q`}>
-                Tìm câu
-              </label>
-              <input
-                id={`${uid}-q`}
-                type="search"
-                className="input shadow-search"
-                placeholder="Tìm câu, nghĩa, chủ đề…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </div>
-            <select
-              className="select shadow-level"
-              aria-label="Lọc theo độ khó"
-              value={level}
-              onChange={(e) => setLevel(Number(e.target.value) as Level | 0)}
-            >
+        <div role="tabpanel" id={`${uid}-panel-sentences`} aria-labelledby={`${uid}-tab-sentences`}>
+          <div className="shadow-filters">
+            <SearchField id={`${uid}-q`} label="Tìm câu" placeholder="Tìm câu, nghĩa, chủ đề…" value={query} onChange={setQuery} />
+            <select className="select shadow-level" aria-label="Lọc theo độ khó" value={level} onChange={(e) => setLevel(Number(e.target.value) as Level | 0)}>
               {LEVELS.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.label}
@@ -195,130 +190,70 @@ export default function SourcePicker({ source, history, onPick }: SourcePickerPr
             </select>
           </div>
           {sentences.length === 0 ? (
-            <div className="shadow-empty">
-              <Icon icon={SearchX} size={22} className="shadow-empty-icon" />
-              <p>Không có câu nào khớp “{query}”.</p>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => {
-                  setQuery('');
-                  setLevel(0);
-                }}
-              >
-                Xóa bộ lọc
-              </button>
-            </div>
+            <NoMatch
+              text={tl`Không có câu nào khớp “${query}”.`}
+              clear="Xóa bộ lọc"
+              onClear={() => {
+                setQuery('');
+                setLevel(0);
+              }}
+            />
           ) : (
-            <ul className="shadow-list">
-              {sentences.slice(0, sentenceCount).map((s) => {
-                const on = s.id === selectedId;
-                return (
-                  <li key={s.id} data-id={s.id}>
-                    <button
-                      type="button"
-                      className={'shadow-item' + (on ? ' is-on' : '')}
-                      aria-current={on ? 'true' : undefined}
-                      onClick={() => pick({ id: s.id })}
-                    >
-                      <span className="shadow-item-body">
-                        <span className="shadow-item-line">
-                          <span className="shadow-item-text" lang="en">
-                            {s.text}
-                          </span>
-                          <Best history={history} id={s.id} />
-                        </span>
-                        <span className="shadow-item-vi">{s.vi}</span>
-                      </span>
-                      <Icon icon={ChevronRight} size={18} className="shadow-item-end" />
-                    </button>
-                  </li>
-                );
-              })}
+            <ul className="list-rows">
+              {sentences.slice(0, limit).map((s) => (
+                <Row key={s.id} text={s.text} sub={s.vi} best={best(s.id)} onClick={() => pick({ id: s.id })} />
+              ))}
             </ul>
           )}
-          {sentences.length > sentenceCount && (
-            <LoadMore onMore={() => setLimit((n) => n + PAGE)} count={sentenceCount} />
-          )}
+          {sentences.length > limit && <LoadMore onMore={() => setLimit((n) => n + PAGE)} count={limit} />}
         </div>
       )}
 
       {tab === 'chunks' && (
-        <div role="tabpanel" id={`${uid}-panel-chunks`} aria-labelledby={`${uid}-tab-chunks`} className="shadow-tabpanel">
-          <div className="shadow-search-wrap">
-            <Icon icon={Search} size={16} className="shadow-search-icon" />
-            <label className="sr-only" htmlFor={`${uid}-cq`}>
-              Tìm cụm từ
-            </label>
-            <input
-              id={`${uid}-cq`}
-              type="search"
-              className="input shadow-search"
-              placeholder="Tìm: gonna, want to, muốn…"
-              value={chunkQuery}
-              onChange={(e) => setChunkQuery(e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
+        <div role="tabpanel" id={`${uid}-panel-chunks`} aria-labelledby={`${uid}-tab-chunks`}>
+          <div className="shadow-filters">
+            <SearchField id={`${uid}-cq`} label="Tìm cụm từ" placeholder="Tìm: gonna, want to, muốn…" value={chunkQuery} onChange={setChunkQuery} />
           </div>
           {chunks.length === 0 ? (
-            <div className="shadow-empty">
-              <Icon icon={SearchX} size={22} className="shadow-empty-icon" />
-              <p>{CHUNKS.length === 0 ? 'Chưa có cụm từ nào.' : tl`Không có cụm nào khớp “${chunkQuery}”.`}</p>
-              {chunkQuery && (
-                <button type="button" className="btn btn-sm" onClick={() => setChunkQuery('')}>
-                  Xóa tìm kiếm
-                </button>
-              )}
-            </div>
+            <NoMatch
+              text={CHUNKS.length === 0 ? 'Chưa có cụm từ nào.' : tl`Không có cụm nào khớp “${chunkQuery}”.`}
+              clear="Xóa tìm kiếm"
+              onClear={chunkQuery ? () => setChunkQuery('') : undefined}
+            />
           ) : (
-            <ul className="shadow-list">
-              {chunks.slice(0, chunkCount).map((c) => {
-                const on = c.id === selectedId;
-                return (
-                  <li key={c.id} data-id={c.id}>
-                    <button
-                      type="button"
-                      className={'shadow-item' + (on ? ' is-on' : '')}
-                      aria-current={on ? 'true' : undefined}
-                      onClick={() => pick({ id: c.id })}
-                    >
-                      <span className="shadow-item-body">
-                        <span className="shadow-item-line">
-                          <span className="shadow-item-text" lang="en">
-                            {c.written}
-                            <span className="respell-sep" aria-hidden="true">
-                              →
-                            </span>
-                            <span className="respell">{c.spoken}</span>
-                          </span>
-                          <Best history={history} id={c.id} />
-                        </span>
-                        <span className="shadow-item-vi" lang="en">
-                          {c.example}
-                        </span>
+            <ul className="list-rows">
+              {chunks.slice(0, limit).map((c) => (
+                <Row
+                  key={c.id}
+                  text={
+                    <>
+                      {c.written}
+                      <span className="respell-sep" aria-hidden="true">
+                        →
                       </span>
-                      <Icon icon={ChevronRight} size={18} className="shadow-item-end" />
-                    </button>
-                  </li>
-                );
-              })}
+                      <span className="respell">{c.spoken}</span>
+                    </>
+                  }
+                  sub={c.example}
+                  subLang="en"
+                  best={best(c.id)}
+                  onClick={() => pick({ id: c.id })}
+                />
+              ))}
             </ul>
           )}
-          {chunks.length > chunkCount && (
-            <LoadMore onMore={() => setLimit((n) => n + PAGE)} count={chunkCount} />
-          )}
+          {chunks.length > limit && <LoadMore onMore={() => setLimit((n) => n + PAGE)} count={limit} />}
         </div>
       )}
 
       {tab === 'custom' && (
-        <div role="tabpanel" id={`${uid}-panel-custom`} aria-labelledby={`${uid}-tab-custom`} className="shadow-tabpanel">
+        <div role="tabpanel" id={`${uid}-panel-custom`} aria-labelledby={`${uid}-tab-custom`} className="shadow-own">
           <label htmlFor={`${uid}-custom`} className="field-label">
             Câu tiếng Anh bạn muốn luyện nói
           </label>
           <textarea
             id={`${uid}-custom`}
-            className="textarea shadow-custom"
+            className="textarea"
             rows={3}
             maxLength={MAX_CUSTOM_LENGTH}
             value={custom}
@@ -330,96 +265,66 @@ export default function SourcePicker({ source, history, onPick }: SourcePickerPr
               }
             }}
             placeholder="Ví dụ: I'm going to grab a cup of coffee."
+            aria-describedby={`${uid}-tip`}
             spellCheck={false}
             autoCapitalize="off"
             lang="en"
           />
-          <div className="row shadow-custom-actions">
-            <button
-              type="button"
-              className="btn btn-soft"
-              onClick={submitCustom}
-              disabled={!customOk || customVi}
-              aria-keyshortcuts="Control+Enter"
-              title="Luyện câu này (Ctrl + Enter)"
-            >
+          {custom.trim() && !customOk ? (
+            <p id={`${uid}-tip`} className="shadow-own-bad" role="alert">
+              Hãy nhập một câu tiếng Anh (có chữ cái).
+            </p>
+          ) : customVi ? (
+            <p id={`${uid}-tip`} className="shadow-own-bad" role="alert">
+              Câu này có vẻ là tiếng Việt. Máy đọc mẫu và chấm điểm bằng tiếng Anh, nên hãy nhập câu tiếng Anh.
+            </p>
+          ) : (
+            <p id={`${uid}-tip`} className="meta">
+              Chép một câu từ phim, podcast hay bài hát bạn thích. Câu 5–12 từ luyện hiệu quả nhất.
+            </p>
+          )}
+          <div className="shadow-own-do">
+            <button type="button" className="btn" onClick={submitCustom} disabled={!customOk || customVi} aria-keyshortcuts="Control+Enter" title="Luyện câu này (Ctrl + Enter)">
               <Icon icon={Play} size={15} fill="currentColor" strokeWidth={1.5} />
               Luyện câu này
             </button>
-            <span className="meta">
-              {custom.length}/{MAX_CUSTOM_LENGTH}
-            </span>
+            {custom.length > 0 && (
+              <span className="meta">
+                {custom.length}/{MAX_CUSTOM_LENGTH}
+              </span>
+            )}
           </div>
-          {custom.trim() && !customOk && (
-            <p className="callout callout-warn">
-              <Icon icon={TriangleAlert} size={16} />
-              <span>Hãy nhập một câu tiếng Anh (có chữ cái).</span>
-            </p>
-          )}
-          {customVi && (
-            <p className="callout callout-warn">
-              <Icon icon={TriangleAlert} size={16} />
-              <span>Câu này có vẻ là tiếng Việt. Máy đọc mẫu và chấm điểm bằng tiếng Anh, nên hãy nhập câu tiếng Anh.</span>
-            </p>
-          )}
+
           {recent.length > 0 && (
-            <div className="shadow-mine">
-              <h3 className="shadow-h4">Câu bạn tự nhập gần đây</h3>
-              <ul className="shadow-mine-list">
-                {recent.map((r) => {
-                  const on = source?.itemId === r.id;
-                  return (
-                    <li key={r.id}>
-                      <button
-                        type="button"
-                        className={'shadow-item' + (on ? ' is-on' : '')}
-                        aria-current={on ? 'true' : undefined}
-                        onClick={() => pick({ text: r.text })}
-                      >
-                        <span className="shadow-item-line">
-                          <span className="shadow-item-text shadow-item-text--sm" lang="en">
-                            {r.text}
-                          </span>
-                          <Best history={history} id={r.id} />
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-          {mine.length > 0 && (
-            <div className="shadow-mine">
-              <h3 className="shadow-h4">Câu của tôi (từ Chép chính tả)</h3>
-              <ul className="shadow-mine-list">
-                {mine.map((c) => (
-                  <li key={c.id}>
-                    <button type="button" className="shadow-item" onClick={() => pick({ text: c.text })}>
-                      <span className="shadow-item-text shadow-item-text--sm" lang="en">
-                        {c.text}
-                      </span>
-                      {c.vi && <span className="shadow-item-vi">{c.vi}</span>}
-                    </button>
-                  </li>
+            <>
+              <h3 className="shadow-own-h">Câu bạn tự nhập gần đây</h3>
+              <ul className="list-rows">
+                {recent.map((r) => (
+                  <Row key={r.id} text={r.text} best={best(r.id)} onClick={() => pick({ text: r.text })} />
                 ))}
               </ul>
-            </div>
+            </>
           )}
-          <div className="shadow-mine">
-            <h3 className="shadow-h4">Gợi ý: bấm để điền</h3>
-            <div className="shadow-examples">
-              {CUSTOM_EXAMPLES.map((ex) => (
-                <button key={ex} type="button" className="shadow-example" lang="en" onClick={() => setCustom(ex)}>
+          {mine.length > 0 && (
+            <>
+              <h3 className="shadow-own-h">Câu của tôi (từ Chép chính tả)</h3>
+              <ul className="list-rows">
+                {mine.map((c) => (
+                  <Row key={c.id} text={c.text} sub={c.vi || undefined} onClick={() => pick({ text: c.text })} />
+                ))}
+              </ul>
+            </>
+          )}
+          <h3 className="shadow-own-h">Gợi ý: bấm để điền</h3>
+          <ul className="shadow-examples">
+            {CUSTOM_EXAMPLES.map((ex) => (
+              <li key={ex}>
+                <button type="button" className="link-btn" lang="en" onClick={() => setCustom(ex)}>
                   {ex}
                 </button>
-              ))}
-            </div>
-          </div>
-          <p className="callout shadow-tip">
-            <Icon icon={Lightbulb} size={16} />
-            <span>Chép một câu từ phim, podcast hay bài hát bạn thích. Câu 5–12 từ luyện hiệu quả nhất.</span>
-          </p>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>

@@ -4,6 +4,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PageHeader from '../../components/PageHeader';
+import { focusPageHeading } from '../../components/shellFocus';
+import SessionScreen from '../../components/session/SessionScreen';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import type { ShortcutAction } from '../../core/shortcuts';
 import {
@@ -26,11 +28,11 @@ import { BENCHMARK_FORMS } from '../../data/benchmark';
 import { CHECKUP_POOL } from '../../data/benchmarkPool';
 import { testVoiceLabel } from './useCheckupAudio';
 import CheckupIntro from './CheckupIntro';
-import { beginTest, formOfTest, newTest, noteVoice, resumeDraft, type TestState } from './checkupModel';
+import { beginTest, formOfTest, itemsDone, newTest, noteVoice, resumeDraft, stepLabel, type TestState } from './checkupModel';
 import CheckupResultView from './CheckupResultView';
 import CheckupTest from './CheckupTest';
 import { useVoiceName } from './useCheckupAudio';
-import '../dictation/dictation.css'; // DiffView / Meaning on the result screen
+import '../dictation/dictation.css'; // CheckedSentence on the result screen
 import './checkup.css';
 
 type View = { kind: 'intro' } | { kind: 'test'; resumed: boolean } | { kind: 'result'; id: string; justFinished: boolean; saveFailed: boolean };
@@ -52,6 +54,7 @@ export default function CheckupPage() {
   const results = useCheckups();
   const voiceName = useVoiceName();
   const [init] = useState(initial);
+  // a test in progress: kept while it is paused (× in the test), until it is handed in or given up
   const [test, setTest] = useState<TestState | null>(init.test);
   // Latest test state for callbacks that arrive after an await (the voice that actually spoke).
   const testRef = useRef<TestState | null>(init.test);
@@ -59,6 +62,7 @@ export default function CheckupPage() {
   // The just-finished result, in case storage refused it and the store does not list it.
   const [local, setLocal] = useState<CheckupResult | null>(null);
 
+  const pageRef = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -66,6 +70,8 @@ export default function CheckupPage() {
       return;
     }
     window.scrollTo({ top: 0 });
+    // the button that led here is gone (the test puts the focus itself)
+    if (view.kind !== 'test') focusPageHeading(pageRef.current);
   }, [view.kind]);
 
   const update = useCallback((next: TestState) => {
@@ -134,10 +140,16 @@ export default function CheckupPage() {
 
   if (view.kind === 'test' && test && form) {
     return (
-      <div className="stack-lg page-focus ck-page">
-        <PageHeader title="Kiểm tra định kỳ" subtitle="Bài nghe để đo tiến bộ." help={<ShortcutsHelp shared={SHARED} items={SHORTCUTS} />} />
-        <CheckupTest form={form} state={test} resumed={view.resumed} onChange={update} onVoice={voiceHeard} onFinish={finish} onAbandon={abandon} />
-      </div>
+      <SessionScreen
+        title="Kiểm tra định kỳ"
+        onExit={() => setView({ kind: 'intro' })}
+        exitLabel="Tạm dừng"
+        steps={{ total: form.sentences.length + form.questions.length, done: itemsDone(test, form) }}
+        count={<span aria-live="polite">{stepLabel(test, form)}</span>}
+        help={<ShortcutsHelp look="text" shared={SHARED} items={SHORTCUTS} />}
+      >
+        <CheckupTest form={form} state={test} resumed={view.resumed} onChange={update} onVoice={voiceHeard} onFinish={finish} />
+      </SessionScreen>
     );
   }
 
@@ -146,7 +158,7 @@ export default function CheckupPage() {
     if (result) {
       const list = results.some((r) => r.id === result.id) ? results : [...results, result];
       return (
-        <div className="stack-lg page-focus ck-page">
+        <div className="stack-lg page-browse ck-page" ref={pageRef}>
           <PageHeader title="Kết quả kiểm tra" subtitle="Điểm 0–100: 60% chép chính tả, 40% nghe hiểu." />
           <CheckupResultView
             result={result}
@@ -162,13 +174,16 @@ export default function CheckupPage() {
   }
 
   return (
-    <div className="stack-lg page-focus ck-page">
+    <div className="stack-lg page-focus ck-page" ref={pageRef}>
       <PageHeader title="Kiểm tra định kỳ" subtitle="Bài nghe để đo tiến bộ." />
       <CheckupIntro
         form={upcoming}
+        paused={test && form ? { form, state: test } : null}
         results={results}
         voiceName={testVoiceLabel(voiceName, upcoming.id === DRAWN_FORM)}
         onStart={start}
+        onResume={() => setView({ kind: 'test', resumed: false })}
+        onAbandon={abandon}
         onShowResult={(id) => setView({ kind: 'result', id, justFinished: false, saveFailed: false })}
       />
     </div>

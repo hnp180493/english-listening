@@ -1,21 +1,14 @@
 import { useState } from 'react';
-import { AudioLines, ChevronRight, Languages, Shapes, SpellCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { ChevronRight, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import PageHeader from '../../components/PageHeader';
-import { activeCourse, lastLessonAttemptId, loadLessonProgress, type CourseId } from '../../core/lessons';
+import MenuButton from '../../components/MenuButton';
+import { activeCourse, lastLessonAttemptId, loadLessonProgress } from '../../core/lessons';
 import { hrefFor } from '../../core/nav';
 import { loadStats } from '../../core/stats';
 import { availableCourses, LESSONS, lessonsOf } from '../../data/lessons';
+import CourseProgressBar from './CourseProgressBar';
 import { courseProgress, recommendNext } from './logic';
 import { tl } from '../../i18n';
-
-/** Neutral lead icon of each course row (no colour: docs/design-system.md, list row anatomy). */
-const COURSE_ICON: Record<CourseId, LucideIcon> = {
-  connected: AudioLines,
-  spelling: SpellCheck,
-  irregular: Shapes,
-  loanwords: Languages,
-};
 
 export type Missing = { kind: 'lesson' | 'course'; id: string };
 
@@ -43,86 +36,83 @@ function recentLessonId(): string | null {
 }
 
 /**
- * "Bài học" home: one row per course (courses without lessons are hidden). The course the learner is in (latest
- * lesson activity, else the first unfinished course) carries the page's one primary action, "Học tiếp", which opens
- * its next lesson; the row itself opens the course page.
+ * "Bài học": the course the learner is in (latest lesson activity, else the first unfinished course) with its next
+ * lesson as the page's one next step; the other courses are rows under it. Courses without lessons are hidden.
  */
 export default function CourseList({ missing }: { missing?: Missing }) {
   const [progress] = useState(() => loadLessonProgress());
   const [recent] = useState(recentLessonId);
   const courses = availableCourses();
-  const active = activeCourse(LESSONS, progress, { recentLessonId: recent, courseOrder: courses.map((c) => c.id) });
+  const activeId = activeCourse(LESSONS, progress, { recentLessonId: recent, courseOrder: courses.map((c) => c.id) });
+  const active = courses.find((c) => c.id === activeId) ?? null;
+  const lessons = active ? lessonsOf(active.id) : [];
+  const next = active ? recommendNext(lessons, progress) : null;
+  const started = lessons.some((l) => progress[l.id]);
   const startedAny = LESSONS.some((l) => progress[l.id]);
 
   return (
-    <div className="stack-lg page-focus lessons-page">
-      <PageHeader title="Bài học" subtitle="Các khóa ngắn: hiểu một điều, nghe ví dụ, làm quiz." />
+    <div className="page-focus lessons-page">
+      <header className="lessons-top">
+        <h1>Bài học</h1>
+        <MenuButton />
+      </header>
 
       {missing && <MissingNotice missing={missing} />}
 
-      <section className="lessons-all" aria-labelledby="lessons-courses-h">
-        <h2 id="lessons-courses-h" className="section-title">
-          Các khóa học
-        </h2>
-        <ul className="list-rows lessons-courses">
-          {courses.map((c) => {
-            const lessons = lessonsOf(c.id);
-            const { completed, total, ratio } = courseProgress(lessons, progress);
-            const started = lessons.some((l) => progress[l.id]);
-            const isActive = c.id === active;
-            const next = isActive ? recommendNext(lessons, progress) : null;
-            const minutes = lessons.reduce((n, l) => n + (l.minutes > 0 ? l.minutes : 0), 0);
-            const meta = started
-              ? tl`${completed}/${total} bài`
-              : [tl`${total} bài`, minutes > 0 ? tl`khoảng ${minutes} phút` : null].filter(Boolean).join(' · ');
+      {active && next ? (
+        <section className="lessons-now" aria-labelledby="lessons-now-h">
+          <div className="lessons-now-text">
+            <p className="sess-lab">{started ? 'Đang học' : startedAny ? 'Khóa tiếp theo' : 'Bắt đầu từ đây'}</p>
+            <h2 id="lessons-now-h">{active.title}</h2>
+            <p className="lessons-now-sub">{active.summary}</p>
+          </div>
+          <CourseProgressBar {...courseProgress(lessons, progress)} />
+          <a className="btn btn-primary btn-lg lessons-now-go" href={hrefFor('lessons', { id: next.id })} aria-describedby="lessons-next-title">
+            {started ? tl`Học tiếp bài ${next.order}` : tl`Bắt đầu bài ${next.order}`}
+          </a>
+          <span id="lessons-next-title" hidden>
+            {next.title}
+          </span>
+          <a className="link-btn lessons-now-all" href={hrefFor('lessons', { course: active.id })}>
+            {tl`Xem ${lessons.length} bài`}
+            <Icon icon={ChevronRight} size={20} />
+          </a>
+        </section>
+      ) : (
+        <section className="lessons-now" aria-labelledby="lessons-now-h">
+          <div className="lessons-now-text">
+            <h2 id="lessons-now-h">Bạn đã học hết các khóa</h2>
+            <p className="lessons-now-sub">Từng bài sẽ quay lại trong Ôn tập theo lịch, để không quên.</p>
+          </div>
+          <a className="btn btn-primary btn-lg lessons-now-go" href={hrefFor('review')}>
+            Vào Ôn tập
+          </a>
+        </section>
+      )}
+
+      <ul className="list-rows lessons-courses" aria-label="Các khóa học">
+        {courses
+          .filter((c) => c.id !== activeId)
+          .map((c) => {
+            const own = lessonsOf(c.id);
+            const { completed, total } = courseProgress(own, progress);
+            const begun = own.some((l) => progress[l.id]);
             return (
               <li key={c.id}>
-                <div className={'list-row lessons-course' + (isActive ? ' is-next' : '')}>
-                  <span className={'list-row-lead' + (isActive ? ' lessons-num is-next' : '')} aria-hidden="true">
-                    <Icon icon={COURSE_ICON[c.id]} size={18} />
-                  </span>
+                <a className="list-row" href={hrefFor('lessons', { course: c.id })}>
                   <span className="list-row-body">
-                    <span className="list-row-title">
-                      <a
-                        className="list-row-text lessons-course-link"
-                        href={hrefFor('lessons', { course: c.id })}
-                        aria-describedby={`lessons-course-meta-${c.id}`}
-                      >
-                        {c.title}
-                      </a>
-                    </span>
-                    <span className="lessons-row-summary">{c.summary}</span>
-                    <span className="list-row-meta lessons-course-meta" id={`lessons-course-meta-${c.id}`}>
-                      {meta}
-                    </span>
-                    {started && (
-                      <span
-                        className={'progress lessons-course-bar' + (completed === total ? ' is-done' : '')}
-                        aria-hidden="true"
-                      >
-                        <span style={{ width: `${Math.round(ratio * 100)}%` }} />
-                      </span>
-                    )}
+                    <span className="lessons-row-title">{c.title}</span>
+                    <span className="lessons-row-sub">{c.summary}</span>
                   </span>
                   <span className="list-row-end">
-                    {next ? (
-                      <a
-                        className="btn btn-primary btn-sm lessons-course-cta"
-                        href={hrefFor('lessons', { id: next.id })}
-                        aria-label={tl`${startedAny ? 'Học tiếp' : 'Bắt đầu'}: Bài ${next.order}, ${next.title}`}
-                      >
-                        {startedAny ? 'Học tiếp' : 'Bắt đầu'}
-                      </a>
-                    ) : (
-                      <Icon icon={ChevronRight} size={18} />
-                    )}
+                    <span className="lessons-row-count tabular">{begun ? tl`${completed}/${total} bài` : tl`${total} bài`}</span>
+                    <Icon icon={ChevronRight} size={20} />
                   </span>
-                </div>
+                </a>
               </li>
             );
           })}
-        </ul>
-      </section>
+      </ul>
     </div>
   );
 }

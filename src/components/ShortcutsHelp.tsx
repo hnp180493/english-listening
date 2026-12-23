@@ -25,6 +25,8 @@ export interface ShortcutsHelpProps {
   aliases?: boolean;
   /** The page's own keys (Enter, numbers, letters). */
   items?: readonly Shortcut[];
+  /** In a session's bar the trigger is the words "Phím tắt" (desktop only); elsewhere an icon. */
+  look?: 'icon' | 'text';
   /** Optional one-line note under the list (e.g. "Phím số không dùng được khi đang gõ."). */
   note?: string;
 }
@@ -33,7 +35,7 @@ export interface ShortcutsHelpProps {
  * The page's keyboard shortcuts behind one ghost icon button (normally PageHeader `help`). "?" toggles it from
  * anywhere (not while typing). Hidden on touch devices. This is the ONLY place <kbd> is rendered.
  */
-export default function ShortcutsHelp({ shared = [], aliases = true, items = [], note }: ShortcutsHelpProps) {
+export default function ShortcutsHelp({ shared = [], aliases = true, items = [], note, look = 'icon' }: ShortcutsHelpProps) {
   const prefs = useShortcutPrefs();
   const keysOf = useShortcutKeys();
   const sharedRows: Shortcut[] = [];
@@ -47,8 +49,8 @@ export default function ShortcutsHelp({ shared = [], aliases = true, items = [],
   return (
     <Popover
       className="shortcuts-help"
-      triggerClassName="btn btn-ghost btn-icon"
-      trigger={<Icon icon={Keyboard} size={18} />}
+      triggerClassName={look === 'text' ? 'link-btn is-muted' : 'btn btn-ghost btn-icon'}
+      trigger={look === 'text' ? <span>Phím tắt</span> : <Icon icon={Keyboard} size={18} />}
       triggerLabel="Phím tắt"
       triggerTitle="Phím tắt (?)"
       title="Phím tắt"

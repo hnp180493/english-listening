@@ -209,49 +209,9 @@ export function historyInfo(attempts: readonly Attempt[], activeDays: readonly s
   return { trimmed: activeDays.some((d) => d < oldestDay), oldestAt };
 }
 
-export interface TrendBox {
-  width: number;
-  height: number;
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
-
-export interface TrendPoint {
-  index: number; // slot in the weeks array
-  x: number;
-  y: number;
-  pct: number;
-}
-
-/** x of slot `i` among `n` evenly spaced slots inside the box. */
-export function trendX(i: number, n: number, box: TrendBox): number {
-  const innerW = box.width - box.left - box.right;
-  const x = n > 1 ? box.left + (i * innerW) / (n - 1) : box.left + innerW / 2;
-  return Math.round(x * 10) / 10;
-}
-
-/** y of an accuracy value (0 at the bottom, 100 at the top). */
-export function trendY(pct: number, box: TrendBox): number {
-  const innerH = box.height - box.top - box.bottom;
-  const p = Math.min(100, Math.max(0, pct));
-  return Math.round((box.top + (1 - p / 100) * innerH) * 10) / 10;
-}
-
-/** SVG coordinates for the weeks that have data. Weeks without data are skipped. */
-export function trendPoints(weeks: readonly WeekBucket[], box: TrendBox): TrendPoint[] {
-  const out: TrendPoint[] = [];
-  weeks.forEach((w, i) => {
-    if (w.pct == null) return;
-    out.push({ index: i, x: trendX(i, weeks.length, box), y: trendY(w.pct, box), pct: w.pct });
-  });
-  return out;
-}
-
-/** Change in accuracy between the two most recent weeks that have data, or null. */
-export function trendDelta(weeks: readonly WeekBucket[]): number | null {
-  const withData = weeks.filter((w) => w.pct != null);
+/** Change in accuracy between the two most recent weeks with at least `minTotal` attempts, or null. */
+export function trendDelta(weeks: readonly WeekBucket[], minTotal = 1): number | null {
+  const withData = weeks.filter((w) => w.pct != null && w.total >= minTotal);
   if (withData.length < 2) return null;
   return (withData[withData.length - 1].pct as number) - (withData[withData.length - 2].pct as number);
 }
@@ -263,7 +223,8 @@ export function trendDelta(weeks: readonly WeekBucket[]): number | null {
 export const WEEKDAY_SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const;
 export const WEEKDAY_LONG = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'] as const;
 
-export type HeatLevel = 0 | 1 | 2 | 3 | 4;
+/** Three depths a glance can tell apart: nothing, some, more than half of the busiest day. */
+export type HeatLevel = 0 | 1 | 2;
 
 export interface HeatCell {
   day: string; // YYYY-MM-DD local
@@ -293,10 +254,9 @@ export interface Heatmap {
   lastDay: string; // today
 }
 
-/** 0 for no activity, otherwise 1..4 relative to the busiest day. */
 export function heatLevel(count: number, max: number): HeatLevel {
   if (count <= 0 || max <= 0) return 0;
-  return Math.min(4, Math.max(1, Math.ceil((count / max) * 4))) as HeatLevel;
+  return count * 2 > max ? 2 : 1;
 }
 
 /**
@@ -425,14 +385,6 @@ export function longestStreak(days: unknown): number {
     prev = day;
   }
   return best;
-}
-
-/** Number of attempts (any module) on the local calendar day of `now`. */
-export function attemptsTodayCount(attempts: readonly Attempt[], now: number): number {
-  const today = localDay(now);
-  let n = 0;
-  for (const a of attempts) if (localDay(a.at) === today) n += 1;
-  return n;
 }
 
 /**

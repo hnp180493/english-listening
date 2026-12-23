@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
 import type { LucideIcon, LucideProps } from 'lucide-react';
 import type { RouteId } from '../core/nav';
-import { ROUTE_ICON, routeTint } from './routeIcons';
+import { tr } from '../i18n';
+import { routeTint } from './routeIcons';
 
 /**
  * Icons: the app uses lucide-react SVG icons only (no emoji as icons). Import any icon straight from
@@ -16,10 +17,10 @@ export interface IconProps extends Omit<LucideProps, 'ref'> {
   label?: string;
 }
 
-/** A lucide icon with the app's defaults. */
+/** A lucide icon with the app's defaults. The label is translated here: lucide builds its svg out of the i18n runtime's sight. */
 export function Icon({ icon: Glyph, label, size = 18, strokeWidth = 2, className, ...rest }: IconProps) {
   const cls = 'icon' + (className ? ' ' + className : '');
-  if (label) return <Glyph size={size} strokeWidth={strokeWidth} className={cls} role="img" aria-label={label} {...rest} />;
+  if (label) return <Glyph size={size} strokeWidth={strokeWidth} className={cls} role="img" aria-label={tr(label)} {...rest} />;
   return <Glyph size={size} strokeWidth={strokeWidth} className={cls} aria-hidden="true" focusable="false" {...rest} />;
 }
 
@@ -49,7 +50,3 @@ export function IconTile({ icon, route, tint, size = 'md', solid = false, classN
   );
 }
 
-/** The route's icon inside its tinted tile. */
-export function RouteTile({ id, size = 'md', solid = false }: { id: RouteId; size?: 'sm' | 'md' | 'lg'; solid?: boolean }) {
-  return <IconTile icon={ROUTE_ICON[id]} route={id} size={size} solid={solid} />;
-}

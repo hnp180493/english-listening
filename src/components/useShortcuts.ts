@@ -74,7 +74,10 @@ function targetInfo(t: EventTarget | null): TargetInfo {
   const el = t instanceof Element ? t : null;
   const field =
     !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable));
-  const excluded = !!el?.closest('[data-popover], [data-no-shortcuts], .app-settings, .dict-mgr');
+  // the focus goes back to a popover's own button when it closes: that button is on the page, not in the popover
+  // (else Ctrl+Space right after closing "Phím tắt" opened it again instead of replaying)
+  const closedTrigger = !!el?.matches('.popover-trigger[aria-expanded="false"]');
+  const excluded = !!el?.closest('[data-no-shortcuts], .app-settings, .dict-mgr') || (!closedTrigger && !!el?.closest('[data-popover]'));
   const sheet = el?.closest('[role="dialog"], [role="alertdialog"]') ?? null;
   return { excluded, sheet, field, inside: (root) => !!el && !!root && root.contains(el) };
 }

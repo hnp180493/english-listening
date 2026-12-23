@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CircleCheck, Play, RotateCcw, Square } from 'lucide-react';
+import { Check, Play, RotateCcw, Square } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { connectedText } from '../../core/playback';
 import { speak, stopSpeaking, ttsSupported } from '../../core/tts';
 import type { DecodeResult } from '../../core/types';
 import { buildSteps, repeatPauseMs } from './steps';
-import { tl } from '../../i18n';
+import { tl, tr } from '../../i18n';
 
 const STEP_RATE = 0.85;
 
@@ -136,14 +136,15 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished, 
   if (steps.length === 0) return null;
   const running = run !== null;
   const current = run && run.index >= 0 ? steps[run.index] : null;
+  const now = !run ? '' : !current ? tr('cả câu') : blind ? tl`Cụm ${run.index + 1}` : current.text;
 
   return (
-    <div className="shadow-steps" role="group" aria-label="Luyện từng cụm">
-      <p className="muted shadow-sub">
+    <div role="group" aria-label="Luyện từng cụm">
+      <p className="sess-lab">
         Máy đọc từng cụm ({STEP_RATE}×) rồi dừng để bạn nhắc lại. Cuối cùng là cả câu.
       </p>
 
-      <ol className="shadow-steplist" aria-label="Các cụm trong câu">
+      <ol className="shadow-steps" aria-label="Các cụm trong câu">
         {steps.map((s, i) => {
           const isCur = run?.index === i;
           const isDone = run ? (run.index < 0 ? true : i < run.index) : finished;
@@ -151,73 +152,55 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished, 
             <li key={`${s.from}-${s.to}`}>
               <button
                 type="button"
-                className={'shadow-stepchip' + (isCur ? ' is-current' : '') + (isDone ? ' is-done' : '')}
+                className={'shadow-step' + (isCur ? ' is-current' : '') + (isDone ? ' is-done' : '')}
                 onClick={() => playOne(i)}
                 aria-current={isCur ? 'step' : undefined}
                 title="Nghe riêng cụm này"
                 disabled={disabled || !ttsSupported()}
               >
-                <span className="shadow-stepchip-text">{blind ? tl`Cụm ${i + 1}` : s.text}</span>
-                {!blind && differs(s.spoken, s.text) &&<span className="respell shadow-stepchip-spoken">{s.spoken}</span>}
+                <Icon icon={isDone ? Check : Play} size={isDone ? 18 : 15} {...(isDone ? { strokeWidth: 2.4 } : { fill: 'currentColor', strokeWidth: 1.5 })} />
+                <span lang={blind ? undefined : 'en'}>{blind ? tl`Cụm ${i + 1}` : s.text}</span>
+                {!blind && differs(s.spoken, s.text) && (
+                  <span className="respell" lang="en">
+                    {s.spoken}
+                  </span>
+                )}
               </button>
             </li>
           );
         })}
       </ol>
 
-      <div className="shadow-steps-status" role="status" aria-live="polite">
-        {run?.phase === 'listen' && (
-          <p className="shadow-steps-msg">
-            <span className="shadow-dot is-listen" aria-hidden="true" />
-            Nghe: <b>{current ? (blind ? tl`Cụm ${run.index + 1}` : current.text) : tl`cả câu`}</b>
-          </p>
-        )}
-        {run?.phase === 'repeat' && (
-          <div className="shadow-steps-msg is-repeat">
-            <p>
-              <span className="shadow-dot is-you" aria-hidden="true" />
-              Đến lượt bạn — nhắc lại: <b>{current ? (blind ? tl`Cụm ${run.index + 1}` : current.text) : tl`cả câu`}</b>
-              {!blind && current && current.spoken && (
-                <span className="muted">
-                  {' '}
-                  (<span className="respell">{current.spoken}</span>)
-                </span>
-              )}
-            </p>
-            <div className="shadow-countdown" aria-hidden="true">
-              <span
-                key={`${run.index}`}
-                className="shadow-countdown-bar"
-                style={{ '--shadow-dur': `${run.ms}ms` } as CSSProperties}
-              />
-            </div>
-          </div>
-        )}
-        {!running && finished && (
-          <p className="shadow-steps-msg is-done">
-            <Icon icon={CircleCheck} size={17} />
-            Xong! Giờ hãy bấm micro và nói cả câu.
-          </p>
-        )}
-      </div>
-
-      <div className="row shadow-steps-actions">
+      <div className="shadow-steps-foot">
         {running ? (
           <button type="button" className="btn" onClick={stop}>
             <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} />
             Dừng
           </button>
         ) : (
-          <button
-            type="button"
-            className="btn btn-soft"
-            onClick={() => void runFrom(0)}
-            disabled={disabled || !ttsSupported()}
-          >
+          <button type="button" className="btn" onClick={() => void runFrom(0)} disabled={disabled || !ttsSupported()}>
             {finished ? <Icon icon={RotateCcw} size={15} /> : <Icon icon={Play} size={15} fill="currentColor" strokeWidth={1.5} />}
             {finished ? 'Luyện lại từng cụm' : 'Bắt đầu từng cụm'}
           </button>
         )}
+        <div className="shadow-steps-now" role="status" aria-live="polite">
+          {run?.phase === 'listen' && (
+            <p>
+              Nghe: <b>{now}</b>
+            </p>
+          )}
+          {run?.phase === 'repeat' && (
+            <>
+              <p>
+                Đến lượt bạn, nhắc lại: <b>{now}</b>
+              </p>
+              <span className="shadow-countdown" aria-hidden="true">
+                <i key={run.index} style={{ '--shadow-dur': `${run.ms}ms` } as CSSProperties} />
+              </span>
+            </>
+          )}
+          {!running && finished && <p>Xong! Giờ hãy ghi âm cả câu.</p>}
+        </div>
       </div>
     </div>
   );

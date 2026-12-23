@@ -1,188 +1,105 @@
-/* "Báo cáo" view of Tiến độ (#/stats?view=report). Tokens only, no hard-coded colors, no theme selectors. */
+/* "Báo cáo" of Tiến độ (#/stats?view=report): what it adds to stats.css. Tokens only. */
 
-.rep-view {
+/* ───────── Columns: the hours, the next step and the comments | what is measured, then the folded rows ───────── */
+.rep-rest {
   min-width: 0;
 }
-
-/* ───────── Overview tiles ───────── */
-.rep-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-.rep-tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-4) var(--space-5);
-}
-.rep-tile-label {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--text-muted);
-}
-.rep-tile-value {
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-}
-.rep-tile-value.is-text {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.rep-tile-unit {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--text-muted);
-}
-.rep-tile-hint {
-  font-size: var(--fs-sm);
-  line-height: 1.4;
-  color: var(--text-muted);
-}
-.rep-progress {
-  --progress-color: var(--accent);
-  height: 6px;
-  margin: 6px 0 2px;
+@container stats (min-width: 760px) {
+  .rep-view.has-figures {
+    /* the folded rows follow the comments; a long right column does not push them down */
+    grid-template-rows: auto 1fr;
+  }
+  .has-figures > .rep-main {
+    grid-area: 1 / 1;
+  }
+  .has-figures > .rep-figures {
+    grid-area: 1 / 2 / span 2;
+  }
+  .has-figures > .rep-rest {
+    grid-area: 2 / 1;
+  }
 }
 
-.rep-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  align-self: flex-start;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--accent);
-  text-decoration: none;
-  border-radius: var(--radius-xs);
-  white-space: nowrap;
+/* a line between two parts */
+.stats-cols.rep-view,
+.rep-view > .stats-col {
+  row-gap: 0;
 }
-.rep-link:hover {
-  color: var(--accent-hover);
-  text-decoration: underline;
+.rep-view > .stats-col > section + section,
+.rep-figures {
+  margin-top: 28px;
+  padding-top: 26px;
+  border-top: 1px solid var(--border);
+}
+.rep-main > .seg + section {
+  margin-top: var(--space-5);
+  padding-top: 0;
+}
+.rep-rest {
+  margin-top: 32px;
+}
+@container stats (max-width: 759px) {
+  /* the checkups end in a folded row: the rows below join it as one list */
+  .rep-figures:has(> :last-child > .stats-folds:last-child) + .rep-rest {
+    margin-top: -1px;
+  }
+}
+@container stats (min-width: 760px) {
+  .rep-figures {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  /* nothing measured yet: the rows are the right column */
+  .rep-view:not(.has-figures) > .rep-rest {
+    margin-top: 0;
+  }
 }
 
-/* ───────── Checkup due: one row ───────── */
-.rep-due {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-  padding-block: var(--space-4);
-}
-.rep-due-icon {
-  flex: none;
-  color: var(--text-muted);
-}
-.rep-due-text {
-  flex: 1;
-  min-width: 0;
+.rep-due > p {
   margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
+  text-wrap: pretty;
 }
-.rep-due-text strong {
-  color: var(--text);
+.rep-due strong {
   font-weight: 600;
 }
-.rep-due-btn {
-  flex: none;
+.rep-due > .stats-go {
+  margin-top: var(--space-3);
 }
 
-/* ───────── Cards ───────── */
-.rep-grid {
-  display: grid;
-  gap: var(--space-6);
-  align-items: start;
-}
-.rep-grid:empty {
-  display: none;
-}
-.rep-col {
-  display: contents;
-}
-.rep-cell {
-  min-width: 0;
-}
-@media (min-width: 1040px) {
-  .rep-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .rep-col {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-    min-width: 0;
-  }
-}
-.rep-card {
+/* Nhận xét */
+.rep-insights {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin: var(--space-1) 0 0;
+  padding-left: 1.2em;
 }
-.rep-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+.rep-insights > li::marker {
+  color: var(--text-muted);
 }
-.rep-h2 {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-}
+
 .rep-h3 {
+  margin-top: var(--space-4);
   font-size: var(--fs-base);
   font-weight: 600;
 }
-.rep-head-meta {
-  min-width: 0;
-}
 .rep-note {
   margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
   font-size: var(--fs-sm);
   line-height: 1.5;
-  color: var(--text-muted);
-  max-width: var(--measure);
 }
-.rep-note-icon {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-.rep-note-icon .icon {
-  flex: none;
-  margin-top: 2px;
-}
+/* a part inside a folded part */
 .rep-sub {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
 }
-.rep-more {
-  align-self: flex-start;
-  /* the label lines up with the card text (.btn-sm has 12px side padding) */
-  margin: calc(-1 * var(--space-2)) 0 0 calc(-1 * var(--space-3));
-}
-
-/* Nhận xét */
-.rep-insight-list {
-  margin: 0;
-  padding-left: 1.2em;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-width: var(--measure);
-}
-.rep-insight-list li::marker {
-  color: var(--text-muted);
+.rep-sub > .rep-h3 {
+  margin-top: var(--space-2);
 }
 
 /* ───────── Charts (drawn at real pixel width: 1 SVG unit = 1px) ───────── */
@@ -200,6 +117,10 @@
   stroke: var(--border);
   stroke-width: 1;
 }
+.rep-base {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
 .rep-axis {
   fill: var(--text-muted);
   font-size: var(--fs-xs);
@@ -215,24 +136,33 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 3px;
+  stroke: var(--bg);
+  stroke-width: 4px;
   stroke-linejoin: round;
 }
 .rep-bar {
-  fill: color-mix(in srgb, var(--accent) 62%, transparent);
+  fill: var(--level-1);
 }
 .rep-bar.is-current {
-  fill: var(--accent);
+  fill: var(--level-2);
+}
+.rep-hit {
+  fill: transparent;
 }
 .rep-goal {
   stroke: var(--text-muted);
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
 }
+/* The goal pro-rated to the days elapsed in the current week/month, over its bar only. */
+.rep-goal.is-partial {
+  stroke: var(--text);
+  stroke-dasharray: none;
+  stroke-width: 2.5;
+}
 .rep-line {
   stroke: var(--accent);
-  stroke-width: 2.5;
+  stroke-width: 2;
   stroke-linecap: round;
 }
 .rep-line.is-gap {
@@ -241,106 +171,101 @@
   opacity: 0.7;
 }
 .rep-dot {
-  fill: var(--surface);
+  fill: var(--bg);
   stroke: var(--accent);
-  stroke-width: 2.5;
+  stroke-width: 2;
 }
 .rep-dot.is-current {
   fill: var(--accent);
 }
 /* A point with too little data behind it (a week with a handful of attempts): small, grey, dashed. */
 .rep-dot.is-weak {
-  fill: var(--surface);
+  fill: var(--bg);
   stroke: var(--text-muted);
   stroke-width: 1.5;
   stroke-dasharray: 2 2;
-}
-/* The goal pro-rated to the days elapsed in the current week/month, over its bar only. */
-.rep-goal.is-partial {
-  stroke: var(--text);
-  stroke-dasharray: none;
-  stroke-width: 2;
 }
 .rep-spark {
   display: block;
   overflow: visible;
 }
-.rep-spark .rep-line {
-  stroke-width: 2;
-}
 
 .rep-legend {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: calc(-1 * var(--space-2)) 0 0;
-  font-size: var(--fs-sm);
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin: var(--space-1) 0 0;
   color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.rep-legend i {
+  display: inline-block;
+  width: 22px;
+  margin-right: var(--space-2);
+  vertical-align: 0.28em;
 }
 .rep-legend-goal {
-  flex: none;
-  width: 22px;
   border-top: 2px dashed var(--text-muted);
 }
+.rep-legend-now {
+  border-top: 2.5px solid var(--text);
+}
 
-/* Source split: label · thin accent bar · minutes */
+/* Where the hours came from: name and minutes, the share as a bar under them */
 .rep-shares {
-  list-style: none;
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-1) 0 0;
   padding: 0;
+  list-style: none;
+}
+.rep-shares > li {
   display: grid;
-  grid-template-columns: auto minmax(40px, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  font-size: var(--fs-sm);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px var(--space-3);
 }
-.rep-share {
-  display: contents;
-}
-.rep-share-label {
-  font-weight: 500;
-  white-space: nowrap;
-}
-.rep-share-track {
-  display: block;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--track);
-  overflow: hidden;
-}
-.rep-share-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
+.rep-shares .progress {
+  grid-column: 1 / -1;
 }
 .rep-share-num {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  text-align: right;
 }
 
-/* Checkups */
-.rep-score {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+/* ───────── Checkups ───────── */
+.rep-ph {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.rep-score-num {
-  font-size: var(--fs-3xl);
-  font-weight: 700;
-  line-height: 1.1;
+.rep-ph > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 3em;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
   font-variant-numeric: tabular-nums;
 }
-.rep-score-unit {
-  font-size: var(--fs-base);
-  font-weight: 500;
+.rep-ph > li + li {
+  border-top: 1px solid var(--border);
+}
+.rep-ph-first {
   color: var(--text-muted);
 }
-.rep-score-delta {
+.rep-ph-latest {
   font-weight: 600;
+  text-align: right;
+}
+/* Too few sentences on either side to conclude anything: muted. */
+.rep-ph > .is-low {
+  color: var(--text-muted);
+}
+.rep-ph > .is-low .rep-ph-latest {
+  font-weight: 400;
+}
+.stats-sec > .stats-folds:last-child:not(:only-child) {
+  margin-top: var(--space-4);
 }
 
 .rep-table {
@@ -349,19 +274,18 @@
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
-.rep-table thead th {
-  text-align: left;
-  font-weight: 500;
-  color: var(--text-muted);
-  padding: 0 var(--space-2) var(--space-2) 0;
-}
-.rep-table tbody th,
-.rep-table tbody td {
-  text-align: left;
-  font-weight: 400;
+.rep-table :is(th, td) {
   padding: var(--space-2) var(--space-2) var(--space-2) 0;
-  border-top: 1px solid var(--border);
+  font-weight: 400;
+  text-align: left;
   vertical-align: middle;
+}
+.rep-table thead th {
+  padding-top: 0;
+  color: var(--text-muted);
+}
+.rep-table tbody tr {
+  border-top: 1px solid var(--border);
 }
 .rep-table:not(.rep-mod-table) tbody th {
   white-space: nowrap;
@@ -373,66 +297,14 @@
   margin-left: var(--space-2);
   color: var(--text-muted);
 }
-@media (max-width: 520px) {
-  .rep-form {
-    display: block;
-    margin-left: 0;
-  }
-}
 .rep-table .rep-strong {
   font-weight: 600;
 }
-.rep-mod-table tbody th {
-  font-weight: 500;
-}
 .rep-mod-caveat {
-  font-weight: 400;
   color: var(--text-muted);
 }
 .rep-spark-col {
   width: 104px;
-}
-
-.rep-ph {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-.rep-ph-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--border);
-  font-size: var(--fs-sm);
-}
-.rep-ph-row:first-child {
-  border-top: 0;
-}
-.rep-ph-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: 500;
-  min-width: 0;
-}
-.rep-ph-num {
-  white-space: nowrap;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.rep-ph-num strong {
-  color: var(--text);
-  font-weight: 600;
-}
-/* Too few sentences on either side to conclude anything: muted. */
-.rep-ph-row.is-low .rep-ph-label,
-.rep-ph-row.is-low .rep-ph-num strong {
-  color: var(--text-muted);
-  font-weight: 500;
 }
 /* Repeated form / quick retake marker in the checkup table. */
 .rep-mark {
@@ -442,97 +314,32 @@
   cursor: help;
 }
 
-/* Practice facts */
 .rep-facts {
-  margin: 0;
-  padding-left: 1.2em;
+  list-style-type: disc;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.2em;
   font-size: var(--fs-sm);
-}
-/* (a folded list: its bullets inside the box, as its title) */
-.rep-card details.how > .rep-facts {
-  padding-left: calc(var(--space-4) + 1.2em);
 }
 .rep-facts li::marker {
   color: var(--text-muted);
 }
 
-/* ───────── Sections without data ───────── */
-.rep-missing-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.rep-missing-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--border);
-}
-.rep-missing-row:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
 .rep-missing-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.rep-missing-title {
-  font-weight: 600;
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
 }
 
-/* ───────── Phones ───────── */
-@media (max-width: 760px) {
-  .rep-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-  .rep-tile:first-child {
-    grid-column: 1 / -1;
-  }
-}
-@media (max-width: 600px) {
-  .rep-tile {
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-  }
-  .rep-due {
-    flex-wrap: wrap;
-  }
-  .rep-due-icon {
-    display: none;
-  }
-  .rep-due-text {
-    flex-basis: 100%;
-  }
-  .rep-missing-row {
-    flex-direction: column;
-    align-items: flex-start;
+@media (max-width: 599px) {
+  .rep-form {
+    display: block;
+    margin-left: 0;
   }
   .rep-spark-col {
     display: none;
-  }
-  /* label · minutes on one line, the bar under them */
-  .rep-shares {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-3);
-  }
-  .rep-share {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 6px var(--space-2);
-  }
-  .rep-share-track {
-    grid-column: 1 / -1;
-    grid-row: 2;
   }
 }

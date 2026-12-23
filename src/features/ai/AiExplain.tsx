@@ -1,4 +1,4 @@
-// "Hỏi AI vì sao nghe sai": next to the rule-based explanation (dictation result, checkup per-item review).
+// "Hỏi AI" (vì sao nghe sai): next to the rule-based explanation (dictation result, checkup per-item review).
 
 import { useMemo } from 'react';
 import { aiJson, useAiStatus } from '../../core/ai';
@@ -78,7 +78,8 @@ export default function AiExplain({ text, typed, units, annotations, className }
 
   return (
     <AiAction<Explanation>
-      label="Hỏi AI vì sao nghe sai"
+      label="Hỏi AI"
+      title="Hỏi AI vì sao nghe sai"
       busyLabel="AI đang xem câu bạn gõ…"
       cacheKey={key}
       run={run}

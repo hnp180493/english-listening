@@ -1,1100 +1,66 @@
-/* Dictation module ("Chép chính tả"). Tokens + shared classes only (see docs/design-system.md). Prefix: dict-. */
+/* Dictation ("Chép chính tả"). The frame, the answer lines, the verdict and the dock are the session's own
+   (components/session/session.css), the sentence and its sounds BigSentence / SoundNotes. Here: the words around them,
+   the blanks of "Điền từ", the end of a round and "Câu của tôi". Tokens + shared classes only. Prefix: dict-. */
 
-.dict-page {
-  min-width: 0;
+/* an exercise is a body and a dock, siblings in the session (Exercise.tsx) */
+.dict-ex {
+  display: contents;
 }
-
-.dict-h3 {
-  margin: 0;
+.dict-result:focus {
+  outline: none;
+}
+.dict-banner {
+  margin-bottom: var(--space-4);
+}
+.dict-hint {
+  margin: 14px 0 0;
   font-size: var(--fs-md);
-  font-weight: 600;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
 }
-.dict-small {
-  font-size: var(--fs-sm);
+.dict-hint > .muted {
+  letter-spacing: 0;
+}
+.dict-nudge {
+  margin: 14px 0 0;
+}
+.dict-line {
+  margin: 10px 0 0;
+  text-wrap: pretty;
+}
+.dict-note {
+  margin: 14px 0 0;
+}
+.dict-empty {
+  max-width: 56ch;
+  margin: 0;
   color: var(--text-muted);
+  font-size: var(--fs-md);
 }
+/* an action in the middle of a line of text */
 .dict-link {
-  border: 0;
-  background: none;
   padding: 0;
+  border: 0;
   border-radius: 4px;
+  background: none;
   color: var(--accent);
-  font-size: inherit;
+  font: inherit;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
 }
 .dict-link:hover {
   color: var(--accent-hover);
 }
-.dict-phtag {
-  vertical-align: middle;
-}
 
-/* ───────── Modes on a row of their own; "Bộ lọc" sits in the title row ───────── */
-.dict-modes {
-  align-self: flex-start;
-}
-.dict-filter-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.dict-filter-field > .field-label {
-  margin: 0;
-}
-
-/* "Đang luyện: Nối âm" — neutral strip, the phenomenon only as a dot */
-.dict-focus {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: var(--fs-sm);
-}
-.dict-focus-text {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.dict-focus-text b {
-  font-weight: 600;
-}
-.dict-focus .btn-ghost:hover:not(:disabled) {
-  background: var(--surface-3);
-}
-
-/* ───────── Stage + progress ───────── */
-.dict-stage:empty {
-  display: none;
-}
-.dict-stage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  scroll-margin-top: 16px;
-}
-.dict-round > svg {
-  color: var(--accent);
-}
-
-/* spaced-review line under the exercise ("Câu này sẽ quay lại trong Ôn tập …") and the "Ôn đến hạn" note */
-.dict-review-note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0 var(--space-1);
-  font-size: var(--fs-sm);
-  max-width: var(--measure);
-}
-.dict-review-note > svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--text-muted);
-}
-
-/* ───────── Exercise card ───────── */
-.dict-ex {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  min-width: 0;
-}
-/* top row of the card: the session goal as a thin bar + muted "3/10" */
-.dict-goal {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: calc(-1 * var(--space-2));
-}
-.dict-goal-bar {
-  flex: 1 1 auto;
-  height: 4px;
-  --progress-color: var(--accent);
-}
-.dict-goal-v {
-  flex: none;
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-/* listen controls in an inset panel */
-.dict-listen-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  /* buttons + chunk line + panel padding: answer box below must not jump when "Cụm 1/3" appears */
-  box-sizing: border-box;
-}
-.dict-listen {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-}
-/*
- * Three equal columns fill the panel. Labels swap Nghe↔Dừng / Từng cụm↔Dừng without changing size;
- * no leftover empty strip on the right of short labels (the jump the owner kept seeing).
- */
-.dict-play,
-.dict-play-alt {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-.dict-listen .icon {
-  width: 17px;
-  height: 17px;
-  flex: none;
-}
-.dict-play-alt[aria-pressed='true'] {
-  background: var(--accent-soft);
-  box-shadow: none;
-  color: var(--accent);
-}
-.dict-play-alt .icon {
-  color: var(--text-muted);
-}
-.dict-play-alt[aria-pressed='true'] .icon {
-  color: currentColor;
-}
-.dict-chunks {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: 1.25rem;
-  min-height: 1.25rem;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  overflow: hidden;
-}
-.dict-chunks.is-idle {
-  visibility: hidden;
-}
-.dict-chunks-k {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.dict-dots {
-  display: inline-flex;
-  gap: 6px;
-  flex-wrap: nowrap;
-  align-items: center;
-}
-.dict-dots i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--surface-3);
-  transition: background-color var(--dur) var(--ease);
-}
-.dict-dots i.is-done {
-  background: color-mix(in srgb, var(--accent) 45%, var(--surface-3));
-}
-.dict-dots i.is-on {
-  background: var(--accent);
-}
-
-/* answer */
-.dict-answer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.dict-answer > .field-label {
-  margin: 0;
-}
-.dict-answer-row {
-  display: flex;
-  gap: var(--space-2);
-}
-.dict-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 48px;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-  font-size: var(--fs-lg);
-}
-.dict-input.is-checked {
-  background: var(--surface-2);
-  border-color: transparent;
-  color: var(--text-muted);
-}
-.dict-check {
-  flex: none;
-  min-width: 128px;
-}
-.dict-hint-text {
-  letter-spacing: 0.08em;
-}
-.dict-tools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-.dict-answer-row + .dict-tools,
-.dict-answer-row ~ .dict-tools {
-  margin-left: calc(-1 * var(--space-3));
-}
-/* ───────── Result ───────── */
-.dict-result {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
-}
-
-/* verdict banner */
-.dict-verdict {
-  --tone: var(--ok);
-  --tone-bg: var(--ok-bg);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--tone-bg);
-}
-.dict-verdict-warn {
-  --tone: var(--warn);
-  --tone-bg: var(--warn-bg);
-}
-.dict-verdict-bad {
-  --tone: var(--bad);
-  --tone-bg: var(--bad-bg);
-}
-.dict-verdict-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-full);
-  background: var(--tone);
-  color: var(--surface);
-}
-.dict-verdict-text {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.dict-verdict-title {
-  color: var(--tone);
-  font-size: var(--fs-md);
-  font-weight: 700;
-  line-height: 1.3;
-}
-.dict-verdict-sub {
-  margin-top: 2px;
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-}
-.dict-verdict-pct {
-  flex: none;
-  color: var(--tone);
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-/* diff */
-.dict-diff-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-}
-.dict-diff {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 6px 4px;
-  font-size: var(--fs-xl);
-  line-height: 1.45;
-}
-.dict-w {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: 100%;
-  padding: 0 5px;
-  border-radius: var(--radius-xs);
-  overflow-wrap: anywhere;
-}
-.dict-w-ok {
-  color: var(--ok);
-}
-.dict-w-typo {
-  color: var(--ok);
-  text-decoration: underline wavy var(--warn);
-  text-underline-offset: 5px;
-  cursor: help;
-}
-.dict-w-bad {
-  background: var(--bad-bg);
-  color: var(--bad);
-}
-.dict-w-typed {
-  padding-top: 3px;
-  font-size: var(--fs-sm);
-  line-height: 1.2;
-}
-.dict-w-correct {
-  font-weight: 600;
-}
-.dict-w-miss {
-  border: 1.5px dashed var(--bad);
-  color: var(--bad);
-}
-.dict-w-extra {
-  display: inline-block;
-  color: var(--text-subtle);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-.dict-w-skip {
-  color: var(--text-muted);
-}
-
-.dict-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-}
-.dict-legend > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.dict-lg {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-.dict-lg-ok {
-  background: var(--ok);
-}
-.dict-lg-bad {
-  background: var(--bad);
-}
-.dict-lg-miss {
-  border: 1.5px dashed var(--bad);
-}
-.dict-lg-extra {
-  width: 12px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--text-subtle);
-}
-.dict-typo-note {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-
-/* meaning (inside the diff / cloze panel) */
-.dict-vi {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-  font-size: var(--fs-base);
-}
-.dict-vi-icon {
-  margin-top: 3px;
-  color: var(--text-subtle);
-}
-
-/* one explained spot */
-.dict-ann {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-}
-.dict-ann-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  flex-wrap: wrap;
-}
-.dict-ann-map {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-  min-width: 0;
-  font-size: var(--fs-md);
-}
-.dict-ann-arrow {
-  align-self: center;
-  color: var(--text-subtle);
-}
-.dict-ann-spoken {
-  font-size: var(--fs-lg);
-}
-.dict-ann-ipa {
-  font-size: var(--fs-sm);
-}
-.dict-ann-play {
-  margin-left: auto;
-}
-.dict-ann-rule {
-  margin: 0;
-  font-size: var(--fs-sm);
-  line-height: 1.55;
-  max-width: var(--measure);
-}
-.dict-ann-err {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-.dict-ann-err s {
-  color: var(--bad);
-}
-
-/* "how it is said" */
-.dict-spoken {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.dict-spoken-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 40px;
-}
-.dict-spoken-head > .dict-h3 {
-  min-width: 0;
-}
-/* the arrows that step through the missed spots */
-.dict-spots {
-  display: flex;
-  flex: none;
-  align-items: center;
-  margin-right: calc(-1 * var(--space-2));
-}
-.dict-spots .meta {
-  min-width: 4ch;
-  text-align: center;
-}
-.dict-spoken-box {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  max-width: 100%;
-  padding: var(--space-4) var(--space-4) var(--space-2);
-  overflow-x: auto;
-}
-.dict-spoken-tip,
-.dict-caught {
-  margin: 0;
-}
-.dict-caught {
-  line-height: 1.9;
-}
-
-/* follow-ups: two quiet links */
-.dict-follow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-left: calc(-1 * var(--space-3));
-}
-
-/* bottom actions */
-.dict-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-.dict-next {
-  min-width: 168px;
-}
-
-/* ───────── Cloze ("Điền từ") ───────── */
-.dict-cz-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-.dict-cz {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 10px 8px;
-  font-size: var(--fs-xl);
-  line-height: 1.4;
-}
-.dict-cz-word,
-.dict-cz-punct {
-  padding: 5px 0;
-  overflow-wrap: anywhere;
-}
-.dict-cz-slot {
-  display: inline-flex;
-  align-items: flex-start;
-  max-width: 100%;
-}
-.dict-cz-field {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: 100%;
-  min-width: 0;
-}
-.dict-cz-input {
-  max-width: 100%;
-  min-width: 3ch;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1.5px var(--border-strong);
-  color: var(--text);
-  font: inherit;
-  transition: box-shadow var(--dur) var(--ease);
-}
-.dict-cz-input:hover:not([readonly]) {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text-muted) 55%, var(--border-strong));
-}
-.dict-cz-input:focus {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 2px var(--accent),
-    var(--focus-ring);
-}
-.dict-cz-input::placeholder {
-  color: var(--text-subtle);
-  letter-spacing: 0.06em;
-}
-.dict-cz-input[readonly] {
-  cursor: default;
-}
-.dict-cz-input.is-ok {
-  background: var(--ok-bg);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 45%, transparent);
-  color: var(--ok);
-}
-.dict-cz-input.is-typo {
-  background: var(--ok-bg);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 55%, transparent);
-  color: var(--ok);
-}
-.dict-cz-input.is-bad {
-  background: var(--bad-bg);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bad) 45%, transparent);
-  color: var(--bad);
-  text-decoration: line-through;
-}
-.dict-cz-fix {
-  padding: 3px 8px 0;
-  color: var(--ok);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-.dict-cz-fix.is-typo {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-.dict-cz-check {
-  min-width: 120px;
-  margin-right: var(--space-1);
-}
-
-/* ───────── Empty states ───────── */
-.dict-empty.card {
-  padding: var(--space-8) var(--space-6);
-}
-
-/* ───────── Session summary ───────── */
-.dict-sum {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-.dict-sum-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.dict-sum-title {
-  margin: 0;
-  font-size: var(--fs-xl);
-  font-weight: 700;
-}
-.dict-sum-title:focus {
-  outline: none;
-}
-.dict-sum-sub {
-  margin: 0;
-  color: var(--text-muted);
-  max-width: var(--measure);
-}
-.dict-sum-sub b {
-  color: var(--text);
-  font-weight: 600;
-}
-.dict-sum-missed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.dict-sum-missed p {
-  margin: 0;
-}
-.dict-sum-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.dict-sum-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  flex-wrap: wrap;
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-}
-.dict-sum-row-main {
-  flex: 1 1 260px;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--fs-sm);
-}
-.dict-sum-ex {
-  flex-basis: 100%;
-  color: var(--text-muted);
-}
-.dict-sum-links {
-  display: flex;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-.dict-sum-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-/* ───────── Custom sentences manager ───────── */
-.dict-mgr {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.dict-mgr-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-.dict-mgr-title {
-  flex: 1 1 200px;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 600;
-}
-.dict-mgr-btns {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-/* the open form's trigger shows it is the active mode */
-.dict-mgr-btns .btn-ghost[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.dict-mgr-toggle .icon {
-  transition: transform var(--dur) var(--ease);
-}
-.dict-mgr-toggle.is-open .icon {
-  transform: rotate(180deg);
-}
-.dict-mgr-flash {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--ok);
-}
-.dict-mgr-flash:empty {
-  display: none;
-}
-
-.dict-mgr-form {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.dict-mgr-form > .field-label {
-  margin: 0;
-}
-.dict-mgr-form > .dict-mgr-label2 {
-  margin-top: var(--space-2);
-}
-.dict-req {
-  color: var(--bad);
-}
-.dict-opt {
-  font-weight: 400;
-  color: var(--text-muted);
-}
-.dict-mgr-en {
-  font-size: var(--fs-md);
-}
-.dict-mgr-bulk {
-  font-family: var(--mono);
-  font-size: var(--fs-sm);
-}
-.dict-mgr-preview {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px var(--space-2);
-  margin-top: var(--space-1);
-  font-size: var(--fs-sm);
-}
-.dict-mgr-err {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--bad);
-}
-.dict-mgr-count {
-  margin: 0;
-  font-size: var(--fs-sm);
-}
-.dict-mgr-tip {
-  margin: 0;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-}
-.dict-mgr-form-btns {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  margin-top: var(--space-2);
-}
-
-.dict-mgr-listwrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.dict-mgr-searchwrap {
-  position: relative;
-  max-width: 320px;
-}
-.dict-mgr-search-icon {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-subtle);
-  pointer-events: none;
-}
-.dict-mgr-search {
-  min-height: 40px;
-  padding-left: 38px;
-  font-size: var(--fs-sm);
-}
-.dict-mgr-list {
-  list-style: none;
-  margin: 0 calc(-1 * var(--space-3));
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.dict-mgr-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  min-width: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  transition: background-color var(--dur) var(--ease);
-}
-.dict-mgr-item:hover {
-  background: var(--surface-2);
-}
-.dict-mgr-item.is-editing {
-  background: var(--accent-soft);
-}
-.dict-mgr-item-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.dict-mgr-text {
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.dict-mgr-vi {
-  margin: 0;
-  font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
-}
-.dict-mgr-meta {
-  margin: 2px 0 0;
-}
-.dict-mgr-actions {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-.dict-mgr-del:hover:not(:disabled) {
-  color: var(--bad);
-}
-.dict-mgr-confirm span {
-  margin-right: var(--space-1);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-}
-
-/* ───────── Phones ───────── */
-@media (max-width: 599px) {
-  /* every mode visible, none scrolled out of view */
-  .dict-modes {
-    align-self: stretch;
-  }
-  .dict-modes > .seg-btn {
-    flex: 1 1 auto;
-    min-height: 38px;
-    padding: 0 8px;
-  }
-}
-@media (max-width: 370px) {
-  .dict-modes > .seg-btn {
-    padding: 0 5px;
-  }
-}
-@media (max-width: 560px) {
-  .dict-page.stack-lg {
-    gap: var(--space-4);
-  }
-
-  .dict-ex {
-    gap: var(--space-4);
-  }
-  /* one row on phones: "Nghe" takes the width, slow / chunks become icon buttons (names kept for screen readers) */
-  .dict-listen-panel.panel {
-    padding: 0;
-    background: transparent;
-  }
-  .dict-listen {
-    grid-template-columns: minmax(0, 1fr) 48px 48px;
-  }
-  .dict-play-alt {
-    width: 48px;
-    padding: 0;
-  }
-  .dict-play-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  /* "Cụm 1/3" shares the line of the answer's label: nothing moves when it appears, and no empty line waits for it.
-     The dots say the same thing again, and with 5 chunks or more they ran over the label: the count alone here. */
-  .dict-ex-full .dict-listen-panel {
-    position: relative;
-  }
-  .dict-ex-full .dict-chunks {
-    position: absolute;
-    top: calc(100% + var(--space-4));
-    right: 0;
-  }
-  .dict-ex-full .dict-dots {
-    display: none;
-  }
-  /* checked: the diff shows every word typed, so the box and the chunk line have nothing left to say */
-  .dict-ex-full.is-checked .dict-answer,
-  .dict-ex-full.is-checked .dict-chunks {
-    display: none;
-  }
-  .dict-answer-row {
-    flex-direction: column;
-  }
-  .dict-check {
-    width: 100%;
-  }
-
-  .dict-result {
-    gap: var(--space-4);
-    padding-top: var(--space-4);
-  }
-  .dict-verdict {
-    padding-right: var(--space-4);
-  }
-  .dict-verdict-pct {
-    font-size: var(--fs-xl);
-  }
-  .dict-diff-wrap {
-    padding: var(--space-4);
-  }
-  .dict-diff {
-    font-size: var(--fs-lg);
-  }
-  /* the explanation gets the whole width, "Nghe" stays beside the name of the sound change */
-  .dict-ann-map {
-    order: 1;
-    flex: 1 1 100%;
-  }
-  .dict-careful .dict-small {
-    display: none;
-  }
-  /* "Câu tiếp" stays in reach above the tab bar while the explanation is read (as in Bài học and Phân biệt âm);
-     replay and retry are icons beside it (a panel with a scroll of its own sets --dict-actions-bottom) */
-  .dict-actions {
-    position: sticky;
-    bottom: var(--dict-actions-bottom, calc(72px + env(safe-area-inset-bottom)));
-    z-index: 2;
-    flex-wrap: nowrap;
-    margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
-    padding: var(--space-3) var(--space-4);
-    border-radius: 0 0 var(--radius-md) var(--radius-md);
-    background: var(--surface);
-    box-shadow: 0 -8px 16px -12px var(--overlay);
-  }
-  .dict-actions .btn-ghost {
-    flex: none;
-    width: 48px;
-    padding: 0;
-  }
-  .dict-actions-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .dict-next {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .dict-cz-panel {
-    padding: var(--space-4);
-  }
-  .dict-cz {
-    font-size: var(--fs-lg);
-  }
-  .dict-cz-check {
-    flex: 1 1 100%;
-    margin: 0 0 var(--space-1);
-  }
-
-  .dict-empty.card {
-    padding: var(--space-7) var(--space-4);
-  }
-
-  .dict-sum-actions {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .dict-mgr-btns {
-    width: 100%;
-  }
-  .dict-mgr-toggle {
-    width: var(--btn-h);
-    margin-left: auto;
-    padding: 0;
-  }
-  /* the chevron alone on phones; the label stays for screen readers. With "Tạo bằng AI" there is no room for
-     four labelled buttons either: "Dán nhiều câu" and "Tạo bằng AI" show their icon (+ tooltip) only. */
-  .dict-mgr-btns.has-ai .dict-mgr-btn-label,
-  .dict-mgr-toggle-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .dict-mgr-item {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .dict-mgr-actions {
-    justify-content: flex-start;
-    margin-left: calc(-1 * var(--space-3));
-  }
-}
-
-/* iOS Safari zooms the page when a focused field's text is under 16px. */
-@media (pointer: coarse) {
-  .dict-mgr-search {
-    font-size: 16px;
-  }
-}
-
-/* "Nghe rõ từng từ" after checking: a quiet ghost button under the spoken sentence */
-.dict-careful {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  margin-left: calc(-1 * var(--space-2));
-}
-
-/* "Âm thanh khi chấm bài" (core/feel.ts, docs/motivation.md §4): the verdict pops on a right answer, nudges on a miss;
-   a line says which missed spot is being played again slowly */
-.dict-feel-right .dict-verdict-icon {
-  animation: dict-feel-pop 420ms var(--ease, ease-out);
-}
-.dict-feel-wrong .dict-verdict {
-  animation: dict-feel-nudge 360ms var(--ease, ease-out);
-}
-.dict-feel-note {
-  margin: 0;
-  font-size: var(--fs-sm, 14px);
-  color: var(--text-muted);
+/* "Âm thanh khi chấm bài" (core/feel.ts, docs/motivation.md §4): the tick pops on a right answer, the verdict nudges on
+   a miss */
+.dict-feel-right .sess-verdict-ok {
+  animation: dict-feel-pop 420ms var(--ease);
+}
+.dict-feel-wrong .sess-verdict {
+  animation: dict-feel-nudge 360ms var(--ease);
 }
 @keyframes dict-feel-pop {
   0% {
@@ -1120,18 +86,317 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dict-feel-right .dict-verdict-icon,
-  .dict-feel-wrong .dict-verdict {
+  .dict-feel-right .sess-verdict-ok,
+  .dict-feel-wrong .sess-verdict {
     animation: none;
   }
 }
 
-/* narrower than any common phone: the label needs the whole line, so the count takes its own */
-@media (max-width: 350px) {
-  .dict-ex-full .dict-chunks {
-    position: static;
+/* ───────── the bar's one control: how to practise, with which sentences ───────── */
+.dict-mode {
+  padding: 0 4px;
+}
+.dict-modes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dict-modes button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+.dict-modes button:hover {
+  color: var(--accent-hover);
+}
+.dict-modes button[aria-pressed='true'] {
+  font-weight: 600;
+}
+.dict-modes button > svg {
+  margin-left: auto;
+}
+.dict-filter {
+  margin-top: var(--space-4);
+}
+.dict-filter > .field-label {
+  display: block;
+  margin: 0 0 6px;
+}
+.dict-filter.is-row {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+@media (min-width: 600px) {
+  .dict-sheet {
+    width: 340px;
   }
-  .dict-ex-full .dict-chunks.is-idle {
-    display: none;
+}
+
+/* ───────── "Điền từ": the sentence with blanks to type in ───────── */
+.dict-cz {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 0.26em;
+  margin: 10px 0 0;
+  font-size: var(--fs-say);
+  font-weight: 500;
+  letter-spacing: -0.024em;
+  line-height: 1.24;
+}
+.dict-cz-word {
+  overflow-wrap: anywhere;
+}
+.dict-cz-slot {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+}
+.dict-cz-input {
+  box-sizing: content-box;
+  min-width: 2.4ch;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid var(--border-strong);
+  border-radius: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  caret-color: var(--text);
+  font: inherit;
+  letter-spacing: inherit;
+}
+.dict-cz-input:focus {
+  border-bottom-color: var(--text);
+  background: var(--key);
+}
+.dict-cz-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  opacity: 1;
+}
+
+/* ───────── the end of a round ───────── */
+.dict-sum-title:focus {
+  outline: none;
+}
+.dict-sum-sub {
+  max-width: 60ch;
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+.dict-sum-h {
+  margin: 30px 0 4px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.dict-sum-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dict-sum-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 14px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border);
+}
+.dict-sum-list > li:first-child {
+  border-top: 0;
+}
+.dict-sum-list .meta {
+  text-align: right;
+}
+.dict-sum-list .snd-map {
+  font-size: var(--fs-md);
+}
+.dict-sum-links {
+  display: flex;
+  gap: 0 22px;
+  justify-content: flex-end;
+}
+.dock-key.dict-sum-due {
+  padding: 0 14px;
+  font-size: 15px;
+  white-space: normal;
+}
+@media (max-width: 599px) {
+  .dict-sum-list .snd-map {
+    grid-column: 1 / -1;
+  }
+  .dict-sum-links {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* ───────── "Câu của tôi" ───────── */
+.dict-mgr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.dict-mgr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 26px;
+}
+.dict-mgr-flash {
+  color: var(--ok);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.dict-mgr-flash:empty {
+  display: none;
+}
+.dict-mgr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dict-mgr-form > .field-label {
+  margin: 0;
+}
+.dict-mgr-form > .dict-mgr-label2 {
+  margin-top: var(--space-2);
+}
+.dict-req {
+  color: var(--bad);
+}
+.dict-opt {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.dict-mgr-en {
+  font-size: var(--fs-md);
+}
+.dict-mgr-bulk {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+.dict-mgr-preview,
+.dict-mgr-count,
+.dict-mgr-tip,
+.dict-mgr-err {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.dict-mgr-tip {
+  color: var(--text-muted);
+}
+.dict-mgr-err {
+  color: var(--bad);
+}
+.dict-mgr-form-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.dict-mgr-listwrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dict-mgr-searchwrap {
+  position: relative;
+  max-width: 360px;
+}
+.dict-mgr-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.dict-mgr-search {
+  padding-left: 38px;
+}
+.dict-mgr-item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.dict-mgr-item:first-child {
+  border-top: 0;
+}
+.dict-mgr-item > .play-bare {
+  margin-left: -10px;
+}
+.dict-mgr-item.is-editing {
+  opacity: 0.55;
+}
+.dict-mgr-text,
+.dict-mgr-vi,
+.dict-mgr-meta {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dict-mgr-text {
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.dict-mgr-vi {
+  font-size: var(--fs-sm);
+}
+.dict-mgr-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 4px;
+}
+.dict-mgr-actions .link-btn {
+  padding: 0 8px;
+}
+.dict-mgr-del:hover:not(:disabled) {
+  color: var(--bad);
+}
+.dict-mgr-confirm {
+  gap: 0 8px;
+  font-size: var(--fs-sm);
+}
+@media (max-width: 599px) {
+  .dict-mgr-item {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .dict-mgr-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+    margin-left: -8px;
+  }
+}
+@media (pointer: coarse) {
+  /* iOS zooms into a field whose text is smaller than 16px */
+  .dict-mgr-form :is(input, textarea),
+  .dict-mgr-search {
+    font-size: 16px;
   }
 }

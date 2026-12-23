@@ -7,6 +7,7 @@
 import { MIN_TOWN_SAMPLE, type TownEarReport } from '../../core/town/townEarReport';
 import type { TownArea } from '../../core/town/gameEar';
 import { tl, tr } from '../../i18n';
+import Fold, { FoldList } from './Fold';
 
 const AREA_LABEL: Record<TownArea, string> = {
   talk: 'Nói chuyện với người dân',
@@ -41,32 +42,32 @@ export default function TownEarCard({ report }: { report: TownEarReport }) {
         )}
         {vs && <li>{vs.change === 'up' ? tl`Cao hơn kỳ trước (${vs.pct}%, ${vs.n} câu)` : vs.change === 'down' ? tl`Thấp hơn kỳ trước (${vs.pct}%, ${vs.n} câu): có thể câu đang khó hơn` : tl`Gần bằng kỳ trước (${vs.pct}%, ${vs.n} câu)`}</li>}
       </ul>
-      {recent.length > 1 && (
-        <details className="how">
-          <summary>Từng tuần</summary>
-          <ul className="rep-facts">
-            {recent.map((w) => (
-              <li key={w.from}>{w.n < MIN_TOWN_SAMPLE ? tl`Tuần từ ${ddmm(w.from)}: ${w.ok}/${w.n} câu` : tl`Tuần từ ${ddmm(w.from)}: ${w.pct}% (${w.ok}/${w.n} câu)`}</li>
-            ))}
-          </ul>
-          <p className="rep-note">{tl`Tuần có dưới ${MIN_TOWN_SAMPLE} câu chỉ ghi số đếm, không tính phần trăm.`}</p>
-        </details>
-      )}
-      {phenomena.length > 0 && (
-        <details className="how">
-          <summary>Theo hiện tượng nối âm</summary>
-          <ul className="rep-facts">
-            {phenomena.map((p) => (
-              <li key={p.id}>{tl`${tr(p.label)}: ${p.pct}% (${p.ok}/${p.n} câu)`}</li>
-            ))}
-          </ul>
-          <p className="rep-note">Một câu có thể có nhiều hiện tượng nên được tính ở từng hiện tượng của nó; số mẫu nhỏ, chỉ để tham khảo.</p>
-        </details>
-      )}
       <p className="rep-note">
         Phần lớn câu ở đây là chọn 1 trong 3 nghĩa, nên đoán mò cũng trúng khoảng 1/3: đọc số này cùng mức đoán mò, đừng so với Chép chính tả. Khay cà phê có nhiều món nên gần bài nhớ
         lại hơn là chọn đáp án. Đây là lời thoại viết sẵn, đọc bằng giọng máy; không cộng vào số của Chép chính tả hay Video thật, và không nói gì về việc nghe ngoài đời.
       </p>
+      <FoldList>
+        {recent.length > 1 && (
+          <Fold level={4} title="Từng tuần">
+            <ul className="rep-facts">
+              {recent.map((w) => (
+                <li key={w.from}>{w.n < MIN_TOWN_SAMPLE ? tl`Tuần từ ${ddmm(w.from)}: ${w.ok}/${w.n} câu` : tl`Tuần từ ${ddmm(w.from)}: ${w.pct}% (${w.ok}/${w.n} câu)`}</li>
+              ))}
+            </ul>
+            <p className="rep-note">{tl`Tuần có dưới ${MIN_TOWN_SAMPLE} câu chỉ ghi số đếm, không tính phần trăm.`}</p>
+          </Fold>
+        )}
+        {phenomena.length > 0 && (
+          <Fold level={4} title="Theo hiện tượng nối âm">
+            <ul className="rep-facts">
+              {phenomena.map((p) => (
+                <li key={p.id}>{tl`${tr(p.label)}: ${p.pct}% (${p.ok}/${p.n} câu)`}</li>
+              ))}
+            </ul>
+            <p className="rep-note">Một câu có thể có nhiều hiện tượng nên được tính ở từng hiện tượng của nó; số mẫu nhỏ, chỉ để tham khảo.</p>
+          </Fold>
+        )}
+      </FoldList>
     </div>
   );
 }

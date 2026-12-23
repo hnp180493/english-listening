@@ -5,20 +5,25 @@ The goal is a calm, modern learning app: **one job per screen**, few elements, f
 - Tokens and shared classes: `src/index.css` (global, already loaded).
 - Font: `src/fonts.css` (Be Vietnam Pro 400/500/600/700, latin + vietnamese, bundled locally). Do not add font imports or CDNs.
 - Shell and nav: `src/App.layout.css`, `src/components/AppNav.*`.
-- Shared components: `src/components/` (`PageHeader`, `Popover`, `ShortcutsHelp`, `FilterButton`, `PhTag`, `Segmented`, `PlayButton`, `ListenPair`, `SpokenSentence`, `Icon`).
+- Shared components: `src/components/` (`PageHeader`, `Popover`, `ShortcutsHelp`, `FilterButton`, `PhTag`, `Segmented`, `PlayButton`, `ListenPair`, `SpokenSentence`, `BigSentence`, `SoundNotes`, `Icon`) and `src/components/session/` (the frame of every practice round: "A session" below).
+
+**The study part was redrawn on 2026-12-23** (the owner chose direction D of `docs/drafts/study-ui-research`, "một nhà, hai phòng": the same house as the game, a calmer room). What changed: warm surfaces instead of blue-grey, **ink** as the accent and **honey** for the one next step, no menu during a session, the English sentence printed once and biggest, rows instead of boxes.
+
+**The dark theme kept its first colours** (owner, 2026-12-23: "tao vẫn thích màu cũ cho dark theme"): blue-black grounds, periwinkle accent, and the next step in indigo to violet with white words. Where this document says "honey" or "ink", read those two on the dark theme; honey on blue-black is not used. The layout is the same in both. The game is not part of this: it has one theme of its own.
 
 All CSS is global. Prefix every class you add with your feature prefix (`dict-`, `pairs-`, `drill-`, `lessons-`, `dec-`, `shadow-`, `media-`, `stats-`, `set-`…). Never restyle a shared class (`.btn`, `.card`, `.chip`, `.ph-tag`…) from a feature file. If you need a variant, add a prefixed class next to it (`className="card dict-result"`).
 
-## 0. The eight rules (each one is checkable on a screenshot)
+## 0. The nine rules (each one is checkable on a screenshot)
 
-1. **One job per screen.** Exactly one `.btn-primary` is visible, and it is the first interactive element after the header. At 375×812 it sits above y=600.
-2. **One colour carries meaning.** Phenomenon colours only inside `SpokenSentence`, the annotation paired with a coloured segment, the phenomena guide and `.ph-dot` (§1 Phenomena). A browse screen (list or grid) shows **no** phenomenon colour. `--ok`/`--bad` mean right/wrong answers only; `--warn` means real warnings only.
-3. **Readable type.** No visible text below 13px (the bottom tab bar labels at 12px are the only exception). Body is 16px. No uppercase tracked labels. No monospace except the bulk-paste editor.
-4. **At most 4 rows of information per card and at most 1 badge per card or row.** Other metadata is plain muted text joined with " · ". No line-clamped prose ending in "…".
+1. **One job per screen.** Exactly one honey button (`.btn-primary`, or the `key-go` listen key while listening is the next step) is visible. Outside a session it is the first big thing after the header (at 375×812 above y=600); in a session it is in the dock at the foot, under the thumb.
+2. **One colour carries meaning.** Honey = the next step, nothing else. Phenomenon colours only where §1 Phenomena allows. `--ok`/`--bad` mean right/wrong answers only; `--warn` means real warnings only.
+3. **Readable type.** No visible text below 13px. Body is 16px. The English sentence being practised is the biggest thing on its screen (`--fs-say*`). No uppercase tracked labels. No monospace except the bulk-paste editor.
+4. **At most 4 rows of information per item and at most 1 badge.** Other metadata is plain muted text joined with " · " or a comma. No line-clamped prose ending in "…".
 5. **No zeros for new users.** A metric that is 0 because the learner has not started is not rendered; show an action instead ("Chưa chơi", "0 đã học", "✓0" never appear).
-6. **One control row above the work area** (`.toolbar`), and it never wraps at 1280 or wider. More than 4 options → `.select` or `FilterButton`.
+6. **One control row above the work area** (`.toolbar`), and it never wraps at 1280 or wider. More than 4 options → `.select` or `FilterButton`. In a session: at most one quiet control in the top bar.
 7. **Help is opt-in.** No `<kbd>` or keyboard hints in content (they live in `ShortcutsHelp`). Explainers longer than 2 lines are a closed `details.how` at the end of the page.
-8. **Fill the screen sensibly.** Browse pages use the 1240px column (`.page-browse`); single-task pages a centred 760px column (`.page-focus`).
+8. **Lines before boxes.** Things in a list are rows split by a hairline; a box (`.card`) is for one thing that stands apart (a form, a chart). Never a page made of a stack of cards.
+9. **One left edge.** Browse pages are 1004px (`.page-browse`), single-column pages 760px (`.page-focus`), both starting at the same left edge beside the sidebar.
 
 ---
 
@@ -32,15 +37,17 @@ To derive a tint, mix a token: `color-mix(in srgb, var(--accent) 12%, transparen
 
 | Token | Use |
 | --- | --- |
-| `--bg` | Page background (light: cool gray `#f5f6fa`, dark: deep blue-black `#0b0d17`). |
-| `--surface` | Cards, tiles, inputs. |
-| `--surface-raised` | Things that sit above a card: active segment, popover, menu. In dark it is clearly lighter than `--surface-2` (`#262b47`) so a selected segment is visible. |
+| `--bg` | Page background (light: warm paper `#f6f2ec`, dark: blue-black `#0b0d17`). |
+| `--surface` | The dock of a session, sheets, fields, the few cards left. |
+| `--key` / `--key-hover` | A plain button, a listen key, the track of a segmented control. |
+| `--seg-on` | The chosen segment. |
+| `--surface-raised` | Popovers, menus. |
 | `--surface-2` | Inset areas inside a card (`.panel`), hover fill, neutral chips/tags. |
 | `--track` | Translucent track of `.seg` and `.progress`: reads the same on the page background and inside a card. |
 | `--surface-3` | Pressed/stronger inset, ring tracks, count pills (nav count, chips hovered). |
 | `--border` | Hairline divider (between two sections of one card). Use sparingly. |
-| `--border-strong` | Form field outlines only. |
-| `--hairline` | Translucent edge ring of cards/tiles (already applied by `.card`/`.tile`/`.item-card`/`.list-row`). |
+| `--border-strong` | Outlines of fields and choices (≥ 3:1). |
+| `--hairline` | Translucent edge ring of cards/tiles (already applied by `.card`/`.tile`/`.item-card`). |
 | `--overlay` | Modal/drawer/bottom-sheet backdrop. |
 
 ### Text
@@ -51,16 +58,26 @@ To derive a tint, mix a token: `color-mix(in srgb, var(--accent) 12%, transparen
 | `--text-muted` | Secondary text, labels, metadata, captions at `--fs-xs` (≥ 5:1). |
 | `--text-subtle` | Tertiary: placeholders, chevrons, separators. **Only at 14px or larger.** |
 
-### Accent (indigo → violet)
+### The next step: honey, on the dark theme indigo to violet
 
 | Token | Use |
 | --- | --- |
-| `--accent` | Links, active states, focus ring, progress bars. Means "clickable / selected". Text-safe on `--surface`, `--bg`, `--accent-soft`. |
-| `--accent-hover` | Hover color of accent text/links. |
-| `--accent-soft` / `--accent-soft-hover` | Tinted fill for selected rows, soft buttons, callouts. |
-| `--accent-gradient` / `--accent-gradient-hover` | Fill of the one primary action (`.btn-primary`). Text on it: `--on-gradient` (white). |
-| `--accent-contrast` | Text on a **solid** `var(--accent)` fill. Prefer `.btn-primary`/`--accent-soft` over solid accent fills. |
-| `--shadow-accent` | Colored glow under gradient buttons. |
+| `--go` → `--go-2`, `--go-hover` → `--go-hover-2` | Fill (`linear-gradient(135deg, …)`, flat on paper) of `.btn-primary`, of the `key-go` listen key and of the suggested self-grade. **Nothing else**: not a link, not a chosen item, not a bar, not a badge. |
+| `--go-ink` | Text on it. |
+| `--go-edge` / `--go-shadow` | Its solid bottom edge (already in the shared classes). |
+
+### Accent (ink on paper, periwinkle on the dark theme)
+
+| Token | Use |
+| --- | --- |
+| `--accent` | Links, the chosen item, progress bars, chart lines. Readable on every surface. |
+| `--accent-hover` | Hover colour of a link. |
+| `--accent-soft` / `--accent-soft-hover` | Fill of a chosen row, a soft button. |
+| `--accent-contrast` | Text on a solid `var(--accent)` fill. |
+| `--level-1` / `--level-2` | The two filled steps of the practice calendar (an empty day is `--track`). |
+| `--accent-gradient*`, `--on-gradient`, `--shadow-accent` | Legacy names, now a flat accent fill. Do not use in new code. |
+
+`src/tokens.test.ts` holds every ink on every ground at 4.5:1, light and dark.
 
 ### Status
 
@@ -72,19 +89,19 @@ To derive a tint, mix a token: `color-mix(in srgb, var(--accent) 12%, transparen
 
 ### Phenomena
 
-`--ph-linking`, `--ph-elision`, `--ph-assimilation`, `--ph-weak`, `--ph-flap`, `--ph-reduction`, `--ph-h`, `--ph-contraction`. Get them through `PHENOMENON_INFO[p].color` (already `var(--ph-…)`). Dark values are softened (still ≥ 4.5:1 on `--surface`).
+`--ph-linking`, `--ph-elision`, `--ph-assimilation`, `--ph-weak`, `--ph-flap`, `--ph-reduction`, `--ph-h`, `--ph-contraction`. Get them through `PHENOMENON_INFO[p].color` (already `var(--ph-…)`). Redrawn on 2026-12-23 so that no two look alike side by side, also with a red-green deficiency; ≥ 4.5:1 on `--bg`, `--surface`, `--key`.
 
 **Allowed only in:**
-1. `.ss-*` (SpokenSentence: the changed segment's text and underline);
-2. the annotation directly paired with a coloured segment (`.lessons-ann-label`, the decoder detail name and respelling), as **text only**, no tinted fill;
+1. `BigSentence` (`.big-*`) and `SpokenSentence` (`.ss-*`): the changed group's line and its spoken form;
+2. the spoken form in a row of `SoundNotes` or in the annotation paired with a coloured group, as **text only**, no tinted fill;
 3. `PhenomenaGuide.tsx`;
-4. `.ph-dot` (via `<PhTag>` / `<PhDot>`).
+4. `.ph-dot` (via `<PhTag>` / `<PhDot>`), also before the name of a sound change in Tiến độ and Báo cáo (2026-12-23).
 
-**Never** as chip or badge fill or text on cards, titles, number tiles, bars or fills, card top stripes, tinted panels, radial washes, or filter chips. A list or grid names the phenomenon in plain muted text (`Âm yếu · 8 câu`), without a dot.
+**Never** as chip or badge fill or text on cards, titles, number tiles, bars or fills, card top stripes, tinted panels, radial washes, or filter chips. A list to choose from names the phenomenon in plain muted text (`Âm yếu · 8 câu`), without a dot.
 
 ### Module tints
 
-`--mod-home`, `--mod-review` (lime), `--mod-lessons`, `--mod-decoder`, `--mod-dictation`, `--mod-pairs`, `--mod-drill`, `--mod-shadowing`, `--mod-media`, `--mod-stats`, `--mod-listening` (cyan), `--mod-checkup` (yellow, not in the nav), `--mod-settings`. Allowed **only** in the nav icon tiles and the Home mobile route list. No header tile, no section icon tiles inside pages, no module-tinted empty states. Interactive states use `--accent`.
+`--mod-*`: left from the coloured icon tiles of the old menu. The menu is words only since 2026-12-23. Do not use them in new code; `IconTile` in an empty state takes `var(--text-muted)`.
 
 ### Type
 
@@ -95,20 +112,24 @@ To derive a tint, mix a token: `color-mix(in srgb, var(--accent) 12%, transparen
 | `--fs-base` | 16px | Body, buttons. |
 | `--fs-md` | 17px | `h3`, `h2` inside a card, `.btn-lg`. |
 | `--fs-lg` | 18px | Card titles, section titles. |
-| `--fs-xl` | 22px | Page title on phones. |
-| `--fs-2xl` | 28px | Page title (`h1`). |
-| `--fs-3xl` | 34px | Big numbers only. |
+| `--fs-xl` | 22px | The question of a session, the verdict, the name of the one job. |
+| `--fs-2xl` | 28px | Page title (`h1`) on phones and tablets. |
+| `--fs-3xl` | 34px | Page title on a desktop, big numbers. |
+| `--fs-say` | 33 / 46px | **English only:** the sentence being practised (phone / ≥ 900px). |
+| `--fs-say-lg` | 46 / 68px | One phrase alone: a review card, a drill card. |
+| `--fs-say-sm` | 27 / 30px | The sentence of the day, a weak spot's example. |
+| `--fs-say-row` | 18 / 20px | An example in a list, a choice. |
 
-No visible text below 13px; the only exception is the bottom tab bar labels (12px). No new sizes outside the scale; never a raw `font-size: 11px`/`12px`.
+No visible text below 13px. No new sizes outside the scale; never a raw `font-size: 11px`/`12px`.
 
 | Weight | Use |
 | --- | --- |
 | 400 | Body. |
 | 500 | Labels, badges, chips, unselected segments, meta. |
 | 600 | Headings, buttons, selected segment, respellings, the changed part in `SpokenSentence`. |
-| 700 | `h1`, big numbers. |
+| 700 | Rare: big numbers in the game. |
 
-Only these four weights exist (no 650, 800).
+Only these four weights exist (no 650, 800). Titles are 600 since 2026-12-23.
 
 | Family token | Use |
 | --- | --- |
@@ -120,8 +141,9 @@ Only these four weights exist (no 650, 800).
 
 | Group | Tokens |
 | --- | --- |
-| Radius | `--radius-xs` 6, `--radius-sm` 10 (buttons, inputs), `--radius-md` 14 (panels, rows, popovers), `--radius-lg` 18 (cards), `--radius-xl` 24 (dialogs, bottom sheets), `--radius-full`. `--radius` = `--radius-lg` (legacy). |
-| Shadow | `--shadow-xs` (buttons, rows at rest), `--shadow-sm` (cards), `--shadow-md` (hover), `--shadow-lg` (drawers, dialogs, popovers). `--shadow` = `--shadow-sm` (legacy). |
+| Radius | `--radius-xs` 6, `--radius-sm` 12 (buttons, inputs), `--radius-md` 14 (listen keys, choices, panels), `--radius-lg` 18 (cards), `--radius-xl` 20 (dialogs, bottom sheets), `--radius-full`. `--radius` = `--radius-lg` (legacy). |
+| Shadow | None on cards and buttons (`--shadow-xs` / `--shadow-sm` are empty): surfaces are told apart by colour. `--shadow-md`, `--shadow-lg` for what floats (popovers, sheets, dialogs). |
+| Page padding | `--pad`: the side padding of a page and of a session on a phone (22px, 16px under 380px). |
 | Focus | Global `:focus-visible` outline: 2px `--focus-ring-color`, offset 2px. Fields use `box-shadow: var(--focus-ring)` + accent border. |
 | Spacing | `--space-1` 4 · `--space-2` 8 · `--space-3` 12 · `--space-4` 16 · `--space-5` 20 · `--space-6` 24 · `--space-7` 32 · `--space-8` 48. Use only these for gaps/margins/padding. |
 | Text width | `--measure` (68ch) for paragraphs: `max-width: var(--measure)`. |
@@ -146,8 +168,9 @@ import { Icon, IconTile } from '../../components/Icon';
 - Inside a button, put the icon first, 15–16px (`btn-sm`: 14–15px): `<button className="btn"><Icon icon={RotateCcw} size={16} />Nghe lại</button>`.
 - Icon-only buttons need `aria-label` and the `.btn-icon` class.
 - Play/stop: use `<PlayButton>`; it already renders filled Play/Square icons.
-- `RouteTile` / module-tinted `IconTile` are only for the nav and the Home mobile route list (§1 Module tints).
-- Route icons (`ROUTE_ICON`): home Sun, review History, lessons BookOpen, decoder ScanText, dictation PencilLine, pairs Ear, drill Layers, shadowing Mic, media Clapperboard, stats TrendingUp, settings Settings.
+- No icon tile in front of a row or a title: the words say it. `IconTile` is left for empty states.
+- "Rõ từng từ" has its own icon (`components/WordByWord.ts`, three blocks); `Turtle` means "Chậm" only.
+- Route icons (`ROUTE_ICON`, the phone's tab bar): home Sun, review History, lessons BookOpen, decoder ScanText, dictation PencilLine, pairs Ear, drill Layers, shadowing Mic, media Clapperboard, stats TrendingUp, settings Settings.
 - Useful set: `Play`, `Pause`, `Square`, `RotateCcw`, `Turtle` (slow), `Volume2`, `Mic`, `Check`, `X`, `ChevronLeft`/`ChevronRight`/`ChevronDown`, `ArrowRight`, `Lightbulb` (tip), `Info`, `CircleHelp` (explainers), `TriangleAlert`, `Sparkles`, `Target`, `Flame` (streak), `Keyboard`, `SlidersHorizontal` (filters), `Link` (share), `Eye`/`EyeOff`, `Shuffle`, `Plus`, `Trash2`, `Upload`, `Download`, `Search`, `Sun`/`Moon`/`Monitor` (theme).
 - Text glyphs that are content, not icons (→ in "want to → wanna", ✓ inside a sentence diff) may stay as text.
 
@@ -157,40 +180,62 @@ import { Icon, IconTile } from '../../components/Icon';
 
 ### Shell
 
-The shell column (`.shell-content`) is **1240px** wide, centred, with `clamp(24px, 3vw, 48px)` side padding on desktop and 16px on phones, plus space for the bottom tab bar. At 1600px the gap between the sidebar's visible edge and browse content is about 65px (≤ 80px); at 1280 the column fills the space between the paddings.
+Desktop: a 236px sidebar of words (`AppNav`): what is opened every day first and bigger, the other ways to practise under it, settings and the account at the foot. Phone and tablet: no bar on top; the page's title row carries the menu button (`MenuButton`, rendered by `PageHeader`; a page with its own header renders it itself), which opens the whole menu; five tabs at the foot. The game (`#/town`) keeps a top bar of its own.
+
+**During a session there is no menu at all** (`SessionScreen` sets it, `useInSession` reads it). The navigation stays mounted, only hidden.
 
 ### Templates
 
-The page root (the `.stack-lg` that holds `PageHeader`) gets **one** template class:
+A page outside a session gets **one** template class on its root (the `.stack-lg` that holds `PageHeader`):
 
 | Class | Width | Pages |
 | --- | --- | --- |
-| `.page-browse` | Full shell column (1240px) | Pairs picker, Media library (with items), Stats, Home |
-| `.page-focus` | Centred 760px column (header + work share it) | Pairs round and results, Drill (review and list: one column, so the header never moves when switching views), Media library while empty, Dictation, Lessons (course list, course page), Lesson view and quiz, Decoder, Shadowing, Media player, Settings, Review |
+| `.page-browse` | 1004px | Home, Stats and the report, Pairs picker, Media library (with items), the challenge's start |
+| `.page-focus` | 760px | Course list, course page, drill list, shadowing list, decoder, listening log, settings, empty states |
 
-A page whose sub-view changes template (Pairs picker → round) switches the class with the view.
+Practice itself is a session: no template class, no `PageHeader`.
+
+### A session (`src/components/session/`)
+
+One frame for every practice round: Chép chính tả, Ôn tập, Cụm từ, Phân biệt âm, a lesson and its quiz, Nói nhại, Video thật, Kiểm tra định kỳ, Thử thách, Câu trong game.
+
+```tsx
+<SessionScreen title="Chép chính tả" exitHref={hrefFor('home')} steps={{ total: 10, done: 0, open: true }} count="1/10"
+  tools={<mode button>} help={<ShortcutsHelp look="text" shared={[…]} items={[…]} />}>
+  <SessionBody mid>…the work…</SessionBody>
+  <SessionDock>
+    <PlayButton variant="key-go" text={…} label="Nghe" />
+    <PlayButton variant="key" slow icon={Turtle} label="Chậm" />
+    <button className="btn btn-primary btn-lg dock-main">Kiểm tra</button>
+  </SessionDock>
+</SessionScreen>
+```
+
+- **The bar on top:** × (leave), one tick per item (a line when there are more than 20 or the length changes: `fill`), "1/10", at most one quiet control, "Phím tắt" on a desktop. The title is written beside × on a desktop only.
+- **The dock at the foot:** the listen keys first, always in the order Nghe · Chậm · Từng cụm / Rõ từng từ, then the next step, last and biggest. `dock-key` keys carry an icon and a word. Before anything was played, "Nghe" is the honey one (`key-go`) and the next step is outlined (`dock-main is-off`); once something is typed or answered the next step is honey. `over`: one muted line above the keys (what the keys play). `under`: `SelfGrade` in place of a next step.
+- **A part that owns the playback** (`features/dictation/Exercise`, a review item) returns `<SessionBody/>` and `<SessionDock/>` as siblings; the page wraps them in `SessionScreen`. The game puts the same siblings in `<div className="sess-embed">`.
+- **Pieces:** `AnswerField` (type on ruled lines, no box), `ChoiceList` (pick one: the same list everywhere; the right one ringed green with a check, the one picked wrongly struck with "bạn chọn"), `Verdict` (how it went, in words), `SelfGrade` (Lại · Khó · Được · Dễ; the suggested one is honey). Classes for the rest: `.sess-ask` (the question), `.sess-gloss` (the meaning), `.sess-part` (a part with a line above it), `.sess-lab` (its small label), `.sess-links` (quiet actions: `.link-btn`), `.sess-fig` (the one big number at the end of a round), `.sess-done`.
+- Never stack a card inside a session; never a `.callout` above the work; a notice is one muted line under it.
+- A tap on "Câu tiếp" right after "Kiểm tra" (same place in the dock) is ignored for 0.4 s; Enter keeps its own short guard.
+
+### A page outside a session
 
 ```tsx
 import PageHeader from '../../components/PageHeader';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 
-<div className="stack-lg page-focus dict-page">
-  <PageHeader
-    title="Chép chính tả"
-    subtitle="Nghe câu nói tự nhiên rồi gõ lại."
-    help={<ShortcutsHelp shared={['replay', 'slow', 'chunks', 'careful', 'hint', 'skip']} items={[{ keys: ['Enter'], text: 'Kiểm tra' }]} />}
-  />
+<div className="stack-lg page-focus drill-page">
+  <PageHeader title="Cụm từ" subtitle="Cụm hay bị nuốt khi nói nhanh." />
 
   {/* ONE control row, no card around it. A page whose only other control is "Bộ lọc" puts the FilterButton in
-      PageHeader `actions` with className="page-head-inline" (title and filter share the row on a phone too), and the
-      Segmented stands alone: Chép chính tả. */}
+      PageHeader `actions` with className="page-head-inline" (title and filter share the row on a phone too). */}
   <div className="toolbar">
     <Segmented … />
     <FilterButton active={n} onReset={reset}>…</FilterButton>
   </div>
 
-  {/* the main work area: ONE card */}
-  <section className="card">…</section>
+  {/* the content: rows split by lines */}
+  <ul className="list-rows">…</ul>
 
   {/* secondary sections: section-title + content */}
   <section className="stack">
@@ -215,7 +260,8 @@ import ShortcutsHelp from '../../components/ShortcutsHelp';
 <PageHeader back={{ href: hrefFor('lessons', { course: lesson.course }), label: 'Nghe nối âm' }} title={lesson.title} subtitle="Bài 1 · 8 phút" />
 ```
 
-- No route icon tile (the `route` prop is accepted and ignored). The sidebar's active item already shows it.
+- No route icon tile (the `route` prop is accepted and ignored).
+- It draws the menu button of a phone (`MenuButton`) at the end of the title's row.
 - `back` renders a ghost `btn-sm` link with `ChevronLeft` above the `h1`.
 - On a `.page-focus` page the subtitle is hidden below 600px.
 - A hand-rolled header reuses the markup: `<header className="page-head"><div className="page-head-text"><h1 …/><p className="page-head-sub">…</p></div><div className="page-head-actions">…</div></header>`.
@@ -237,21 +283,23 @@ import ShortcutsHelp from '../../components/ShortcutsHelp';
 ### Buttons: `.btn` + variant + size
 
 ```tsx
-<button className="btn btn-primary">Kiểm tra</button>        // gradient: THE main action of the view (max one visible)
-<button className="btn">Bỏ qua</button>                     // default: surface + hairline + shadow-xs
-<button className="btn btn-soft">Nghe lại</button>          // accent tint: important secondary action
-<button className="btn btn-ghost">Gợi ý</button>            // quiet tertiary action / toolbar
+<button className="btn btn-primary">Kiểm tra</button>        // honey: THE next step of the view (max one visible)
+<button className="btn">Bỏ qua</button>                     // default: a flat key
+<button className="btn btn-soft">Nghe lại</button>          // the same key (legacy name)
+<button className="btn btn-ghost">Bộ lọc</button>           // no fill until hovered: toolbars, headers
+<button className="link-btn"><Icon icon={Lightbulb} size={18} />Gợi ý</button>   // words with an icon, no box: the quiet actions under the work (.is-muted: quieter still)
+<PlayButton variant="bare" text={…} ariaLabel="Nghe câu này" />                  // a lone ▶ at the start of a row
 <button className="btn btn-danger">Xóa dữ liệu…</button>    // destructive
 <button className="btn btn-ghost btn-icon" aria-label="Nghe chậm"><Icon icon={Turtle} /></button>
 <a className="btn btn-sm" href={hrefFor('drill')}>Ôn cụm từ</a>
 ```
 
-Sizes: `.btn-sm` (32px), default (40px), `.btn-lg` (48px, hero actions / the main "Nghe" button), `.btn-block` (full width). `.btn` works on `<a>` and `<button>`. Disabled: `disabled` attribute (or `aria-disabled="true"` on links). Shortcuts are announced with `aria-keyshortcuts="Enter"` / `title`, never a `<kbd>` pill inside the button.
+Sizes: `.btn-sm` (36px), default (44px), `.btn-lg` (56px, the dock and the one job of Hôm nay), `.btn-block` (full width). `.btn` works on `<a>` and `<button>`. Disabled: `disabled` attribute (or `aria-disabled="true"` on links). Shortcuts are announced with `aria-keyshortcuts="Enter"` / `title`, never a `<kbd>` pill inside the button.
 
 ### Surfaces
 
 ```tsx
-<section className="card">…</section>                  // card, radius 18, hairline + shadow-sm, 24px padding (20/16 on phones)
+<section className="card">…</section>                  // card, radius 18, hairline, 24px padding (20/16 on phones): one thing that stands apart, never a stack of them
 <div className="panel">…</div>                         // inset gray area INSIDE a card (examples, sub-groups). Never tinted.
 <a className="tile" href="…">…</a>                     // legacy interactive row (hover fill, no lift). New code: .list-row
 <div className="callout"><Icon icon={Lightbulb} /><div>Mẹo: …</div></div>   // tip; .callout-warn (real warning) / -ok / -bad (answers)
@@ -287,7 +335,7 @@ For Pairs sets, Media items, Drill focus tiles. At most 3 rows: title, meta, opt
 
 ### List row anatomy (`.list-rows` + `.list-row`)
 
-For Lessons, Drill list, Shadowing list.
+For every list: lessons, courses, drill, shadowing, videos, settings links. Rows split by a line, no box, no icon tile; the hover fill is drawn by the class.
 
 ```tsx
 <ul className="list-rows">
@@ -308,9 +356,9 @@ For Lessons, Drill list, Shadowing list.
 {shown < total && <button className="btn btn-ghost list-more" onClick={more}>Xem thêm</button>}
 ```
 
-- `.list-row-lead` is neutral (`--surface-2` / `--text-muted`). For the "next" item set your own prefixed class with `--accent-soft` / `--accent`.
+- `.list-row-lead` is a plain muted figure or icon, or is left out.
 - A row with a trailing button (e.g. a ghost "Nghe" icon button) should be a `<div className="list-row">`, not a link containing a button.
-- `.list-row.is-selected` / `[aria-current='true']`: accent-soft + ring.
+- `.list-row.is-selected` / `[aria-current='true']`: `--accent-soft` fill.
 - Long lists: render 20–30, then a "Xem thêm" ghost button (`.list-more`) that adds the same amount. No inner scroll boxes, no "192 cụm" count lines.
 
 ### Meta text
@@ -536,26 +584,29 @@ Ghost buttons inside a `.panel` or `.callout` hover to `--surface` automatically
 
 `.stack` / `.stack-sm` / `.stack-lg` (column gaps 16/8/24), `.row` (wrapping row, gap 8), `.row-between`, `.toolbar`, `.muted`, `.subtle`, `.meta`, `.eyebrow`, `.section-title`, `.prose` (max text width), `.tabular` (tabular numbers), `.nowrap-seg` (one unbreakable meta segment), `.sr-only`, `.page-browse` / `.page-focus`.
 
-### The result of a checked answer (2026-12-22)
+### The result of a checked answer (2026-12-23)
 
-One wrong sentence used to be a 3,000px column on a phone. The order now, in dictation and Điền từ (`SpokenWhy`,
-`ResultActions`), and the one to copy elsewhere:
+Until 2026-12-22 one wrong sentence was a 3,000px column on a phone; then a diff, the sentence as it is said, one
+explanation with arrows: still the same sentence three times. Now, in this order (dictation, Điền từ, Video thật,
+Nói nhại, the dictation cards of Ôn tập):
 
-1. what you typed against what was said (legend: only the marks on screen), the meaning;
-2. the sentence as it is said, with **one** explanation under it: the arrows step through the missed spots, a tap on any
-   coloured chunk opens that one. Never a list of every rule in the sentence, never the same mistake told twice;
-3. AI / follow-ups, quiet;
-4. replay · retry · **Câu tiếp**: on phones this row stays above the tab bar (`--dict-actions-bottom`), so the next
-   sentence is always one tap away.
+1. **`Verdict`**: how it went, in words ("Sai 2 từ", "Sai 2 từ, thiếu 1", "Nghe 1 lần là đúng!"), a muted "đúng 5/7, nghe 2 lần";
+2. **`BigSentence`**: the correct sentence, printed ONCE, bigger than anything else. Over a wrong word, small and struck, what was typed; over a missing one "thiếu"; a word too many is struck in its place. Under a group that changes, in its colour, how it is said. A group the learner heard keeps a thin line only;
+3. the meaning, one muted line;
+4. **`SoundNotes`**: one row per missed place (written → said · the name of the rule), the first one open: [Rõ từng từ] and [Như trong câu] side by side, the rule in one sentence. A tap on a group of the big sentence opens its row. No arrows, never every rule of the sentence, never the same mistake told twice;
+5. `.sess-links`: Làm lại, Hỏi AI, Nói nhại câu này… ; one muted line on when it comes back;
+6. the dock: Nghe · Chậm · Rõ từng từ · **Câu tiếp**.
 
-Notices (a backlog, where cards came from, where a recording goes) are a `.meta` line or sit **under** the work, never a
-`.callout` above it, and never stay on screen during a session. A fact is not a row with a chevron.
+A right answer: the verdict, the sentence with thin lines, the meaning, one line on what was caught. Nothing to read
+before going on.
 
 ### Other shared components
 
-- `PlayButton`: `variant="primary" | "soft" | "ghost"` (or legacy `primary`), `size="sm" | "md"`, `mode` (`'connected' | 'careful'`, picks the AI voice style), `icon` (rest icon, default filled Play), `ariaLabel`. Use `soft` for the usual "Nghe", `primary` only when listening IS the main action of the view. For a sentence the app shows decoded, use `ListenPair` (below) instead of a PlayButton + turtle.
+- `PlayButton`: `variant="key" | "key-go"` (a session's dock), `"bare"` (a lone ▶ in a row), `"soft" | "ghost" | "primary"` elsewhere (or legacy `primary`), `size="sm" | "md"`, `mode` (`'connected' | 'careful'`, picks the AI voice style), `icon` (rest icon, default filled Play), `ariaLabel`. Use `soft` for the usual "Nghe", `primary` only when listening IS the main action of the view. For a sentence the app shows decoded, use `ListenPair` (below) instead of a PlayButton + turtle.
 - `ListenPair` + `RealVoiceLink` (`src/components/ListenPair.tsx`): see **Playback pattern**. In a list of examples use `RealVoiceLink iconOnly` in the row of the listen buttons, not a text link under every example.
-- `SpokenSentence`: already styled as inline annotations. Each block is a button that says itself (`tapToHear`, on by default: the segment's speakable form, connected style, 0.9×) and, when coloured, opens its rule (`onAnnotationClick` + `onAnnotationClose`). There is no ▶ per block any more (2026-12-22: on a phone the dots covered the written words). Put it inside a `.panel` or directly in a card; don't wrap it in a bordered box.
+- `BigSentence`: the sentence of a practice screen or of an example (`size="say" | "lg" | "sm"`, `marks`, `extras`, `heard`, `activeId` + `onPick`). One per screen, except examples in a lesson.
+- `SoundNotes`: see "The result of a checked answer".
+- `SpokenSentence`: the small version, for dense places (the game, cards in a list). Already styled as inline annotations. Each block is a button that says itself (`tapToHear`, on by default: the segment's speakable form, connected style, 0.9×) and, when coloured, opens its rule (`onAnnotationClick` + `onAnnotationClose`). There is no ▶ per block any more (2026-12-22: on a phone the dots covered the written words). Put it inside a `.panel` or directly in a card; don't wrap it in a bordered box.
 - `Icon` / `IconTile`.
 
 ---
@@ -570,7 +621,7 @@ back.", 2/2 on "Tellim I'll callim back."). Every sentence shown with annotation
 | Button | Text sent to the voice | Rate | AI style |
 |---|---|---|---|
 | **Nghe** (soft, title "Nói nhanh như ngoài đời") | connected: content `say` ?? `DecodeResult.speakText` ?? text (`connectedText`) | learner's rate | `CONNECTED_STYLE` (fast, casual, heavy connected speech) |
-| **Rõ từng từ** (ghost, Turtle icon + text, title "Đọc rõ từng từ", aria `CAREFUL_ARIA`) | the standard written text | `CAREFUL_RATE` 0.75, never above 0.8 × the learner's rate; AI voice ≈ 0.9 (its style already slows it) | `CAREFUL_STYLE` (clear, careful, slightly slow) |
+| **Rõ từng từ** (`WordByWord` icon + text, title "Đọc rõ từng từ", aria `CAREFUL_ARIA`) | the standard written text | `CAREFUL_RATE` 0.75, never above 0.8 × the learner's rate; AI voice ≈ 0.9 (its style already slows it) | `CAREFUL_STYLE` (clear, careful, slightly slow) |
 
 ```tsx
 <ListenPair text={example.text} decoded={result} say={example.say} />   // Nghe + Rõ từng từ
@@ -585,7 +636,7 @@ back.", 2/2 on "Tellim I'll callim back."). Every sentence shown with annotation
   faster than 0.8 × the learner's rate, so a learner at 0.6 does not get "Rõ từng từ" faster than "Nghe".
 - **Where the answer would be given away** (dictation, lesson listen quizzes, drill "choose" cards), the slow button
   stays connected (`CONNECTED_SLOW_RATE` 0.75, `slow`) and the careful version appears only after checking
-  (dictation: quiet ghost "Rõ từng từ" under "Câu này được nói như thế nào"; quiz: the feedback's `ListenPair`).
+  (a key of the dock in dictation, a quiz and a card).
 - Dictation level 1 plays the connected version at 0.9× the learner's rate (still connected). "Từng cụm" plays each
   segment's speakable form, one-short-word chunks joined to a neighbour ("A cuppa"), always with the BROWSER voice
   (`speak(…, { browserOnly: true })`: one AI request per chunk would spend a free key's minute budget in one press).
@@ -624,13 +675,14 @@ sets `viewBox` = measured width), so the 13px axis labels stay 13px on a 375px p
 
 - Every chart has `role="img"` and an `aria-label` with the full numbers (the report's `summary`); bars and dots
   carry a `<title>`.
-- Colours are tokens only: bars and lines `--accent` (the current, still running week/month fully filled), grid
+- Colours are tokens only: bars `--level-1`, the current, still running week/month `--level-2`; lines and dots `--accent`; grid
   lines `--border`, the goal as a dashed `--text-muted` line with its legend under the chart (never a label inside
   the plot), plus a short solid marker over the current bar for the goal pro-rated to today.
 - A point with little data behind it (a week with fewer than 10 attempts, one self-rating) is a small grey dashed
   dot (`.rep-dot.is-weak`) with "ít dữ liệu" in its title and one muted line under the chart. Never draw a 0% or
   100% from one attempt as a full point.
-- X labels thin out so they never overlap; the last one ("Nay") and, for dated series, the first one are always
+- Up to 8 bars carry their number and have no y axis; more bars keep the axis.
+- X labels thin out by the width of the widest one, so they never overlap (English dates are wider); the last one ("Nay") and, for dated series, the first one are always
   shown and kept inside the drawing (`text-anchor` end/start at the edges).
 - More than 26 weeks: one bar per month, never a comb of hair-thin weekly bars.
 - Report cards sit in two independent columns from 1040px (`.rep-col`, cards alternate left/right), so a tall card
@@ -640,9 +692,9 @@ sets `viewBox` = measured width), so the 13px axis labels stay 13px on a 375px p
 ### Shell timer pill (`ListeningTimerPill`, `.ltp`)
 
 While this browser's "Bắt đầu nghe" stopwatch exists, a quiet neutral pill (not a button style) shows the state and
-the clock: desktop sidebar above the goal card ("Đang nghe 12:34", "Đang tạm dừng 12:34" — a state, never a
-command), mobile top bar as icon + clock only. It is hidden on Nhật ký nghe and on Hôm nay, whose own rows already
-show the clock: one clock per screen. Below 360px the brand name hides while the pill shows.
+the clock: the foot of the desktop sidebar ("Đang nghe 12:34", "Đang tạm dừng 12:34" — a state, never a
+command), on phones beside the menu button as icon + clock only. It is hidden on Nhật ký nghe and on Hôm nay, whose
+own rows already show the clock: one clock per screen.
 
 ### Unbreakable meta segments (`.nowrap-seg`)
 
@@ -702,10 +754,10 @@ struck through.
 
 **Do**
 
-- One gradient `.btn-primary` per view: the thing the learner should do next. Everything else is default, soft or ghost.
-- Separate surfaces by background layer (`--bg` → `.card` → `.panel`) and shadow.
-- Give lists of options/rows a hover fill (`--surface-2`) and a selected state with `--accent-soft` + `--accent`.
-- Right/wrong feedback: soft fill (`--ok-bg`/`--bad-bg`) + coloured icon (`Check`/`X`) + text; no thick coloured borders.
+- One honey button per view: the thing the learner should do next. Everything else is a flat key, a `.link-btn` or ghost.
+- Separate things with space and a hairline first; a box only for something that stands apart.
+- Give lists of options/rows a hover fill (`--surface-2`) and a selected state with `--accent-soft`.
+- Right/wrong feedback in words first (`Verdict`), then the mark on the word or the choice itself; no coloured boxes.
 - Keep copy short: a title, one subtitle line (≤ 70 characters, fixed), labels.
 - Show an action instead of a zero for a new user.
 - Put help last, in a closed `details.how`; put keyboard hints in `ShortcutsHelp`.
@@ -715,7 +767,9 @@ struck through.
 **Don't**
 
 - No emoji as icons.
-- No phenomenon colour on fills, titles, bars, number tiles, card stripes, tinted panels, radial washes or chips. No dots or colours in browse lists/grids.
+- No honey on anything but the next step.
+- No page that is a stack of cards, no icon tile before a row.
+- No phenomenon colour on fills, titles, bars, number tiles, card stripes, tinted panels, radial washes or chips. No dots or colours in lists to choose from.
 - No monospace respellings or IPA; no `font-family: var(--mono)` outside the bulk editor.
 - No more than 1 badge per card or row; no status colours for levels, SRS state or percentages.
 - No inline `<kbd>` or "Nhấn Enter…" hints in content.

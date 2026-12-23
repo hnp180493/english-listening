@@ -6,22 +6,7 @@ import { GFX_LABEL, GFX_OPTIONS, gfxSummary, useAutoLevel, useGfxChoice } from '
 import { setGfxChoice } from '../../core/town/graphics';
 import { SoftSwitch } from '../town/softStage';
 import { hasGameData, resetGame } from '../../core/town/gameReset';
-import {
-  Check,
-  Download,
-  Gamepad2,
-  Lightbulb,
-  Monitor,
-  Moon,
-  RotateCcw,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sun,
-  Trash2,
-  TriangleAlert,
-  Upload,
-  type LucideIcon,
-} from 'lucide-react';
+import { Download, RotateCcw, TriangleAlert, Upload } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import Segmented from '../../components/Segmented';
@@ -71,7 +56,7 @@ import {
   voiceDisplayName,
 } from './settingsModel';
 import AiSection, { AI_SECTION_ID, VoiceEngineRow } from './AiSection';
-import SectionHead, { FoldSection } from './SectionHead';
+import SectionHead, { FoldSection, SetRow, SwitchRow } from './SectionHead';
 import CloudSection, { ACCOUNT_SECTION_ID } from './CloudSection';
 import KeysSection, { KEYS_SECTION_ID } from './KeysSection';
 import './settings.css';
@@ -114,6 +99,7 @@ function VoiceSection() {
   const aiOn = settings.voiceEngine === 'ai' && aiTts != null;
   // the default "Giọng Gemini có sẵn": preview the shipped Gemini clip (free), not the browser voice
   const clipsOn = settings.voiceEngine !== 'browser';
+  const feel = useFeel();
   // Voice lists often arrive a moment after load (voiceschanged); wait before saying "none".
   const [waited, setWaited] = useState(false);
   useEffect(() => {
@@ -133,81 +119,12 @@ function VoiceSection() {
   const [tipBefore, tipAfter = ''] = tr('Giọng {} của Microsoft Edge nghe tự nhiên nhất. Trên Chrome, chọn “Google US English”.').split(/\{0?\}/);
 
   return (
-    <section className="card set-section" aria-labelledby={`${uid}-h`}>
-      <SectionHead id={`${uid}-h`} title="Giọng đọc" sub="Giọng tiếng Anh đọc mọi câu." />
-
-      <VoiceEngineRow labelledBy={`${uid}-h`}>
-        {!supported ? (
-          <div className="callout callout-warn" role="status">
-            <Icon icon={TriangleAlert} size={16} />
-            <div>Trình duyệt này không hỗ trợ đọc giọng nói (Web Speech). Hãy dùng Microsoft Edge hoặc Google Chrome bản mới nhất.</div>
-          </div>
-        ) : (
-          <div className="set-field">
-            <label htmlFor={`${uid}-voice`} className="field-label set-label">
-              Giọng tiếng Anh
-            </label>
-            <select
-              id={`${uid}-voice`}
-              className="select"
-              value={selectedExists ? (settings.voiceURI as string) : ''}
-              onChange={(e) => updateSettings({ voiceURI: e.target.value === '' ? null : e.target.value })}
-              disabled={voices.length === 0}
-              aria-describedby={`${uid}-voice-help`}
-            >
-              <option value="">Tự động: chọn giọng tự nhiên nhất</option>
-              {sorted.map((v, i) => (
-                <option key={`${v.voiceURI}|${i}`} value={v.voiceURI}>
-                  {voiceDisplayName(v.name)} · {accentLabel(v.lang)}
-                  {isRecommendedVoice(v.name) ? ' (khuyên dùng)' : ''}
-                </option>
-              ))}
-            </select>
-            <p id={`${uid}-voice-help`} className="field-hint set-field-hint">
-              {voices.length === 0 && !waited
-                ? 'Đang tải danh sách giọng đọc…'
-                : current
-                  ? tl`Đang dùng: ${voiceDisplayName(current.name)} (${accentLabel(current.lang)})`
-                  : null}
-            </p>
-            {settings.voiceURI != null && !selectedExists && voices.length > 0 && (
-              <div className="callout callout-warn" role="status">
-                <Icon icon={TriangleAlert} size={16} />
-                <div className="set-callout-body">
-                  Giọng đã chọn trước đây không còn trên trình duyệt này, ứng dụng đang tự chọn giọng khác.
-                  <div>
-                    <button type="button" className="btn btn-sm" onClick={() => updateSettings({ voiceURI: null })}>
-                      Dùng giọng tự động
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-            {voices.length === 0 && waited && (
-              <div className="callout callout-warn" role="status">
-                <Icon icon={TriangleAlert} size={16} />
-                <div>
-                  Chưa thấy giọng tiếng Anh nào. Hãy đợi vài giây hoặc tải lại trang. Nếu vẫn trống, hãy cài thêm giọng tiếng Anh cho hệ
-                  điều hành (Windows: Cài đặt → Thời gian và ngôn ngữ → Giọng nói).
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </VoiceEngineRow>
+    <section className="set-section" aria-labelledby={`${uid}-h`}>
+      <SectionHead id={`${uid}-h`} title="Giọng đọc" />
 
       {(supported || aiOn) && (
         <>
-          <div className="set-field">
-            <div className="set-label-row">
-              <label htmlFor={`${uid}-rate`} className="field-label set-label">
-                Tốc độ đọc
-              </label>
-              <output htmlFor={`${uid}-rate`} className="set-value">
-                <span className="set-value-hint">{rateHint(rate)}</span>
-                <span className="badge badge-accent set-value-badge">{formatRate(rate)}</span>
-              </output>
-            </div>
+          <SetRow label="Tốc độ đọc" htmlFor={`${uid}-rate`} hint={`${formatRate(rate)} · ${tr(rateHint(rate))}`}>
             <input
               id={`${uid}-rate`}
               className="set-range"
@@ -220,157 +137,91 @@ function VoiceSection() {
               aria-valuetext={tl`${formatRate(rate).replace('×', '')} lần, ${rateHint(rate)}`}
               onChange={(e) => updateSettings({ rate: clampRate(Number(e.target.value)) })}
             />
-            <div className="set-scale" aria-hidden="true">
-              <span>0,5× chậm</span>
-              <span>1× thường</span>
-              <span>1,5× nhanh</span>
-            </div>
-            {/* With the AI voice, "Nghe thử" next to the voice list is the preview (at this rate). */}
-            {!aiOn && (
-              <div className="set-try">
-                <PlayButton
-                  text={clipsOn ? SAMPLE_CONNECTED : SAMPLE}
-                  mode={clipsOn ? 'connected' : undefined}
-                  rate={rate}
-                  label="Thử giọng"
-                  size="sm"
-                  variant="soft"
-                />
-                <span className="set-sample" lang="en">
-                  “{SAMPLE}”
-                </span>
-              </div>
-            )}
-          </div>
-
-          {showTip && (
-            <div className="callout">
-              <Icon icon={Lightbulb} size={16} />
-              <div>
-                {tipBefore}
-                <strong>“Natural”</strong>
-                {tipAfter}
-                {!hasRecommended && <> Thiết bị này chưa có giọng như vậy, hãy thử mở ứng dụng bằng Edge.</>}
-              </div>
+          </SetRow>
+          {/* With the AI voice, "Nghe thử" next to the voice list is the preview (at this rate). */}
+          {!aiOn && (
+            <div className="set-row is-inline">
+              <span className="set-row-text set-hint" lang="en">
+                {SAMPLE}
+              </span>
+              <PlayButton text={clipsOn ? SAMPLE_CONNECTED : SAMPLE} mode={clipsOn ? 'connected' : undefined} rate={rate} label="Thử giọng" variant="soft" />
             </div>
           )}
         </>
       )}
-    </section>
-  );
-}
 
-// ───────────────────────── Display ─────────────────────────
+      <VoiceEngineRow>
+        {!supported ? (
+          <div className="callout callout-warn" role="status">
+            <Icon icon={TriangleAlert} size={16} />
+            <div>Trình duyệt này không hỗ trợ đọc giọng nói (Web Speech). Hãy dùng Microsoft Edge hoặc Google Chrome bản mới nhất.</div>
+          </div>
+        ) : (
+          <>
+            <SetRow
+              label="Giọng trình duyệt"
+              htmlFor={`${uid}-voice`}
+              hintId={`${uid}-voice-help`}
+              hint={
+                voices.length === 0 && !waited ? (
+                  'Đang tải danh sách giọng đọc…'
+                ) : showTip ? (
+                  <>
+                    {tipBefore}
+                    <strong>“Natural”</strong>
+                    {tipAfter}
+                    {!hasRecommended && <> Thiết bị này chưa có giọng như vậy, hãy thử mở ứng dụng bằng Edge.</>}
+                  </>
+                ) : null
+              }
+            >
+              <select
+                id={`${uid}-voice`}
+                className="select"
+                value={selectedExists ? (settings.voiceURI as string) : ''}
+                onChange={(e) => updateSettings({ voiceURI: e.target.value === '' ? null : e.target.value })}
+                disabled={voices.length === 0}
+                aria-describedby={`${uid}-voice-help`}
+              >
+                <option value="">{current && !selectedExists ? tl`Tự động: ${voiceDisplayName(current.name)}` : 'Tự động: chọn giọng tự nhiên nhất'}</option>
+                {sorted.map((v, i) => (
+                  <option key={`${v.voiceURI}|${i}`} value={v.voiceURI}>
+                    {voiceDisplayName(v.name)} · {accentLabel(v.lang)}
+                    {isRecommendedVoice(v.name) ? ' (khuyên dùng)' : ''}
+                  </option>
+                ))}
+              </select>
+            </SetRow>
+            {settings.voiceURI != null && !selectedExists && voices.length > 0 && (
+              <div className="callout callout-warn" role="status">
+                <Icon icon={TriangleAlert} size={16} />
+                <div className="set-callout-body">
+                  Giọng đã chọn trước đây không còn trên trình duyệt này, ứng dụng đang tự chọn giọng khác.
+                  <button type="button" className="btn btn-sm" onClick={() => updateSettings({ voiceURI: null })}>
+                    Dùng giọng tự động
+                  </button>
+                </div>
+              </div>
+            )}
+            {voices.length === 0 && waited && (
+              <div className="callout callout-warn" role="status">
+                <Icon icon={TriangleAlert} size={16} />
+                <div>
+                  Chưa thấy giọng tiếng Anh nào. Hãy đợi vài giây hoặc tải lại trang. Nếu vẫn trống, hãy cài thêm giọng tiếng Anh cho hệ
+                  điều hành (Windows: Cài đặt → Thời gian và ngôn ngữ → Giọng nói).
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </VoiceEngineRow>
 
-const THEMES: { id: Settings['theme']; label: string; icon: LucideIcon }[] = [
-  { id: 'system', label: 'Theo hệ thống', icon: Monitor },
-  { id: 'light', label: 'Sáng', icon: Sun },
-  { id: 'dark', label: 'Tối', icon: Moon },
-];
-
-/** Each language under its own name, whatever the interface language is. */
-const LANG_OPTIONS: { value: Lang; label: string }[] = [
-  { value: 'vi', label: 'Tiếng Việt' },
-  { value: 'en', label: 'English' },
-];
-
-/** How the town's residents who have a VRoid avatar are shown (features/town/townUi.ts `people`, this browser only). */
-const PEOPLE_OPTIONS: { value: 'anime' | 'classic'; label: string }[] = [
-  { value: 'anime', label: 'Anime 3D' },
-  { value: 'classic', label: 'Kiểu cũ' },
-];
-
-function DisplaySection() {
-  const settings = useSettings();
-  const uid = useId();
-  const theme = sanitizeTheme(settings.theme);
-  const townUi = useTownUi();
-  const gfx = useGfxChoice();
-  const autoLevel = useAutoLevel();
-  const feel = useFeel();
-  return (
-    <section className="card set-section" aria-labelledby={`${uid}-h`}>
-      <SectionHead id={`${uid}-h`} title="Hiển thị" sub="Ngôn ngữ, giao diện sáng/tối và phiên âm." />
-
-      <div className="set-row">
-        <span className="set-row-text">
-          <span className="set-label">Ngôn ngữ</span>
-          <span className="set-hint">Mọi chữ trên màn hình, kể cả phần giải thích.</span>
-        </span>
-        <Segmented ariaLabel="Ngôn ngữ" value={settings.lang} onChange={(lang) => updateSettings({ lang })} options={LANG_OPTIONS} />
-      </div>
-
-      <div className="set-row">
-        <span className="set-label">Giao diện</span>
-        <Segmented
-          ariaLabel="Giao diện"
-          className="set-theme"
-          value={theme}
-          onChange={(t) => updateSettings({ theme: t })}
-          options={THEMES.map((t) => ({
-            value: t.id,
-            label: (
-              <>
-                <Icon icon={t.icon} size={15} />
-                {t.label}
-              </>
-            ),
-          }))}
-        />
-      </div>
-
-      <div className="set-row set-gfx-row">
-        <span className="set-row-text">
-          <span className="set-label">Đồ họa của Thị trấn</span>
-          <span className="set-hint">{gfx === 'auto' ? tl`Tự động: máy này được xếp ở mức ${GFX_LABEL[autoLevel]}, và tự hạ khi hình giật.` : gfxSummary(gfx)}</span>
-          <span className="set-hint">Chỉ lưu trên máy này. Đổi xong, mở lại Thị trấn là thấy.</span>
-        </span>
-        <Segmented ariaLabel="Đồ họa của Thị trấn" value={gfx} onChange={setGfxChoice} options={GFX_OPTIONS} />
-      </div>
-      <SoftSwitch variant="settings" />
-
-      {anyVrm() && (
-        <div className="set-row">
-          <span className="set-row-text">
-            <span className="set-label">Nhân vật trong thị trấn</span>
-            <span className="set-hint">Anime 3D nặng hơn; máy yếu thì chọn kiểu cũ. Chỉ lưu trên máy này, mở lại Thị trấn là thấy.</span>
-          </span>
-          <Segmented ariaLabel="Nhân vật trong thị trấn" value={townUi.people} onChange={(people) => setTownUi({ people })} options={PEOPLE_OPTIONS} />
-        </div>
-      )}
-      <label className="set-row set-switch-row" htmlFor={`${uid}-ipa`}>
-        <span className="set-row-text">
-          <span className="set-label">Hiện phiên âm IPA</span>
-          <span className="set-hint">
-            Ví dụ{' '}
-            <span lang="en">
-              want to
-              <span className="respell-sep" aria-hidden="true">
-                →
-              </span>
-              <span className="respell">wanna</span>
-            </span>{' '}
-            <span className="ipa">/ˈwɑːnə/</span>
-          </span>
-        </span>
-        <input
-          id={`${uid}-ipa`}
-          className="set-switch-input"
-          type="checkbox"
-          role="switch"
-          checked={settings.showIpa === true}
-          onChange={(e) => updateSettings({ showIpa: e.target.checked })}
-        />
-        <span className="set-switch" aria-hidden="true" />
-      </label>
-      <label className="set-row set-switch-row" htmlFor={`${uid}-feel`}>
-        <span className="set-row-text">
-          <span className="set-label">Âm thanh khi chấm bài</span>
-          <span className="set-hint">Một tiếng ngắn khi bấm Kiểm tra; nghe sai thì phát chậm lại chỗ bị hụt. Chỉ lưu trên máy này.</span>
-        </span>
-        <input id={`${uid}-feel`} className="set-switch-input" type="checkbox" role="switch" checked={feel} onChange={(e) => setFeel(e.target.checked)} />
-        <span className="set-switch" aria-hidden="true" />
-      </label>
+      <SwitchRow
+        label="Âm thanh khi chấm bài"
+        hint="Một tiếng ngắn khi bấm Kiểm tra; nghe sai thì phát chậm lại chỗ bị hụt. Chỉ lưu trên máy này."
+        checked={feel}
+        onChange={setFeel}
+      />
     </section>
   );
 }
@@ -386,83 +237,66 @@ function GoalSection() {
   // A goal outside the presets was set with the slider: keep the slider open for it.
   const [custom, setCustom] = useState(() => !GOAL_PRESETS.includes(goal));
   return (
-    <section className="card set-section" aria-labelledby={`${uid}-h`}>
-      <SectionHead id={`${uid}-h`} title="Mục tiêu mỗi ngày" sub="Số lượt luyện, thời gian ôn tập và giờ nghe thật." />
-      <div className="set-field">
-        <div className="set-label-row">
-          <span id={`${uid}-goal-l`} className="set-label">
-            Số lượt mỗi ngày
-          </span>
-          <span className="set-value-hint">
+    <section className="set-section" aria-labelledby={`${uid}-h`}>
+      <SectionHead id={`${uid}-h`} title="Mục tiêu mỗi ngày" />
+      <SetRow
+        label="Số lượt mỗi ngày"
+        hint={
+          <>
             ~{goalMinutes(goal)} phút · {goalHint(goal)}
-          </span>
-        </div>
-        <div className="set-goal-row">
+          </>
+        }
+      >
+        <div className="set-goal">
           <Segmented
             ariaLabel="Số lượt mỗi ngày"
-            className="set-presets"
             value={goal}
             onChange={(g) => updateSettings({ dailyGoal: clampGoal(g) })}
             options={goalOptions(GOAL_PRESETS, goal).map((g) => ({ value: g, label: String(g) }))}
           />
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            aria-expanded={custom}
-            aria-controls={`${uid}-custom`}
-            onClick={() => setCustom((v) => !v)}
-          >
-            <Icon icon={SlidersHorizontal} size={15} />
+          <button type="button" className="link-btn is-muted" aria-expanded={custom} aria-controls={`${uid}-custom`} onClick={() => setCustom((v) => !v)}>
             Tùy chỉnh…
           </button>
         </div>
-        {custom && (
-          <div id={`${uid}-custom`} className="set-custom">
-            <input
-              id={`${uid}-goal`}
-              className="set-range"
-              type="range"
-              min={GOAL_MIN}
-              max={GOAL_MAX}
-              step={GOAL_STEP}
-              value={goal}
-              style={rangeFill(goal, GOAL_MIN, GOAL_MAX)}
-              aria-labelledby={`${uid}-goal-l`}
-              aria-valuetext={tl`${goal} lượt mỗi ngày, khoảng ${goalMinutes(goal)} phút`}
-              onChange={(e) => updateSettings({ dailyGoal: clampGoal(Number(e.target.value)) })}
-            />
-            <div className="set-scale" aria-hidden="true">
-              <span>{GOAL_MIN}</span>
-              <span>{(GOAL_MIN + GOAL_MAX) / 2}</span>
-              <span>{GOAL_MAX}</span>
-            </div>
+      </SetRow>
+      {custom && (
+        <div id={`${uid}-custom`} className="set-custom">
+          <input
+            id={`${uid}-goal`}
+            className="set-range"
+            type="range"
+            min={GOAL_MIN}
+            max={GOAL_MAX}
+            step={GOAL_STEP}
+            value={goal}
+            style={rangeFill(goal, GOAL_MIN, GOAL_MAX)}
+            aria-label="Số lượt mỗi ngày"
+            aria-valuetext={tl`${goal} lượt mỗi ngày, khoảng ${goalMinutes(goal)} phút`}
+            onChange={(e) => updateSettings({ dailyGoal: clampGoal(Number(e.target.value)) })}
+          />
+          <div className="set-scale" aria-hidden="true">
+            <span>{GOAL_MIN}</span>
+            <span>{GOAL_MAX}</span>
           </div>
-        )}
-      </div>
-      <div className="set-row">
-        <span className="set-row-text">
-          <span className="set-label">Thời lượng ôn mỗi ngày</span>
-          <span className="set-hint">Ôn tập lấy vừa đủ mục cho chừng này phút, phần dư chia sang các ngày sau.</span>
-        </span>
+        </div>
+      )}
+      <SetRow label="Thời lượng ôn mỗi ngày" hint="Ôn tập lấy vừa đủ mục cho chừng này phút, phần dư chia sang các ngày sau.">
         <Segmented
           ariaLabel="Thời lượng ôn mỗi ngày"
           value={reviewMinutes}
           onChange={(m) => updateSettings({ reviewMinutes: m })}
           options={REVIEW_MINUTES_OPTIONS.map((m) => ({ value: m, label: tl`${m} phút` }))}
         />
-      </div>
-      <div className="set-row">
-        <span className="set-row-text">
-          <label className="set-label" htmlFor={`${uid}-listen`}>
-            Nghe tiếng Anh thật mỗi ngày
-          </label>
-          <span className="set-hint" id={`${uid}-listen-hint`}>
-            Phim, YouTube, podcast… ngoài bài luyện. Ghi lại trong Nhật ký nghe.
-          </span>
-        </span>
+      </SetRow>
+      <SetRow
+        label="Nghe tiếng Anh thật mỗi ngày"
+        htmlFor={`${uid}-listen`}
+        hintId={`${uid}-listen-hint`}
+        hint="Phim, YouTube, podcast… ngoài bài luyện. Ghi lại trong Nhật ký nghe."
+      >
         <select
           id={`${uid}-listen`}
-          className="select set-listen-goal"
+          className="select set-short"
           aria-describedby={`${uid}-listen-hint`}
           value={listenGoal}
           onChange={(e) => updateSettings({ listenGoal: sanitizeListenGoal(Number(e.target.value)) })}
@@ -473,8 +307,88 @@ function GoalSection() {
             </option>
           ))}
         </select>
-      </div>
+      </SetRow>
     </section>
+  );
+}
+
+// ───────────────────────── Display ─────────────────────────
+
+const THEMES: { value: Settings['theme']; label: string }[] = [
+  { value: 'system', label: 'Theo hệ thống' },
+  { value: 'light', label: 'Sáng' },
+  { value: 'dark', label: 'Tối' },
+];
+
+/** Each language under its own name, whatever the interface language is. */
+const LANG_OPTIONS: { value: Lang; label: string }[] = [
+  { value: 'vi', label: 'Tiếng Việt' },
+  { value: 'en', label: 'English' },
+];
+
+function DisplaySection() {
+  const settings = useSettings();
+  const uid = useId();
+  return (
+    <section className="set-section" aria-labelledby={`${uid}-h`}>
+      <SectionHead id={`${uid}-h`} title="Hiển thị" />
+      <SetRow label="Ngôn ngữ">
+        <Segmented ariaLabel="Ngôn ngữ" value={settings.lang} onChange={(lang) => updateSettings({ lang })} options={LANG_OPTIONS} />
+      </SetRow>
+      <SetRow label="Giao diện">
+        <Segmented ariaLabel="Giao diện" value={sanitizeTheme(settings.theme)} onChange={(theme) => updateSettings({ theme })} options={THEMES} />
+      </SetRow>
+      <SwitchRow
+        label="Hiện phiên âm IPA"
+        hint={
+          <>
+            Ví dụ{' '}
+            <span lang="en">
+              want to
+              <span className="respell-sep" aria-hidden="true">
+                →
+              </span>
+              <span className="respell">wanna</span>
+            </span>{' '}
+            <span className="ipa">/ˈwɑːnə/</span>
+          </>
+        }
+        checked={settings.showIpa === true}
+        onChange={(showIpa) => updateSettings({ showIpa })}
+      />
+    </section>
+  );
+}
+
+// ───────────────────────── The town ─────────────────────────
+
+/** How the town's residents who have a VRoid avatar are shown (features/town/townUi.ts `people`, this browser only). */
+const PEOPLE_OPTIONS: { value: 'anime' | 'classic'; label: string }[] = [
+  { value: 'anime', label: 'Anime 3D' },
+  { value: 'classic', label: 'Kiểu cũ' },
+];
+
+/** What the 3D town may cost this machine. Folded: the town has the same choices in its own settings. */
+function TownSection() {
+  const uid = useId();
+  const townUi = useTownUi();
+  const gfx = useGfxChoice();
+  const autoLevel = useAutoLevel();
+  return (
+    <FoldSection headId={`${uid}-h`} title="Thị trấn" sub="Đồ họa và nhân vật. Chỉ lưu trên máy này, mở lại Thị trấn là thấy.">
+      <SetRow
+        label="Đồ họa của Thị trấn"
+        hint={gfx === 'auto' ? tl`Tự động: máy này được xếp ở mức ${GFX_LABEL[autoLevel]}, và tự hạ khi hình giật.` : gfxSummary(gfx)}
+      >
+        <Segmented ariaLabel="Đồ họa của Thị trấn" value={gfx} onChange={setGfxChoice} options={GFX_OPTIONS} />
+      </SetRow>
+      <SoftSwitch variant="settings" />
+      {anyVrm() && (
+        <SetRow label="Nhân vật trong thị trấn" hint="Anime 3D nặng hơn; máy yếu thì chọn kiểu cũ.">
+          <Segmented ariaLabel="Nhân vật trong thị trấn" value={townUi.people} onChange={(people) => setTownUi({ people })} options={PEOPLE_OPTIONS} />
+        </SetRow>
+      )}
+    </FoldSection>
   );
 }
 
@@ -495,9 +409,31 @@ function DataSection() {
   const stats = useLiveStats();
   const hasHistory = Array.isArray(stats.attempts) && stats.attempts.length > 0;
   const [busy, setBusy] = useState(false);
+  const opener = useRef<HTMLButtonElement | null>(null); // the button that opened the question on screen
+  const statusRef = useRef<HTMLElement | null>(null);
   const cloud = useCloudSync();
   const cloudOn = cloud.user !== null && cloud.status !== 'off' && cloud.status !== 'signed-out';
   const storage = appStorage();
+
+  // The question closed and its button is off now ("Xóa lịch sử" with no history left): the result takes the focus.
+  useEffect(() => {
+    if (status && document.activeElement === document.body) statusRef.current?.focus({ preventScroll: true });
+  }, [status]);
+
+  /** One question at a time, and no result of an earlier one next to it. */
+  const ask = (button: HTMLButtonElement, what: 'history' | 'game' | 'clear') => {
+    opener.current = button;
+    setPending(null);
+    setStatus(null);
+    setConfirmHistory(what === 'history');
+    setConfirmGame(what === 'game');
+    setConfirmClear(what === 'clear');
+  };
+
+  const cancel = (close: () => void) => {
+    close();
+    opener.current?.focus();
+  };
 
   const onExport = () => {
     if (!storage) {
@@ -524,8 +460,10 @@ function DataSection() {
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ''; // allow choosing the same file again
-    setConfirmClear(false);
     if (!file) return;
+    setConfirmClear(false);
+    setConfirmHistory(false);
+    setConfirmGame(false);
     if (file.size > MAX_BACKUP_SIZE) {
       setPending(null);
       setStatus({ kind: 'error', text: 'Tệp quá lớn, đây không phải bản sao lưu của Nghe Nối Âm.' });
@@ -622,83 +560,66 @@ function DataSection() {
         </div>
       )}
 
-      <div className="set-actions set-actions--top">
-        <div className="set-action">
-          <div>
-            <div className="set-label">Xuất bản sao lưu</div>
-            <p className="set-hint">Tệp .json chứa toàn bộ tiến độ, thẻ ôn và cài đặt.</p>
+      <SetRow inline label="Xuất bản sao lưu" hint="Tệp .json chứa toàn bộ tiến độ, thẻ ôn và cài đặt.">
+        <button type="button" className="btn" onClick={onExport} disabled={!storage}>
+          <Icon icon={Download} size={18} />
+          Xuất tệp
+        </button>
+      </SetRow>
+
+      <SetRow inline label="Nhập bản sao lưu" hint="Khôi phục từ tệp đã xuất; dữ liệu hiện tại sẽ bị thay thế.">
+        <input
+          ref={fileRef}
+          id={`${uid}-file`}
+          className="set-file"
+          type="file"
+          accept=".json,application/json"
+          onChange={onFile}
+          tabIndex={-1}
+          aria-hidden="true"
+        />
+        <button type="button" className="btn" onClick={(e) => { opener.current = e.currentTarget; fileRef.current?.click(); }} disabled={!storage || busy}>
+          <Icon icon={Upload} size={18} />
+          Chọn tệp…
+        </button>
+      </SetRow>
+
+      {pending && summary && (
+        <div className="set-confirm" role="alertdialog" aria-labelledby={`${uid}-imp-h`} aria-describedby={`${uid}-imp-d`}>
+          <div id={`${uid}-imp-h`} className="set-confirm-title">
+            Khôi phục từ “{pending.fileName}”?
           </div>
-          <button type="button" className="btn" onClick={onExport} disabled={!storage}>
-            <Icon icon={Download} size={16} />
-            Xuất tệp
-          </button>
+          <p id={`${uid}-imp-d`} className="set-hint">
+            {summary.exportedAt ? tl`Sao lưu ngày ${formatDateTimeVi(summary.exportedAt)}` : 'Không rõ ngày sao lưu'}
+            {' · '}
+            {tl`${summary.attempts} lượt luyện · ${summary.activeDays} ngày học · ${summary.keys} mục dữ liệu.`}{' '}
+            {cloudOn
+              ? 'Toàn bộ dữ liệu hiện tại trên trình duyệt này sẽ bị thay thế, và các máy khác đăng nhập cùng tài khoản cũng sẽ theo bản này.'
+              : 'Toàn bộ dữ liệu hiện tại trên trình duyệt này sẽ bị thay thế.'}
+          </p>
+          <div className="row">
+            <button type="button" className="btn btn-danger" onClick={onRestore} disabled={busy} autoFocus>
+              Khôi phục
+            </button>
+            <button type="button" className="btn" onClick={() => cancel(() => setPending(null))} disabled={busy}>
+              Hủy
+            </button>
+          </div>
         </div>
+      )}
 
-        <div className="set-action">
-          <div>
-            <div className="set-label">Nhập bản sao lưu</div>
-            <p className="set-hint">Khôi phục từ tệp đã xuất; dữ liệu hiện tại sẽ bị thay thế.</p>
-          </div>
-          <input
-            ref={fileRef}
-            id={`${uid}-file`}
-            className="set-file"
-            type="file"
-            accept=".json,application/json"
-            onChange={onFile}
-            tabIndex={-1}
-            aria-hidden="true"
-          />
-          <button type="button" className="btn" onClick={() => fileRef.current?.click()} disabled={!storage || busy}>
-            <Icon icon={Upload} size={16} />
-            Chọn tệp…
-          </button>
-        </div>
-
-        {pending && summary && (
-          <div className="set-confirm" role="alertdialog" aria-labelledby={`${uid}-imp-h`} aria-describedby={`${uid}-imp-d`}>
-            <div id={`${uid}-imp-h`} className="set-confirm-title">
-              Khôi phục từ “{pending.fileName}”?
-            </div>
-            <p id={`${uid}-imp-d`} className="set-hint">
-              {summary.exportedAt ? tl`Sao lưu ngày ${formatDateTimeVi(summary.exportedAt)}` : 'Không rõ ngày sao lưu'}
-              {' · '}
-              {tl`${summary.attempts} lượt luyện · ${summary.activeDays} ngày học · ${summary.keys} mục dữ liệu.`}{' '}
-              {cloudOn
-                ? 'Toàn bộ dữ liệu hiện tại trên trình duyệt này sẽ bị thay thế, và các máy khác đăng nhập cùng tài khoản cũng sẽ theo bản này.'
-                : 'Toàn bộ dữ liệu hiện tại trên trình duyệt này sẽ bị thay thế.'}
-            </p>
-            <div className="row">
-              <button type="button" className="btn btn-primary" onClick={onRestore} disabled={busy} autoFocus>
-                Khôi phục
-              </button>
-              <button type="button" className="btn" onClick={() => setPending(null)} disabled={busy}>
-                Hủy
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="set-action">
-          <div>
-            <div className="set-label">Xóa lịch sử luyện tập</div>
-            <p className="set-hint">Chuỗi ngày, độ chính xác và điểm yếu. Bài học, lịch ôn và cài đặt được giữ.</p>
-          </div>
+      {/* everything that deletes, last on the page */}
+      <div className="set-danger">
+        <SetRow inline label="Xóa lịch sử luyện tập" hint="Chuỗi ngày, độ chính xác và điểm yếu. Bài học, lịch ôn và cài đặt được giữ.">
           <button
             type="button"
             className="btn"
-            onClick={() => {
-              setPending(null);
-              setConfirmClear(false);
-              setConfirmGame(false);
-              setConfirmHistory(true);
-            }}
+            onClick={(e) => ask(e.currentTarget, 'history')}
             disabled={!storage || busy || !hasHistory}
           >
-            <Icon icon={RotateCcw} size={16} />
             Xóa lịch sử…
           </button>
-        </div>
+        </SetRow>
 
         {confirmHistory && (
           <div className="set-confirm" role="alertdialog" aria-labelledby={`${uid}-his-h`} aria-describedby={`${uid}-his-d`}>
@@ -713,33 +634,23 @@ function DataSection() {
               <button type="button" className="btn btn-danger" onClick={onResetHistory}>
                 Xóa lịch sử
               </button>
-              <button type="button" className="btn" onClick={() => setConfirmHistory(false)} autoFocus>
+              <button type="button" className="btn" onClick={() => cancel(() => setConfirmHistory(false))} autoFocus>
                 Hủy
               </button>
             </div>
           </div>
         )}
 
-        <div className="set-action">
-          <div>
-            <div className="set-label">Chơi lại thị trấn từ đầu</div>
-            <p className="set-hint">Xóa phần chơi ở thị trấn và Westbay. Thẻ ôn và tiến độ học được giữ.</p>
-          </div>
+        <SetRow inline label="Chơi lại thị trấn từ đầu" hint="Xóa phần chơi ở thị trấn và Westbay. Thẻ ôn và tiến độ học được giữ.">
           <button
             type="button"
             className="btn"
-            onClick={() => {
-              setPending(null);
-              setConfirmClear(false);
-              setConfirmHistory(false);
-              setConfirmGame(true);
-            }}
+            onClick={(e) => ask(e.currentTarget, 'game')}
             disabled={!storage || busy || !hasGameData(storage)}
           >
-            <Icon icon={Gamepad2} size={16} />
             Chơi lại…
           </button>
-        </div>
+        </SetRow>
 
         {confirmGame && (
           <div className="set-confirm" role="alertdialog" aria-labelledby={`${uid}-game-h`} aria-describedby={`${uid}-game-d`}>
@@ -765,41 +676,26 @@ function DataSection() {
               <button type="button" className="btn btn-danger" onClick={onResetGame} disabled={busy}>
                 Chơi lại từ đầu
               </button>
-              <button type="button" className="btn" onClick={() => setConfirmGame(false)} disabled={busy} autoFocus>
+              <button type="button" className="btn" onClick={() => cancel(() => setConfirmGame(false))} disabled={busy} autoFocus>
                 Hủy
               </button>
             </div>
           </div>
         )}
 
-        <div className="set-action set-action--danger">
-          <div>
-            <div className="set-label">Xóa toàn bộ dữ liệu</div>
-            <p className="set-hint">Tiến độ, thẻ ôn, bài đã học, thư viện video, cài đặt và key AI trên trình duyệt này.</p>
-          </div>
+        <SetRow inline label="Xóa toàn bộ dữ liệu" hint="Tiến độ, thẻ ôn, bài đã học, thư viện video, cài đặt và key AI trên trình duyệt này.">
           <button
             type="button"
             className="btn btn-danger"
-            onClick={() => {
-              setPending(null);
-              setConfirmHistory(false);
-              setConfirmGame(false);
-              setConfirmClear(true);
-            }}
+            onClick={(e) => ask(e.currentTarget, 'clear')}
             disabled={!storage || busy}
           >
-            <Icon icon={Trash2} size={16} />
             Xóa dữ liệu…
           </button>
-        </div>
+        </SetRow>
 
         {confirmClear && (
-          <div
-            className="set-confirm set-confirm--danger"
-            role="alertdialog"
-            aria-labelledby={`${uid}-clr-h`}
-            aria-describedby={`${uid}-clr-d`}
-          >
+          <div className="set-confirm set-confirm--danger" role="alertdialog" aria-labelledby={`${uid}-clr-h`} aria-describedby={`${uid}-clr-d`}>
             <div id={`${uid}-clr-h`} className="set-confirm-title">
               Xóa vĩnh viễn toàn bộ dữ liệu?
             </div>
@@ -810,10 +706,9 @@ function DataSection() {
             </p>
             <div className="row">
               <button type="button" className="btn set-btn-danger-solid" onClick={onClear} disabled={busy}>
-                <Icon icon={Trash2} size={16} />
                 Xóa vĩnh viễn
               </button>
-              <button type="button" className="btn" onClick={() => setConfirmClear(false)} disabled={busy} autoFocus>
+              <button type="button" className="btn" onClick={() => cancel(() => setConfirmClear(false))} disabled={busy} autoFocus>
                 Hủy
               </button>
             </div>
@@ -821,12 +716,16 @@ function DataSection() {
         )}
       </div>
 
-      {status && (
-        <div className={'callout ' + (status.kind === 'ok' ? 'callout-ok' : 'callout-bad')} role={status.kind === 'error' ? 'alert' : 'status'}>
-          <Icon icon={status.kind === 'ok' ? Check : TriangleAlert} size={16} />
+      {status && (status.kind === 'ok' ? (
+        <p ref={(el) => { statusRef.current = el; }} className="set-hint" role="status" tabIndex={-1}>
+          {status.text}
+        </p>
+      ) : (
+        <div ref={(el) => { statusRef.current = el; }} className="callout callout-warn" role="alert" tabIndex={-1}>
+          <Icon icon={TriangleAlert} size={16} />
           <div>{status.text}</div>
         </div>
-      )}
+      ))}
     </FoldSection>
   );
 }
@@ -837,76 +736,69 @@ function AboutSection() {
   const uid = useId();
   return (
     <FoldSection headId={`${uid}-h`} title="Giới thiệu" sub={tl`${APP_NAME} · phiên bản ${APP_VERSION}`}>
-      <p className="set-about-text">
+      <p className="set-text">
         Người bản xứ không nói từng từ tách rời: <em>“turn it off”</em> thành <strong>tur-ni-doff</strong>, <em>“want to”</em> thành{' '}
         <strong>wanna</strong>. Nghe Nối Âm giúp người Việt nhận ra 8 hiện tượng nối âm của giọng Mỹ.
       </p>
-      <details className="set-privacy">
-        <summary>
-          <Icon icon={ShieldCheck} size={18} />
-          Quyền riêng tư
-        </summary>
-        <ul>
-          <li>Không bắt buộc tài khoản, không quảng cáo, không theo dõi.</li>
+      <h3 className="set-label">Quyền riêng tư</h3>
+      <ul className="set-list">
+        <li>Không bắt buộc tài khoản, không quảng cáo, không theo dõi.</li>
+        <li>Tiến độ và cài đặt lưu trong trình duyệt này (localStorage).</li>
+        {cloudAvailable() && (
           <li>
-            Tiến độ và cài đặt lưu trong trình duyệt này (localStorage).
+            Nếu <strong>đăng nhập Google</strong>, tiến độ được lưu thêm vào máy chủ Supabase của Daily English, chỉ tài khoản của bạn đọc
+            được. Key AI, lựa chọn giọng AI và đồng hồ nghe không bao giờ được gửi lên.
           </li>
-          {cloudAvailable() && (
-            <li>
-              Nếu <strong>đăng nhập Google</strong>, tiến độ được lưu thêm vào máy chủ Supabase của Daily English, chỉ tài khoản của bạn đọc
-              được. Key AI, lựa chọn giọng AI và đồng hồ nghe không bao giờ được gửi lên.
-            </li>
-          )}
-          <li>
-            <strong>Nói nhại</strong> dùng nhận dạng giọng nói của trình duyệt: trên Chrome và Edge, âm thanh được gửi tới dịch vụ đám
-            mây của Google/Microsoft.
-          </li>
-          <li>Các giọng “Online (Natural)” của Edge được tạo trên máy chủ của Microsoft.</li>
-        </ul>
-      </details>
-      <div className="row">
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={() => {
-            removeKey(KEYS.onboarding);
-            navigate('home');
-          }}
-        >
-          <Icon icon={RotateCcw} size={14} />
-          Xem lại phần giới thiệu
-        </button>
-      </div>
+        )}
+        <li>
+          <strong>Nói nhại</strong> dùng nhận dạng giọng nói của trình duyệt: trên Chrome và Edge, âm thanh được gửi tới dịch vụ đám
+          mây của Google/Microsoft.
+        </li>
+        <li>Các giọng “Online (Natural)” của Edge được tạo trên máy chủ của Microsoft.</li>
+      </ul>
+      <button
+        type="button"
+        className="link-btn"
+        onClick={() => {
+          removeKey(KEYS.onboarding);
+          navigate('home');
+        }}
+      >
+        <Icon icon={RotateCcw} size={18} />
+        Xem lại phần giới thiệu
+      </button>
     </FoldSection>
   );
 }
 
 export default function SettingsPage() {
   const section = useRoute().params.section;
-  // #/settings?section=ai: bring the "Trợ lý AI" card into view (links from AI features); ?section=keys: "Phím tắt"
+  // #/settings?section=ai: bring "Trợ lý AI" into view (links from AI features); ?section=keys: "Phím tắt"
   // (link from the shortcuts help); ?section=account: "Tài khoản" (the shell's account box).
   useEffect(() => {
     const target = section === 'ai' ? AI_SECTION_ID : section === 'keys' ? KEYS_SECTION_ID : section === 'account' ? ACCOUNT_SECTION_ID : null;
     if (!target) return;
     const id = window.requestAnimationFrame(() => {
       const el = document.getElementById(target);
-      // a folded card (Phím tắt) opens when a link asks for it
+      // a folded part (Phím tắt) opens when a link asks for it
       if (el instanceof HTMLDetailsElement) el.open = true;
       el?.scrollIntoView({ block: 'start' });
     });
     return () => window.cancelAnimationFrame(id);
   }, [section]);
+  // The most changed first; what is rarely needed is folded; what deletes is last.
   return (
-    <div className="stack-lg page-focus set-page">
+    <div className="page-focus set-page">
       <PageHeader title="Cài đặt" />
       <VoiceSection />
-      <DisplaySection />
       <GoalSection />
-      <KeysSection />
-      <AiSection />
+      <DisplaySection />
       <CloudSection />
-      <DataSection />
+      <AiSection />
+      <TownSection />
+      <KeysSection />
       <AboutSection />
+      <DataSection />
     </div>
   );
 }

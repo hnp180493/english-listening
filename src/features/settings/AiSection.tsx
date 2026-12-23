@@ -1,9 +1,9 @@
 // Settings → "Trợ lý AI": add / test / edit / remove AI providers (keys stay on this device), the daily
-// cap and usage line, plus the voice choice (VoiceEngineRow) used by the Giọng đọc card. AI is an add-on: with no
+// cap and usage line, plus the voice choice (VoiceEngineRow) used by Giọng đọc. AI is an add-on: with no
 // provider configured the app works exactly as before. See docs/ai-providers.md.
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Check, ChevronDown, Eye, EyeOff, Plus, ShieldCheck, Sparkles, Trash2, TriangleAlert, Volume2 } from 'lucide-react';
+import { Check, ChevronDown, Eye, EyeOff, Plus, ShieldCheck, Sparkles, TriangleAlert, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import SwapLabel from '../../components/SwapLabel';
 import Popover from '../../components/Popover';
@@ -35,13 +35,13 @@ import {
 import { sanitizeVoiceEngine, updateSettings, useSettings, type VoiceEngine } from '../../core/settings';
 import { aiVoicePausedReason, stopSpeaking, useVoiceEngine, useVoiceStatus } from '../../core/tts';
 import { clearAiTaskCache } from '../../core/aiTasks';
-import SectionHead from './SectionHead';
+import SectionHead, { MoreInfo, SetRow, SwitchRow } from './SectionHead';
 import './AiSection.css';
 import { cleanApiVersion, isAzureUrl } from '../../core/ai/providers/azure';
 import { aiUsageLine, geminiVoiceStyle, isValidBaseUrl, modelChoices, parseDailyCap, VOICE_CHOICE_LABEL, voiceChoiceHint } from './settingsModel';
 import { getLang, tl, tr } from '../../i18n';
 
-/** Element id of the AI card (#/settings?section=ai scrolls here). */
+/** Element id of the AI part (#/settings?section=ai scrolls here). */
 export const AI_SECTION_ID = 'set-ai';
 const VOICE_SAMPLE = "Hey, what're you gonna do this weekend? I've gotta get some rest.";
 
@@ -81,7 +81,7 @@ function scrollToAi(focusSelector?: string): void {
   if (focusSelector) el.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
 }
 
-// ───────────────────────── Voice engine (used by the Giọng đọc card) ─────────────────────────
+// ───────────────────────── Voice engine (used by Giọng đọc) ─────────────────────────
 
 /** Plays a short sample with the provider's voice. One clip at a time; stops browser speech first. */
 function useVoiceSample() {
@@ -139,48 +139,45 @@ function AiVoicePicker({ provider, id }: { provider: ProviderSummary; id: string
     updateAiConfig((c) => ({ ...c, providers: c.providers.map((p) => (p.id === provider.id ? { ...p, ttsVoice: v } : p)) }));
 
   return (
-    <div className="set-field">
-      <label htmlFor={id} className="field-label set-label">
-        Giọng AI
-      </label>
-      <div className="set-ai-voice">
-        <select id={id} className="select" value={voice} onChange={(e) => onChange(e.target.value)}>
-          {list.map((v) => {
-            const style = provider.kind === 'gemini' ? geminiVoiceStyle(v) : '';
-            return (
-              <option key={v} value={v}>
-                {v}
-                {style ? ` · ${tr(style)}` : ''}
-                {v === d.ttsVoice ? ' (mặc định)' : ''}
-              </option>
-            );
-          })}
-        </select>
-        <button type="button" className="btn btn-soft" onClick={() => void sample.play(provider.id, voice, typeof rate === 'number' ? rate : 1)} disabled={sample.busy}>
-          <Icon icon={Volume2} size={16} />
-          <SwapLabel show={sample.busy ? 0 : 1} labels={['Đang tạo…', 'Nghe thử']} />
-        </button>
-      </div>
-      {sample.error ? (
+    <>
+      <SetRow label="Giọng AI" htmlFor={id} hint="Câu đã nghe được lưu lại, nghe lại không tốn thêm yêu cầu. Câu sắp nghe được tạo sẵn để phát ngay.">
+        <div className="set-ai-voice">
+          <select id={id} className="select" value={voice} onChange={(e) => onChange(e.target.value)}>
+            {list.map((v) => {
+              const style = provider.kind === 'gemini' ? geminiVoiceStyle(v) : '';
+              return (
+                <option key={v} value={v}>
+                  {v}
+                  {style ? ` · ${tr(style)}` : ''}
+                  {v === d.ttsVoice ? ' (mặc định)' : ''}
+                </option>
+              );
+            })}
+          </select>
+          <button type="button" className="btn" onClick={() => void sample.play(provider.id, voice, typeof rate === 'number' ? rate : 1)} disabled={sample.busy}>
+            <Icon icon={Volume2} size={18} />
+            <SwapLabel show={sample.busy ? 0 : 1} labels={['Đang tạo…', 'Nghe thử']} />
+          </button>
+        </div>
+      </SetRow>
+      {sample.error && (
         <p className="set-ai-warn" role="alert">
-          <Icon icon={TriangleAlert} size={15} />
+          <Icon icon={TriangleAlert} size={16} />
           {sample.error}
         </p>
-      ) : (
-        <p className="set-hint">Câu đã nghe được lưu lại, nghe lại không tốn thêm yêu cầu. Câu sắp nghe được tạo sẵn để phát ngay.</p>
       )}
-    </div>
+    </>
   );
 }
 
 /**
- * The voice choice of the Giọng đọc card: "Giọng Gemini có sẵn" (voiceEngine 'clips', default: the Gemini clips
+ * The voice choice of Giọng đọc: "Giọng Gemini có sẵn" (voiceEngine 'clips', default: the Gemini clips
  * shipped with the app, texts without a clip in the browser voice; never paid), "… + Gemini qua key" ('ai': texts
  * without a clip use the AI voice, paid per new text; offered once a key can speak, or while chosen) or "Giọng
  * trình duyệt" (always the browser voice). Below it: the AI voice picker when the AI voice reads the other texts,
- * else the browser voice list (`children`). `labelledBy` = the card heading, which is the control's visible label.
+ * else the browser voice list (`children`).
  */
-export function VoiceEngineRow({ children, labelledBy }: { children?: ReactNode; labelledBy?: string }) {
+export function VoiceEngineRow({ children }: { children?: ReactNode }) {
   const uid = useId();
   const settings = useSettings();
   const status = useAiStatus();
@@ -191,13 +188,11 @@ export function VoiceEngineRow({ children, labelledBy }: { children?: ReactNode;
   const paused = engine === 'ai' && tts && live === 'browser' ? aiVoicePausedReason() : null;
   return (
     <>
-      <div className="set-field">
+      <SetRow label="Đọc bằng" htmlFor={`${uid}-engine`} hintId={`${uid}-engine-hint`} hint={voiceChoiceHint(engine, !!tts)}>
         <select
           id={`${uid}-engine`}
           className="select"
           value={engine}
-          aria-labelledby={labelledBy}
-          aria-label={labelledBy ? undefined : 'Giọng đọc'}
           aria-describedby={`${uid}-engine-hint`}
           onChange={(e) => updateSettings({ voiceEngine: sanitizeVoiceEngine(e.target.value) })}
         >
@@ -205,13 +200,10 @@ export function VoiceEngineRow({ children, labelledBy }: { children?: ReactNode;
           {(tts || engine === 'ai') && <option value="ai">{VOICE_CHOICE_LABEL.ai}</option>}
           <option value="browser">{VOICE_CHOICE_LABEL.browser}</option>
         </select>
-        <p id={`${uid}-engine-hint`} className="field-hint set-field-hint">
-          {voiceChoiceHint(engine, !!tts)}
-        </p>
-      </div>
+      </SetRow>
       {paused && (
         <p className="set-ai-warn" role="status">
-          <Icon icon={TriangleAlert} size={15} />
+          <Icon icon={TriangleAlert} size={16} />
           <span>
             Giọng AI đang tạm tắt, câu ngoài app đọc bằng giọng trình duyệt: {paused}{' '}
             <button type="button" className="set-linkbtn" onClick={() => scrollToAi()}>
@@ -415,7 +407,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
       />
       {urlBad ? (
         <p className="set-ai-warn" role="status">
-          <Icon icon={TriangleAlert} size={15} />
+          <Icon icon={TriangleAlert} size={16} />
           {d.requiresBaseUrl
             ? 'Cần https://, hoặc http:// cho máy chủ trên máy này / mạng nội bộ. Không chứa “?” hay “#”.'
             : 'Chỉ dùng được địa chỉ chính thức của nhà cung cấp, hoặc máy chủ trên máy này (localhost).'}
@@ -449,7 +441,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
       />
       {versionBad ? (
         <p className="set-ai-warn" role="status">
-          <Icon icon={TriangleAlert} size={15} />
+          <Icon icon={TriangleAlert} size={16} />
           Dạng ngày như 2024-10-21 (có thể thêm -preview), hoặc để trống.
         </p>
       ) : (
@@ -505,7 +497,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
         </div>
         {wrongKey && (
           <p className="set-ai-warn" role="status">
-            <Icon icon={TriangleAlert} size={15} />
+            <Icon icon={TriangleAlert} size={16} />
             Key này trông không giống key {SHORT[kind]}. Hãy kiểm tra đã sao chép đủ và đúng key chưa.
           </p>
         )}
@@ -526,20 +518,19 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
       {!advancedOnly && modelField}
       {!advancedOnly && versionField}
       {advancedOnly && (
-        <details
-          className="set-privacy set-ai-adv"
+        <MoreInfo
+          title="Nâng cao"
           open={existing ? existing.model !== d.model || !!existing.baseUrl || !!existing.imageModel : undefined}
-          onToggle={(e) => {
-            if ((e.currentTarget as HTMLDetailsElement).open && models.status === 'idle' && effectiveKey) void loadModels();
+          onToggle={(open) => {
+            if (open && models.status === 'idle' && effectiveKey) void loadModels();
           }}
         >
-          <summary>Nâng cao</summary>
-          <div className="set-ai-adv-body">
+          <div className="set-ai-adv">
             {modelField}
             {imageField}
             {urlField}
           </div>
-        </details>
+        </MoreInfo>
       )}
 
       {result && !result.ok && (
@@ -595,6 +586,7 @@ function ProviderRow({
 }) {
   const uid = useId();
   const [confirm, setConfirm] = useState(false);
+  const removeRef = useRef<HTMLButtonElement>(null);
   const d = defaultsFor(p.kind);
   const meta = [
     p.hasKey ? `Key ${p.keyMasked}` : d.requiresKey ? 'Chưa có key' : 'Không dùng key',
@@ -605,30 +597,28 @@ function ProviderRow({
     .map((part) => tr(part));
 
   return (
-    <div className="set-ai-provider">
-      <div className="set-ai-provider-head">
-        <div className="set-ai-provider-text">
-          <div className="set-label">{p.label}</div>
-          <p className="set-hint">{meta.join(' · ')}</p>
+    <div className="set-ai-provider" data-provider={p.id}>
+      <div className="set-row">
+        <div className="set-row-text">
+          <span className="set-label">{p.label}</span>
+          <span className="set-hint">{meta.join(' · ')}</span>
         </div>
-      </div>
-
-      <div className="row set-ai-actions">
-        <button type="button" className="btn btn-sm" onClick={onTest} disabled={test === 'busy'}>
-          <SwapLabel show={test === 'busy' ? 0 : 1} labels={['Đang kiểm tra…', 'Kiểm tra kết nối']} />
-        </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onEdit}>
-          Sửa
-        </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirm(true)} aria-expanded={confirm}>
-          <Icon icon={Trash2} size={15} />
-          Xóa…
-        </button>
+        <div className="set-links">
+          <button type="button" className="link-btn" onClick={onTest} disabled={test === 'busy'}>
+            <SwapLabel show={test === 'busy' ? 0 : 1} labels={['Đang kiểm tra…', 'Kiểm tra kết nối']} />
+          </button>
+          <button type="button" className="link-btn" onClick={onEdit}>
+            Sửa
+          </button>
+          <button ref={removeRef} type="button" className="link-btn is-muted" onClick={() => setConfirm(true)} aria-expanded={confirm}>
+            Xóa…
+          </button>
+        </div>
       </div>
 
       {test && test !== 'busy' && test.ok && (
         <p className="set-hint set-ai-ok" role="status">
-          <Icon icon={Check} size={15} />
+          <Icon icon={Check} size={16} />
           {test.message}
         </p>
       )}
@@ -663,7 +653,15 @@ function ProviderRow({
             >
               Xóa
             </button>
-            <button type="button" className="btn" onClick={() => setConfirm(false)} autoFocus>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setConfirm(false);
+                removeRef.current?.focus();
+              }}
+              autoFocus
+            >
               Hủy
             </button>
           </div>
@@ -725,6 +723,17 @@ export default function AiSection() {
   const nameIn = (p: (typeof providers)[number], all: typeof providers) => (all.some((x) => x.id !== p.id && x.label === p.label) ? `${tr(p.label)} · ${p.model}` : p.label);
   const ttsChoices = providers.filter((p) => p.capabilities.tts && p.enabled);
 
+  // The form closed (saved or cancelled) and took the focus with it: back to the row it was about.
+  const formFor = useRef<{ id?: string } | null>(null);
+  useEffect(() => {
+    const last = formFor.current;
+    formFor.current = editing;
+    if (editing || !last || document.activeElement !== document.body) return;
+    const section = document.getElementById(AI_SECTION_ID);
+    const row = last.id ? section?.querySelector(`[data-provider="${CSS.escape(last.id)}"]`) : null;
+    (row ?? section)?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  }, [editing]);
+
   const start = (kind: ProviderKind, id?: string) => {
     setNotice(null);
     setEditing({ kind, id });
@@ -766,14 +775,12 @@ export default function AiSection() {
   const editingProvider = editing?.id ? config.providers.find((p) => p.id === editing.id) : undefined;
 
   return (
-    <section id={AI_SECTION_ID} className="card set-section set-ai" aria-labelledby={`${uid}-h`}>
+    <section id={AI_SECTION_ID} className="set-section" aria-labelledby={`${uid}-h`}>
       <SectionHead
         id={`${uid}-h`}
         title="Trợ lý AI"
         sub={
-          has
-            ? 'Giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện, nhắn tin với người trong thị trấn và nhận xét tiến bộ.'
-            : 'Tùy chọn: giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện, nhắn tin với người trong thị trấn và nhận xét tiến bộ.'
+          has ? undefined : 'Tùy chọn: giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện, nhắn tin với người trong thị trấn và nhận xét tiến bộ.'
         }
       />
 
@@ -784,9 +791,9 @@ export default function AiSection() {
             triggerClassName="btn btn-soft"
             trigger={
               <>
-                <Icon icon={Sparkles} size={16} />
+                <Icon icon={Sparkles} size={18} />
                 Thêm nhà cung cấp
-                <Icon icon={ChevronDown} size={15} />
+                <Icon icon={ChevronDown} size={18} />
               </>
             }
           />
@@ -811,16 +818,15 @@ export default function AiSection() {
                   <div className="row">
                     <button
                       type="button"
-                      className="btn btn-sm btn-soft"
+                      className="btn"
                       onClick={() => {
                         updateSettings({ voiceEngine: 'ai' });
                         setNotice(null);
                       }}
                     >
-                      <Icon icon={Sparkles} size={15} />
                       Dùng giọng AI
                     </button>
-                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setNotice(null)}>
+                    <button type="button" className="btn btn-ghost" onClick={() => setNotice(null)}>
                       Để sau
                     </button>
                   </div>
@@ -834,15 +840,12 @@ export default function AiSection() {
       {editing && !editing.id && <ProviderForm kind={editing.kind} onDone={onDone} onCancel={() => setEditing(null)} />}
 
       {has && (
-        <div className="set-ai-more">
+        <>
           {textChoices.length > 0 && (
-            <div className="set-row">
-              <label className="set-label set-row-text" htmlFor={`${uid}-dtext`}>
-                Dùng cho giải thích và tạo câu
-              </label>
+            <SetRow label="Dùng cho giải thích và tạo câu" htmlFor={`${uid}-dtext`}>
               <select
                 id={`${uid}-dtext`}
-                className="select set-ai-default"
+                className="select"
                 value={status.text?.id ?? NO_TEXT_PROVIDER}
                 onChange={(e) => setDefaultProvider('text', e.target.value || undefined)}
                 title="Không dùng: tắt giải thích, tạo câu, nhận xét và Nhắn tin bằng AI; giọng đọc AI vẫn giữ."
@@ -854,17 +857,15 @@ export default function AiSection() {
                 ))}
                 <option value={NO_TEXT_PROVIDER}>Không dùng</option>
               </select>
-            </div>
+            </SetRow>
           )}
           {status.text && textChoices.length > 1 && (
-            <div className="set-row">
-              <span className="set-row-text">
-                <label className="set-label" htmlFor={`${uid}-dreview`}>
-                  Dùng để soi lỗi câu bạn viết
-                </label>
-                <span className="set-hint">Trong Nhắn tin và nói chuyện ở Westbay. Hay sót lỗi thì chọn model mạnh hơn ở đây.</span>
-              </span>
-              <select id={`${uid}-dreview`} className="select set-ai-default" value={reviewProviderId() ?? ''} onChange={(e) => setReviewProvider(e.target.value || undefined)}>
+            <SetRow
+              label="Dùng để soi lỗi câu bạn viết"
+              htmlFor={`${uid}-dreview`}
+              hint="Trong Nhắn tin và nói chuyện ở Westbay. Hay sót lỗi thì chọn model mạnh hơn ở đây."
+            >
+              <select id={`${uid}-dreview`} className="select" value={reviewProviderId() ?? ''} onChange={(e) => setReviewProvider(e.target.value || undefined)}>
                 <option value="">Như trên</option>
                 {textChoices.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -872,42 +873,24 @@ export default function AiSection() {
                   </option>
                 ))}
               </select>
-            </div>
+            </SetRow>
           )}
-          {providers.length > 1 && (
-            <>
-              {ttsChoices.length > 1 && (
-                <div className="set-row">
-                  <label className="set-label set-row-text" htmlFor={`${uid}-dtts`}>
-                    Dùng cho giọng đọc
-                  </label>
-                  <select
-                    id={`${uid}-dtts`}
-                    className="select set-ai-default"
-                    value={status.tts?.id ?? ''}
-                    onChange={(e) => setDefaultProvider('tts', e.target.value || undefined)}
-                  >
-                    {ttsChoices.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </>
+          {ttsChoices.length > 1 && (
+            <SetRow label="Dùng cho giọng đọc" htmlFor={`${uid}-dtts`}>
+              <select id={`${uid}-dtts`} className="select" value={status.tts?.id ?? ''} onChange={(e) => setDefaultProvider('tts', e.target.value || undefined)}>
+                {ttsChoices.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </SetRow>
           )}
 
-          <div className="set-row">
-            <span className="set-row-text">
-              <label className="set-label" htmlFor={`${uid}-cap`}>
-                Giới hạn yêu cầu mỗi ngày
-              </label>
-              <span className="set-hint">{aiUsageLine(usage.total, config.dailyRequestCap)}</span>
-            </span>
+          <SetRow label="Giới hạn yêu cầu mỗi ngày" htmlFor={`${uid}-cap`} hint={aiUsageLine(usage.total, config.dailyRequestCap)}>
             <input
               id={`${uid}-cap`}
-              className="input set-ai-cap"
+              className="input set-short"
               type="text"
               inputMode="numeric"
               value={capValue}
@@ -919,27 +902,19 @@ export default function AiSection() {
               }}
               aria-invalid={capParsed === null || undefined}
             />
-          </div>
+          </SetRow>
           {capParsed === null && (
             <p className="set-ai-warn" role="status">
-              <Icon icon={TriangleAlert} size={15} />
+              <Icon icon={TriangleAlert} size={16} />
               Nhập một số nguyên dương, hoặc để trống nếu không muốn giới hạn.
             </p>
           )}
-          <label className="set-row set-switch-row set-ai-session">
-            <span className="set-row-text">
-              <span className="set-label">Không lưu key lâu dài</span>
-              <span className="set-hint">Key chỉ nằm trong tab đang mở; mở lại app thì nhập lại. An toàn hơn khi mở app từ tệp trên máy.</span>
-            </span>
-            <input
-              type="checkbox"
-              role="switch"
-              className="set-switch-input"
-              checked={config.keyStore === 'session'}
-              onChange={(e) => updateAiConfig((c) => ({ ...c, keyStore: e.target.checked ? 'session' : undefined }))}
-            />
-            <span className="set-switch" aria-hidden="true" />
-          </label>
+          <SwitchRow
+            label="Không lưu key lâu dài"
+            hint="Key chỉ nằm trong tab đang mở; mở lại app thì nhập lại. An toàn hơn khi mở app từ tệp trên máy."
+            checked={config.keyStore === 'session'}
+            onChange={(on) => updateAiConfig((c) => ({ ...c, keyStore: on ? 'session' : undefined }))}
+          />
           {status.overDailyCap && (
             <div className="callout callout-warn" role="status">
               <Icon icon={TriangleAlert} size={16} />
@@ -948,28 +923,22 @@ export default function AiSection() {
           )}
 
           {!editing && (
-            <div className="set-ai-add">
-              <KindMenu
-                onPick={(k) => start(k)}
-                triggerClassName="btn btn-ghost btn-sm"
-                trigger={
-                  <>
-                    <Icon icon={Plus} size={15} />
-                    Thêm nhà cung cấp
-                  </>
-                }
-              />
-            </div>
+            <KindMenu
+              onPick={(k) => start(k)}
+              triggerClassName="link-btn"
+              trigger={
+                <>
+                  <Icon icon={Plus} size={18} />
+                  Thêm nhà cung cấp
+                </>
+              }
+            />
           )}
-        </div>
+        </>
       )}
 
-      <details className="how set-ai-how">
-        <summary>
-          <Icon icon={ShieldCheck} size={18} />
-          Key và dữ liệu gửi đi
-        </summary>
-        <ul>
+      <MoreInfo icon={<Icon icon={ShieldCheck} size={18} />} title="Key và dữ liệu gửi đi">
+        <ul className="set-list">
           <li>
             Key chỉ lưu trong trình duyệt này, trên máy này: <strong>không</strong> đồng bộ qua tài khoản, <strong>không</strong> có
             trong tệp sao lưu. Mỗi máy nhập key riêng. “Xóa toàn bộ dữ liệu” cũng xóa key.
@@ -988,7 +957,7 @@ export default function AiSection() {
             HTML lạ (tệp đính kèm, trang đã lưu), hoặc bật “Không lưu key lâu dài”.
           </li>
         </ul>
-        <p className="set-ai-how-links">
+        <p className="set-hint">
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
             Quản lý key Gemini
           </a>
@@ -997,7 +966,7 @@ export default function AiSection() {
             Cách giới hạn key
           </a>
         </p>
-      </details>
+      </MoreInfo>
     </section>
   );
 }

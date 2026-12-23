@@ -69,6 +69,17 @@
   --shadow-md: 0 4px 0 var(--game-edge);
   --shadow-lg: 0 5px 0 var(--game-edge);
   --shadow-accent: 0 4px 0 var(--game-honey-edge);
+  /* tokens the study pages brought in (src/index.css), in the game's own colours */
+  --key: var(--game-cocoa-2);
+  --key-hover: var(--game-cocoa-3);
+  --seg-on: var(--game-cocoa);
+  --go: var(--game-honey);
+  --go-hover: var(--game-honey-2);
+  --go-ink: var(--game-honey-ink);
+  --go-edge: var(--game-honey-edge);
+  --level-1: var(--game-cocoa-3);
+  --level-2: var(--game-cream);
+  --focus-ring-color: var(--game-honey);
   --radius-sm: 13px;
   --radius-md: 16px;
   --radius-lg: 20px;
@@ -135,7 +146,130 @@
   --warn-bg: #fbe3b0;
   --shadow-md: 0 4px 0 var(--game-paper-edge);
   --shadow-lg: 0 4px 0 var(--game-paper-edge);
+  --key: var(--game-paper-2);
+  --key-hover: var(--game-paper-3);
+  --seg-on: var(--game-paper);
+  --level-1: var(--game-paper-edge);
+  --level-2: var(--game-ink);
   color: var(--text);
+}
+
+/* ── the shared classes keep the sizes the game's panels were laid out with (the study pages' are bigger, 2026-12-23) ── */
+.town-stage .btn:not(.btn-sm, .btn-lg) {
+  --btn-h: 40px;
+}
+.town-stage .btn-lg {
+  --btn-h: 48px;
+}
+/* not the small ones beside the prompt: they have their own (friends/friends.css) */
+.town-stage .btn-lg:where(:not(.town-prompt > *)) {
+  padding: 0 22px;
+}
+.town-stage .btn-ghost > svg {
+  color: inherit;
+}
+.town-stage .seg {
+  background: var(--track);
+}
+.town-stage .seg-btn {
+  min-height: 34px;
+}
+.town-stage .progress {
+  height: 8px;
+}
+.town-stage .input:where(:not(.town-type-input)),
+.town-stage .select,
+.town-stage .textarea:where(:not(.chat-field)) {
+  min-height: 42px;
+  padding-block: 9px;
+}
+.town-stage .chat-field {
+  padding-block: 9px;
+}
+.town-stage .switch::after,
+.town-stage .switch:checked::after {
+  background: var(--game-white);
+  box-shadow: 0 1px 3px rgb(15 18 34 / 0.3);
+}
+.town-stage .callout {
+  background: var(--accent-soft);
+}
+.town-stage .callout > svg {
+  color: var(--accent);
+}
+.town-stage .callout-warn {
+  background: var(--warn-bg);
+}
+.town-stage .callout-warn > svg {
+  color: var(--warn);
+}
+.town-stage .opt-key {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  font-weight: 600;
+}
+
+/* an explainer and a row of a list stay boxes here (on the study pages they are lines on the page) */
+.town-stage details.how {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.town-stage details.how + details.how {
+  margin-top: 0;
+}
+.town-stage details.how > summary {
+  min-height: 52px;
+  padding: var(--space-4) var(--space-5);
+  font-weight: 600;
+}
+.town-stage details.how > summary:hover {
+  background: var(--surface-2);
+}
+.town-stage details.how[open] > summary:hover {
+  background: transparent;
+}
+.town-stage details.how > :not(summary) {
+  padding: 0 var(--space-5) var(--space-5);
+}
+@media (max-width: 520px) {
+  .town-stage details.how > summary {
+    padding: var(--space-4);
+  }
+  .town-stage details.how > :not(summary) {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+}
+.town-stage .list-rows {
+  gap: var(--space-2);
+}
+.town-stage .list-row {
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.town-stage .list-rows > :first-child > .list-row,
+.town-stage .list-rows > .list-row:first-child {
+  border-top: 1px solid var(--hairline);
+}
+.town-stage .list-row::before {
+  content: none;
+}
+.town-stage .list-row-lead {
+  width: 36px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.town-stage .list-row-title {
+  line-height: 1.4;
+}
+.town-stage :is(a, button).list-row:hover {
+  background: var(--surface-2);
 }
 
 /* ───────────────────────── buttons ───────────────────────── */
@@ -161,6 +295,7 @@
   box-shadow: 0 4px 0 var(--game-honey-edge);
   color: var(--game-honey-ink);
   font-weight: 800;
+  padding-bottom: 0;
 }
 .town-stage .btn-primary:hover:not(:disabled) {
   background: var(--game-honey-2);

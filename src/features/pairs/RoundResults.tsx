@@ -1,21 +1,19 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { BookOpen, Check, History, Lightbulb, PencilLine, RotateCcw, Target, X } from 'lucide-react';
+import { useEffect, useMemo, useRef } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import PhTag from '../../components/PhTag';
-import PlayButton from '../../components/PlayButton';
+import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import { hrefFor } from '../../core/nav';
+import { PHENOMENON_INFO } from '../../core/phenomena';
 import type { Phenomenon } from '../../core/types';
 import { LESSONS } from '../../data/lessons';
 import type { PairSet } from '../../data/pairs';
+import CompareRows from './CompareRows';
 import CueText from './CueText';
 import { lessonIdFor, percent, scoreTier, summarizeRound, type RoundState } from './game';
 import type { ItemRef } from './PairsPage';
 import { tl } from '../../i18n';
 
-const FLAT_ACCENT = { '--progress-color': 'var(--accent)' } as CSSProperties;
-
 export interface RoundResultsProps {
-  title: string;
   round: RoundState;
   items: ReadonlyMap<string, ItemRef>;
   sets: ReadonlyMap<string, PairSet>;
@@ -24,23 +22,12 @@ export interface RoundResultsProps {
   reviewNote?: string;
   onReplay: () => void;
   onReviewMissed: (itemIds: string[]) => void;
-  onExit: () => void;
 }
 
-export default function RoundResults({
-  title,
-  round,
-  items,
-  sets,
-  bestScore,
-  reviewNote,
-  onReplay,
-  onReviewMissed,
-  onExit,
-}: RoundResultsProps) {
+/** The end of a round: how many were right the first time, the ones missed to hear again, and where to learn them. */
+export default function RoundResults({ round, items, sets, bestScore, reviewNote, onReplay, onReviewMissed }: RoundResultsProps) {
   const sum = useMemo(() => summarizeRound(round), [round]);
   const tier = scoreTier(sum.score, sum.total);
-  const pct = percent(sum.score);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -62,156 +49,104 @@ export default function RoundResults({
   const missedIds = sum.missed.map((m) => m.itemId);
   const facts = [
     sum.requeued > 0 ? tl`Nghe lại đúng ${sum.recovered}/${sum.requeued} câu từng sai` : '',
-    bestScore !== null ? tl`Cao nhất của bộ: ${percent(bestScore)}%` : '',
+    // this round's own best would only say the figure above again
+    bestScore !== null && percent(bestScore) > percent(sum.score) ? tl`Cao nhất của bộ: ${percent(bestScore)}%` : '',
   ].filter(Boolean);
 
   return (
-    <section className="stack-lg pairs-results" aria-labelledby="pairs-res-heading">
-      <div className="card pairs-res-hero">
-        <div
-          className="pairs-ring"
-          style={{ '--pairs-pct': `${pct}%` } as CSSProperties}
-          role="img"
-          aria-label={tl`Đúng ${sum.correct} trên ${sum.total} câu, ${pct}%`}
-        >
-          <span className="pairs-ring-inner">
-            <strong>
-              {sum.correct}/{sum.total}
-            </strong>
-            <span>{pct}%</span>
-          </span>
-        </div>
-        <div className="pairs-res-text">
-          <p className="eyebrow pairs-res-kicker">{title}</p>
-          <h1 id="pairs-res-heading" ref={headingRef} tabIndex={-1} className="pairs-res-title">
-            {tier.title}
-          </h1>
-          <p className="pairs-res-detail">{tier.detail}</p>
-          {facts.length > 0 && <p className="meta pairs-res-facts">{facts.join(' · ')}</p>}
-          {reviewNote && (
-            <p className="pairs-res-review" role="status">
-              <Icon icon={History} size={15} className="pairs-res-review-icon" />
-              <span>{reviewNote}</span>
-            </p>
-          )}
-          <div className="row pairs-res-actions">
-            <button type="button" className="btn btn-primary" onClick={onReplay}>
-              <Icon icon={RotateCcw} size={16} />
-              Chơi lượt mới
-            </button>
-            {missedIds.length > 0 && (
-              <button type="button" className="btn btn-soft" onClick={() => onReviewMissed(missedIds)}>
-                <Icon icon={Target} size={16} />
-                {tl`Luyện lại ${missedIds.length} câu sai`}
-              </button>
-            )}
-            <button type="button" className="btn btn-ghost" onClick={onExit}>
-              Về danh sách
-            </button>
-          </div>
-        </div>
-      </div>
+    <>
+      <SessionBody>
+        <h2 className="sess-done pairs-done" ref={headingRef} tabIndex={-1}>
+          {tier.title}
+        </h2>
+        <p className="sess-fig">
+          <b className="tabular">
+            {sum.correct}/{sum.total}
+          </b>
+          <span>câu đúng ngay lần đầu</span>
+        </p>
+        <p className="pairs-done-sub">{tier.detail}</p>
+        {facts.map((f) => (
+          <p key={f} className="meta pairs-done-line">
+            {f}
+          </p>
+        ))}
+        {reviewNote && <p className="meta pairs-done-line">{reviewNote}</p>}
 
-      {sum.bySet.length > 1 && (
-        <div className="card">
-          <h2 className="pairs-h2">Theo từng bộ</h2>
-          <ul className="pairs-breakdown">
-            {sum.bySet.map((b) => {
-              const s = sets.get(b.setId);
-              if (!s) return null;
-              const r = b.total ? b.correct / b.total : 0;
-              return (
-                <li key={b.setId} className="pairs-breakdown-row">
-                  <span className="pairs-breakdown-name">
-                    {s.title}
-                    <PhTag p={s.phenomenon} />
-                  </span>
-                  <span className="progress pairs-breakdown-bar" style={FLAT_ACCENT} aria-hidden="true">
-                    <span style={{ width: `${r * 100}%` }} />
-                  </span>
-                  <span className="pairs-breakdown-num">
-                    {b.correct}/{b.total}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
-      <div className="card">
-        <h2 className="pairs-h2">{sum.missed.length ? tl`Câu bạn nghe nhầm (${sum.missed.length})` : 'Không sai câu nào'}</h2>
-        {sum.missed.length === 0 ? (
-          <p className="muted pairs-res-none">Bạn đã phân biệt đúng tất cả. Thử một bộ khác hoặc trộn tất cả các bộ.</p>
-        ) : (
-          <ul className="pairs-missed">
-            {sum.missed.map((m) => {
-              const ref = items.get(m.itemId);
-              if (!ref) return null;
-              const { item, set } = ref;
-              return (
-                <li key={m.itemId} className="pairs-missed-item">
-                  <p className="meta pairs-missed-head">
-                    <span>{set.title}</span>
-                    {m.recovered === true && (
-                      <span className="pairs-missed-fixed">
-                        <Icon icon={Check} size={14} strokeWidth={2.5} />
-                        Đã sửa ở lần nghe lại
-                      </span>
-                    )}
-                    {m.recovered === false && <span>· Vẫn nhầm ở lần nghe lại</span>}
-                  </p>
-                  <ul className="pairs-missed-options">
-                    {item.options.map((opt, i) => (
-                      <li key={i}>
-                        <span className="pairs-compare-mark" aria-hidden="true">
-                          {i === m.answer && <Icon icon={Check} size={16} strokeWidth={2.6} className="is-right" />}
-                          {i === m.choice && <Icon icon={X} size={16} strokeWidth={2.6} className="is-wrong" />}
-                        </span>
-                        <span className="pairs-missed-text">
-                          <span lang="en">{opt}</span>
-                          {i === m.answer && <span className="sr-only">, câu được đọc</span>}
-                          {i === m.choice && <span className="pairs-compare-you">bạn chọn</span>}
-                        </span>
-                        <PlayButton text={opt} size="sm" label="Nghe" variant="ghost" title={tl`Nghe: ${opt}`} />
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="pairs-missed-cue">
-                    <Icon icon={Lightbulb} size={15} className="pairs-missed-cue-icon" />
-                    <span>
-                      <CueText text={item.cue} />
-                    </span>
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
+        {sum.missed.length > 0 && (
+          <>
+            <h3 className="pairs-done-h">{tl`Câu bạn nghe nhầm (${sum.missed.length})`}</h3>
+            <ul className="pairs-missed">
+              {sum.missed.map((m) => {
+                const ref = items.get(m.itemId);
+                if (!ref) return null;
+                return (
+                  <li key={m.itemId}>
+                    <CompareRows options={ref.item.options} right={m.answer} picked={m.choice} />
+                    <p className="pairs-missed-cue">
+                      <CueText text={ref.item.cue} />
+                    </p>
+                    {m.recovered !== null && <p className="meta">{m.recovered ? 'Đã sửa ở lần nghe lại' : 'Vẫn nhầm ở lần nghe lại'}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
-      </div>
 
-      {related.length > 0 && (
-        <div className="card">
-          <h2 className="pairs-h2">Học sâu hơn</h2>
-          <ul className="pairs-related">
-            {related.map((p) => (
-              <li key={p} className="pairs-related-row">
-                <PhTag p={p} />
-                <span className="row">
-                  <a className="btn btn-ghost btn-sm" href={hrefFor('lessons', { id: lessonIdFor(p, LESSONS) })}>
-                    <Icon icon={BookOpen} size={15} />
-                    Bài học
-                  </a>
-                  <a className="btn btn-ghost btn-sm" href={hrefFor('dictation', { focus: p })}>
-                    <Icon icon={PencilLine} size={15} />
-                    Chép chính tả
-                  </a>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
+        {sum.bySet.length > 1 && (
+          <>
+            <h3 className="pairs-done-h">Theo từng bộ</h3>
+            <ul className="pairs-lines">
+              {sum.bySet.map((b) => {
+                const s = sets.get(b.setId);
+                return (
+                  s && (
+                    <li key={b.setId}>
+                      <span>{s.title}</span>
+                      <span className="muted tabular">
+                        {b.correct}/{b.total}
+                      </span>
+                    </li>
+                  )
+                );
+              })}
+            </ul>
+          </>
+        )}
+
+        {related.length > 0 && (
+          <>
+            <h3 className="pairs-done-h">Học sâu hơn</h3>
+            <ul className="pairs-lines">
+              {related.map((p) => (
+                <li key={p}>
+                  <span>{PHENOMENON_INFO[p].label}</span>
+                  <span className="pairs-lines-links">
+                    <a className="link-btn" href={hrefFor('lessons', { id: lessonIdFor(p, LESSONS) })}>
+                      Bài học
+                    </a>
+                    <a className="link-btn" href={hrefFor('dictation', { focus: p })}>
+                      Chép chính tả
+                    </a>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </SessionBody>
+      <SessionDock>
+        {missedIds.length > 0 && (
+          <button type="button" className="dock-key pairs-redo" onClick={() => onReviewMissed(missedIds)}>
+            {tl`Luyện lại ${missedIds.length} câu sai`}
+          </button>
+        )}
+        <button type="button" className="btn btn-primary btn-lg dock-main" onClick={onReplay}>
+          Chơi lượt mới
+          <Icon icon={ArrowRight} size={19} />
+        </button>
+      </SessionDock>
+    </>
   );
 }

@@ -4,12 +4,16 @@ import {
   addToHistory,
   chipLabel,
   cleanInput,
+  decodeLines,
   findBuiltin,
   HISTORY_MAX,
   removeFromHistory,
   sanitizeHistory,
+  sentencesOf,
+  sentenceSize,
   shareUrl,
 } from './pageModel';
+import { decode } from '../../core/decoder';
 import { parseHash } from '../../core/nav';
 import { SENTENCES } from '../../data/sentences';
 
@@ -115,5 +119,62 @@ describe('built-in sentences', () => {
     expect(findBuiltin('Something nobody ships, surely.', list)).toBeUndefined();
     expect(findBuiltin('   ', list)).toBeUndefined();
     expect(findBuiltin('?!', list)).toBeUndefined();
+  });
+});
+
+describe('a text of several sentences', () => {
+  const cut = (text: string) => sentencesOf(decodeLines(text, decode)).map((r) => r.input);
+
+  it('leaves one sentence alone', () => {
+    const r = decode('What did you just say?');
+    expect(sentencesOf(r)).toEqual([r]);
+    expect(sentenceSize(sentencesOf(r))).toBe('say');
+    expect(sentencesOf(decode('  !! '))).toEqual([]);
+  });
+
+  it('cuts after the end of a sentence and at a line break', () => {
+    expect(cut('Did you get it? I told him to put it on the table. "Great!" she said.')).toEqual([
+      'Did you get it?',
+      'I told him to put it on the table.',
+      '"Great!" she said.',
+    ]);
+    expect(cut('what do you want\nI want it all')).toEqual(['what do you want', 'I want it all']);
+  });
+
+  it('decodes pasted lines one by one: nothing links over a line break, ids stay apart', () => {
+    const text = 'what do you want\r\n\nI want it all';
+    const r = decodeLines(text, decode);
+    expect(r.tokens.map((t) => text.slice(t.start, t.end))).toEqual(r.tokens.map((t) => t.raw));
+    expect(r.tokens.map((t) => t.index)).toEqual(r.tokens.map((_, i) => i));
+    expect(r.segments.some((s) => s.from <= 3 && s.to > 3)).toBe(false);
+    expect(new Set(r.annotations.map((a) => a.id)).size).toBe(r.annotations.length);
+    expect(r.segments.flatMap((s) => s.annotationIds).every((id) => r.annotations.some((a) => a.id === id))).toBe(true);
+    expect(r.speakText).toMatch(/want\. I wan/);
+    expect(decodeLines('Did you get it?\n', decode)).toEqual(decode('Did you get it?\n'));
+  });
+
+  it('does not cut after an abbreviation, an initial or a.m.', () => {
+    expect(cut('Mr. Smith met J. Lee at 8 a.m. Friday.')).toHaveLength(1);
+    expect(cut('It costs 3.5 dollars... or so.')).toHaveLength(1);
+  });
+
+  it('gives each sentence its own words, segments and annotations, nothing lost', () => {
+    const r = decode("What do you want to do tonight? I'm going to check it out.");
+    const parts = sentencesOf(r);
+    expect(parts).toHaveLength(2);
+    expect(parts.flatMap((p) => p.annotations.map((a) => a.id)).sort()).toEqual(r.annotations.map((a) => a.id).sort());
+    expect(parts.reduce((n, p) => n + p.segments.length, 0)).toBe(r.segments.length);
+    for (const p of parts) {
+      expect(p.segments[0].from).toBe(0);
+      expect(p.segments.at(-1)!.to).toBe(p.tokens.length - 1);
+      for (const a of p.annotations) expect(a.to).toBeLessThan(p.tokens.length);
+      for (const s of p.segments) expect(p.tokens.slice(s.from, s.to + 1).map((t) => t.raw).join(' ')).toBe(s.written);
+      p.tokens.forEach((t) => expect(p.input.slice(t.start, t.end)).toBe(t.raw));
+    }
+    expect(sentenceSize(parts)).toBe('sm');
+  });
+
+  it('prints a long sentence smaller', () => {
+    expect(sentenceSize(sentencesOf(decode('I was going to tell you about it last night but you had already gone to bed when I got home.')))).toBe('sm');
   });
 });

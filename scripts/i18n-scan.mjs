@@ -218,7 +218,7 @@ export function areaOf(relPath) {
  * Vietnamese interface strings without a single accent (exact text, trimmed), which isVietnamese cannot see. Add a
  * new one here when it appears; in the files of UNACCENTED_NOT it is English being taught, not interface text.
  */
-export const UNACCENTED = new Set(['Nghe', 'Nghe:', 'Nghe: {}', 'Nghe, {}', 'Nghe "{}"', 'Nghe "{}" ({})', 'Nghe {}', 'Nghe “{}”', 'nghe: {}', 'Nghe 1.0×', 'Nghe & xem', 'Sai', 'sai', 'Xong', '(xong)', 'Mua', 'Mua {}, {}{}', 'Giao', 'trong', '· trong', 'xu', '{} xu', 'con', 'Nam', 'Hai', 'Ba', 'Nay', 'Mai', 'Con trai', 'Ghi nhanh', 'Tin vui', 'Ngon!', '1,5× nhanh', 'sau {}', '{} tim', '· {} tim', '{}/{} tim', '{}/8 tim', 'Anh', 'Video: {}', 'Link video YouTube', 'Nam Phi', 'Phim/series', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'])
+export const UNACCENTED = new Set(['Nghe', 'Nghe:', 'Nghe: {}', 'Nghe, {}', 'Nghe "{}"', 'Nghe "{}" ({})', 'Nghe {}', 'Nghe “{}”', 'nghe: {}', 'Nghe 1.0×', 'Nghe & xem', 'Sai', 'sai', 'Xong', '(xong)', 'Mua', 'Mua {}, {}{}', 'Giao', 'trong', '· trong', 'xu', '{} xu', 'con', 'Nam', 'Hai', 'Ba', 'Nay', 'Mai', 'Con trai', 'Ghi nhanh', 'Tin vui', 'Ngon!', '1,5× nhanh', 'sau {}', '{} tim', '· {} tim', '{}/{} tim', '{}/8 tim', 'Anh', 'Video: {}', 'Link video YouTube', 'Xem', 'Nam Phi', 'Phim/series', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'])
 const UNACCENTED_NOT = new RegExp('^src/(core/(decoder|dictation)/|core/aiTasks|core/backup|data/(?!town|city|romance|stories|streetTalks|quickChats|cases))')
 
 /** Strings the app never shows as interface text (messages for the console, prompts for the model, tables of sounds). */

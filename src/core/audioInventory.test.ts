@@ -44,7 +44,7 @@ describe('audio inventory: shape', () => {
       expect(c.style).toBe(clipStyle(c.mode, c.accent));
       if (!c.accent) expect(c.style).toBe(styleForMode(c.mode));
       // a speaker of their own: the town's (scenes, café), or Westbay's optional groups (core/town/westbayLines, owner 2026-11-30), or the checkup pool's readers (data/checkupVoices, 2026-12-20)
-      if (c.voice) expect(c.source === 'town' || c.source === 'town-scenes' || c.source.startsWith('city-') || c.source.startsWith('cafe-') || c.source === 'checkup').toBe(true);
+      if (c.voice) expect(c.source === 'town' || c.source === 'town-scenes' || c.source.startsWith('city-') || c.source.startsWith('cafe-') || c.source.startsWith('study-') || c.source === 'checkup').toBe(true);
       expect(c.refs[0]).toBe(`${c.source}:${c.ref}`);
       expect(c.sources[0]).toBe(c.source);
     }
@@ -143,7 +143,7 @@ describe('audio inventory: every play button of the built-in content is covered 
   it('mode-less playbacks (minimal pairs, word rows / cards, story words, as-written courses) are plain clips', () => {
     for (const set of PAIR_SETS) for (const item of set.items) for (const o of item.options) expect(has('plain', o.trim()), o).toBe(true);
     const plainSources = new Set(inv.clips.filter((c) => c.mode === 'plain').map((c) => c.source));
-    expect([...plainSources].sort()).toEqual(['lesson', 'pairs', 'words']);
+    expect([...plainSources].sort()).toEqual(['lesson', 'pairs', 'study-pairs', 'words']);
     for (const c of inv.clips) if (c.mode === 'plain') expect(c.part).toBe('plain');
   });
 

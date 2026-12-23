@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import { loadLessonProgress } from '../../core/lessons';
@@ -7,92 +7,64 @@ import { hrefFor } from '../../core/nav';
 import type { CourseMeta } from '../../data/courses';
 import { lessonsOf } from '../../data/lessons';
 import { MissingNotice, type Missing } from './CourseList';
-import { LessonNum, NoBreakRespell } from './LessonBits';
+import CourseProgressBar from './CourseProgressBar';
+import { NoBreakRespell } from './LessonBits';
 import { courseProgress, lessonStatus, percent, recommendNext } from './logic';
 import { tl } from '../../i18n';
 
-/** One course: its lessons in order; the recommended next one carries the page's one primary action. */
+/** One course: how far, its next lesson as the page's one next step, then its lessons in order, a line between them. */
 export default function CourseOverview({ course, missing }: { course: CourseMeta; missing?: Missing }) {
   const [progress] = useState(() => loadLessonProgress());
   const lessons = lessonsOf(course.id);
-  const { completed, total, ratio } = courseProgress(lessons, progress);
+  const counts = courseProgress(lessons, progress);
   const next = recommendNext(lessons, progress);
-  const nextStatus = next ? lessonStatus(progress, next.id) : null;
-  const starting = completed === 0 && nextStatus?.state === 'new';
+  const started = lessons.some((l) => progress[l.id]);
 
   return (
-    <div className="stack-lg page-focus lessons-page">
-      <PageHeader back={{ href: hrefFor('lessons'), label: 'Các khóa học' }} title={course.title} subtitle={course.summary} />
+    <div className="page-focus lessons-page">
+      <PageHeader back={{ href: hrefFor('lessons'), label: 'Bài học' }} title={course.title} subtitle={course.summary} />
 
       {missing && <MissingNotice missing={missing} />}
 
-      <section className="lessons-all" aria-labelledby="lessons-all-h">
-        <div className="lessons-all-head">
-          <h2 id="lessons-all-h" className="section-title">
-            {total} bài học
-          </h2>
-          {completed > 0 && (
-            <span className="meta">
-              {completed}/{total} bài
-            </span>
-          )}
-        </div>
-        {completed > 0 && (
-          <div
-            className={'progress lessons-bar' + (completed === total ? ' is-done' : '')}
-            role="progressbar"
-            aria-label="Số bài đã học"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={completed}
-            aria-valuetext={tl`${completed}/${total} bài`}
-          >
-            <span style={{ width: `${Math.round(ratio * 100)}%` }} />
-          </div>
+      <div className="lessons-now">
+        <CourseProgressBar {...counts} />
+        {next && (
+          <a className="btn btn-primary btn-lg lessons-now-go" href={hrefFor('lessons', { id: next.id })}>
+            {started ? tl`Học tiếp bài ${next.order}` : tl`Bắt đầu bài ${next.order}`}
+          </a>
         )}
+      </div>
 
-        <ol className="list-rows lessons-list">
-          {lessons.map((l) => {
-            const st = lessonStatus(progress, l.id);
-            const isNext = next?.id === l.id;
-            const done = st.state === 'done';
-            const meta =
-              st.state === 'done'
-                ? tl`${l.minutes} phút · ${percent(st.best ?? 0)}`
-                : st.state === 'tried'
-                  ? tl`${l.minutes} phút · Chưa đạt quiz`
-                  : tl`${l.minutes} phút`;
-            return (
-              <li key={l.id}>
-                <a
-                  className={'list-row lessons-row' + (isNext ? ' is-next' : '')}
-                  href={hrefFor('lessons', { id: l.id })}
-                  aria-current={isNext ? 'step' : undefined}
-                >
-                  <LessonNum lesson={l} done={done} next={isNext} />
-                  <span className="list-row-body">
-                    <span className="list-row-title">
-                      <span className="list-row-text">
-                        <span className="sr-only">Bài {l.order}: </span>
-                        <NoBreakRespell text={l.title} />
-                      </span>
-                    </span>
-                    {l.summary && <span className="lessons-row-summary">{l.summary}</span>}
-                    <span className="list-row-meta">{meta}</span>
+      <ol className="lessons-list" aria-label="Các bài trong khóa">
+        {lessons.map((l) => {
+          const st = lessonStatus(progress, l.id);
+          const isNext = next?.id === l.id;
+          return (
+            <li key={l.id}>
+              <a
+                className={st.state === 'done' ? 'is-done' : isNext ? 'is-next' : undefined}
+                href={hrefFor('lessons', { id: l.id })}
+                aria-current={isNext ? 'step' : undefined}
+              >
+                <span className="lessons-list-n tabular">{l.order}</span>
+                <span className="lessons-list-title">
+                  <NoBreakRespell text={l.title} />
+                </span>
+                {st.state === 'done' ? (
+                  <span className="lessons-list-end tabular">
+                    {percent(st.best ?? 0)}
+                    <Icon icon={Check} size={18} strokeWidth={2.4} label="Đã học" />
                   </span>
-                  <span className="list-row-end">
-                    {isNext ? (
-                      <span className="btn btn-primary btn-sm lessons-row-cta">{starting ? 'Bắt đầu' : 'Học tiếp'}</span>
-                    ) : (
-                      <Icon icon={ChevronRight} size={18} />
-                    )}
-                  </span>
-                </a>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+                ) : st.state === 'tried' ? (
+                  <span className="lessons-list-end tabular">{tl`chưa đạt, ${percent(st.best ?? 0)}`}</span>
+                ) : (
+                  isNext && <span className="lessons-list-end tabular">{tl`${l.minutes} phút`}</span>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

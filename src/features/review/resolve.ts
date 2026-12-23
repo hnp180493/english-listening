@@ -20,6 +20,7 @@ import { jobVoice, revealedName } from '../../core/town/jobVoice';
 import { voiceOf } from '../../core/town/voices';
 import type { SpeakVoice } from '../../core/tts';
 import type { DictionaryName } from '../../i18n/load';
+import { tl } from '../../i18n';
 import type { Chunk, Sentence } from '../../core/types';
 import type { WritingNote } from '../../core/chat/types';
 import { cardWorthy } from '../../core/chat/notes';
@@ -91,6 +92,12 @@ export function mediaSentence(id: CardId, item: Pick<MediaItem, 'title'>, text: 
  */
 export function talkVoice(item: Pick<Extract<Resolved, { kind: 'talk' }>, 'job' | 'who' | 'placeId'>): SpeakVoice {
   return item.job ?? voiceOf(item.who, item.placeId);
+}
+
+/** Where a talk card was heard: "Tập 3: …", "Phi vụ ở Westbay: …", or the chat's own title. */
+export function talkSource(item: Pick<Extract<Resolved, { kind: 'talk' }>, 'job' | 'episodeOrder' | 'episodeTitle'>): string {
+  if (item.job) return tl`Phi vụ ở Westbay: ${item.episodeTitle}`;
+  return item.episodeOrder > 0 ? tl`Tập ${item.episodeOrder}: ${item.episodeTitle}` : item.episodeTitle;
 }
 
 /** A line of a town episode served as a dictation: its text, authored connected spelling and meaning. */

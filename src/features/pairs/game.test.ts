@@ -13,6 +13,7 @@ import {
   isWeak,
   itemPriority,
   lessonIdFor,
+  nextSet,
   optionIndexForKey,
   perSetCap,
   requeuePosition,
@@ -54,6 +55,30 @@ function makeSet(id: string, n: number, phenomenon: PairSet['phenomenon'] = 'con
 function q(itemId: string, answer = 0, setId = 's'): Question {
   return { key: `${itemId}#0`, setId, itemId, answer, requeue: false };
 }
+
+describe('nextSet', () => {
+  const sets = [makeSet('a', 2), makeSet('b', 2), makeSet('c', 2)];
+  const play = (p: PairsProgress, id: string, right: boolean[], at: number): PairsProgress =>
+    applySetResult(right.reduce((acc, ok, i) => applyAnswer(acc, `${id}-${(i % 2) + 1}`, ok, at), p), id, 1, at);
+  const all = [true, true, true, true]; // both sentences right twice in a row: learned
+
+  it('a new learner starts with the first set', () => {
+    expect(nextSet(sets, emptyProgress())?.id).toBe('a');
+    expect(nextSet([], emptyProgress())).toBeNull();
+  });
+
+  it('a set begun and not learned comes before a new one, the least learned first', () => {
+    const p = play(play(emptyProgress(), 'b', [true, false, true], NOW - DAY), 'c', [true, false], NOW);
+    expect(nextSet(sets, p)?.id).toBe('c');
+  });
+
+  it('then the first set never played, then the one played longest ago', () => {
+    const one = play(emptyProgress(), 'a', all, NOW);
+    expect(nextSet(sets, one)?.id).toBe('b');
+    const every = play(play(one, 'b', all, NOW - 3 * DAY), 'c', all, NOW - DAY);
+    expect(nextSet(sets, every)?.id).toBe('b');
+  });
+});
 
 describe('createRng / shuffle', () => {
   it('is deterministic for a seed and in [0,1)', () => {

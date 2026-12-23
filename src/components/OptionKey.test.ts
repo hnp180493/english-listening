@@ -29,19 +29,17 @@ describe('the number keys of choices are visible (owner, 2026-12-20: "sao không
     });
   // The town and Westbay answer in their own speech bubbles (their own design, docs/town.md); the admin sheets are tools.
   const practice = files('src/features').filter((p) => !p.startsWith('src/features/town/') && !p.startsWith('src/features/admin/'));
-  /** A button that a number key presses: `aria-keyshortcuts={String(i + 1)}` and the like. */
-  const NUMBER_KEY = /aria-keyshortcuts=\{[^}]*String\(\w+ \+ 1\)/;
-  /** The number badge: the shared one, or the lessons' and checkup's own (they had one before). */
-  const BADGE = /<OptionKey |className="(lessons-opt-key|ck-opt-key)"/;
+  /** A button that a number key presses: `aria-keyshortcuts={String(i + 1)}`, `keyShortcuts={String(i + 1)}` of a PlayButton. */
+  const NUMBER_KEY = /(aria-keyshortcuts|keyShortcuts)=\{[^}]*String\(\w+ \+ 1\)/;
+  const BADGE = /<OptionKey /;
 
   it('every practice choice picked by a number key shows its number', () => {
-    const keyed = practice.filter((p) => NUMBER_KEY.test(readFileSync(p, 'utf8')));
+    const keyed = [...files('src/components/session'), ...practice].filter((p) => NUMBER_KEY.test(readFileSync(p, 'utf8')));
     // the places the owner met without numbers: Ôn tập's chunk / pair / word / write cards, Cụm từ, Phân biệt âm
     for (const p of [
-      'src/features/drill/DrillCard.tsx',
-      'src/features/pairs/RoundView.tsx',
-      'src/features/review/items/WordItem.tsx',
-      'src/features/review/items/WriteItem.tsx',
+      'src/components/session/ChoiceList.tsx',
+      'src/components/session/SelfGrade.tsx',
+      'src/features/pairs/CompareRows.tsx',
     ])
       expect(keyed).toContain(p);
     const missing = keyed.filter((p) => !BADGE.test(readFileSync(p, 'utf8')));
@@ -50,10 +48,27 @@ describe('the number keys of choices are visible (owner, 2026-12-20: "sao không
 
   it('each choice list renders one badge per option (the answer choices and the self-grade buttons)', () => {
     const count = (p: string): number => (readFileSync(p, 'utf8').match(/<OptionKey n=\{i \+ 1\} \/>/g) ?? []).length;
-    expect(count('src/features/drill/DrillCard.tsx')).toBe(2); // the choose card's phrases + Lại · Khó · Được · Dễ
-    expect(count('src/features/review/items/WordItem.tsx')).toBe(2); // the heard word + Lại · Khó · Được · Dễ
-    expect(count('src/features/review/items/WriteItem.tsx')).toBe(1); // Lại · Khó · Được · Dễ
-    expect(count('src/features/pairs/RoundView.tsx')).toBe(1); // "Bạn nghe thấy câu nào?"
+    const uses = (p: string, part: string): number => readFileSync(p, 'utf8').split(`<${part}`).length - 1;
+    // the shared lists draw the badge; the cards below leave their choices and grades to them
+    expect(count('src/components/session/ChoiceList.tsx')).toBe(1);
+    expect(count('src/components/session/SelfGrade.tsx')).toBe(1);
+    expect(uses('src/features/drill/DrillCard.tsx', 'ChoiceList')).toBe(1); // the choose card's phrases
+    expect(uses('src/features/drill/DrillCard.tsx', 'SelfGrade')).toBe(1); // Lại · Khó · Được · Dễ
+    expect(uses('src/features/pairs/RoundView.tsx', 'ChoiceList')).toBe(1); // "Bạn nghe thấy câu nào?"
+    expect(count('src/features/pairs/CompareRows.tsx')).toBe(1); // the same sentences once answered: the number plays each
+  });
+
+  it('Ôn tập draws its choices and its self-grade with the shared parts, which show the number', () => {
+    const read = (p: string): string => readFileSync(p, 'utf8');
+    for (const p of ['ChoiceList', 'SelfGrade']) {
+      expect(read(`src/components/session/${p}.tsx`)).toContain('<OptionKey n={i + 1} />');
+      expect(read(`src/components/session/${p}.tsx`)).toMatch(NUMBER_KEY);
+    }
+    // the heard word; Lại · Khó · Được · Dễ
+    expect(read('src/features/review/items/WordItem.tsx')).toMatch(/<ChoiceList[\s\S]*<SelfGrade/);
+    expect(read('src/features/review/items/WriteItem.tsx')).toContain('<SelfGrade');
+    // no own button for a number key beside them
+    for (const p of ['WordItem', 'WriteItem']) expect(read(`src/features/review/items/${p}.tsx`)).not.toMatch(NUMBER_KEY);
   });
 
   it('the badge is hidden on touch screens, which have no number keys', () => {

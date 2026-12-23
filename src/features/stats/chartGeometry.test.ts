@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bandCenter,
   barHeight,
+  barPath,
   barWidth,
   innerHeight,
   innerWidth,
@@ -12,6 +13,7 @@ import {
   minuteTicks,
   scaleY,
   showLabel,
+  valueLabelY,
   type ChartBox,
 } from './chartGeometry';
 
@@ -45,6 +47,7 @@ describe('box and scales', () => {
     expect(barWidth(4, BOX)).toBe(36);
     expect(barWidth(52, BOX)).toBeCloseTo((340 / 52) * 0.62, 1);
     expect(barWidth(1000, BOX)).toBe(2);
+    expect(barWidth(4, BOX, 120, 0.84)).toBe(71.4);
   });
 
   it('bar height: 0 for no value, at least 2px otherwise, clamped to the top', () => {
@@ -53,6 +56,21 @@ describe('box and scales', () => {
     expect(barHeight(0.01, 100, BOX)).toBe(2);
     expect(barHeight(50, 100, BOX)).toBe(75);
     expect(barHeight(500, 100, BOX)).toBe(150);
+  });
+});
+
+describe('bars and their numbers', () => {
+  it('rounds only the top corners, less on a very low bar', () => {
+    expect(barPath(50, 170, 40, 100)).toBe('M30 170V76Q30 70 36 70H64Q70 70 70 76V170Z');
+    expect(barPath(50, 170, 40, 2)).toBe('M30 170V170Q30 168 32 168H68Q70 168 70 170V170Z');
+  });
+
+  it('puts the number above its bar, and above a goal line that would cross it', () => {
+    expect(valueLabelY(100, [])).toBe(93);
+    expect(valueLabelY(100, [20, 60])).toBe(93);
+    expect(valueLabelY(100, [90])).toBe(83);
+    // moving over the first line must not put it on the next one
+    expect(valueLabelY(100, [75, 90])).toBe(68);
   });
 });
 

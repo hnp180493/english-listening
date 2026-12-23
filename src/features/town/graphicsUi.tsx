@@ -1,5 +1,5 @@
 // "Đồ họa" in the app's own screens (core/town/graphics.ts, this browser only): the hook, the five labels, the level
-// "Tự động" picked on this device, and a short list of what a level changes. Used by Cài đặt → Hiển thị and by the
+// "Tự động" picked on this device, and a short list of what a level changes. Used by Cài đặt → Thị trấn and by the
 // town's settings pill.
 
 import { useMemo, useSyncExternalStore } from 'react';

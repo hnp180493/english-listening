@@ -47,12 +47,12 @@ export default function SyncBanner() {
       <div className="syncb-actions">
         {kind === 'expired' && !isPortableFile() ? (
           // sign in again right here (the portable file's code is pasted in Cài đặt → Tài khoản)
-          <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void signIn()}>
+          <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void signIn()}>
             {busy ? 'Đang đăng nhập…' : 'Đăng nhập lại'}
           </button>
         ) : (
           <a
-            className="btn btn-sm btn-primary"
+            className="btn btn-sm"
             href={hrefFor('settings', { section: 'account' })}
             onClick={kind === 'folder-retired' ? dismissCloudBanner : undefined}
           >

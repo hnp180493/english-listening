@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { listeningLine, type PlanItem } from '../../core/goals';
-import { formatDateVi, greeting, hashString, listenRowText, parseOnboarding, pickOfTheDay, splitPlan, streakLabel } from './homeModel';
+import { formatDateVi, greeting, hashString, jobText, keepQuote, listenRowText, parseOnboarding, pickOfTheDay, planText, splitPlan, todayLine } from './homeModel';
 
 describe('greeting', () => {
   it('follows the time of day', () => {
@@ -41,17 +41,58 @@ describe('pickOfTheDay', () => {
   });
 });
 
-describe('parseOnboarding / streakLabel', () => {
+describe('parseOnboarding', () => {
   it('sanitizes the flag', () => {
     expect(parseOnboarding(null).done).toBe(false);
     expect(parseOnboarding('yes').done).toBe(false);
     expect(parseOnboarding(true).done).toBe(true);
     expect(parseOnboarding({ done: true, at: 1 }).done).toBe(true);
   });
-  it('labels streaks', () => {
-    expect(streakLabel(0)).toBe('Chưa có chuỗi');
-    expect(streakLabel(3)).toBe('3 ngày liên tiếp');
-    expect(streakLabel(Number.NaN)).toBe('Chưa có chuỗi');
+});
+
+describe('todayLine', () => {
+  const day = { attempts: 4, goal: 30, streak: 7, started: true };
+  it('says how today goes', () => {
+    expect(todayLine(day)).toBe('4/30 lượt hôm nay, chuỗi 7 ngày');
+    expect(todayLine({ ...day, streak: 0 })).toBe('4/30 lượt hôm nay');
+  });
+  it('states the goal before the first try, never a zero', () => {
+    expect(todayLine({ ...day, attempts: 0 })).toBe('Mục tiêu 30 lượt, chuỗi 7 ngày');
+    expect(todayLine({ ...day, attempts: 0, streak: 0 })).toBe('Mục tiêu 30 lượt');
+  });
+  it('has nothing to say to a new learner', () => {
+    expect(todayLine({ attempts: 0, goal: 30, streak: 0, started: false })).toBeNull();
+  });
+});
+
+describe('planText / jobText', () => {
+  it('puts the time of the review with its counts', () => {
+    expect(planText({ title: 'Ôn tập · khoảng 11 phút', detail: '40 mục đến hạn' })).toEqual({ title: 'Ôn tập', detail: '40 mục đến hạn, khoảng 11 phút' });
+  });
+  it('drops counts that are still zero', () => {
+    expect(planText({ title: 'Học bài 1: Mở đầu', detail: 'Khoảng 8 phút · 0/10 bài đã xong' }).detail).toBe('Khoảng 8 phút');
+    expect(planText({ title: 'Luyện điểm yếu: Nuốt âm', detail: 'Bạn nghe sót 29% · Phân biệt âm 5 lượt (0/5)' }).detail).toBe('Bạn nghe sót 29% · Phân biệt âm 5 lượt');
+    expect(planText({ title: 'a', detail: '' }).detail).toBeNull();
+  });
+  it('joins what goes on with a comma', () => {
+    expect(planText({ title: 'a', detail: 'Khoảng 9 phút · 7/10 bài đã xong' }).detail).toBe('Khoảng 9 phút, 7/10 bài đã xong');
+    expect(planText({ title: 'a', detail: '17 ngày từ lần trước · khoảng 12 phút' }).detail).toBe('17 ngày từ lần trước, khoảng 12 phút');
+  });
+  it('gives the name of a lesson a line of its own under the job', () => {
+    expect(jobText({ title: "Học bài 8: Viết tắt: I'll, she'd, they're", detail: 'Khoảng 9 phút' })).toEqual({
+      title: 'Học bài 8',
+      name: "Viết tắt: I'll, she'd, they're",
+      detail: 'Khoảng 9 phút',
+    });
+    expect(jobText({ title: 'Ôn tập · khoảng 11 phút', detail: '40 mục đến hạn' }).name).toBeNull();
+  });
+});
+
+describe('keepQuote', () => {
+  it('keeps a short quoted phrase on one line, not a long title', () => {
+    expect(keepQuote('Nghe người thật nói “give him”')).toBe('Nghe người thật nói “give\u00a0him”');
+    const long = 'Nghe câu 3 trong “Bản tin thời tiết buổi sáng”';
+    expect(keepQuote(long)).toBe(long);
   });
 });
 

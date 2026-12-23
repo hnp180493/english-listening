@@ -1,0 +1,160 @@
+/* Nhắn tin at night. The game wears one warm look whatever the app's theme is (skin.css), but the owner did not like the
+ * chat in cocoa and honey: "sao cái màu này nhìn không hợp vậy cho chat vậy, tao vẫn thích màu cũ cho dark theme"
+ * (2026-12-23). So with the app in its dark theme the chat's sheet, in the town and in Westbay, has the app's own dark
+ * colours; with the light theme it stays as the rest of the game. Shapes and the buttons' edges are the game's in both.
+ *
+ * No colour is written here: they are src/index.css's. The stage sets the same tokens again, so the app's are kept under
+ * a second name at the root, above the stage, and the sheet takes them back from there. The list is there twice because
+ * CSS cannot say "dark by choice or by the machine" in one rule (chatNight.test.ts keeps the two alike). */
+
+:root {
+  --app-bg: var(--bg);
+  --app-surface: var(--surface);
+  --app-surface-raised: var(--surface-raised);
+  --app-surface-2: var(--surface-2);
+  --app-surface-3: var(--surface-3);
+  --app-border: var(--border);
+  --app-border-strong: var(--border-strong);
+  --app-hairline: var(--hairline);
+  --app-track: var(--track);
+  --app-text: var(--text);
+  --app-text-muted: var(--text-muted);
+  --app-text-subtle: var(--text-subtle);
+  --app-accent: var(--accent);
+  --app-accent-hover: var(--accent-hover);
+  --app-accent-contrast: var(--accent-contrast);
+  --app-accent-soft: var(--accent-soft);
+  --app-accent-soft-hover: var(--accent-soft-hover);
+  --app-accent-gradient: var(--accent-gradient);
+  --app-accent-gradient-hover: var(--accent-gradient-hover);
+  --app-on-gradient: var(--on-gradient);
+  --app-ok: var(--ok);
+  --app-ok-bg: var(--ok-bg);
+  --app-bad: var(--bad);
+  --app-bad-bg: var(--bad-bg);
+  --app-warn: var(--warn);
+  --app-warn-bg: var(--warn-bg);
+  --app-key: var(--key);
+  --app-key-hover: var(--key-hover);
+  --app-seg-on: var(--seg-on);
+  --app-go: var(--go);
+  --app-go-hover: var(--go-hover);
+  --app-go-ink: var(--go-ink);
+  --app-go-edge: var(--go-edge);
+  --app-level-1: var(--level-1);
+  --app-level-2: var(--level-2);
+  --app-focus-ring-color: var(--focus-ring-color);
+}
+
+:root[data-theme='dark'] .town-page .town-stage .is-chat {
+  --bg: var(--app-bg);
+  --surface: var(--app-surface);
+  --surface-raised: var(--app-surface-raised);
+  --surface-2: var(--app-surface-2);
+  --surface-3: var(--app-surface-3);
+  --border: var(--app-border);
+  --border-strong: var(--app-border-strong);
+  --hairline: var(--app-hairline);
+  --track: var(--app-track);
+  --text: var(--app-text);
+  --text-muted: var(--app-text-muted);
+  --text-subtle: var(--app-text-subtle);
+  --accent: var(--app-accent);
+  --accent-hover: var(--app-accent-hover);
+  --accent-contrast: var(--app-accent-contrast);
+  --accent-soft: var(--app-accent-soft);
+  --accent-soft-hover: var(--app-accent-soft-hover);
+  --accent-gradient: var(--app-accent-gradient);
+  --accent-gradient-hover: var(--app-accent-gradient-hover);
+  --on-gradient: var(--app-on-gradient);
+  --ok: var(--app-ok);
+  --ok-bg: var(--app-ok-bg);
+  --bad: var(--app-bad);
+  --bad-bg: var(--app-bad-bg);
+  --warn: var(--app-warn);
+  --warn-bg: var(--app-warn-bg);
+  --key: var(--app-key);
+  --key-hover: var(--app-key-hover);
+  --seg-on: var(--app-seg-on);
+  --go: var(--app-go);
+  --go-hover: var(--app-go-hover);
+  --go-ink: var(--app-go-ink);
+  --go-edge: var(--app-go-edge);
+  --level-1: var(--app-level-1);
+  --level-2: var(--app-level-2);
+  --focus-ring-color: var(--app-focus-ring-color);
+  --game-cocoa: var(--app-surface);
+  --game-cocoa-2: var(--app-surface-2);
+  --game-cocoa-3: var(--app-surface-3);
+  --game-edge: var(--app-bg);
+  --game-honey: var(--app-accent);
+  --game-honey-2: var(--app-accent-hover);
+  --game-honey-ink: var(--app-accent-contrast);
+  --game-honey-edge: var(--app-go-edge, color-mix(in srgb, var(--app-accent) 35%, var(--app-bg)));
+  color: var(--text);
+}
+:root[data-theme='dark'] .town-page .town-stage .is-chat .btn-primary {
+  background: var(--go, var(--accent-gradient));
+  color: var(--go-ink, var(--on-gradient));
+}
+:root[data-theme='dark'] .town-page .town-stage .is-chat .btn-primary:hover:not(:disabled) {
+  background: var(--go-hover, var(--accent-gradient-hover));
+  color: var(--go-ink, var(--on-gradient));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .town-page .town-stage .is-chat {
+    --bg: var(--app-bg);
+    --surface: var(--app-surface);
+    --surface-raised: var(--app-surface-raised);
+    --surface-2: var(--app-surface-2);
+    --surface-3: var(--app-surface-3);
+    --border: var(--app-border);
+    --border-strong: var(--app-border-strong);
+    --hairline: var(--app-hairline);
+    --track: var(--app-track);
+    --text: var(--app-text);
+    --text-muted: var(--app-text-muted);
+    --text-subtle: var(--app-text-subtle);
+    --accent: var(--app-accent);
+    --accent-hover: var(--app-accent-hover);
+    --accent-contrast: var(--app-accent-contrast);
+    --accent-soft: var(--app-accent-soft);
+    --accent-soft-hover: var(--app-accent-soft-hover);
+    --accent-gradient: var(--app-accent-gradient);
+    --accent-gradient-hover: var(--app-accent-gradient-hover);
+    --on-gradient: var(--app-on-gradient);
+    --ok: var(--app-ok);
+    --ok-bg: var(--app-ok-bg);
+    --bad: var(--app-bad);
+    --bad-bg: var(--app-bad-bg);
+    --warn: var(--app-warn);
+    --warn-bg: var(--app-warn-bg);
+    --key: var(--app-key);
+    --key-hover: var(--app-key-hover);
+    --seg-on: var(--app-seg-on);
+    --go: var(--app-go);
+    --go-hover: var(--app-go-hover);
+    --go-ink: var(--app-go-ink);
+    --go-edge: var(--app-go-edge);
+    --level-1: var(--app-level-1);
+    --level-2: var(--app-level-2);
+    --focus-ring-color: var(--app-focus-ring-color);
+    --game-cocoa: var(--app-surface);
+    --game-cocoa-2: var(--app-surface-2);
+    --game-cocoa-3: var(--app-surface-3);
+    --game-edge: var(--app-bg);
+    --game-honey: var(--app-accent);
+    --game-honey-2: var(--app-accent-hover);
+    --game-honey-ink: var(--app-accent-contrast);
+    --game-honey-edge: var(--app-go-edge, color-mix(in srgb, var(--app-accent) 35%, var(--app-bg)));
+    color: var(--text);
+  }
+  :root:not([data-theme]) .town-page .town-stage .is-chat .btn-primary {
+    background: var(--go, var(--accent-gradient));
+    color: var(--go-ink, var(--on-gradient));
+  }
+  :root:not([data-theme]) .town-page .town-stage .is-chat .btn-primary:hover:not(:disabled) {
+    background: var(--go-hover, var(--accent-gradient-hover));
+    color: var(--go-ink, var(--on-gradient));
+  }
+}

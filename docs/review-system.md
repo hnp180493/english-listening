@@ -799,69 +799,58 @@ module-level `Set<CardId>` in ReviewPage holding ids skipped today (cleared when
 
 ### 6.3 Screens and copy
 
-**Header** (every screen): `PageHeader route="review" title="Ôn tập" subtitle="Những gì bạn đã học quay lại đúng lúc để nhớ lâu."`.
-Actions: `<span className="badge badge-accent">{dueToday} mục hôm nay</span>` when `dueToday > 0`.
+**Before a session** (a `.page-focus` page: `PageHeader`, then `Job`; redrawn 2026-12-23, `ReviewPage.tsx`):
+- Title "{dueToday} mục hôm nay" (one number everywhere: the nav badge, Hôm nay and Tiến độ read `summary.dueToday`), or
+  "{n} mục sắp đến hạn" when only learn-ahead items are left; then the kinds and minutes in one muted line. When today is
+  split into sessions of about 5 minutes: "Phiên này: {n} mục, khoảng {m} phút".
+- `heldBack + deferred > 0`: one muted line. `backlogClears` → "Còn {n} mục đến hạn sẽ được chia sang các ngày tới cho nhẹ.",
+  otherwise "Bạn đang có nhiều mục tồn. Hôm nay ưu tiên ôn, tạm học ít bài mới."
+- The page's one honey button "Bắt đầu" (the gesture that enables TTS autoplay).
+- Under it, never above: the seed notice as a muted line with "Đã hiểu" (`store.notice.at > store.noticeSeenAt` →
+  `dismissSeedNotice()`), the row "Câu trong game" with its own count (§14), and the closed "Ôn tập hoạt động thế nào?".
 
-**Seed notice** (any screen, top): when `store.notice && store.notice.at > store.noticeSeenAt`: `.callout` with Info icon:
-"Đã xếp lịch ôn cho {notice.count} mục bạn từng học, mỗi ngày tối đa {SEED_PER_DAY}." + ghost "Đã hiểu" →
-`dismissSeedNotice()`.
+**Session** (redrawn 2026-12-23, `ReviewSession.tsx`). One `<SessionScreen>` (docs/design-system.md → "A session"); the item returns its body and its
+dock, the page nothing else:
+- Bar: × ("Kết thúc": what was answered is saved, so it asks nothing; no answer yet → back to the start page, else the
+  end screen), a line for `originalDone / original`, "Phiên này còn {n}" (live region; "Còn {n} mục gặp lại" once only the
+  items answered 'Lại' are left), ⋯ "Tùy chọn" with "Không ôn mục này nữa" (stored kinds only), "Phím tắt".
+- The item, keyed by `${id}:${pos}`. Above the question one muted line: `contextLineVi(entry, now)`, or for the item after a
+  suspended one "Đã bỏ mục vừa rồi khỏi Ôn tập." + "Hoàn tác" (`suspendCard(id, false)` + `restoreItem`).
+- After grading, a muted line under the answer: `growthLineVi(entry.state, current, now)`; for a requeued `again`: "Gặp lại
+  cuối phiên này". A self-graded card (phrase, word, write) goes straight on: its buttons already say when it comes back.
 
-**Start** (when the first queue is non-empty). One `.card`:
-- `h2` "Phiên này: {n} mục · khoảng {estimateMinutes(queue)} phút".
-- Per-kind counts: a row of `IconTile size="sm" route={KIND_ROUTE[k]}` + `<span className="badge">{KIND_SHORT[k]} {count}</span>`.
-- If `heldBack > 0`: `.callout` with Info. `backlogClears` → "Còn {heldBack} mục đến hạn sẽ được chia sang các ngày tới
-  cho nhẹ." Otherwise "Bạn đang có nhiều mục tồn. Hôm nay ưu tiên ôn, tạm học ít bài mới."
-- `.btn-primary btn-lg` "Bắt đầu ôn" (the gesture that enables TTS autoplay).
-- `<details>` "Ôn tập hoạt động thế nào?": "Nhớ đúng thì mục quay lại thưa dần: 1 ngày, 3 ngày, 1 tuần…; quên thì quay
-  lại sớm."
-
-**Session.** The session never wraps an item in `.card`: the item's own card is the main work area. Above it, on the page
-background:
-- `.row-between`: "Còn {remaining} mục" (live region, `aria-live="polite"`) + kind badge (`KIND_LABEL`) + a
-  `.badge badge-warn` "Ôn lại" for requeued positions (`pos >= original`) + an overflow menu (ghost icon button,
-  `aria-label="Tùy chọn"`) with "Không ôn mục này nữa" (stored kinds only) + `btn-ghost btn-sm` "Kết thúc" (→ summary).
-- `.progress` of `originalDone / original`, `aria-label="Tiến độ phiên ôn"`.
-- A muted context line: `contextLineVi(entry, now)`.
-- The item, keyed by `${id}:${pos}`, rendered with `embedded` where the component supports it.
-- After grading: `.rev-next muted` (`role="status"`): `growthLineVi(entry.state, current, now)`; for a requeued `again`:
-  "Gặp lại cuối phiên này".
-- Suspend: `suspendCard(id, true)`, then show `role="status"` "Đã bỏ mục này khỏi Ôn tập." + ghost "Hoàn tác"
-  (`suspendCard(id, false)`), then `nextItem`.
-
-Items (all get `autoPlay` true, including the first: "Bắt đầu ôn" supplies the gesture):
+Items (all get `autoPlay` true, including the first: "Bắt đầu" supplies the gesture):
 - **dict / media** — `<Exercise sentence autoPlay focusOnMount onChecked onNext onRetry onSkip>`.
   - Media sentence: `{ id: cardId, text: unit.text, vi: '', level: estimateLevel(...), topic: item.title, focus: detectedPhenomena(text) }`.
     Above it a muted note "Câu từ video · giọng đọc máy" and a ghost link "Mở video" → `hrefFor('media', { id: itemId, unit })`.
   - `onChecked(info)` when not graded at `pos`: `recordTypedCheck({ at: 'card', … })`, see §5.
   - `onSkip` → `skipItem` + add to `later`. `onRetry` → remount (practice only). `onNext` → `nextItem`.
 - **pair** — `questions = pairReviewQuestions(set, pairsProgress, now, seed(id, pos))`. For each question, one
-  `<RoundView embedded title="Ôn tập" showSet round={startRound([q])} question={q} set item answer onChoose onNext onQuit>`.
+  `<RoundView round question item answer onChoose onNext lead>`.
   - `onChoose` (guard double fire): `submitAnswer`, feedback, `commitPairsProgress(p => applyAnswer(p, itemId, correct, now))`,
     `recordAttempt({ module: 'pairs', … })` as PairsPage does. The round's own requeue is ignored.
   - After the 4th answer: `recordReview(id, gradePairSet(correct, questions.length), { ctx: 'review', enrol: true })`,
-    then the result. `onQuit` is unused in embedded mode.
+    then the result.
 - **lesson** — `idx = lessonReviewItems(lessonId, lesson.quiz.map(q => q.type), card)`.
   `<Quiz embedded lesson={{ ...lesson, quiz: idx.map(i => lesson.quiz[i]) }} onFinish onExit>`.
-  - Above it: `h2` "Ôn bài {order} · {title}" (titles often contain a colon).
+  - Above it a muted line: "Câu 1/4 · bài {order}: {title}".
   - `onFinish(outcomes)`: `score = correct / outcomes.length`; `recordReview(gradeLessonScore(score), ctx 'review')`;
     `recordAttempt` per question (`module 'lesson'`, `itemId: \`${lessonId}:${idx[k]}\``, seen/missed via
-    `itemPhenomena`); then a verdict (`.callout-ok` "Đúng {c}/{n} câu" or `.callout-bad`) with primary "Tiếp" and, after
-    grading, a ghost link "Xem lại bài" → `navigate('lessons', { id })`.
+    `itemPhenomena`); then the result (`ItemResult`: "Đúng {c}/{n} câu", "Thẻ tiếp") and
+    a quiet link "Xem lại bài" → `navigate('lessons', { id })`.
   - Never requeued. Do **not** call `recordLessonResult`.
 - **chunk** — `<DrillCard chunk state kind options showIpa autoPlay onGrade>` (kind/options as in DrillPage).
   - `onGrade(g)` when not graded at `pos`: `res = recordChunkReview(ref, g)`; `recordAttempt({ module: 'drill', … })`;
     result; `nextItem`.
 
-**Summary** (session ended, or "Kết thúc"):
-- `h2` "Xong phiên ôn!", or "Đã dừng phiên ôn" when ended early.
-- Three KPIs: "Đã ôn" {total} · "Nhớ được" {remembered} · "Chưa nhớ" {notYet}.
-- Per-kind rows: `IconTile` + `KIND_LABEL` + "{remembered}/{total}".
-- "Lần ôn tiếp theo: {formatDueVi(nextAt, now)}" (when set) · "Ngày mai: {forecast[1].count} mục · khoảng
-  {ceil(seconds/60)} phút".
-- Actions: more to serve (a fresh `buildReviewQueue` non-empty) → primary "Ôn tiếp ({k} mục)" + default "Về Hôm nay";
-  otherwise primary "Về Hôm nay".
+**The end** (`EndScreen.tsx`, also of a round of "Câu trong game"):
+- `h2` "Xong phiên ôn!", or "Đã dừng phiên ôn" when ended early; one figure ("14/18 mục bạn nhớ"); per-kind scores in one muted
+  line when there was more than one kind; the next review ("Ngày mai: {n} mục", or `formatDueVi(nextAt, now)`).
+- "Chưa nhớ, sẽ gặp lại": the missed items (6 at most, then "và {n} mục nữa"), each with the day it comes back.
+- The honey button: "Ôn tiếp {k} mục" when more is due, else the next open item of Hôm nay's plan (`nextToday.ts`), or "Về
+  nông trại" when the session was opened from the town.
 
-**Empty states** (`.card.empty-state`, `IconTile` route `review`, size lg):
+**Empty states** (the same page as the start: a title, a line, one honey button; no card or icon):
 1. Nothing tracked (`summary.tracked === 0`): `h2` "Chưa có gì để ôn"; p "Những gì bạn luyện (bài học, chép chính tả,
    phân biệt âm, cụm từ, video) sẽ quay lại đây đúng lúc."; primary "Học bài đầu tiên" (→ lessons), default "Chép chính
    tả" (→ dictation).
@@ -1251,8 +1240,8 @@ is listening, so about half of a word's reviews are listening.
    "Lật thẻ". A heteronym with a context sentence shows it under the word, text only with the word in bold ("Đọc thử từ
    này như trong câu, rồi lật thẻ"), so the learner knows which reading is asked. The back plays the audio and shows the marked word (silent letters struck), respelling, IPA when the
    setting is on, play + slow, the context sentence, the note and the `why` story **expanded**; then the four grade
-   buttons (Lại · Khó · Được · Dễ with when-it-comes-back previews from `gradeAuto`), as Cụm từ. After the grade:
-   "Bạn tự chấm: …" + "Tiếp". Scheduling is `gradeAuto` like every stored kind.
+   buttons (Lại · Khó · Được · Dễ with when-it-comes-back previews from `gradeAuto`), as Cụm từ. The grade
+   goes straight to the next card. Scheduling is `gradeAuto` like every stored kind.
 
 **Mode rule** (`chooseWordMode`, picked once per item mount, so grading never flips the view):
 - new cards (never answered), cards whose last grade was `again`, and cards in a learning step (`interval 0`) → `read`
@@ -1272,7 +1261,7 @@ day of word reviews keeps the streak. `lastLessonAttemptId` skips these ids, so 
 lesson the learner was last in. "Lượt luyện gần đây" shows the word and its respelling, from "Từ đã học"
 (`attemptText`, `attemptSource`).
 
-During a session the bar counts the first pass and the items coming back apart ("Còn 8 mục · 2 gặp lại"), so its
+During a session the bar counts the first pass only ("Phiên này còn 8", then "Còn 2 mục gặp lại"), so its
 number follows today's count (the nav badge) instead of growing with each 'Lại'. The context line of a new word is "Từ mới trong bài bạn đã học".
 Stats → Ôn tập adds one muted line: "Từ đã học: N từ đang ôn · M từ mới chờ vào lịch, tối đa 6 từ mỗi ngày.".
 
@@ -1312,8 +1301,8 @@ tập lại các bài đã học". `talk` is a game kind (`GAME_KINDS`, `isGameK
 default) leaves it out, so it is in no Ôn tập queue, count, `dueToday` badge, budget or suspended count, and
 `BUDGETED_KINDS` no longer holds it. `getReviewSnapshot().game` is `collectEntries(…, 'game')`: the page "Câu trong
 game" (`#/review?view=game`, `features/gameLines/`; a sidebar page `#/game-lines` until 2026-12-20, when the owner
-asked for it as a section of Ôn tập: the card under Ôn tập's start card names its own count, never in today's)
-lists them, due lines first, and plays a
+asked for it as a section of Ôn tập: a row under Ôn tập's start names its own count, never in today's)
+lists them by person ("Emma: 5 câu, 4 đến hạn", without the English, which is the answer), and plays a
 round of up to 10 with `DictItem ctx="practice"` (a due card is graded normally; a not-due card only moves on a miss;
 no budget, no `daily.ids`). Nothing was migrated: the cards keep their schedule and history. Town sentences that are
 dictation sentences (`dict:` cards from quick chats) stay in Ôn tập. **2026-12-20:** Nhắn tin's `write:` cards

@@ -1,308 +1,268 @@
-/* "Hôm nay" page. Tokens only, no hard-coded colors. Built on the shared classes in src/index.css. */
+/* "Hôm nay": one job in big type, rows split by a line, the sentence of the day. Tokens only; built on the shared classes
+   of src/index.css. */
 
-/* Streak pill: phones/tablets only (the sidebar's goal card shows it on desktop); rendered only at streak ≥ 1. */
-.home-streak {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 11px 0 9px;
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  box-shadow:
-    0 0 0 1px var(--hairline),
-    var(--shadow-xs);
-  color: var(--text);
+/* ───────── Header: quiet, the job under it is the big thing ───────── */
+.home-hello {
+  display: block;
+  font-size: var(--fs-lg);
+}
+.home-day {
+  display: block;
   font-size: var(--fs-sm);
-  font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.5;
 }
-.home-streak .icon {
-  color: var(--text-muted);
+.home-day.has-today > .home-date::after {
+  content: ' · ';
+  white-space: pre;
 }
-@media (max-width: 520px) {
-  .home > .page-head {
-    column-gap: var(--space-2);
+.home-acct {
+  display: inline-flex;
+  margin-right: -12px; /* the header's own gap is meant for words; these are two round buttons side by side */
+}
+@media (max-width: 599px) {
+  /* beside two buttons there is room for one of them: the day's numbers (a phone shows the date by itself) */
+  .home-day.has-today > .home-date {
+    display: none;
   }
 }
 @media (min-width: 900px) {
-  .home-streak {
+  .home-acct {
     display: none;
   }
 }
 
-/* Shared: the action row at the bottom of a small card. */
-.home-card-foot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: auto;
+/* ───────── The job ───────── */
+.home-main {
+  min-width: 0;
+  container-type: inline-size;
 }
-
-/* ───────── Hôm nay: goal line + plan ───────── */
-.home-today {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+.home-job {
+  display: grid;
+  gap: 14px 30px;
+  padding-bottom: 10px;
 }
-.home-today-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.home-today-head h2 {
-  font-size: var(--fs-lg);
-}
-.home-today-bar {
-  --progress-color: var(--accent);
-  height: 4px;
-  margin-bottom: var(--space-2);
-}
-
-.home-plan-list {
-  list-style: none;
+.home-job-text > p {
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  text-wrap: pretty;
 }
-.home-plan-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 60px;
-  padding: 10px 12px;
-  margin: 0 -12px;
-  border-radius: var(--radius-md);
-  color: var(--text);
-  text-decoration: none;
-  transition: background-color var(--dur) var(--ease);
+.home-job-title {
+  font-size: var(--fs-3xl);
+  line-height: 1.22;
 }
-.home-plan-item:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-.home-plan-item:focus-visible {
-  outline-offset: 0;
-}
-.home-plan-lead {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-muted);
-}
-.home-plan-item:hover .home-plan-lead {
-  background: var(--surface-3);
-}
-.home-plan-item.is-next .home-plan-lead {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.home-plan-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-  min-width: 0;
-}
-.home-plan-title {
-  font-weight: 600;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.home-plan-detail {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  line-height: 1.45;
-}
-/* Back-pressure line (overdue cards, new learning paused): information, not a row. */
-.home-plan-note {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 40px;
-  text-decoration: none;
-}
-.home-plan-note .icon {
-  flex: none;
-}
-.home-plan-note:hover {
-  color: var(--text);
-}
-.home-plan-go {
-  color: var(--text-subtle);
-  transition: color var(--dur) var(--ease);
-}
-.home-plan-item:hover .home-plan-go {
-  color: var(--text);
-}
-.home-plan-cta {
-  flex: none;
-  pointer-events: none;
-}
-.home-today-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  padding-top: var(--space-1);
-}
-.home-plan-done {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.home-plan-more {
-  margin-left: auto;
-}
-
-/*
- * Under the plan, after a hairline: the optional "Kiểm tra định kỳ" row (plan-row anatomy, always a chevron,
- * never the primary) and the "Nghe tiếng Anh thật" line (its action is a ghost link). Empty → no hairline.
- */
-.home-extras {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border);
-}
-.home-extras:empty {
-  display: none;
-}
-.home-listen .home-plan-title {
-  font-weight: 500;
-}
-
-/* ───────── Onboarding: one compact card ───────── */
-.home-onb {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-6);
-}
-.home-onb-text {
-  flex: 1 1 360px;
-  min-width: 0;
-}
-.home-onb-text h2 {
+.home-job-text > .home-job-name {
+  margin: 2px 0 4px;
   font-size: var(--fs-lg);
+  font-weight: 500;
+  line-height: 1.4;
 }
-.home-onb-text p {
-  margin: var(--space-1) 0 0;
-  max-width: var(--measure);
+.home-job-line,
+.home-job-note {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.home-job-note {
+  font-size: var(--fs-sm);
+}
+@container (min-width: 480px) {
+  .home-job {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-bottom: 26px;
+  }
+  .home-job-go {
+    min-width: 200px;
+  }
+}
+
+/* first visit: the introduction in the job's place */
+.home-onb {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.home-onb-title {
+  font-size: var(--fs-2xl);
+  line-height: 1.25;
+}
+.home-job-text > .home-onb-lead {
+  max-width: 54ch;
+  margin-top: 8px;
   color: var(--text-muted);
 }
 .home-onb-btns {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: none;
-}
-
-/* ───────── Câu của ngày + điểm yếu ───────── */
-.home-mid {
   display: grid;
-  gap: var(--space-6);
-}
-@media (min-width: 1040px) {
-  .home-mid:has(> :nth-child(2)) {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-}
-.home-sod,
-.home-weak {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-/* Same card-title style as every card (h2: --fs-lg, 600, --text). */
-.home-sod-h {
-  font-size: var(--fs-lg);
-}
-.home-sod-text {
-  margin: 0;
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
-}
-.home-sod-vi {
-  margin: 0;
-  color: var(--text-muted);
-}
-.home-sod .home-card-foot {
-  padding-top: var(--space-2);
-}
-.home-sod-link {
+  justify-items: center;
   gap: 2px;
 }
+.home-onb-btns > .home-job-go {
+  width: 100%;
+}
+@container (min-width: 480px) {
+  .home-onb-btns {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .home-onb-btns > .home-job-go {
+    width: auto;
+  }
+}
 
-.home-weak-title {
-  display: flex;
+/* ───────── Rows ───────── */
+.home-rows > li:empty {
+  display: none;
+}
+.home-row-title,
+.home-row-detail {
+  display: block;
+  text-wrap: pretty;
+}
+.home-row-title {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.home-row-detail {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.home-row-detail.is-live {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* today's piece of real speech: the link reaches over the whole row, the minutes at its end lie on top of it */
+.home-real-main {
+  color: var(--text);
+  text-decoration: none;
+}
+.home-real-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.home-real:has(> .home-real-main:hover)::before {
+  background: var(--surface-2);
+}
+.home-real-log {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--fs-lg);
+  min-height: 44px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  white-space: nowrap;
 }
-.home-weak-line {
-  margin: calc(-1 * var(--space-2)) 0 0;
-}
-.home-weak-example {
-  margin: 0;
-  font-size: var(--fs-md);
-  overflow-wrap: anywhere;
-}
-.home-weak .home-card-foot {
-  padding-top: var(--space-2);
+.home-real-log:hover {
+  text-decoration: underline;
 }
 
-/* ───────── Phones: routes not in the tab bar ───────── */
+/* back from YouGlish: the question, then its two answers (under the text on a phone) */
+.home-offer {
+  flex-wrap: wrap;
+}
+.home-offer > .list-row-body {
+  flex: 1 1 260px;
+}
+.home-offer-btns {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* three residents: a third each of faces.webp */
+.home-faces {
+  display: flex;
+}
+.home-face {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--key) 0 0 / 300% 100% no-repeat;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.home-face + .home-face {
+  margin-left: -7px;
+}
+
+/* ───────── "Xem thêm" ───────── */
 .home-more {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
+  border-top: 1px solid var(--border);
 }
-.list-rows.home-more-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
+.home-more.is-open {
+  border-bottom: 1px solid var(--border);
 }
-.home-more-row {
-  height: 100%;
-  min-height: 52px;
-  gap: var(--space-2);
-  padding-inline: 10px;
-  padding-block: var(--space-2);
+.home-more-btn {
+  flex: 1;
+  min-height: 54px;
+  font-size: var(--fs-base);
 }
+.home-more-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.home-backnote {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+/* ───────── The sentence of the day, the weakest sound ───────── */
+.home-daily,
+.home-weak {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.home-say {
+  margin-top: 6px;
+}
+.home-gloss {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+.home-weak > .home-gloss {
+  margin-top: 2px;
+}
+.home-listen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 12px;
+}
+.home-weak {
+  display: none;
+}
+
 @media (min-width: 900px) {
-  .home-more {
-    display: none;
+  .home-weak {
+    display: block;
+    margin-top: 34px;
+    padding-top: 26px;
+  }
+  .home-weak > .btn {
+    margin-top: 16px;
   }
 }
-
-@media (max-width: 520px) {
-  .home-sod-text {
-    font-size: var(--fs-lg);
+@media (min-width: 1100px) {
+  .home-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: clamp(40px, 6vw, 80px);
+    align-items: start;
   }
-  .home-onb-btns {
-    width: 100%;
+  .home-rows {
+    border-top: 1px solid var(--border);
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-plan-item,
-  .home-plan-go {
-    transition: none;
+  .home-daily {
+    padding-top: 6px;
+    border-top: 0;
   }
 }

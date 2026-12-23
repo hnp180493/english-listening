@@ -1,550 +1,380 @@
-/* "Kiểm tra định kỳ" (prefix ck-). Tokens and shared classes: src/index.css; rules: docs/design-system.md. */
+/* "Kiểm tra định kỳ": the page before a test and its result. The test is a session (components/session/session.css), a
+   reviewed sentence the shared CheckedSentence. Tokens only. Prefix: ck-. */
 
-/* ───────── Intro ───────── */
-.ck-intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+.ck-page {
+  min-width: 0;
 }
-.ck-intro-head {
+.ck-ok {
+  flex: none;
+  color: var(--ok);
+}
+.ck-bad {
+  flex: none;
+  color: var(--bad);
+}
+.ck-actions {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-5);
 }
-.ck-intro-head h2 {
-  margin: 0;
-  font-size: var(--fs-lg);
+.ck-go {
+  min-width: 230px;
+}
+.ck-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+@media (max-width: 599px) {
+  .ck-go {
+    width: 100%;
+  }
+}
+
+/* ───────── before the test ───────── */
+.ck-fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+}
+.ck-fig > b {
+  color: var(--text);
+  font-size: var(--fs-3xl);
   font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.ck-lead {
+  margin: var(--space-1) 0 0;
 }
 .ck-parts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
-.ck-parts li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  line-height: 1.5;
+.ck-parts > li {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: 2px var(--space-4);
+  padding: 13px 0;
+  border-top: 1px solid var(--border);
+}
+.ck-parts > li:first-child {
+  border-top: 0;
 }
 .ck-parts b {
   font-weight: 600;
 }
-.ck-parts-icon {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-muted);
+@media (max-width: 599px) {
+  .ck-parts > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ck-rules {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding-left: 20px;
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-}
-.ck-intro-note {
-  margin: 0;
   max-width: var(--measure);
-}
-.ck-intro-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-}
-.ck-voice {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.ck-past .list-row-lead {
-  width: 44px;
-  font-size: var(--fs-md);
-  color: var(--text);
-}
-
-.ck-how p {
-  margin: 0;
-  line-height: 1.6;
-}
-
-/* ───────── Test ───────── */
-.ck-test {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.ck-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.ck-part {
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 600;
-}
-.ck-part:focus {
-  outline: none;
-}
-.ck-step {
-  flex: none;
+  margin: var(--space-2) 0 0;
   color: var(--text-muted);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  text-wrap: pretty;
 }
-.ck-progress {
-  --progress-color: var(--accent);
-  height: 6px;
-  margin-top: calc(-1 * var(--space-2));
+.ck-intro > .callout {
+  margin-top: var(--space-4);
 }
-.ck-resumed {
+.ck-ask {
+  flex-direction: column;
+}
+.ck-ask p {
   margin: 0;
+}
+.ck-past-score {
+  flex: none;
+  min-width: 2.4ch;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* ───────── the test ───────── */
+.ck-novoice {
+  margin: var(--space-3) 0;
 }
 .ck-question {
-  margin: 0;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  line-height: 1.45;
+  margin-top: 6px;
 }
-.ck-listen {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+.ck-question:focus {
+  outline: none;
 }
-.ck-play {
-  min-width: 188px;
-}
-.ck-listen-note {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-}
-.ck-answer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.ck-answer > .field-label {
-  margin: 0;
-}
-.ck-input {
-  min-height: 48px;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-  font-size: var(--fs-lg);
-}
-
-/* answer options (part 2) */
-.ck-options {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.ck-opt {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 52px;
-  padding: 10px 16px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1px var(--border),
-    var(--shadow-xs);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-base);
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease);
-}
-.ck-opt:hover {
-  background: var(--surface-2);
-}
+/* chosen, not judged: the test says nothing about right or wrong before the end */
 .ck-opt.is-on {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-  color: var(--text);
+  background: var(--key);
+  box-shadow: inset 0 0 0 2.5px var(--text);
 }
-.ck-opt-key {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+.ck-nudge {
+  margin: 14px 0 0;
 }
-.ck-opt.is-on .ck-opt-key {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-.ck-opt-label {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .ck-link {
   padding: 0;
   border: 0;
+  border-radius: 4px;
   background: none;
   color: var(--accent);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 .ck-link:hover {
   color: var(--accent-hover);
 }
-.ck-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-top: var(--space-2);
-}
-.ck-actions > .btn-ghost {
-  margin-left: calc(-1 * var(--space-3));
-}
-.ck-next {
-  min-width: 160px;
-}
 
-/* ───────── Result ───────── */
-.ck-score {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+/* ───────── the result ───────── */
+.ck-cols {
+  display: grid;
+  gap: 36px;
+  align-items: start;
 }
-.ck-score > .meta {
+.ck-col {
+  display: grid;
+  gap: 36px;
+  min-width: 0;
+}
+.ck-col-side {
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .ck-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    column-gap: 72px;
+  }
+}
+.ck-when {
   margin: 0;
 }
-.ck-score-line {
+.ck-score {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
-  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  font-weight: 400;
+  letter-spacing: 0;
 }
-.ck-score-num {
-  font-size: var(--fs-3xl);
-  font-weight: 700;
+.ck-score > b {
+  color: var(--text);
+  font-size: 72px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
   line-height: 1.1;
 }
-.ck-score-unit {
-  color: var(--text-muted);
-  font-size: var(--fs-base);
-  font-weight: 500;
-}
-.ck-score-cmp {
-  margin: 0;
-  max-width: var(--measure);
-  line-height: 1.55;
-}
-.ck-parts-res {
+.ck-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: var(--space-1) 0 0;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) 0;
+  border-block: 1px solid var(--border);
 }
-.ck-parts-res > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-.ck-parts-res dt {
+.ck-two dt {
   color: var(--text-muted);
   font-size: var(--fs-sm);
-  font-weight: 500;
 }
-.ck-parts-res dd {
+.ck-two dd {
   margin: 0;
 }
-.ck-parts-res dd.tabular {
-  font-size: var(--fs-xl);
-  font-weight: 700;
+.ck-two dt + dd {
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
-.ck-score-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  padding-top: var(--space-1);
+.ck-sum {
+  max-width: var(--measure);
+  margin: var(--space-4) 0 0;
+  text-wrap: pretty;
+}
+.ck-caveat {
+  max-width: var(--measure);
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.ck-savefail {
+  margin-top: var(--space-4);
 }
 
-/* comparison table */
-.ck-cmp-card {
-  padding: var(--space-2) var(--space-5);
-}
 .ck-cmp {
   width: 100%;
+  margin-top: var(--space-2);
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
-.ck-cmp th,
-.ck-cmp td {
-  padding: var(--space-3) var(--space-2);
-  border-bottom: 1px solid var(--border);
+.ck-cmp :is(th, td) {
+  padding: 11px 0 11px var(--space-3);
+  border-top: 1px solid var(--border);
+  font-weight: 400;
   text-align: right;
-  vertical-align: bottom;
 }
-.ck-cmp tr:last-child th,
-.ck-cmp tr:last-child td {
-  border-bottom: 0;
-}
-.ck-cmp th:first-child {
+.ck-cmp :is(th, td):first-child {
   padding-left: 0;
   text-align: left;
 }
-.ck-cmp td:last-child,
-.ck-cmp th:last-child {
-  padding-right: 0;
-}
 .ck-cmp thead th {
-  color: var(--text-muted);
+  padding-block: 0 var(--space-2);
+  border-top: 0;
   font-size: var(--fs-sm);
-  font-weight: 600;
-}
-.ck-cmp tbody th {
   font-weight: 500;
-  white-space: nowrap;
+  line-height: 1.4;
+  vertical-align: bottom;
 }
 .ck-cmp-date {
   display: block;
   color: var(--text-muted);
-  font-size: var(--fs-xs);
-  font-weight: 500;
+  font-weight: 400;
 }
-.ck-cmp-now {
-  font-weight: 700;
+.ck-cmp .ck-cmp-now {
+  font-weight: 600;
 }
 
-/* per-phenomenon misses */
-.ck-ph-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.ck-ph-card > .meta {
-  margin: 0;
-}
-.ck-ph {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
+/* one row per sound change, the most missed first */
+.ck-snd {
+  margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
 }
-.ck-ph-row {
+.ck-snd > li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px var(--space-3);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
 }
-.ck-ph-name {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  font-weight: 500;
+.ck-snd > li:first-child {
+  border-top: 0;
 }
-.ck-ph-val {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  font-weight: 500;
+.ck-snd > li > .ph-dot {
+  align-self: center;
 }
-.ck-ph-bar {
-  --progress-color: var(--accent);
-  grid-column: 1 / -1;
-  height: 6px;
+.ck-snd b {
+  font-weight: 600;
 }
-.ck-ph-first {
-  grid-column: 1 / -1;
+.ck-snd-sub {
+  grid-column: 2 / -1;
 }
-
-.ck-ph-clean {
+.ck-clean {
   display: flex;
-  align-items: flex-start;
   gap: var(--space-2);
   margin: 0;
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
 }
-.ck-ph-clean .icon {
-  flex: none;
+.ck-clean > svg {
   margin-top: 3px;
-  color: var(--ok);
 }
 
-/* per-item review */
+/* the items of the test: a row that opens to its answer */
 .ck-review {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 .ck-rev {
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  border-bottom: 1px solid var(--border);
 }
 .ck-rev > summary {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   gap: var(--space-3);
   min-height: 52px;
-  padding: var(--space-3) var(--space-4);
-  border-radius: inherit;
-  line-height: 1.5;
+  padding: 13px 0;
   cursor: pointer;
   list-style: none;
 }
 .ck-rev > summary::-webkit-details-marker {
   display: none;
 }
-.ck-rev > summary:hover {
-  background: var(--surface-2);
+.ck-rev > summary > svg {
+  align-self: flex-start;
+  margin-top: 3px;
 }
-.ck-rev[open] > summary {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.ck-rev-mark {
-  display: inline-grid;
-  place-items: center;
+.ck-rev > summary::after {
+  content: '';
   flex: none;
-  width: 26px;
-  height: 26px;
-  margin-top: 1px;
-  border-radius: var(--radius-full);
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  margin: -4px 3px 0 0;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(45deg);
 }
-.ck-rev-mark.is-ok {
-  background: var(--ok-bg);
-  color: var(--ok);
+.ck-rev[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
 }
-.ck-rev-mark.is-bad {
-  background: var(--bad-bg);
-  color: var(--bad);
+.ck-rev > summary:hover {
+  color: var(--accent-hover);
 }
 .ck-rev-text {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 .ck-rev-n {
+  margin-right: var(--space-1);
   color: var(--text-muted);
-  font-weight: 600;
 }
-.ck-rev-score {
-  flex: none;
-  margin-top: 2px;
+/* open: the sentence is printed large just below */
+.ck-rev[open] .ck-rev-en {
+  display: none;
 }
 .ck-rev-body {
+  padding: var(--space-1) 0 var(--space-5);
+}
+.ck-lines {
+  max-width: var(--measure);
+}
+.ck-lines p {
+  margin: 0 0 6px;
+  font-size: var(--fs-say-row);
+  font-weight: 500;
+  line-height: 1.45;
+}
+.ck-ans {
   display: flex;
-  flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-4) var(--space-4);
+  align-items: baseline;
+  margin: var(--space-2) 0 0;
 }
-.ck-rev-body > .meta {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.ck-rev-body > .row {
-  align-items: center;
-}
-.ck-rev-body > .row > .btn-ghost {
-  margin-left: calc(-1 * var(--space-3));
-}
-.ck-transcript {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.ck-transcript p {
-  margin: 0;
-  line-height: 1.55;
-}
-.ck-answers {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ck-answers li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  line-height: 1.5;
-}
-.ck-answers .icon {
+.ck-ans > .meta {
   flex: none;
-  margin-top: 4px;
+  min-width: 5em;
 }
-.ck-ans-ok .icon {
-  color: var(--ok);
+.ck-ans s {
+  color: var(--text-muted);
+  text-decoration-color: var(--bad);
+  text-decoration-thickness: 2px;
 }
-.ck-ans-bad .icon {
-  color: var(--bad);
+.ck-ans b {
+  font-weight: 600;
 }
 .ck-why {
-  margin: 0;
   max-width: var(--measure);
+  margin: var(--space-2) 0 0;
   color: var(--text-muted);
-  font-size: var(--fs-sm);
-  line-height: 1.55;
+  text-wrap: pretty;
 }
-.ck-foot {
-  display: flex;
-  justify-content: center;
+.ck-plays {
+  align-self: center;
 }
-
-@media (max-width: 599px) {
-  .ck-play {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .ck-next {
-    min-width: 0;
-  }
-  .ck-cmp-card {
-    padding: var(--space-1) var(--space-4);
-  }
-  .ck-cmp th,
-  .ck-cmp td {
-    padding: var(--space-2) var(--space-1);
-    font-size: var(--fs-sm);
-  }
-  .ck-score-actions > .btn {
-    flex: 1 1 auto;
+@media (min-width: 900px) {
+  .ck-rev-body {
+    padding-left: 30px;
   }
 }

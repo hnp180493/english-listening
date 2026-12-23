@@ -1,12 +1,12 @@
-import { useEffect, useId, useState } from 'react';
-import { Check, CircleHelp, Copy, Info, LogIn, LogOut, RefreshCw, TriangleAlert } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Check, Copy, LogIn, RefreshCw, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import SwapLabel from '../../components/SwapLabel';
 import { cancelPortableSignIn, clearPortableCode, isPortableFile, useCloudSync, type CloudStatus } from '../../core/cloud/cloudController';
 import SignOutConfirm from '../../components/SignOutConfirm';
 import { agoText, syncStatusView } from '../../core/cloud/syncStatus';
 import { useCloudActions } from '../../components/useCloudActions';
-import SectionHead from './SectionHead';
+import SectionHead, { MoreInfo } from './SectionHead';
 import { formatDateTimeVi } from './settingsModel';
 import { asIs, tl, tr } from '../../i18n';
 
@@ -22,16 +22,7 @@ const STATUS_LABEL: Partial<Record<CloudStatus, string>> = {
   error: 'Lỗi',
 };
 
-/** Badge tone: neutral when all is well, warn only when the learner has to act. */
-const STATUS_TONE: Partial<Record<CloudStatus, string>> = {
-  error: 'badge-warn',
-  expired: 'badge-warn',
-  'remote-newer': 'badge-accent',
-  pending: 'badge-accent',
-  syncing: 'badge-accent',
-};
-
-/** The card's id: #/settings?section=account scrolls to it. */
+/** The part's id: #/settings?section=account scrolls to it. */
 export const ACCOUNT_SECTION_ID = 'set-account';
 
 /**
@@ -44,6 +35,7 @@ export default function CloudSection() {
   const { busy, msg, signIn: onSignIn, submitCode, syncNow, signOut } = useCloudActions();
   const [code, setCode] = useState('');
   const [confirmOut, setConfirmOut] = useState(false);
+  const signOutRef = useRef<HTMLButtonElement>(null);
   const [copied, setCopied] = useState(false);
   // "5 phút trước" moves on while the page stays open
   const [now, setNow] = useState(() => Date.now());
@@ -51,6 +43,13 @@ export default function CloudSection() {
     const t = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(t);
   }, []);
+
+  // The tab the file copy opened to sign in lands on this page with a code to copy: show it.
+  const codeRef = useRef<HTMLDivElement>(null);
+  const hasCode = cloud.portableCode !== null;
+  useEffect(() => {
+    if (hasCode) codeRef.current?.scrollIntoView({ block: 'center' });
+  }, [hasCode]);
 
   if (cloud.status === 'off') return null;
 
@@ -85,18 +84,18 @@ export default function CloudSection() {
   };
 
   return (
-    <section id={ACCOUNT_SECTION_ID} className="card set-section" aria-labelledby={`${uid}-h`}>
-      <SectionHead id={`${uid}-h`} title="Tài khoản" sub="Đăng nhập Google để giữ tiến độ trên mọi máy." />
+    <section id={ACCOUNT_SECTION_ID} className="set-section" aria-labelledby={`${uid}-h`}>
+      <SectionHead id={`${uid}-h`} title="Tài khoản" sub={signedIn ? undefined : 'Đăng nhập Google để giữ tiến độ trên mọi máy.'} />
 
       {cloud.portableCode && (
-        <div className="set-confirm" role="status" aria-labelledby={`${uid}-code-h`}>
+        <div ref={codeRef} className="set-confirm" role="status" aria-labelledby={`${uid}-code-h`}>
           <div id={`${uid}-code-h`} className="set-confirm-title">
             Mã đăng nhập cho bản mở từ ổ đĩa
           </div>
           <p className="set-hint">Chép mã này rồi dán vào ô “Mã đăng nhập” trong bản Nghe Nối Âm đang mở từ ổ đĩa. Mã chỉ dùng được một lần, trong vài phút.</p>
           <div className="set-cloud-code">
             <input className="input set-cloud-code-input" readOnly value={cloud.portableCode} aria-label="Mã đăng nhập" onFocus={(e) => e.currentTarget.select()} />
-            <button type="button" className="btn btn-soft" onClick={() => void onCopy()}>
+            <button type="button" className="btn btn-primary" onClick={() => void onCopy()}>
               <Icon icon={copied ? Check : Copy} size={16} />
               <SwapLabel show={copied ? 0 : 1} labels={['Đã chép', 'Chép mã']} />
             </button>
@@ -117,7 +116,7 @@ export default function CloudSection() {
           )}
           <div className="set-connect">
             <button type="button" className="btn btn-soft" onClick={() => void onSignIn()} disabled={busy || cloud.status === 'signing-in'}>
-              <Icon icon={LogIn} size={16} />
+              <Icon icon={LogIn} size={18} />
               <SwapLabel show={cloud.status === 'signing-in' ? 0 : busy ? 1 : 2} labels={['Đang đăng nhập…', 'Đang mở…', 'Đăng nhập bằng Google']} />
             </button>
             <p className="set-hint">Dùng chung tài khoản với Daily English. Không có mạng, ứng dụng vẫn chạy như bình thường.</p>
@@ -161,12 +160,8 @@ export default function CloudSection() {
             </div>
           )}
 
-          <details className="set-privacy set-how">
-            <summary>
-              <Icon icon={CircleHelp} size={18} />
-              Đồng bộ qua tài khoản
-            </summary>
-            <ol className="set-steps">
+          <MoreInfo title="Đồng bộ qua tài khoản">
+            <ol className="set-list">
               <li>
                 Bấm “Đăng nhập bằng Google”, chọn đúng tài khoản bạn dùng cho <strong>Daily English</strong>.
               </li>
@@ -174,20 +169,31 @@ export default function CloudSection() {
               <li>Sau đó mọi thay đổi tự gửi lên sau vài giây; máy khác nhận khi mở ứng dụng hoặc quay lại trang.</li>
               {portable && <li>Bản mở từ ổ đĩa cần dán mã một lần (Google không trả kết quả về tệp trên máy được).</li>}
             </ol>
-          </details>
+          </MoreInfo>
         </>
       ) : (
         <>
-          <div className="set-sync-state">
-            <p className="set-sync-line">
-              Đã đăng nhập <strong className="set-file-name">{cloud.user?.email ?? cloud.user?.name ?? 'tài khoản Google'}</strong>
-            </p>
-            {STATUS_LABEL[cloud.status] && (
-              <span className={'badge set-sync-status ' + (STATUS_TONE[cloud.status] ?? '')}>
-                {cloud.status === 'synced' && <Icon icon={Check} size={14} strokeWidth={2.5} />}
-                {STATUS_LABEL[cloud.status]}
-              </span>
-            )}
+          <div className="set-row">
+            <div className="set-row-text">
+              <p className="set-sync-line">
+                Đã đăng nhập <strong>{cloud.user?.email ?? cloud.user?.name ?? 'tài khoản Google'}</strong>
+              </p>
+              {STATUS_LABEL[cloud.status] && <span className="set-hint">{STATUS_LABEL[cloud.status]}</span>}
+            </div>
+            <div className="set-links">
+              <button
+                type="button"
+                className={'btn' + (cloud.status === 'remote-newer' ? ' btn-primary' : '')}
+                onClick={() => void syncNow()}
+                disabled={busy || cloud.status === 'syncing' || cloud.status === 'checking'}
+              >
+                <Icon icon={RefreshCw} size={18} />
+                <SwapLabel show={busy || cloud.status === 'syncing' ? 0 : 1} labels={['Đang đồng bộ…', 'Đồng bộ ngay']} />
+              </button>
+              <button ref={signOutRef} type="button" className="link-btn is-muted" onClick={() => setConfirmOut(true)} disabled={busy}>
+                Đăng xuất
+              </button>
+            </div>
           </div>
 
           <dl className="set-sync-facts">
@@ -202,7 +208,7 @@ export default function CloudSection() {
             {view.failure && (
               <>
                 <dt>Lần thử gần nhất</dt>
-                <dd>{tl`Lỗi, ${asIs(agoText(view.failure.at, now))}: ${asIs(tr(view.failure.error))}`}</dd>
+                <dd>{tl`Lỗi, ${asIs(tr(agoText(view.failure.at, now)))}: ${asIs(tr(view.failure.error))}`}</dd>
               </>
             )}
             {view.pending !== null && (
@@ -240,33 +246,15 @@ export default function CloudSection() {
             </div>
           )}
           {cloud.status === 'offline' && (
-            <div className="callout" role="status">
-              <Icon icon={Info} size={16} />
-              <div>Chưa kết nối được máy chủ. Thay đổi được giữ trên máy này và tự gửi đi khi có mạng.</div>
-            </div>
+            <p className="set-text" role="status">
+              Chưa kết nối được máy chủ. Thay đổi được giữ trên máy này và tự gửi đi khi có mạng.
+            </p>
           )}
           {cloud.status === 'remote-newer' && (
-            <div className="callout" role="status">
-              <Icon icon={Info} size={16} />
-              <div>Tài khoản có dữ liệu mới từ máy khác. Bấm “Đồng bộ ngay” để gộp và tải lại trang.</div>
-            </div>
+            <p className="set-text" role="status">
+              Tài khoản có dữ liệu mới từ máy khác. Bấm “Đồng bộ ngay” để gộp và tải lại trang.
+            </p>
           )}
-
-          <div className="row set-sync-buttons">
-            <button
-              type="button"
-              className={'btn ' + (cloud.status === 'remote-newer' ? 'btn-primary' : 'btn-soft')}
-              onClick={() => void syncNow()}
-              disabled={busy || cloud.status === 'syncing' || cloud.status === 'checking'}
-            >
-              <Icon icon={RefreshCw} size={16} />
-              <SwapLabel show={busy || cloud.status === 'syncing' ? 0 : 1} labels={['Đang đồng bộ…', 'Đồng bộ ngay']} />
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setConfirmOut(true)} disabled={busy}>
-              <Icon icon={LogOut} size={16} />
-              Đăng xuất
-            </button>
-          </div>
         </>
       )}
 
@@ -274,19 +262,28 @@ export default function CloudSection() {
         <SignOutConfirm
           busy={busy}
           onConfirm={onSignOut}
-          onCancel={() => setConfirmOut(false)}
+          onCancel={() => {
+            setConfirmOut(false);
+            signOutRef.current?.focus();
+          }}
           className="set-confirm"
           titleClassName="set-confirm-title"
           hintClassName="set-hint"
+          confirmClassName="btn btn-soft"
         />
       )}
 
-      {notice && (
-        <div className={'callout ' + (notice.kind === 'ok' ? 'callout-ok' : 'callout-bad')} role={notice.kind === 'error' ? 'alert' : 'status'}>
-          <Icon icon={notice.kind === 'ok' ? Check : TriangleAlert} size={16} />
-          <div>{notice.text}</div>
-        </div>
-      )}
+      {notice &&
+        (notice.kind === 'error' ? (
+          <div className="callout callout-warn" role="alert">
+            <Icon icon={TriangleAlert} size={16} />
+            <div>{notice.text}</div>
+          </div>
+        ) : (
+          <p className="set-hint" role="status">
+            {notice.text}
+          </p>
+        ))}
     </section>
   );
 }

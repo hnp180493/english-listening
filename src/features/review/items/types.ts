@@ -1,5 +1,7 @@
-// Shared contract between ReviewPage and its item views.
+// Shared contract between the session (ReviewPage, "Câu trong game") and its item views. An item returns a session's
+// body and dock as siblings (components/session); the page around it renders the one <SessionScreen>.
 
+import type { ReactNode } from 'react';
 import type { CardState, Grade } from '../../../core/srs';
 
 /** What an item reports once it is graded (once per session position). */
@@ -17,4 +19,11 @@ export interface ItemBaseProps {
   state: CardState | undefined;
   onGraded: (o: GradeOutcome) => void;
   onNext: () => void;
+  /**
+   * One muted line before the answer: why this item is here ("Lần trước bạn chưa nhớ mục này"), or for a moment that the
+   * one before was taken out, with "Hoàn tác".
+   */
+  lead?: ReactNode;
+  /** One muted line once graded: when it comes back ("Gặp lại sau 3 ngày"). */
+  back?: string;
 }

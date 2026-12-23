@@ -1,11 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Lightbulb, SkipForward, TriangleAlert } from 'lucide-react';
+// One sentence to write down: the answer lines and, once checked, the result; the keys and the next step in the dock.
+// It returns a session's body and dock (components/session): the page wraps them in <SessionScreen>, the game's
+// "Nhờ việc" in a <div className="sess-embed">.
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, Lightbulb, RotateCcw, SkipForward } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import AnswerField from '../../components/session/AnswerField';
+import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import { align, type AlignResult } from '../../core/dictation/align';
 import { classify, type ClassifyResult } from '../../core/dictation/classify';
 import { buildDiff, type DiffUnit } from '../../core/dictation/diff';
 import { makeHint } from '../../core/dictation/hint';
-import { listensLabelVi, rightOnFirstListen, type ListenKind, type ListenTally } from '../../core/dictation/listens';
+import { rightOnFirstListen, type ListenKind, type ListenTally } from '../../core/dictation/listens';
 import { normalizeText, splitWords } from '../../core/dictation/normalize';
 import { speak, type SpeakVoice } from '../../core/tts';
 import { annotationPlayback, snippetBrowserText } from '../../core/playback';
@@ -14,17 +20,13 @@ import AiExplain from '../ai/AiExplain';
 import { playSfx } from '../town/sfx';
 import type { Phenomenon, Sentence } from '../../core/types';
 import { chunksOf, dictationAudio, safeDecode, targetTokens } from './decodeCache';
-import DiffView from './DiffView';
+import CheckedSentence from './CheckedSentence';
+import { clickTooSoon } from './constants';
 import FollowUps from './FollowUps';
-import ListenControls from './ListenControls';
-import { ResultActions, Verdict, type Tone } from './ResultParts';
+import ListenKeys, { NoVoice } from './ListenControls';
 import { isCoarsePointer, usePlayer } from './usePlayer';
 import { useDictationKeys } from './useDictationKeys';
-import SpokenWhy from './SpokenWhy';
-import { PhenomenonChips } from './WhyWrong';
 import { tl } from '../../i18n';
-
-const MAX_ANSWER_CHARS = 400;
 
 export interface CheckedInfo {
   score: number;
@@ -52,8 +54,12 @@ export interface ExerciseProps {
   onNext: () => void;
   onRetry: () => void;
   onSkip: () => void;
-  /** The card's top row (the session goal bar). */
-  top?: ReactNode;
+  /** One muted line at the end of the work: when the sentence comes back, where it came from. */
+  note?: ReactNode;
+  /** The next step after the check ("Câu tiếp"). */
+  nextLabel?: string;
+  /** One muted line above the answer lines, before the check: why this item is here (Ôn tập). */
+  lead?: ReactNode;
   /**
    * The learner already knew the words when this exercise started ("Làm lại câu này", an answer or hint shown
    * earlier, "Điền từ", their own sentence): one listen proves nothing, so no first-listen praise.
@@ -67,6 +73,8 @@ export interface ExerciseProps {
   onHint?: () => void;
   /** Who says the sentence (Ôn tập of a town episode line: its speaker, core/town/storyAudio); omitted = the app's voice. */
   voice?: SpeakVoice | null;
+  /** The turn of the second voice (Ôn tập, a card that comes back: core/studyVoice); no effect without its clip. */
+  secondVoice?: boolean;
   /** Never the paid AI voice (Ôn tập of a line of a Westbay job: the browser's voice, as in the city). */
   browserOnly?: boolean;
 }
@@ -79,12 +87,15 @@ export default function Exercise({
   onNext,
   onRetry,
   onSkip,
-  top,
+  note,
+  lead,
+  nextLabel = 'Câu tiếp',
   known = false,
   heardBefore,
   onListen,
   onHint,
   voice,
+  secondVoice,
   browserOnly,
 }: ExerciseProps) {
   const decoded = useMemo(() => safeDecode(sentence.text), [sentence.text]);
@@ -97,9 +108,9 @@ export default function Exercise({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   // plays made before the check (later replays of the shown answer are not part of the result)
   const [heard, setHeard] = useState<ListenTally | null>(null);
-  const [activeAnn, setActiveAnn] = useState<string | null>(null);
 
-  const rootRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   // Time of the check (0 = not checked). A ref, not just state: two checks in the same tick must not record two
   // attempts.
   const checkedAtRef = useRef(0);
@@ -108,13 +119,14 @@ export default function Exercise({
     autoPlay,
     initial: heardBefore,
     voice,
+    secondVoice,
     browserOnly,
     // only the plays before the check belong to the sentence's tally: the answer is on screen after it
     onListen: (kind) => {
       if (!checkedAtRef.current) onListen?.(kind);
     },
   });
-  const { canSpeak, plays, listens, play } = player;
+  const { plays, listens } = player;
 
   // "Âm thanh khi chấm bài" (core/feel, docs/motivation.md §4): the slow replay of the missed spot waits a moment
   const feelTimer = useRef(0);
@@ -122,7 +134,7 @@ export default function Exercise({
   const [feel, setFeel] = useState<'right' | 'wrong' | null>(null);
   const [slowSpot, setSlowSpot] = useState<string | null>(null);
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (focusOnMount && !isCoarsePointer()) inputRef.current?.focus();
   }, [focusOnMount]);
@@ -145,7 +157,6 @@ export default function Exercise({
     setOutcome({ al, cls, units });
     setHeard(tally);
     setNudge(false);
-    setActiveAnn(cls.missedAnnotationIds[0] ?? null);
     // a short sound, and on a miss the first missed spot played again slowly in connected speech (core/feel)
     if (feelOn()) {
       const right = al.score >= 1;
@@ -162,8 +173,6 @@ export default function Exercise({
         }, FEEL_REPLAY_MS);
       }
     }
-    // the "Kiểm tra" button disappears: keep focus on the input so Enter → next sentence works
-    if (!isCoarsePointer()) inputRef.current?.focus({ preventScroll: true });
     onChecked({
       score: al.score,
       seen: cls.seenPhenomena,
@@ -177,167 +186,122 @@ export default function Exercise({
     });
   };
 
-  // Enter after the check is handled by useDictationKeys (window capture): focus may have left this box.
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-    if (outcome) return;
-    e.preventDefault();
-    if (e.repeat) return; // a held Enter must not check AND advance in one go
-    check();
-  };
+  // The answer lines and "Kiểm tra" are gone once checked: the result takes the focus (not a button, where a held
+  // Enter would press it), so a screen reader starts there. Enter → next is useDictationKeys (window capture).
+  const checked = !!outcome;
+  useEffect(() => {
+    if (!checked) return;
+    resultRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [checked]);
 
   const showHint = () => {
     setHintShown(true);
     onHint?.();
   };
-  useDictationKeys({ player, rootRef, checked: !!outcome, checkedAtRef, hint: hintShown ? undefined : showHint, onSkip, onNext });
+  useDictationKeys({ player, rootRef, checked, checkedAtRef, hint: hintShown ? undefined : showHint, onSkip, onNext });
 
   const hint = useMemo(() => makeHint(targetRaw), [targetRaw]);
-  const scorePct = outcome ? Math.round(outcome.al.score * 100) : 0;
-  const tone: Tone = !outcome ? 'ok' : outcome.al.score >= 1 ? 'ok' : outcome.al.score >= 0.6 ? 'warn' : 'bad';
-  // one primary action at a time: "Nghe" until the learner has listened or typed, then "Kiểm tra"
-  const listenFirst = plays === 0 && !answer.trim();
-  const heardLabel = listensLabelVi(heard);
+  // one honey button at a time: "Nghe" until the learner has listened or typed, then "Kiểm tra"
+  const typed = !!answer.trim();
+  const listenFirst = plays === 0 && !typed;
   const firstListen = !!outcome && !known && rightOnFirstListen({ score: outcome.al.score, hinted: hintShown, listens: heard ?? undefined });
-  const verdict = !outcome
-    ? ''
-    : firstListen
-      ? 'Nghe 1 lần là đúng!'
-      : outcome.al.score >= 1
-        ? 'Chính xác!'
-        : outcome.al.score >= 0.8
-          ? 'Gần đúng rồi'
-          : outcome.al.score >= 0.5
-            ? 'Nghe được một nửa'
-            : 'Câu này khó, nghe lại từng cụm nhé';
 
-  return (
-    <article className={'card dict-ex dict-ex-full' + (outcome ? ' is-checked' : '')} ref={rootRef}>
-      {top}
-
-      <ListenControls player={player} emphasis={listenFirst && !outcome} />
-
-      <div className="dict-answer">
-        <label htmlFor="dict-input" className="field-label">
-          Gõ lại những gì bạn nghe được
-        </label>
-        <div className="dict-answer-row">
-          <input
+  if (!outcome) {
+    return (
+      <div className="dict-ex" ref={rootRef}>
+        <SessionBody mid>
+          {lead && <div className="sess-lab">{lead}</div>}
+          <NoVoice player={player} />
+          <AnswerField
             id="dict-input"
-            ref={inputRef}
-            className={'input dict-input' + (outcome ? ' is-checked' : '')}
+            inputRef={inputRef}
             value={answer}
-            onChange={(e) => {
-              setAnswer(e.target.value);
+            onChange={(v) => {
+              setAnswer(v);
               if (nudge) setNudge(false);
             }}
-            onKeyDown={onKeyDown}
-            readOnly={!!outcome}
-            maxLength={MAX_ANSWER_CHARS}
-            placeholder="Ví dụ: I'm gonna get it…"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            enterKeyHint={outcome ? 'next' : 'done'}
-            lang="en"
+            onSubmit={() => check()}
+            placeholder="Gõ lại những gì bạn nghe được"
           />
-          {!outcome && (
-            <button
-              type="button"
-              className={'btn btn-lg dict-check' + (listenFirst ? '' : ' btn-primary')}
-              onClick={() => check()}
-              aria-keyshortcuts="Enter"
-            >
-              Kiểm tra
-            </button>
+          {hintShown && (
+            <p className="dict-hint" aria-live="polite">
+              <span className="muted">Gợi ý:</span> <span className="respell">{hint}</span>
+            </p>
           )}
-        </div>
-        {hintShown && !outcome && (
-          <div className="callout dict-hint" aria-live="polite">
-            <Icon icon={Lightbulb} size={16} />
-            <div>
-              <span className="muted">Gợi ý:</span> <span className="respell dict-hint-text">{hint}</span>
-            </div>
-          </div>
-        )}
-        {nudge && (
-          <div className="callout callout-warn dict-nudge">
-            <Icon icon={TriangleAlert} size={16} />
-            <div>
+          {nudge && (
+            <p className="dict-nudge" role="status">
               Hãy gõ những gì bạn nghe được, dù chỉ vài từ.{' '}
               <button type="button" className="dict-link" onClick={() => check(true)}>
                 Chịu, xem đáp án
               </button>
-            </div>
-          </div>
-        )}
-        {!outcome && (
-          <div className="dict-tools">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={showHint}
-              disabled={hintShown}
-            >
-              <Icon icon={Lightbulb} size={15} />
-              Gợi ý
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onSkip}>
-              <Icon icon={SkipForward} size={15} />
+            </p>
+          )}
+          <div className="sess-links">
+            {!hintShown && (
+              <button type="button" className="link-btn" onClick={showHint}>
+                <Icon icon={Lightbulb} size={18} />
+                Gợi ý
+              </button>
+            )}
+            <button type="button" className="link-btn" onClick={onSkip}>
+              <Icon icon={SkipForward} size={18} />
               Bỏ qua
             </button>
           </div>
-        )}
+          {note && <p className="meta dict-note">{note}</p>}
+        </SessionBody>
+        <SessionDock>
+          <ListenKeys player={player} go={listenFirst} />
+          <button type="button" className={'btn btn-lg dock-main ' + (typed ? 'btn-primary' : 'is-off')} onClick={() => check()} aria-keyshortcuts="Enter">
+            Kiểm tra
+          </button>
+        </SessionDock>
       </div>
+    );
+  }
 
-      {outcome && (
-        <div className={'dict-result' + (feel ? ` dict-feel-${feel}` : '')} aria-live="polite">
-          <Verdict
-            tone={tone}
-            pct={scorePct}
-            title={verdict}
-            sub={
-              <>
-                {tl`Đúng ${outcome.al.matched}/${outcome.al.total} từ`}
-                {outcome.al.extra > 0 ? tl` · thừa ${outcome.al.extra} từ` : ''}
-                {hintShown ? ' · có dùng gợi ý' : ''}
-                {heardLabel && !firstListen ? ` · ${heardLabel}` : ''}
-              </>
-            }
-          />
-
-          {slowSpot && <p className="dict-feel-note">{tl`Mình phát chậm lại chỗ bạn hụt: “${slowSpot}”. Nghe kỹ chỗ nối âm nhé.`}</p>}
-
-          <DiffView units={outcome.units} vi={sentence.vi} />
-
-          <SpokenWhy
+  return (
+    <div className="dict-ex" ref={rootRef}>
+      <SessionBody>
+        <div className={'dict-result' + (feel ? ` dict-feel-${feel}` : '')} ref={resultRef} tabIndex={-1}>
+          <CheckedSentence
             decoded={decoded}
+            units={outcome.units}
+            vi={sentence.vi}
             missedIds={outcome.cls.missedAnnotationIds}
-            missedTitle="Vì sao bạn nghe sai?"
-            errors={outcome.cls.errors}
-            activeId={activeAnn}
-            onActive={setActiveAnn}
-            player={player}
-          >
-            {outcome.cls.errors.length === 0
-              ? outcome.cls.seenPhenomena.length > 0 && (
-                  <p className="dict-caught">
-                    Câu này có <PhenomenonChips list={outcome.cls.seenPhenomena} /> và bạn đều bắt được.
-                  </p>
-                )
-              : outcome.cls.missedAnnotationIds.length === 0 && (
-                  <p className="muted dict-caught">Lỗi lần này không nằm ở chỗ nối âm nào, nhiều khả năng do từ vựng hoặc chính tả.</p>
-                )}
-          </SpokenWhy>
-
-          {outcome.cls.errors.length > 0 && <AiExplain text={sentence.text} typed={answer} units={outcome.units} annotations={decoded.annotations} />}
-
-          {outcome.al.score < 1 && <FollowUps sentence={sentence} />}
-
-          <ResultActions canSpeak={canSpeak} onReplay={() => void play('normal', false)} onRetry={onRetry} onNext={onNext} />
+            seen={outcome.cls.seenPhenomena}
+            hinted={hintShown}
+            listens={heard}
+            firstListen={firstListen}
+            onPlay={player.stop}
+            note={slowSpot && <p className="meta dict-line">{tl`Mình phát chậm lại chỗ bạn hụt: “${slowSpot}”. Nghe kỹ chỗ nối âm nhé.`}</p>}
+          />
+          <div className="sess-links is-grid">
+            <button type="button" className="link-btn" onClick={onRetry}>
+              <Icon icon={RotateCcw} size={18} />
+              Làm lại
+            </button>
+            {outcome.al.score < 1 && <FollowUps sentence={sentence} />}
+            {outcome.cls.errors.length > 0 && <AiExplain text={sentence.text} typed={answer} units={outcome.units} annotations={decoded.annotations} />}
+          </div>
+          {note && <p className="meta dict-note">{note}</p>}
         </div>
-      )}
-    </article>
+      </SessionBody>
+      <SessionDock>
+        <ListenKeys player={player} checked />
+        <button
+          type="button"
+          className="btn btn-primary btn-lg dock-main"
+          onClick={(e) => {
+            // eslint-disable-next-line react-hooks/refs
+            if (!clickTooSoon(checkedAtRef.current, Date.now(), e.detail)) onNext();
+          }}
+        >
+          {nextLabel}
+          <Icon icon={ArrowRight} size={19} />
+        </button>
+      </SessionDock>
+    </div>
   );
 }

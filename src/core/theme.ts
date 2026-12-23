@@ -7,7 +7,7 @@ export type ThemePref = Settings['theme'];
 export type ResolvedTheme = 'light' | 'dark';
 
 /** Must match --bg in src/index.css (light / dark). */
-export const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#f5f6fa', dark: '#0b0d17' };
+export const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#f6f2ec', dark: '#0b0d17' };
 
 export function sanitizeTheme(t: unknown): ThemePref {
   return t === 'light' || t === 'dark' ? t : 'system';

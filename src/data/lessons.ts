@@ -54,7 +54,7 @@ const intro: Lesson = {
           type: 'examples',
           title: 'Nghe thử: biết hết từ mà vẫn không nghe ra',
           items: [
-            { text: 'What do you want to do?', say: 'Whaddaya wanna do?', note: '6 từ, nhưng nghe như 3 khối âm.' },
+            { text: 'What do you want to do?', say: 'Whaddaya wanna do?', note: '6 từ, nhưng nghe như 3 khối âm.', hero: true },
             { text: "I'm going to get a cup of coffee.", say: "I'm gonna geda cuppa coffee.", note: 'going to → gonna, cup of → cu-pə.' },
             { text: 'Tell him I\'ll call him back.', say: "Tellim I'll callim back.", note: 'Âm /h/ của him biến mất.' },
             { text: 'Put it on the table.', say: 'Puddid on the table.', note: 'T giữa hai nguyên âm đọc giống /d/.' },
@@ -96,7 +96,7 @@ const intro: Lesson = {
           title: 'Mỗi màu là một hiện tượng',
           items: [
             { text: 'Nice to meet you.', say: 'Nice to meetcha.', note: 'Âm yếu (to) + đồng hóa (meet you).' },
-            { text: "Turn it off.", say: 'Turnid off.', note: 'Nối âm + T bật.' },
+            { text: "Turn it off.", say: 'Turnid off.', note: 'Nối âm + T bật.', hero: true, tied: { text: 'Tur{n i}{!t o}ff.', spoken: 'tur-{n}i-{!d}off' } },
             { text: 'See you next week.', say: 'See yuh nex week.', note: 'Nuốt /t/ trong next.' },
           ],
         },
@@ -214,7 +214,7 @@ const weakForm: Lesson = {
           type: 'examples',
           title: 'Nghe các từ nhỏ "biến mất"',
           items: [
-            { text: 'A cup of tea, please.', say: 'A cuppa tea, please.', note: 'a → ə, of → ə.' },
+            { text: 'A cup of tea, please.', say: 'A cuppa tea, please.', note: 'a → ə, of → ə.', hero: true },
             { text: 'For here or to go?', say: 'Fer here or to go?', note: 'for → fər, or → ər, to → tə.' },
             { text: 'I can swim.', say: 'I kin swim.', note: 'can → kən (khẳng định).' },
             { text: 'This is for you.', say: 'This is fer you.', note: 'for → fər.' },
@@ -370,13 +370,13 @@ const linking: Lesson = {
           type: 'examples',
           title: 'Cụm động từ — nơi nối âm xuất hiện nhiều nhất',
           items: [
-            { text: 'Turn it off.', say: 'Turnid off.', note: 'tur-ni-doff' },
-            { text: 'Pick it up.', say: 'Pickid up.', note: 'pi-ki-dup' },
-            { text: 'Come on in.', say: 'Come on in.', note: 'cu-mo-nin' },
-            { text: 'Check it out.', say: 'Checkid out.', note: 'che-ki-daut' },
-            { text: 'Hold on a second.', say: 'Hold on a second.', note: 'hohl-do-nə second' },
-            { text: 'Fill it in.', say: 'Fillid in.', note: 'fil-li-din' },
-            { text: 'Look at this.', say: 'Look it this.', note: 'loo-kət this' },
+            { text: 'Turn it off.', say: 'Turnid off.', note: 'tur-ni-doff', tied: { text: 'Tur{n i}{!t o}ff.', spoken: 'tur-{n}i-{!d}off' } },
+            { text: 'Pick it up.', say: 'Pickid up.', note: 'pi-ki-dup', hero: true, tied: { text: 'Pic{k i}{!t u}p.', spoken: 'pi-{k}i-{!d}up' } },
+            { text: 'Come on in.', say: 'Come on in.', note: 'cu-mo-nin', tied: { text: 'Co{me o}{n i}n.', spoken: 'cu-{m}o-{n}in' } },
+            { text: 'Check it out.', say: 'Checkid out.', note: 'che-ki-daut', tied: { text: 'Chec{k i}{!t o}ut.', spoken: 'che-{k}i-{!d}aut' } },
+            { text: 'Hold on a second.', say: 'Hold on a second.', note: 'hohl-do-nə second', tied: { text: 'Hol{d o}{n a} second.', spoken: 'hohl-{d}o-{n}ə second' } },
+            { text: 'Fill it in.', say: 'Fillid in.', note: 'fil-li-din', tied: { text: 'Fi{ll i}{!t i}n.', spoken: 'fil-{l}i-{!d}in' } },
+            { text: 'Look at this.', say: 'Look it this.', note: 'loo-kət this', tied: { text: 'Loo{k a}t this.', spoken: 'loo-{k}ət this' } },
           ],
         },
       ],
@@ -391,10 +391,10 @@ const linking: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: 'Go on.', say: 'Go on.', note: 'go-won' },
-            { text: 'I agree.', say: 'I agree.', note: 'I-yə-gree' },
-            { text: 'Who is it?', say: 'Who is it?', note: 'who-wi-zit' },
-            { text: 'Do it now.', say: 'Do it now.', note: 'do-wit now' },
+            { text: 'Go on.', say: 'Go on.', note: 'go-won', hero: true, tied: { text: 'G{~o o}n.', spoken: 'go-{~w}on' } },
+            { text: 'I agree.', say: 'I agree.', note: 'I-yə-gree', tied: { text: '{~I a}gree.', spoken: 'I-{~y}ə-gree' } },
+            { text: 'Who is it?', say: 'Who is it?', note: 'who-wi-zit', tied: { text: 'Wh{~o i}{s i}t?', spoken: 'who-{~w}i-{z}it' } },
+            { text: 'Do it now.', say: 'Do it now.', note: 'do-wit now', tied: { text: 'D{~o i}t now.', spoken: 'do-{~w}it now' } },
           ],
         },
       ],
@@ -410,10 +410,10 @@ const linking: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: "It's far away.", say: "It's far away.", note: 'fa-rə-wei' },
-            { text: 'Where are you?', say: 'Where are you?', note: 'whe-rər you' },
-            { text: 'Where is it?', say: 'Where is it?', note: 'whe-ri-zit' },
-            { text: 'The car is outside.', say: 'The car is outside.', note: 'ca-ri-zaut-side' },
+            { text: "It's far away.", say: "It's far away.", note: 'fa-rə-wei', tied: { text: "It's fa{r a}way.", spoken: 'its fa-{r}ə-wei' } },
+            { text: 'Where are you?', say: 'Where are you?', note: 'whe-rər you', tied: { text: 'Whe{re a}re you?', spoken: 'whe-{r}ər you' } },
+            { text: 'Where is it?', say: 'Where is it?', note: 'whe-ri-zit', hero: true, tied: { text: 'Whe{re i}{s i}t?', spoken: 'whe-{r}i-{z}it' } },
+            { text: 'The car is outside.', say: 'The car is outside.', note: 'ca-ri-zaut-side', tied: { text: 'The ca{r i}{s o}utside.', spoken: 'thə ca-{r}i-{z}aut-side' } },
           ],
         },
         {
@@ -519,7 +519,7 @@ const flapT: Lesson = {
           title: 'T bật bên trong một từ',
           items: [
             { text: 'I need some water.', say: 'I need some wadder.', note: 'water → wadder' },
-            { text: "It's better now.", say: "It's bedder now.", note: 'better → bedder' },
+            { text: "It's better now.", say: "It's bedder now.", note: 'better → bedder', hero: true },
             { text: 'Wait a little bit.', say: 'Waida liddle bit.', note: 'little → liddle' },
             { text: "It doesn't matter.", say: 'It duzzn madder.', note: 'matter → madder' },
             { text: 'The city is pretty.', say: 'The ciddy is priddy.', note: 'city → ciddy, pretty → priddy' },
@@ -538,13 +538,13 @@ const flapT: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: 'Get it out.', say: 'Geddit out.', note: 'ge-di-daut' },
-            { text: 'What about it?', say: 'Whaddabout it?', note: 'wha-də-bau-dit' },
-            { text: 'I got it.', say: 'I goddit.', note: 'I ga-dit' },
-            { text: 'Let it go.', say: 'Leddit go.', note: 'le-dit go' },
-            { text: 'Not at all.', say: 'Noddat all.', note: 'na-də-dall' },
-            { text: 'Wait a minute.', say: 'Waida minute.', note: 'wei-də minute' },
-            { text: 'Shut up.', say: 'Shuddup.', note: 'shu-dup' },
+            { text: 'Get it out.', say: 'Geddit out.', note: 'ge-di-daut', hero: true, tied: { text: 'Ge{!t i}{!t o}ut.', spoken: 'ge-{!d}i-{!d}aut' } },
+            { text: 'What about it?', say: 'Whaddabout it?', note: 'wha-də-bau-dit', tied: { text: 'Wha{!t a}bou{!t i}t?', spoken: 'wha-{!d}ə-bau-{!d}it' } },
+            { text: 'I got it.', say: 'I goddit.', note: 'I ga-dit', tied: { text: 'I go{!t i}t.', spoken: 'I ga-{!d}it' } },
+            { text: 'Let it go.', say: 'Leddit go.', note: 'le-dit go', tied: { text: 'Le{!t i}t go.', spoken: 'le-{!d}it go' } },
+            { text: 'Not at all.', say: 'Noddat all.', note: 'na-də-dall', tied: { text: 'No{!t a}{!t a}ll.', spoken: 'na-{!d}ə-{!d}all' } },
+            { text: 'Wait a minute.', say: 'Waida minute.', note: 'wei-də minute', tied: { text: 'Wai{!t a} minute.', spoken: 'wei-{!d}ə minute' } },
+            { text: 'Shut up.', say: 'Shuddup.', note: 'shu-dup', tied: { text: 'Shu{!t u}p.', spoken: 'shu-{!d}up' } },
           ],
         },
         {
@@ -660,7 +660,7 @@ const elision: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: 'See you next week.', say: 'See yuh nex week.', note: 'next week → nex week' },
+            { text: 'See you next week.', say: 'See yuh nex week.', note: 'next week → nex week', hero: true },
             { text: 'I had a great time last night.', say: 'I had a great time lass night.', note: 'last night → las night' },
             { text: "She's my best friend.", say: "She's my bes friend.", note: 'best friend → bes friend' },
             { text: 'I must go.', say: 'I muss go.', note: 'must go → mus go' },
@@ -682,8 +682,8 @@ const elision: Lesson = {
           type: 'examples',
           items: [
             { text: "I don't like it.", say: 'I dohn like it.', note: "don't like → dohn like" },
-            { text: "Don't worry.", say: 'Dohn worry.', note: 'dohn worry' },
-            { text: "It doesn't matter.", say: 'It duzzn madder.', note: 'doesn matter' },
+            { text: "Don't worry.", say: 'Dohn worry.', note: 'dohn worry', hero: true },
+            { text: "It doesn't matter.", say: 'It duzzn madder.', note: 'doesn madder' },
             { text: "I wouldn't do that.", say: 'I wooden do that.', note: 'wouldn do that' },
           ],
         },
@@ -707,8 +707,8 @@ const elision: Lesson = {
           type: 'examples',
           items: [
             { text: 'We missed the bus.', say: 'We miss the bus.', note: 'missed the → mis thə' },
-            { text: 'I worked late.', say: 'I work late.', note: 'worked late → work late' },
-            { text: 'She looked tired.', say: 'She look tired.', note: 'looked tired → look tired' },
+            { text: 'I worked late.', say: 'I work late.', note: 'worked late → werk late' },
+            { text: 'She looked tired.', say: 'She look tired.', note: 'looked tired → look tired', hero: true },
             { text: 'He kept quiet.', say: 'He kep quiet.', note: 'kept quiet → kep quiet' },
           ],
         },
@@ -805,7 +805,7 @@ const assimilation: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: 'Nice to meet you.', say: 'Nice to meetcha.', note: 'meet you → mee-chu' },
+            { text: 'Nice to meet you.', say: 'Nice to meetcha.', note: 'meet you → mee-chu', hero: true },
             { text: "I'll let you know.", say: "I'll letcha know.", note: 'let you → le-chu' },
             { text: 'I need you.', say: 'I needja.', note: 'need you → need-ju' },
             { text: 'Bless you!', say: 'Bleshu!', note: 'ble-shu' },
@@ -829,7 +829,7 @@ const assimilation: Lesson = {
           type: 'examples',
           items: [
             { text: 'I live in Boston.', say: 'I livim Boston.', note: 'in Boston → im Boston' },
-            { text: 'We met ten people.', say: 'We met tem people.', note: 'ten people → tem people' },
+            { text: 'We met ten people.', say: 'We met tem people.', note: 'ten people → tem people', hero: true },
             { text: 'One more, please.', say: 'Wum more, please.', note: 'one more → wum more' },
             { text: 'a green bag', say: 'a greem bag', note: 'green bag → greem bag' },
           ],
@@ -945,7 +945,7 @@ const hDropping: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: 'Tell him.', say: 'Tellim.', note: 'tel-lim' },
+            { text: 'Tell him.', say: 'Tellim.', note: 'tel-lim', hero: true },
             { text: 'Ask her.', say: "Asker.", note: 'as-kər' },
             { text: 'I love her.', say: 'I luvver.', note: 'lu-vər' },
             { text: 'What did he say?', say: 'What diddy say?', note: 'di-dee' },
@@ -967,7 +967,7 @@ const hDropping: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: 'I should have called.', say: 'I shoulda called.', note: 'shu-dəv called' },
+            { text: 'I should have called.', say: 'I shoulda called.', note: 'shu-dəv called', hero: true },
             { text: 'She must have known.', say: 'She musta known.', note: 'mus-təv known' },
             { text: 'It could have been worse.', say: 'It coulda been worse.', note: 'cu-dəv bin worse' },
             { text: 'You should have told her.', say: "You shoulda tolder.", note: 'shu-dəv tohl-dər' },
@@ -1082,7 +1082,7 @@ const contraction: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: "You're right.", say: 'Yer right.', note: "you're → yər (giống your)" },
+            { text: "You're right.", say: 'Yer right.', note: "you're → yər (giống your)", hero: true },
             { text: "We'll see.", say: 'Will see.', note: "we'll → wil (giống will)" },
             { text: "It'll be fine.", say: 'Iddle be fine.', note: "it'll → i-dəl" },
             { text: "She'd like to come.", say: "She'd like to come.", note: "she'd = she would" },
@@ -1139,7 +1139,7 @@ const contraction: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: "I can't hear you.", say: "I can't hear you.", note: 'can\'t được nhấn, /æ/ mở' },
+            { text: "I can't hear you.", say: "I can't hear you.", note: 'can\'t được nhấn, /æ/ mở', hero: true },
             { text: "It won't work.", say: "It won't work.", note: "won't → wohnt" },
             { text: "That's what I said.", say: "That's whaddai said.", note: "that's = that is" },
           ],
@@ -1237,7 +1237,7 @@ const reduction: Lesson = {
             { text: 'I have to work.', say: 'I hafta work.', note: 'hafta' },
             { text: "I'm kind of tired.", say: "I'm kinda tired.", note: 'kinda' },
             { text: 'There were a lot of people.', say: 'There were a lotta people.', note: 'ə lotta' },
-            { text: 'Let me see.', say: 'Lemme see.', note: 'lemme' },
+            { text: 'Let me see.', say: 'Lemme see.', note: 'lemme', hero: true },
             { text: 'Give me a break.', say: 'Gimme a break.', note: 'gimme' },
             { text: 'Get out of here.', say: 'Get outta here.', note: 'outta' },
           ],
@@ -1254,7 +1254,7 @@ const reduction: Lesson = {
         {
           type: 'examples',
           items: [
-            { text: 'What are you doing?', say: 'Whatcha doing?', note: 'whatcha doing' },
+            { text: 'What are you doing?', say: 'Whatcha doing?', note: 'whatcha doing', hero: true },
             { text: 'What do you think?', say: 'Whaddaya think?', note: 'whaddaya think' },
             { text: 'Did you call?', say: 'Didja call?', note: 'didja call' },
             { text: 'Would you mind?', say: 'Would juh mind?', note: 'wudja mind' },
@@ -1378,7 +1378,7 @@ const review: Lesson = {
           items: [
             { text: "I'm going to tell him what I want to do about it.", say: "I'm gonna tellim whaddai wanna do about it.", note: 'gonna · tel-lim · wha-dai · wanna · əbau-dit' },
             { text: 'Did you get a lot of work done last night?', say: 'Didja gedda lotta work done lass night?', note: 'didja · ge-də lotta · las night' },
-            { text: 'What are you going to do with it?', say: 'Whatcha gonna do with it?', note: 'whatcha gonna do wi-thit' },
+            { text: 'What are you going to do with it?', say: 'Whatcha gonna do with it?', note: 'whatcha gonna do wi-thit', hero: true },
             { text: "I don't know what he wants to eat.", say: 'I dunno what he wants to eat.', note: 'dunno · wha-dee · wantsta' },
             { text: 'You should have told her about it.', say: "You shoulda tolder about it.", note: 'shu-dəv · tohl-dər · əbau-dit' },
             { text: 'Let me know if you need a hand.', say: 'Lemme know if yuh need a hand.', note: 'lemme · know-wif · nee-də' },

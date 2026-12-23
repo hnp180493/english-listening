@@ -2,6 +2,8 @@
 // connected-speech event happens turned into blanks. Pure functions.
 
 import type { Annotation, DecodeResult, Phenomenon } from '../types';
+import { align } from './align';
+import { buildDiff, type DiffUnit } from './diff';
 import { canonicalize, isTypo, splitWords, wordsEqual } from './normalize';
 
 export type ClozeUnit =
@@ -238,4 +240,24 @@ export function gradeCloze(
     missed: [...new Set(wrong.flatMap((b) => b.phenomena))],
     missedAnnotationIds: [...annotations].sort((a, b) => a.from - b.from).filter((a) => missedIds.has(a.id)).map((a) => a.id),
   };
+}
+
+/**
+ * The whole sentence with the learner's words, as the dictation diff has it (what the checked sentence draws): the
+ * words that were shown are right, a blank is compared word by word. A blank graded right has no wrong word, whatever
+ * the word-by-word comparison says ("gonna" for "going to").
+ */
+export function clozeDiff(targetRaw: readonly string[], units: readonly ClozeUnit[], answers: readonly string[]): DiffUnit[] {
+  const ok = (i: number): DiffUnit => ({ kind: 'ok', targetIndex: i, target: targetRaw[i] ?? '' });
+  return units.flatMap((u): DiffUnit[] => {
+    if (u.kind === 'text') return [ok(u.index)];
+    const typed = splitWords(answers[u.id] ?? '');
+    const own = targetRaw.slice(u.from, u.to + 1);
+    const diff = buildDiff(own, typed, align(own, typed).ops).map((d) => (d.kind === 'extra' ? d : { ...d, targetIndex: d.targetIndex + u.from }));
+    const verdict = checkBlank(u.target, typed.join(' '));
+    if (verdict === 'ok') return own.map((_, i) => ok(u.from + i));
+    if (verdict === 'typo') return diff.filter((d) => d.kind !== 'extra').map((d) => (d.kind === 'typo' ? d : ok(d.targetIndex)));
+    if (diff.some((d) => d.kind === 'wrong' || d.kind === 'missing' || d.kind === 'extra')) return diff;
+    return own.map((_, i) => (i === 0 ? { kind: 'wrong', targetIndex: u.from, target: own[0], answer: typed.join(' ') } : ok(u.from + i)));
+  });
 }

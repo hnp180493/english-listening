@@ -1,26 +1,32 @@
-// "Câu trong game" item (Ôn tập's until 2026-12-20, core/review/constants GAME_KINDS): a message the learner sent in "Nhắn tin" where the AI noticed a real mistake (core/chat/notes). The
-// learner's own sentence comes back; they write it again (it starts as they wrote it: they fix it in place), then see
-// the AI's fix with the changed words in bold and what each fix was, and grade themselves with the four buttons as on
-// a word card. The fix is one good way to say it, not the only one, and the AI can be wrong: "AI sai, bỏ lỗi này"
-// drops the note and its card. No AI call here: the review is free and works offline.
+// "Câu trong game" item (Ôn tập's until 2026-12-20, core/review/constants GAME_KINDS): a message the learner sent in
+// "Nhắn tin" where the AI noticed a real mistake (core/chat/notes). The learner's own sentence comes back on the answer
+// lines and they fix it in place, then see the AI's fix with the changed words marked and what each fix was, and grade
+// themselves; a grade goes straight to the next card. The fix is one good way to say it, not the only one, and the AI
+// can be wrong: "AI sai, bỏ lỗi này" drops the note and its card. No AI call here: it is free and works offline.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Lightbulb } from 'lucide-react';
+import { ArrowRight, Eraser, Lightbulb, RotateCcw } from 'lucide-react';
+import '../../../components/BigSentence.css';
 import { Icon } from '../../../components/Icon';
-import OptionKey from '../../../components/OptionKey';
-import { useShortcuts } from '../../../components/useShortcuts';
+import AnswerField from '../../../components/session/AnswerField';
+import SelfGrade from '../../../components/session/SelfGrade';
+import { SessionBody, SessionDock } from '../../../components/session/SessionScreen';
+import Verdict from '../../../components/session/Verdict';
+import { useShortcutAria, useShortcuts } from '../../../components/useShortcuts';
 import { changedWords } from '../../../core/chat/diff';
 import { CATEGORY_LABEL, plain } from '../../../core/chat/notes';
 import { marksOf, tallyMarks, type OldTally } from '../../../core/chat/returning';
 import { dismissWritingNote, loadWritingNotes } from '../../../core/chat/store';
 import { MESSAGE_MAX } from '../../../core/chat/threads';
-import { formatDaysVi, gradeAuto, recordReview, type ReviewContext } from '../../../core/review';
-import { GRADES, newCard, type CardState, type Grade } from '../../../core/srs';
-import { NEXT_GUARD_MS } from '../../dictation/constants';
-import { GRADE_LABEL } from '../../drill/labels';
-import type { Resolved } from '../resolve';
-import type { ItemBaseProps } from './types';
+import { recordReview, type ReviewContext } from '../../../core/review';
+import { GRADES, type Grade } from '../../../core/srs';
 import { tl, tr } from '../../../i18n';
+import { clickTooSoon, tooSoonAfterCheck } from '../../dictation/constants';
+import { gradeOptions } from '../grades';
+import type { Resolved } from '../resolve';
+import { ignoreKey } from './keys';
+import type { ItemBaseProps } from './types';
+import { useEnter } from './useEnter';
 
 export interface WriteItemProps extends ItemBaseProps {
   item: Extract<Resolved, { kind: 'write' }>;
@@ -30,209 +36,195 @@ export interface WriteItemProps extends ItemBaseProps {
   ctx?: ReviewContext;
 }
 
-function previews(state: CardState | undefined, id: string, now: number): Record<Grade, string> {
-  const base = state ?? newCard(id, now);
-  const out = {} as Record<Grade, string>;
-  for (const g of GRADES) {
-    const next = gradeAuto(base, g, now);
-    out[g] = next.interval >= 1 ? formatDaysVi(next.interval) : tl`${Math.max(1, Math.round((next.due - now) / 60_000))} phút`;
-  }
-  return out;
-}
-
 /** What became of this mistake in later talks (core/chat/returning), in one line. */
 function metText({ ok, seen, again }: OldTally): string {
   const parts = [ok ? tl`${ok} lần dùng đúng` : '', seen ? tl`${seen} lần AI thấy dùng đúng kiểu này bằng từ khác` : '', again ? tl`${again} lần sai lại` : ''].filter(Boolean);
   return tl`Từ đó tới nay, khi nói chuyện hoặc nhắn tin: ${parts.join(', ')}.`;
 }
 
-export default function WriteItem({ item, state, graded, onGraded, onNext, onSkip, ctx = 'review' }: WriteItemProps) {
+export default function WriteItem({ item, state, graded, onGraded, onNext, onSkip, lead, ctx = 'review' }: WriteItemProps) {
   const { note, to } = item;
   const [draft, setDraft] = useState(note.text);
   const [checkedAt, setCheckedAt] = useState(0);
   const [hint, setHint] = useState(false);
-  const [mine, setMine] = useState<Grade | null>(null);
-  const gradedAtRef = useRef(0);
   const doneRef = useRef(false);
+  const askRef = useRef<HTMLHeadingElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
-  const goodRef = useRef<HTMLButtonElement>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
+  const answerRef = useRef<HTMLDivElement>(null);
   const checked = checkedAt > 0;
   const cats = useMemo(() => [...new Set(note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))], [note]);
-  const same = checked && plain(draft) === plain(note.fixed);
-  const met = useMemo(() => {
-    return tallyMarks(marksOf(note, loadWritingNotes()));
-  }, [note]);
+  const met = useMemo(() => tallyMarks(marksOf(note, loadWritingNotes())), [note]);
   const parts = useMemo(() => changedWords(note.text, note.fixed), [note]);
-  const when = useMemo(() => (checked ? previews(state, item.id, checkedAt) : null), [checked, state, item.id, checkedAt]);
+  const options = useMemo(() => (checked ? gradeOptions(state, item.id, checkedAt, ctx) : []), [checked, state, item.id, checkedAt, ctx]);
+  const written = draft.trim() !== '';
+  const changed = plain(draft) !== plain(note.text);
+  const same = plain(draft) === plain(note.fixed);
+  // sent back as it was: that is a miss; otherwise only the learner knows whether they fixed the right words
+  const suggested: Grade = changed ? 'good' : 'again';
 
   useEffect(() => {
-    if (mine) nextRef.current?.focus({ preventScroll: true });
-    else if (checked) goodRef.current?.focus({ preventScroll: true });
-    else if (window.matchMedia?.('(pointer: fine)').matches) fieldRef.current?.focus({ preventScroll: true });
-  }, [checked, mine]);
+    if (checked) {
+      answerRef.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    } else if (window.matchMedia?.('(pointer: fine)').matches) {
+      const el = fieldRef.current;
+      el?.focus({ preventScroll: true });
+      el?.setSelectionRange(el.value.length, el.value.length);
+    } else askRef.current?.focus({ preventScroll: true });
+  }, [checked]);
 
   const check = useCallback(() => {
-    if (checked || !draft.trim()) return;
+    if (checked || !written) return;
     setCheckedAt(Date.now());
-  }, [checked, draft]);
+  }, [checked, written]);
 
   const choose = useCallback(
     (g: Grade) => {
-      if (mine || doneRef.current) return;
+      if (doneRef.current) return;
       doneRef.current = true;
-      gradedAtRef.current = Date.now();
-      setMine(g);
-      if (graded) return; // a second pass at this position is practice only
-      const res = recordReview(item.id, g, { ctx, enrol: true });
-      onGraded({ grade: g, correct: g !== 'again', current: res.current });
-    },
-    [mine, graded, item.id, onGraded, ctx],
-  );
-
-  // The shared practice keys: hint = "Gợi ý" (what kind of mistake); skip = "Tiếp" once graded.
-  useShortcuts({
-    hint: () => (checked ? false : setHint(true)),
-    skip: () => {
-      if (!mine) return false;
-      if (Date.now() - gradedAtRef.current < NEXT_GUARD_MS) return;
+      if (!graded) {
+        // a second pass at this position is practice only
+        const res = recordReview(item.id, g, { ctx, enrol: true });
+        onGraded({ grade: g, correct: g !== 'again', current: res.current });
+      }
       onNext();
     },
-  });
+    [graded, item.id, onGraded, onNext, ctx],
+  );
 
-  // 1–4 tự chấm (after checking; not while typing)
+  // The shared practice keys: hint = "Gợi ý" (what kind of mistake); skip = the next card once checked, with the
+  // suggested grade (as Enter).
+  useShortcuts({
+    hint: () => (checked || cats.length === 0 ? false : setHint(true)),
+    skip: () => {
+      if (!checked) return false;
+      if (!tooSoonAfterCheck(checkedAt, Date.now())) choose(suggested);
+    },
+  });
+  const hintAria = useShortcutAria('hint');
+  useEnter(checked, checkedAt, () => choose(suggested));
+
+  // 1–4 tự chấm (after checking)
   useEffect(() => {
-    if (!checked || mine) return;
+    if (!checked) return;
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target;
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if (t instanceof Element && t.closest('[data-popover], nav, [role="dialog"], [role="menu"]')) return;
+      if (ignoreKey(e)) return;
       const i = ['1', '2', '3', '4'].indexOf(e.key);
-      if (i >= 0) {
-        e.preventDefault();
-        choose(GRADES[i]);
-      }
+      if (i < 0) return;
+      e.preventDefault();
+      choose(GRADES[i]);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [checked, mine, choose]);
+  }, [checked, choose]);
 
   const dismiss = () => {
     dismissWritingNote(note.id);
     onSkip();
   };
 
-  return (
-    <article className="card rev-write" aria-label="Viết lại câu của bạn">
-      <p className="rev-write-from meta">{to ? (note.said ? tl`Bạn đã nói với ${to}:` : tl`Bạn đã nhắn cho ${to}:`) : 'Bạn đã nhắn:'}</p>
-      <blockquote className="rev-write-orig" lang="en">
-        {note.text}
-      </blockquote>
-      <label className="rev-write-label" htmlFor={`rev-write-${note.id}`}>
-        Viết lại cho đúng và tự nhiên hơn
-      </label>
-      <textarea
-        id={`rev-write-${note.id}`}
-        ref={fieldRef}
-        className="textarea rev-write-field"
-        lang="en"
-       
-        rows={2}
-        maxLength={MESSAGE_MAX}
-        value={draft}
-        readOnly={checked}
-        spellCheck={false}
-        autoCapitalize="sentences"
-        onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            check();
-          }
-        }}
-      />
-      {!checked && (
-        <div className="rev-write-actions">
-          {cats.length > 0 && !hint && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setHint(true)}>
-              <Icon icon={Lightbulb} size={15} />
-              Gợi ý
-            </button>
-          )}
+  const from = to ? (note.said ? tl`Bạn đã nói với ${to}:` : tl`Bạn đã nhắn cho ${to}:`) : 'Bạn đã nhắn:';
+
+  if (!checked) {
+    return (
+      <div className="rev-item">
+        <SessionBody mid>
+          {lead && <p className="sess-lab">{lead}</p>}
+          <h2 className="sess-ask rev-ask" ref={askRef} tabIndex={-1}>
+            Viết lại cho đúng và tự nhiên hơn
+          </h2>
+          <p className="sess-lab rev-write-from">{from}</p>
+          <AnswerField inputRef={fieldRef} value={draft} onChange={setDraft} onSubmit={check} rows={2} placeholder="Viết lại câu của bạn" maxLength={MESSAGE_MAX} />
           {hint && (
-            <p className="rev-write-hint meta">
+            <p className="rev-line" role="status">
               {tl`Chỗ cần sửa: ${cats.map((c) => tr(CATEGORY_LABEL[c])).join(' · ')}`}
             </p>
           )}
-          <button type="button" className="btn btn-primary btn-lg" onClick={check} disabled={!draft.trim()}>
+          <div className="sess-links">
+            {cats.length > 0 && !hint && (
+              <button type="button" className="link-btn" onClick={() => setHint(true)} aria-keyshortcuts={hintAria}>
+                <Icon icon={Lightbulb} size={18} />
+                Gợi ý
+              </button>
+            )}
+            {changed && (
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  setDraft(note.text);
+                  fieldRef.current?.focus();
+                }}
+              >
+                <Icon icon={RotateCcw} size={18} />
+                Trả lại câu cũ
+              </button>
+            )}
+          </div>
+        </SessionBody>
+        <SessionDock>
+          <button type="button" className={'btn btn-lg dock-main ' + (written ? 'btn-primary' : 'is-off')} onClick={check} aria-disabled={!written} aria-keyshortcuts="Enter">
             Kiểm tra
           </button>
-        </div>
-      )}
-      {checked && (
-        <div className="rev-write-back">
-          <div className={'callout ' + (same ? 'callout-ok' : '')} role="status">
-            <div className="rev-write-fix">
-              <p className="rev-write-fix-head">{same ? 'Giống hệt câu AI gợi ý.' : 'AI gợi ý viết thế này:'}</p>
-              <p className="rev-write-fixed" lang="en">
-                {parts.map((p, i) => (p.changed ? <strong key={i}>{p.text}</strong> : <span key={i}>{p.text}</span>))}
-              </p>
-            </div>
-          </div>
+        </SessionDock>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="rev-item"
+      onClickCapture={(e) => {
+        // "Kiểm tra" was where a grade is now: the second tap of a double tap must not grade the card unread
+        if (e.target instanceof Element && e.target.closest('.sess-grade') && clickTooSoon(checkedAt, Date.now(), e.detail)) e.stopPropagation();
+      }}
+    >
+      <SessionBody>
+        <div className="rev-answer" ref={answerRef} tabIndex={-1}>
+          <Verdict ok={same} title={same ? 'Giống hệt câu AI gợi ý.' : 'AI gợi ý viết thế này:'} />
+          <p className="say rev-fixed" lang="en">
+            {parts.map((p, i) => (p.changed ? <mark key={i}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
+          </p>
+          {!same && <p className="meta rev-line">{changed ? tl`Bạn viết: “${draft.trim()}”` : 'Bạn chưa sửa gì.'}</p>}
           {note.mistakes.length > 0 && (
-            <ul className="rev-write-list">
+            <ul className="sess-part rev-fixes">
               {note.mistakes.map((m, i) => (
                 <li key={i}>
-                  <span className="rev-write-pair" lang="en">
-                    <s>{m.wrong}</s> → <b>{m.right}</b>
+                  <span className="rev-fix" lang="en">
+                    {/* a suggestion is not a mistake: nothing is struck out */}
+                    {m.kind === 'error' ? <s>{m.wrong}</s> : <span className="rev-fix-was">{m.wrong}</span>}
+                    <Icon icon={ArrowRight} size={16} />
+                    <b>{m.right}</b>
                   </span>
-                  {m.why && (
-                    <span className="rev-write-why">
-                      {m.why}
-                    </span>
-                  )}
+                  {m.why && <span className="rev-fix-why">{m.why}</span>}
                 </li>
               ))}
             </ul>
           )}
-          {met.ok + met.seen + met.again > 0 && <p className="rev-write-note meta">{metText(met)}</p>}
-          <p className="rev-write-note meta">AI phát hiện, có thể sai: câu gợi ý là một cách nói hay, không phải cách duy nhất.</p>
-          {!mine ? (
-            <div className="drill-grade-wrap">
-              <p className="drill-grade-hint">Bạn sửa được những chỗ đó chưa?</p>
-              <div className="drill-grades" role="group" aria-label="Tự chấm">
-                {GRADES.map((g, i) => (
-                  <button
-                    key={g}
-                    ref={g === 'good' ? goodRef : undefined}
-                    type="button"
-                    className={`drill-grade is-${g}`}
-                    onClick={() => choose(g)}
-                    aria-label={`${tr(GRADE_LABEL[g])}${when ? tl`, gặp lại sau ${when[g]}` : ''}`}
-                    aria-keyshortcuts={String(i + 1)}
-                  >
-                    <OptionKey n={i + 1} />
-                    <span className="drill-grade-label">{GRADE_LABEL[g]}</span>
-                    {when && <span className="drill-grade-when">{when[g]}</span>}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="btn btn-ghost btn-sm rev-write-dismiss" onClick={dismiss}>
-                AI sai, bỏ lỗi này
-              </button>
-            </div>
-          ) : (
-            <div className="rev-word-done">
-              <span className="meta">Bạn tự chấm: {GRADE_LABEL[mine]}</span>
-              <button ref={nextRef} type="button" className="btn btn-primary btn-lg" onClick={onNext}>
-                Tiếp
-                <Icon icon={ArrowRight} size={17} />
-              </button>
-            </div>
-          )}
+          {met.ok + met.seen + met.again > 0 && <p className="meta rev-line">{metText(met)}</p>}
+          <p className="meta rev-line">AI phát hiện, có thể sai: câu gợi ý là một cách nói hay, không phải cách duy nhất.</p>
+          <div className="sess-links">
+            <button type="button" className="link-btn" onClick={dismiss}>
+              <Icon icon={Eraser} size={18} />
+              AI sai, bỏ lỗi này
+            </button>
+          </div>
         </div>
-      )}
-    </article>
+      </SessionBody>
+      <SessionDock
+        under={
+          <SelfGrade
+            question={
+              <>
+                Bạn sửa được chưa? <span className="muted">Bấm là sang câu sau.</span>
+              </>
+            }
+            options={options}
+            suggested={GRADES.indexOf(suggested)}
+            onGrade={(i) => choose(GRADES[i])}
+          />
+        }
+      />
+    </div>
   );
 }

@@ -1,32 +1,19 @@
-import { useMemo, useState } from 'react';
-import {
-  BookOpen,
-  Check,
-  ChevronRight,
-  ClipboardCheck,
-  Flame,
-  Headphones,
-  History,
-  Hourglass,
-  Layers,
-  MessageCircle,
-  Mic,
-  PencilLine,
-  Target,
-  Trophy,
-  type LucideIcon,
-} from 'lucide-react';
-import { Icon, RouteTile } from '../../components/Icon';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Check, ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
+import AccountBox from '../../components/AccountBox';
+import BigSentence from '../../components/BigSentence';
+import { exampleResult } from '../../components/exampleResult';
+import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
-import { PhDot } from '../../components/PhTag';
 import PlayButton from '../../components/PlayButton';
 import { checkupDue, useCheckups } from '../../core/benchmark';
 import { CATEGORY_LABEL, writingInsight, writingTip, type WritingTip } from '../../core/chat/notes';
 import { useWritingNotes } from '../../core/chat/store';
-import { checkupPlan, dailyPlan, listeningLine, todayProgress, weakestRate, type CheckupPlanItem, type PlanItem } from '../../core/goals';
+import { decode } from '../../core/decoder';
+import { checkupPlan, dailyPlan, listeningLine, todayProgress, weakestRate, type PlanItem } from '../../core/goals';
 import { listeningToday, timerElapsedMs, timerStatus, useListeningEntries, useListeningTimer } from '../../core/listening';
 import { loadLessonProgress, sortLessons, type LessonMeta } from '../../core/lessons';
-import { hrefFor, navigate, ROUTES, type RouteId } from '../../core/nav';
+import { hrefFor, navigate } from '../../core/nav';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import { CONNECTED_TITLE, connectedText } from '../../core/playback';
 import { useReview } from '../../core/review';
@@ -41,30 +28,19 @@ import { COURSES } from '../../data/courses';
 import { LESSONS } from '../../data/lessons';
 import { SENTENCES } from '../../data/sentences';
 import { drillSummary } from '../drill/summary';
-import { useLiveStats, useNow } from './hooks';
 import { useClock } from '../listening/useClock';
-import { formatDateVi, greeting, listenRowText, parseOnboarding, pickOfTheDay, splitPlan, streakLabel } from './homeModel';
+import HomeRow from './HomeRow';
+import { useLiveStats, useNow } from './hooks';
+import { formatDateVi, greeting, jobText, listenRowText, parseOnboarding, pickOfTheDay, planText, splitPlan, todayLine } from './homeModel';
 import Onboarding from './Onboarding';
 import RealListenRow from './RealListenRow';
+import faces from './faces.webp';
 import './home.css';
 import { tl, tr } from '../../i18n';
 
-const PLAN_ICON: Record<PlanItem['id'], LucideIcon> = {
-  review: History,
-  later: Hourglass,
-  lesson: BookOpen,
-  drill: Layers,
-  dictation: PencilLine,
-  focus: Target,
-  shadowing: Mic,
-};
-
-/** Rows shown before "Xem thêm". */
-const PLAN_VISIBLE = 2;
-
-/** Phones only: the routes that are not in the bottom tab bar (desktop has the sidebar). The town first: it was only
- * in the ☰ menu. */
-const MORE_ROUTES: RouteId[] = ['town', 'pairs', 'drill', 'shadowing', 'media', 'decoder'];
+/** It is printed in big type: a sentence of fourteen words took five lines and half of a phone. */
+const DAILY_MAX_CHARS = 48;
+const DAILY_SENTENCES = (Array.isArray(SENTENCES) ? SENTENCES : []).filter((s) => s.text.length <= DAILY_MAX_CHARS);
 
 /** Every lesson of every course: by course, then order within the course. */
 function sortedLessons(): LessonMeta[] {
@@ -79,170 +55,96 @@ function safeDrillSummary(now: number, heldBack: boolean) {
   }
 }
 
-/**
- * One muted line under the title. The "Học N cụm từ mới" item needs none (its detail only lists examples), and
- * counts that are still zero ("0/10 bài đã xong", "(0/5)") are dropped: nothing to show before the learner starts.
- */
-function planDetail(it: PlanItem): string | null {
-  if (it.id === 'drill' && !it.done) return null;
-  const text = (it.detail || '')
-    .split(' · ')
-    .filter((part) => !/^0\/\d+/.test(part))
-    .join(' · ')
-    .replace(/\s*\(0\/\d+\)/g, '');
-  return text || null;
-}
+// ───────────────────────── The one job ─────────────────────────
 
-// ───────────────────────── Sections ─────────────────────────
-
-function TodayCard({
-  items,
-  attempts,
-  goal,
-  softFirst,
-  checkup,
-  writing,
-  now,
-}: {
-  items: PlanItem[];
-  attempts: number;
-  goal: number;
-  /** The intro card owns the page's primary action: the first row's button is soft meanwhile. */
-  softFirst: boolean;
-  /** Optional "Kiểm tra định kỳ" row: after the plan rows, never the primary, not counted in x/y. */
-  checkup: CheckupPlanItem | null;
-  /** Optional "Lỗi viết hay gặp" row from the chats (AI-noticed, core/chat/notes writingTip): like the checkup row. */
-  writing: WritingTip | null;
-  now: number;
-}) {
-  const [showAll, setShowAll] = useState(false);
-  const { open: unfinished, done } = splitPlan(items);
-  // The back-pressure item is a fact, not something to do: a line under the rows, never a row that looks like a task.
-  const open = unfinished.filter((it) => !it.muted);
-  const note = unfinished.find((it) => it.muted);
-  const firstId = open[0]?.id;
-  const shown = showAll ? open : open.slice(0, PLAN_VISIBLE);
-  // The optional checkup row never pushes a real plan item behind "Xem thêm": while plan rows are hidden it is
-  // hidden with them (and counted in "Xem thêm N việc").
-  const planHidden = open.length - shown.length;
-  const showCheckup = !!checkup && planHidden === 0;
-  const showWriting = !!writing && planHidden === 0;
-  const hidden = planHidden + (checkup && !showCheckup ? 1 : 0) + (writing && !showWriting ? 1 : 0);
-  const pct = goal > 0 ? Math.min(100, Math.round((attempts / goal) * 100)) : 0;
+/** What to do now, in big type, with the page's one honey button. */
+function Job({ title, name, lines, cta, href }: { title: string; name?: string | null; lines: readonly (string | null | undefined)[]; cta: string; href: string }) {
   return (
-    <section className="card home-today" aria-labelledby="home-today-h">
-      <div className="home-today-head">
-        <h2 id="home-today-h">Hôm nay</h2>
-        <span className="meta">{attempts > 0 ? tl`${attempts}/${goal} lượt` : tl`Mục tiêu ${goal} lượt`}</span>
+    <section className="home-job" aria-labelledby="home-job-h">
+      <div className="home-job-text">
+        <h2 id="home-job-h" className="home-job-title">
+          {title}
+        </h2>
+        {name && <p className="home-job-name">{name}</p>}
+        {lines.map((line, i) => line && <p key={i} className={i === 0 ? 'home-job-line' : 'home-job-note'}>{line}</p>)}
       </div>
-      {attempts > 0 && (
-        <div
-          className={'progress home-today-bar' + (attempts >= goal ? ' is-done' : '')}
-          role="progressbar"
-          aria-label="Mục tiêu hôm nay"
-          aria-valuemin={0}
-          aria-valuemax={goal}
-          aria-valuenow={Math.min(attempts, goal)}
-        >
-          <span style={{ width: `${pct}%` }} />
-        </div>
-      )}
-      {open.length > 0 && (
-        <ol className="home-plan-list">
-          {shown.map((it) => {
-            const isFirst = it.id === firstId;
-            const detail = planDetail(it);
-            return (
-              <li key={it.id}>
-                <a
-                  className={'home-plan-item' + (isFirst ? ' is-next' : '')}
-                  href={hrefFor(it.route, it.params)}
-                >
-                  <span className="home-plan-lead" aria-hidden="true">
-                    <Icon icon={PLAN_ICON[it.id]} size={18} />
-                  </span>
-                  <span className="home-plan-text">
-                    <span className="home-plan-title">{it.title}</span>
-                    {detail && <span className="home-plan-detail">{detail}</span>}
-                  </span>
-                  {isFirst ? (
-                    <span className={'btn btn-sm home-plan-cta ' + (softFirst ? 'btn-soft' : 'btn-primary')} aria-hidden="true">
-                      Bắt đầu
-                    </span>
-                  ) : (
-                    <Icon icon={ChevronRight} size={18} className="home-plan-go" />
-                  )}
-                </a>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {note && (
-        <a className="meta home-plan-note" href={hrefFor(note.route, note.params)}>
-          {note.detail}
-          <Icon icon={ChevronRight} size={16} />
-        </a>
-      )}
-      {(hidden > 0 || done.length > 0) && (
-        <div className="home-today-foot">
-          {done.length > 0 && (
-            <span className="meta home-plan-done">
-              <Icon icon={Check} size={16} />
-              {open.length === 0 && !note ? 'Đã xong mọi việc hôm nay' : tl`${done.length} việc đã xong`}
-            </span>
-          )}
-          {hidden > 0 && (
-            <button type="button" className="btn btn-ghost btn-sm home-plan-more" onClick={() => setShowAll(true)}>
-              {tl`Xem thêm ${hidden} việc`}
-            </button>
-          )}
-        </div>
-      )}
-      <div className="home-extras">
-        {checkup && showCheckup && (
-          <a className="home-plan-item home-checkup" href={hrefFor(checkup.route, checkup.params)}>
-            <span className="home-plan-lead" aria-hidden="true">
-              <Icon icon={ClipboardCheck} size={18} />
-            </span>
-            <span className="home-plan-text">
-              <span className="home-plan-title">{checkup.title}</span>
-              {checkup.detail && <span className="home-plan-detail">{checkup.detail}</span>}
-            </span>
-            <Icon icon={ChevronRight} size={18} className="home-plan-go" />
-          </a>
-        )}
-        {writing && showWriting && <WritingRow tip={writing} />}
-        <RealListenRow now={now} plain={<ListenRow now={now} />} />
-        <ChallengeRow now={now} />
-      </div>
+      <a className="btn btn-primary btn-lg home-job-go" href={href} aria-label={`${tr(cta)}: ${[tr(title), name].filter(Boolean).join(', ')}`}>
+        {cta}
+      </a>
     </section>
   );
 }
 
 /**
- * "Thử thách tuần" (docs/motivation.md §5) and what today's study gave the town (§1), on one row: the week's best
- * score when there is one, else the days left; the xu line only when today's study is worth some.
+ * The first unfinished item of the plan. The backlog ("Còn 180 mục tồn …") is a fact, not something to do: a line under
+ * the review it is about. Nothing left: never "all done" next to a backlog, that one leads to Ôn tập; else the town.
  */
-function ChallengeRow({ now }: { now: number }) {
-  const weekly = useWeekly();
-  const best = weekBest(weekly, weekOf(now));
+function PlanJob({ next, note, done }: { next: PlanItem | undefined; note: PlanItem | undefined; done: number }) {
+  if (next) {
+    const { title, name, detail } = jobText(next);
+    return <Job title={title} name={name} lines={[detail, next.id === 'review' ? note?.detail : null]} cta="Bắt đầu" href={hrefFor(next.route, next.params)} />;
+  }
+  if (note) return <Job title={tl`${done} việc đã xong`} lines={[note.detail]} cta="Ôn tập" href={hrefFor(note.route, note.params)} />;
+  return <Job title="Đã xong mọi việc hôm nay" lines={['Còn sức thì ghé thị trấn nghe người ta nói chuyện.']} cta="Vào thị trấn" href={hrefFor('town')} />;
+}
+
+// ───────────────────────── Rows ─────────────────────────
+
+/**
+ * "Nghe tiếng Anh": minutes of real listening against the goal, or the stopwatch when one runs (the shell's pill is
+ * hidden on Hôm nay, so this is the only clock here).
+ */
+function ListenRow({ now }: { now: number }) {
+  const entries = useListeningEntries();
+  const timer = useListeningTimer();
+  const { listenGoal } = useSettings();
+  const status = timer ? timerStatus(timer) : null;
+  const tick = useClock(status === 'running');
+  const line = listeningLine({
+    minutes: listeningToday(entries, now, listenGoal).minutes,
+    goal: listenGoal,
+    timer: timer && status ? { status, elapsedMs: timerElapsedMs(timer, Math.max(tick, now)) } : null,
+  });
+  if (!line.show) return null;
+  const text = listenRowText(line);
+  return (
+    <HomeRow
+      href={hrefFor(line.route)}
+      title={text.title}
+      detail={text.detail}
+      live={line.timerLabel !== null}
+      ariaLabel={[text.title, text.detail, text.action].filter((x) => x !== null).map((x) => tr(x)).join('. ')}
+    />
+  );
+}
+
+/** Leo, Emma and Sarah, side by side in one small picture (11 kB: the town's own sheets of nine faces are 100 kB each). */
+const FACES = [0, 1, 2];
+
+/** The game, and what today's study gave it (docs/motivation.md §1) once that is worth some coins. */
+function TownRow({ now }: { now: number }) {
   const study = studyToday(now);
   const xu = study.paid + study.waiting;
-  const week = best === null ? tl`8 câu khó, còn ${daysLeftInWeek(now)} ngày` : tl`Điểm cao nhất tuần này: ${best}`;
-  const town = xu > 0 ? tl`Bài học hôm nay góp ${xu} xu cho thị trấn` : null;
   return (
-    <a className="home-plan-item home-challenge" href={hrefFor('challenge')}>
-      <span className="home-plan-lead" aria-hidden="true">
-        <Icon icon={Trophy} size={18} />
-      </span>
-      <span className="home-plan-text">
-        <span className="home-plan-title">Thử thách tuần</span>
-        <span className="home-plan-detail tabular">{town ? `${week} · ${town}` : week}</span>
-      </span>
-      <Icon icon={ChevronRight} size={18} className="home-plan-go" />
-    </a>
+    <HomeRow
+      href={hrefFor('town')}
+      title="Thị trấn"
+      detail={xu > 0 ? tl`Bài học hôm nay góp ${xu} xu cho thị trấn` : 'Nghe người ta nói chuyện, kiếm xu xây nhà'}
+      end={
+        <span className="home-faces" aria-hidden="true">
+          {FACES.map((i) => (
+            <span key={i} className="home-face" style={{ backgroundImage: `url(${faces})`, backgroundPosition: `${i * 50}% 0` }} />
+          ))}
+        </span>
+      }
+    />
   );
+}
+
+/** "Thử thách tuần" (docs/motivation.md §5): the week's best score when there is one, else the days left. */
+function ChallengeRow({ now }: { now: number }) {
+  const best = weekBest(useWeekly(), weekOf(now));
+  return <HomeRow href={hrefFor('challenge')} title="Thử thách tuần" detail={best === null ? tl`8 câu khó, còn ${daysLeftInWeek(now)} ngày` : tl`Điểm cao nhất tuần này: ${best}`} />;
 }
 
 /**
@@ -251,134 +153,85 @@ function ChallengeRow({ now }: { now: number }) {
  * the AI's reading.
  */
 function WritingRow({ tip }: { tip: WritingTip }) {
-  const label = tr(CATEGORY_LABEL[tip.cat]);
-  const href = tip.help ? hrefFor(tip.help.route, tip.help.params) : hrefFor('review', { view: 'game' });
-  const detail = tip.help ? tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Xem bài ${tr(tip.help.title)}` : tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Viết lại trong Câu trong game`;
   return (
-    <a className="home-plan-item home-writing" href={href}>
-      <span className="home-plan-lead" aria-hidden="true">
-        <Icon icon={MessageCircle} size={18} />
-      </span>
-      <span className="home-plan-text">
-        <span className="home-plan-title">{tl`Lỗi viết hay gặp: ${label}`}</span>
-        <span className="home-plan-detail">{detail}</span>
-      </span>
-      <Icon icon={ChevronRight} size={18} className="home-plan-go" />
-    </a>
+    <HomeRow
+      href={tip.help ? hrefFor(tip.help.route, tip.help.params) : hrefFor('review', { view: 'game' })}
+      title={tl`Lỗi viết hay gặp: ${tr(CATEGORY_LABEL[tip.cat])}`}
+      detail={tip.help ? tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Xem bài ${tr(tip.help.title)}` : tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Viết lại trong Câu trong game`}
+    />
   );
 }
 
-/**
- * "Nghe tiếng Anh": one compact row at the bottom of the plan card (real-listening minutes vs the listenGoal
- * setting, the stopwatch when one runs). A whole-row link with a chevron like the plan rows: never a button,
- * never the page's primary. The shell pill is hidden on Hôm nay, so this is the only clock here.
- */
-function ListenRow({ now }: { now: number }) {
-  const entries = useListeningEntries();
-  const timer = useListeningTimer();
-  const { listenGoal } = useSettings();
-  const status = timer ? timerStatus(timer) : null;
-  const tick = useClock(status === 'running');
-  const today = listeningToday(entries, now, listenGoal);
-  const line = listeningLine({
-    minutes: today.minutes,
-    goal: listenGoal,
-    timer: timer && status ? { status, elapsedMs: timerElapsedMs(timer, Math.max(tick, now)) } : null,
-  });
-  if (!line.show) return null;
-  const text = listenRowText(line);
+/** Everything that is not the job: closed, with how many it holds. `note`: the backlog line when the job is not the review. */
+function MoreRows({ rows, note, done }: { rows: readonly { key: string; row: ReactNode }[]; note: PlanItem | undefined; done: number }) {
+  const [open, setOpen] = useState(false);
   return (
-    <a className="home-plan-item home-listen" href={hrefFor(line.route)} aria-label={`${tr(text.title)}. ${tr(text.detail ?? '')} ${tr(text.action)}`.replace(/\s+/g, ' ').trim()}>
-      <span className="home-plan-lead" aria-hidden="true">
-        <Icon icon={line.done ? Check : Headphones} size={18} />
-      </span>
-      <span className="home-plan-text">
-        <span className="home-plan-title">{text.title}</span>
-        {text.detail && <span className="home-plan-detail tabular">{text.detail}</span>}
-      </span>
-      <Icon icon={ChevronRight} size={18} className="home-plan-go" />
-    </a>
-  );
-}
-
-function WeakestCard({ stats }: { stats: ReturnType<typeof useLiveStats> }) {
-  const weak = weakestRate(stats, 3);
-  if (!weak) return null;
-  const info = PHENOMENON_INFO[weak.phenomenon];
-  return (
-    <section className="card home-weak" aria-labelledby="home-weak-h">
-      <h2 id="home-weak-h" className="home-weak-title">
-        <PhDot p={weak.phenomenon} />
-        Điểm yếu nhất: {info.label}
-      </h2>
-      <p className="meta home-weak-line">
-        {tl`Nghe sót ${weak.missed}/${weak.seen} lần gặp`}
-      </p>
-      <p className="home-weak-example">
-        <span lang="en">{info.example.written}</span>
-        <span className="respell-sep" aria-hidden="true">
-          →
-        </span>
-        <span className="sr-only"> nghe như </span>
-        <span className="respell" lang="en">
-          {info.example.spoken}
-        </span>
-      </p>
-      <div className="home-card-foot">
-        <a className="btn btn-soft btn-sm" href={hrefFor('pairs', { focus: weak.phenomenon })}>
-          Luyện ngay
-        </a>
+    <>
+      <div className={'home-more' + (open ? ' is-open' : '')}>
+        <button type="button" className="link-btn home-more-btn" aria-expanded={open} aria-controls="home-more-rows" onClick={() => setOpen(!open)}>
+          {open ? 'Thu gọn' : tl`Xem thêm ${rows.length} việc`}
+          <Icon icon={open ? ChevronUp : ChevronDown} size={18} />
+        </button>
+        {done > 0 && (
+          <span className="home-more-done">
+            <Icon icon={Check} size={16} />
+            {tl`${done} việc đã xong`}
+          </span>
+        )}
       </div>
-    </section>
+      <div id="home-more-rows" hidden={!open}>
+        {open && (
+          <>
+            <ul className="list-rows">
+              {rows.map((r) => (
+                <li key={r.key}>{r.row}</li>
+              ))}
+            </ul>
+            {note && (
+              <a className="link-btn is-muted home-backnote" href={hrefFor(note.route, note.params)}>
+                {note.detail}
+                <Icon icon={ChevronRight} size={16} />
+              </a>
+            )}
+          </>
+        )}
+      </div>
+    </>
   );
 }
+
+// ───────────────────────── Beside it ─────────────────────────
 
 function SentenceOfDay({ sentence }: { sentence: Sentence }) {
+  const result = useMemo(() => decode(sentence.text), [sentence]);
   return (
-    <section className="card home-sod" aria-labelledby="home-sod-h">
-      <h2 id="home-sod-h" className="home-sod-h">
-        Câu của ngày
-      </h2>
-      <p className="home-sod-text" lang="en">
-        {sentence.text}
-      </p>
-      {sentence.vi && <p className="home-sod-vi">{sentence.vi}</p>}
-      <div className="home-card-foot">
-        <PlayButton text={connectedText(sentence.text, null, sentence.say)} mode="connected" label="Nghe" variant="soft" size="sm" title={CONNECTED_TITLE} />
-        <a className="btn btn-ghost btn-sm home-sod-link" href={hrefFor('decoder', { text: sentence.text })}>
+    <section className="home-daily" aria-labelledby="home-daily-h">
+      <h2 id="home-daily-h">Câu của ngày</h2>
+      {/* an authored `say` reads differently from the groups said one by one: then only "Nghe" speaks */}
+      <BigSentence size="sm" result={result} tapToHear={!sentence.say} className="home-say" />
+      {sentence.vi && <p className="home-gloss">{sentence.vi}</p>}
+      <div className="home-listen">
+        <PlayButton text={connectedText(sentence.text, null, sentence.say)} mode="connected" label="Nghe" title={CONNECTED_TITLE} />
+        <a className="link-btn" href={hrefFor('decoder', { text: sentence.text })}>
           Luyện câu này
-          <Icon icon={ChevronRight} size={16} />
         </a>
       </div>
     </section>
   );
 }
 
-/** Phones: a compact list of the routes the bottom tab bar does not carry. Hidden at ≥ 900px (sidebar). */
-function MoreRoutes() {
+/** Desktop only: on a phone the same thing is a row of the plan ("Luyện điểm yếu: …"). */
+function Weakest({ stats }: { stats: ReturnType<typeof useLiveStats> }) {
+  const weak = weakestRate(stats, 3);
+  if (!weak) return null;
   return (
-    <section aria-labelledby="home-more-h" className="home-more">
-      <h2 id="home-more-h" className="section-title">
-        Luyện thêm
-      </h2>
-      <ul className="list-rows home-more-grid">
-        {MORE_ROUTES.map((id) => {
-          const r = ROUTES.find((x) => x.id === id);
-          if (!r) return null;
-          return (
-            <li key={id}>
-              <a className="list-row home-more-row" href={hrefFor(id)}>
-                <RouteTile id={id} size="sm" />
-                <span className="list-row-body">
-                  <span className="list-row-title">
-                    <span className="list-row-text">{r.label}</span>
-                  </span>
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+    <section className="home-weak" aria-labelledby="home-weak-h">
+      <h2 id="home-weak-h">{tl`Yếu nhất: ${PHENOMENON_INFO[weak.phenomenon].label}`}</h2>
+      <p className="home-gloss tabular">{tl`Nghe sót ${weak.missed}/${weak.seen} lần gặp`}</p>
+      <BigSentence size="sm" result={exampleResult(weak.phenomenon)} tapToHear={false} className="home-say" />
+      <a className="btn" href={hrefFor('pairs', { focus: weak.phenomenon })}>
+        Luyện ngay
+      </a>
     </section>
   );
 }
@@ -388,21 +241,23 @@ function MoreRoutes() {
 export default function HomePage() {
   const stats = useLiveStats();
   const now = useNow();
-  const { dailyGoal } = useSettings();
+  const { dailyGoal, listenGoal } = useSettings();
   const { summary: review } = useReview();
   const checkups = useCheckups();
+  const entries = useListeningEntries();
+  const timer = useListeningTimer();
   const writingNotes = useWritingNotes();
   const writing = useMemo(() => writingTip(writingInsight(writingNotes, now)), [writingNotes, now]);
   const [onboarded, setOnboarded] = useState(() => parseOnboarding(loadJSON<unknown>(KEYS.onboarding, null)).done);
 
   const lessons = useMemo(() => sortedLessons(), []);
-  const sentence = useMemo(() => pickOfTheDay(Array.isArray(SENTENCES) ? SENTENCES : [], now), [now]);
+  const sentence = useMemo(() => pickOfTheDay(DAILY_SENTENCES, now), [now]);
   // Cheap reads from storage; recomputed whenever stats or the clock change.
   const drill = safeDrillSummary(now, review.heldBack > 0);
   const lessonProgress = loadLessonProgress();
 
-  const progress = todayProgress(stats, now, dailyGoal);
-  const streak = currentStreak(Array.isArray(stats.activeDays) ? stats.activeDays : [], now);
+  const activeDays = Array.isArray(stats.activeDays) ? stats.activeDays : [];
+  const { attempts, goal } = todayProgress(stats, now, dailyGoal);
   const plan = dailyPlan({
     now,
     stats,
@@ -419,57 +274,93 @@ export default function HomePage() {
       deferred: review.deferred,
     },
   });
+  const { open: unfinished, done } = splitPlan(plan);
+  const note = unfinished.find((it) => it.muted);
+  const open = unfinished.filter((it) => !it.muted);
+  const checkup = checkupPlan(checkupDue(checkups, now, onboarded));
+
+  // somebody who has not practised or listened yet: no numbers, and the listening goal waits under "Xem thêm"
+  const started = activeDays.length > 0 || entries.length > 0 || Object.keys(lessonProgress).length > 0;
+  const listenFirst = started || timer !== null;
+  const today = todayLine({ attempts, goal, streak: currentStreak(activeDays, now), started });
 
   const finishOnboarding = () => {
     saveJSON(KEYS.onboarding, { done: true, at: Date.now() });
     setOnboarded(true);
   };
+  // "Bỏ qua" disappears with the introduction: the keyboard goes on to the job that takes its place
+  const mainCol = useRef<HTMLDivElement>(null);
+  const skipped = useRef(false);
+  useEffect(() => {
+    if (!skipped.current) return;
+    skipped.current = false;
+    mainCol.current?.querySelector('a')?.focus({ preventScroll: true });
+  }, [onboarded]);
 
-  const hour = new Date(now).getHours();
+  // while the introduction is in the job's place, its button opens lesson 1: the plan's own row for it would be a second one
+  const others = onboarded ? open.slice(1) : open.filter((it) => !(it.id === 'lesson' && it.params?.id === lessons[0]?.id));
+  const more: { key: string; row: ReactNode }[] = others.map((it) => ({ key: it.id, row: <HomeRow href={hrefFor(it.route, it.params)} {...planText(it)} /> }));
+  if (!listenFirst && listenGoal > 0) more.push({ key: 'listen', row: <ListenRow now={now} /> });
+  if (writing) more.push({ key: 'writing', row: <WritingRow tip={writing} /> });
+  more.push({ key: 'challenge', row: <ChallengeRow now={now} /> });
+  // never the job, however overdue: an optional measurement (docs/progress-report.md §3)
+  if (checkup) more.push({ key: 'checkup', row: <HomeRow href={hrefFor(checkup.route, checkup.params)} {...planText(checkup)} /> });
+
+  // the job is already the town once the plan is done
+  const townIsJob = onboarded && open.length === 0 && !note;
 
   return (
     <div className="stack-lg page-browse home">
       <PageHeader
         className="page-head-inline"
-        title={`${tr(greeting(hour))}!`}
-        subtitle={formatDateVi(now)}
+        title={<span className="home-hello">{`${tr(greeting(new Date(now).getHours()))}!`}</span>}
+        subtitle={
+          <span className={'home-day tabular' + (today ? ' has-today' : '')}>
+            <span className="home-date">{formatDateVi(now)}</span>
+            {today && <span>{today}</span>}
+          </span>
+        }
+        // phones: whether you are signed in is said on the first page, not only inside the menu (the sidebar has its own)
         actions={
-          streak > 0 ? (
-            <span className="home-streak">
-              <Icon icon={Flame} size={16} />
-              {streakLabel(streak)}
-            </span>
-          ) : undefined
+          <span className="home-acct">
+            <AccountBox variant="chip" />
+          </span>
         }
       />
 
-      {!onboarded && (
-        <Onboarding
-          hasLessons={lessons.length > 0}
-          onSkip={finishOnboarding}
-          onStart={() => {
-            finishOnboarding();
-            navigate('lessons', { id: lessons[0]?.id });
-          }}
-        />
-      )}
-
-      <TodayCard
-        items={plan}
-        attempts={progress.attempts}
-        goal={progress.goal}
-        softFirst={!onboarded}
-        checkup={checkupPlan(checkupDue(checkups, now, onboarded))}
-        writing={writing}
-        now={now}
-      />
-
-      <div className="home-mid">
-        {sentence && <SentenceOfDay sentence={sentence} />}
-        <WeakestCard stats={stats} />
+      <div className="home-cols">
+        <div ref={mainCol} className="home-main">
+          {onboarded ? (
+            <PlanJob next={open[0]} note={note} done={done.length} />
+          ) : (
+            <Onboarding
+              hasLessons={lessons.length > 0}
+              onSkip={() => {
+                skipped.current = true;
+                finishOnboarding();
+              }}
+              onStart={() => {
+                finishOnboarding();
+                navigate('lessons', { id: lessons[0]?.id });
+              }}
+            />
+          )}
+          <ul className="list-rows home-rows">
+            {listenFirst && <RealListenRow now={now} plain={<ListenRow now={now} />} />}
+            {!townIsJob && (
+              <li>
+                <TownRow now={now} />
+              </li>
+            )}
+          </ul>
+          {/* the very first screen has one thing to do; the rest of the plan comes with "Bỏ qua" or after the lesson */}
+          {(onboarded || started) && <MoreRows rows={more} note={onboarded && open[0]?.id === 'review' ? undefined : note} done={open.length > 0 ? done.length : 0} />}
+        </div>
+        <div className="home-side">
+          {sentence && <SentenceOfDay sentence={sentence} />}
+          <Weakest stats={stats} />
+        </div>
       </div>
-
-      <MoreRoutes />
     </div>
   );
 }

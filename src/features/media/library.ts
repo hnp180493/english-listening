@@ -10,6 +10,8 @@ export type PracticeMode = 'watch' | 'dictation';
 export type Speed = 0.5 | 0.75 | 1;
 
 export const SPEEDS: readonly Speed[] = [0.5, 0.75, 1];
+/** The speed of "Chậm": one step under the chosen one (0.5× is the slowest). */
+export const slowerThan = (s: Speed): Speed => SPEEDS[Math.max(0, SPEEDS.indexOf(s) - 1)];
 /** A unit counts as done (✓) once a dictation score reaches this. */
 export const DONE_SCORE = 0.8;
 /** Refuse transcripts larger than this (bytes, UTF-8). */
@@ -257,6 +259,16 @@ export function donePercent(item: MediaItem): number {
   return Math.round((item.progress.done.length / item.units.length) * 100);
 }
 
+/** Anything done here yet: a line finished, dictated, or left behind. */
+export function isStarted(item: MediaItem): boolean {
+  return item.progress.done.length > 0 || Object.keys(item.progress.scores).length > 0 || item.progress.unitIndex > 0;
+}
+
+/** The item to go on with: the one opened last that still has a line to do (`items` sorted, newest first). */
+export function toContinue(items: readonly MediaItem[]): MediaItem | null {
+  return items.find((i) => i.units.length > 0 && i.progress.done.length < i.units.length) ?? null;
+}
+
 /** Average of the best dictation scores so far (null when none). */
 export function averageScore(item: MediaItem): number | null {
   const vals = Object.values(item.progress.scores);
@@ -315,6 +327,9 @@ export function playWindow(units: readonly MediaUnit[], index: number, lead = 0.
   const end = next ? Math.min(u.end + tail, Math.max(u.end, next.start + 0.1)) : u.end + tail;
   return { start: Math.min(start, u.start), end: Math.max(end, u.start + 0.3) };
 }
+
+/** Longer than this, a line is shown in a smaller size: captions cut by time run to thirty words and more. */
+export const LONG_LINE = 90;
 
 /** Number of words (for masked transcript lines). */
 export function wordCount(text: string): number {

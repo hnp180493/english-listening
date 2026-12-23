@@ -1,0 +1,571 @@
+/* A session (SessionScreen.tsx) and the parts every practice screen shares: bar, body, dock, verdict, answer lines,
+   choices, self-grade. The rules and the reasons: docs/design-system.md → "Phiên học". Tokens only. */
+
+.sess {
+  --kb: 0px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ───────── the bar ───────── */
+.sess-top {
+  padding-top: env(safe-area-inset-top);
+}
+.sess-top-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  max-width: 684px;
+  margin-inline: auto;
+  padding: 0 var(--pad);
+}
+.sess-exit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sess-exit:hover {
+  background: var(--key);
+  color: var(--text);
+}
+.sess-title {
+  display: none;
+}
+.sess-ticks {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+.sess-ticks > i {
+  --off: color-mix(in srgb, var(--border-strong) 45%, var(--bg));
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--off);
+}
+.sess-ticks > .is-on {
+  background: var(--text);
+}
+.sess-ticks > .is-at {
+  background: linear-gradient(90deg, var(--text) 50%, var(--off) 0);
+}
+.sess-ticks > .is-line > b {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transition: width var(--dur) var(--ease);
+}
+.sess-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.sess-count {
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ───────── the work ───────── */
+.sess-body {
+  flex: 1;
+  width: 100%;
+  max-width: 684px;
+  margin-inline: auto;
+  padding: 12px var(--pad) 24px;
+}
+/* what is asked: "Nghe và chọn câu bạn nghe được" */
+.sess-ask {
+  margin: 2px 0 14px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
+}
+.sess-lab {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+/* the Vietnamese meaning under a sentence */
+.sess-gloss {
+  margin: 8px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* a line between two parts of one screen */
+.sess-part {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+/* quiet actions as words: "Gợi ý   Bỏ qua" */
+.sess-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin-top: 8px;
+}
+@media (max-width: 599px) {
+  /* four of them after a check: two columns that line up */
+  .sess-links.is-grid {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 0 34px;
+  }
+}
+
+/* ───────── the dock ───────── */
+.sess-dock {
+  position: sticky;
+  bottom: var(--kb, 0px);
+  z-index: 5;
+  padding: 12px var(--pad) calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid light-dark(var(--border), transparent);
+  background: var(--surface);
+}
+.sess-dock-in {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.sess-dock-over {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.sess-dock-over b {
+  color: var(--text);
+}
+.sess-keys {
+  display: flex;
+  gap: 8px;
+}
+/* a listen key: the icon over its word */
+.dock-key {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-width: 66px;
+  min-height: 60px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--key);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.dock-key:hover:not(:disabled) {
+  background: var(--key-hover);
+  color: var(--text);
+}
+.dock-key:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.dock-key:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.dock-key.is-go {
+  background: linear-gradient(135deg, var(--go), var(--go-2));
+  box-shadow: var(--go-shadow);
+  color: var(--go-ink);
+  font-weight: 600;
+}
+.dock-key.is-go:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--go-hover), var(--go-hover-2));
+  color: var(--go-ink);
+}
+/* the next step fills what is left of the row */
+.dock-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  padding: 0 8px 2px;
+}
+/* not yet: nothing typed (still pressable: it says what is missing, or shows the answer) */
+.dock-main.is-off {
+  padding-bottom: 0;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  font-weight: 500;
+}
+.dock-main > svg {
+  display: none;
+}
+
+/* ───────── the verdict ───────── */
+.sess-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin-bottom: 6px;
+}
+.sess-verdict > h2 {
+  font-size: 21px;
+}
+.sess-verdict-ok {
+  align-self: center;
+  margin-right: -2px;
+  color: var(--ok);
+}
+.sess-verdict-sub,
+.sess-verdict-side {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+.sess-verdict-side {
+  margin-left: auto;
+}
+
+/* ───────── what the learner types ───────── */
+.sess-answer {
+  --line: 54px;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(var(--rows, 1) * var(--line));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1.5px), var(--border-strong) calc(var(--line) - 1.5px) var(--line)) local;
+  color: var(--text);
+  caret-color: var(--text);
+  font: inherit;
+  font-size: 29px;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: var(--line);
+}
+.sess-answer:focus {
+  background-image: repeating-linear-gradient(transparent 0 calc(var(--line) - 2px), var(--text) calc(var(--line) - 2px) var(--line));
+}
+.sess-answer::placeholder {
+  color: var(--text-muted);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  opacity: 1;
+}
+
+/* ───────── choices ───────── */
+.sess-choices {
+  display: grid;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sess-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-say-row);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.sess-choice:hover:not([aria-disabled]) {
+  background: var(--key);
+}
+.sess-choice[aria-disabled] {
+  cursor: default;
+}
+.sess-choice-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sess-choice-after {
+  font-size: 16px;
+}
+.sess-choice > svg,
+.sess-choice-mine {
+  flex: none;
+  margin-left: auto;
+}
+.sess-choice.is-right {
+  box-shadow: inset 0 0 0 2.5px var(--ok);
+}
+.sess-choice.is-right > svg {
+  color: var(--ok);
+}
+.sess-choice.is-wrong {
+  color: var(--text-muted);
+}
+.sess-choice.is-wrong s {
+  text-decoration-color: var(--bad);
+  text-decoration-thickness: 2px;
+}
+.sess-choice-mine {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+/* ───────── the learner's own grade ───────── */
+.sess-keys + .sess-grade {
+  margin-top: 12px;
+}
+.sess-grade-q {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.sess-grades {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 7px;
+}
+.sess-grade-btn {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 58px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.sess-grade-btn:hover {
+  background: var(--key);
+}
+.sess-grade-btn small {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.sess-grade-btn.btn-primary {
+  padding-bottom: 2px;
+  background: linear-gradient(135deg, var(--go), var(--go-2));
+  box-shadow: var(--go-shadow);
+  color: var(--go-ink);
+}
+.sess-grade-btn.btn-primary:hover {
+  background: linear-gradient(135deg, var(--go-hover), var(--go-hover-2));
+}
+.sess-grade-btn.btn-primary :is(small, .opt-key) {
+  color: inherit;
+}
+.sess-grade-btn .opt-key {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  line-height: 1;
+}
+
+/* ───────── the end of a round ───────── */
+.sess-done {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+.sess-fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 16px 0 0;
+}
+.sess-fig > b {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* ───────── on a desktop ───────── */
+@media (min-width: 900px) {
+  .sess {
+    --sess-col: 860px;
+  }
+  .sess.is-wide {
+    --sess-col: 1000px;
+  }
+  .sess-top-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px minmax(0, 1fr);
+    gap: 24px;
+    width: min(var(--sess-col), 100% - 80px);
+    height: 72px;
+    max-width: none;
+    padding: 0;
+  }
+  .sess-exit {
+    justify-self: start;
+    max-width: 100%;
+  }
+  .sess-title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sess-end {
+    justify-content: flex-end;
+    gap: 20px;
+  }
+  .sess-body:where(:not(.sess-embed *)) {
+    width: min(var(--sess-col), 100% - 80px);
+    max-width: none;
+    padding: 40px 0 32px;
+  }
+  .sess-body.is-mid:where(:not(.sess-embed *)) {
+    padding-top: max(56px, 16vh);
+  }
+  .sess-ask:where(:not(.sess-embed *)) {
+    font-size: 28px;
+  }
+  .sess-gloss:where(:not(.sess-embed *)) {
+    margin-top: 16px;
+    font-size: 20px;
+  }
+  .sess-part:where(:not(.sess-embed *)) {
+    margin-top: 24px;
+    padding-top: 20px;
+  }
+  .sess-links:where(:not(.sess-embed *)) {
+    gap: 0 30px;
+    margin-top: 12px;
+  }
+  .sess-dock:where(:not(.sess-embed *)) {
+    padding: 16px 0 18px;
+  }
+  .sess-dock-in:where(:not(.sess-embed *)) {
+    width: min(var(--sess-col), 100% - 80px);
+    max-width: none;
+  }
+  .sess-keys:where(:not(.sess-embed *)),
+  .sess-grades:where(:not(.sess-embed *)) {
+    gap: 12px;
+  }
+  .dock-key:where(:not(.sess-embed *)) {
+    grid-auto-flow: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 20px;
+    font-size: var(--fs-base);
+  }
+  .dock-main:where(:not(.sess-embed *)) {
+    flex: none;
+    min-width: 236px;
+    min-height: 56px;
+    margin-left: auto;
+    padding-inline: 26px;
+    gap: 12px;
+  }
+  .dock-main:where(:not(.sess-embed *)) > svg {
+    display: block;
+  }
+  .sess-verdict:where(:not(.sess-embed *)) {
+    margin-bottom: 12px;
+  }
+  .sess-verdict:where(:not(.sess-embed *)) > h2 {
+    font-size: 26px;
+  }
+  .sess-verdict-sub:where(:not(.sess-embed *)),
+  .sess-verdict-side:where(:not(.sess-embed *)) {
+    font-size: 17px;
+  }
+}
+
+/* small phones: four keys and the next step still in one row */
+@media (max-width: 380px) {
+  .sess-keys {
+    gap: 6px;
+  }
+  .dock-key {
+    min-width: 60px;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .sess-links.is-grid {
+    gap: 0 22px;
+  }
+}
+
+/* ───────── inside a panel of the game: the same parts at a phone's sizes, the panel's own width and look (the
+   desktop sizes above leave it out) ───────── */
+.sess-embed {
+  --fs-say: 27px;
+  min-width: 0;
+}
+.sess-embed .say {
+  --up: 16px;
+}
+.sess-embed .sess-body {
+  max-width: none;
+  padding: 0;
+}
+/* the dock sticks to the panel's foot: over its padding (--sheet-foot), so no line of text shows under the keys */
+.sess-embed .sess-dock {
+  bottom: calc(-1 * var(--sheet-foot, 0px));
+  margin: var(--space-4) 0 calc(-1 * var(--sheet-foot, 0px));
+  padding: 10px 0 calc(10px + var(--sheet-foot, 0px));
+  border-top: 0;
+}
+.sess-embed .sess-dock-in {
+  max-width: none;
+}
+.sess-embed .dock-key {
+  min-width: 60px;
+}

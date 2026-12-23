@@ -29,11 +29,18 @@ export interface AlignResult {
   answer: Canon;
 }
 
-// Integer costs (x2) so a typo match (1) is preferred over a substitution (2)
-// but an exact match (0) is preferred over a typo.
-const COST_TYPO = 1;
-const COST_SUB = 2;
-const COST_GAP = 2;
+export interface AlignOptions {
+  /** The rule before 2026-12-23: no word about readings that cost the same. The checkup keeps it (core/benchmark.ts). */
+  plainTies?: boolean;
+}
+
+// Integer costs, in half words (UNIT): a typo match (1) is preferred over a substitution (2), an exact match (0) over a
+// typo. Of two readings that cost the same, the one with more right words wins (each match takes 1 off, far less than a
+// UNIT): "get my new message that" for "get my message last night" is an extra "new", a wrong "that" and a missing
+// "night", never three wrong words with the right "message" struck out.
+const UNIT = 4096;
+const COST_SUB = 2 * UNIT;
+const COST_GAP = 2 * UNIT;
 
 // One target word typed as 2–3 words ("wanted", said "wan-nid", typed "want to need"; "today" typed "to day").
 const SPLIT_MAX = 3;
@@ -49,16 +56,16 @@ const letters = (w: string) => displayCanon(w).toLowerCase().replace(/[^a-z]/g, 
  * wrong word and its extra words less one, so a split beats a wrong word with extra words beside it but never a right
  * word with extra words ("want" in "want to to" stays right, the to's extra).
  */
-function splitCost(target: string, pieces: readonly string[]): number | null {
+function splitCost(target: string, pieces: readonly string[], typo: number): number | null {
   const parts = pieces.map(letters);
   if (parts.some((x) => !x)) return null;
   const run = parts.join('');
   let best: number | null = null;
   for (const t of target.split('|').map(letters)) {
     if (t.length < SPLIT_MIN_TARGET || run[0] !== t[0]) continue;
-    if (run === t) return COST_TYPO;
+    if (run === t) return typo;
     const close = 1 - editDistance(run, t) / Math.max(run.length, t.length);
-    if (close > SPLIT_MIN_CLOSENESS) best = COST_SUB + 2 * (pieces.length - 1) - 1;
+    if (close > SPLIT_MIN_CLOSENESS) best = COST_SUB + 2 * UNIT * (pieces.length - 1) - UNIT;
   }
   return best;
 }
@@ -71,7 +78,10 @@ function toTokens(x: string | readonly string[]): readonly string[] {
  * Align target vs answer. Accepts whole strings or arrays of raw tokens
  * (use the decoder's token raws for the target so indices line up with annotations).
  */
-export function align(target: string | readonly string[], answer: string | readonly string[]): AlignResult {
+export function align(target: string | readonly string[], answer: string | readonly string[], opts: AlignOptions = {}): AlignResult {
+  const bonus = opts.plainTies ? 0 : 1;
+  const COST_MATCH = -bonus;
+  const COST_TYPO = UNIT - bonus;
   const tc = canonicalize(toTokens(target));
   const ac = canonicalize(toTokens(answer));
   const T = tc.words;
@@ -80,14 +90,14 @@ export function align(target: string | readonly string[], answer: string | reado
   const n = A.length;
 
   const pairCost = (i: number, j: number): number => {
-    if (wordsEqual(T[i], A[j])) return 0;
+    if (wordsEqual(T[i], A[j])) return COST_MATCH;
     if (isTypo(T[i], A[j])) return COST_TYPO;
     return COST_SUB;
   };
-  const cost: number[][] = Array.from({ length: m }, () => new Array<number>(n).fill(-1));
+  const cost: number[][] = Array.from({ length: m }, () => new Array<number>(n).fill(NaN));
   const getCost = (i: number, j: number): number => {
     let c = cost[i][j];
-    if (c < 0) {
+    if (Number.isNaN(c)) {
       c = pairCost(i, j);
       cost[i][j] = c;
     }
@@ -95,7 +105,7 @@ export function align(target: string | readonly string[], answer: string | reado
   };
 
   // split[i][j][k]: target word i-1 typed as the k answer words ending at j-1 (k = 2..SPLIT_MAX)
-  const splitAt = (i: number, j: number, k: number): number | null => (j >= k ? splitCost(T[i - 1], A.slice(j - k, j)) : null);
+  const splitAt = (i: number, j: number, k: number): number | null => (j >= k ? splitCost(T[i - 1], A.slice(j - k, j), COST_TYPO) : null);
   const split: (number | null)[][][] = Array.from({ length: m + 1 }, (_, i) =>
     Array.from({ length: n + 1 }, (_, j) => {
       const row: (number | null)[] = [null, null];

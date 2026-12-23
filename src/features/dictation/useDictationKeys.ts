@@ -18,7 +18,7 @@ export function enterBlocked(e: Pick<KeyboardEvent, 'repeat' | 'isComposing' | '
   if (t.closest('[data-popover], [role="dialog"], [role="alertdialog"], [role="menu"], [data-no-shortcuts], .app-settings, .dict-mgr')) {
     return true;
   }
-  if (t instanceof HTMLTextAreaElement) return true;
+  if (t instanceof HTMLTextAreaElement) return !t.readOnly && !t.disabled;
   if (t instanceof HTMLInputElement) {
     // the checked answer box is read-only: Enter still means "câu tiếp"
     if (t.readOnly || t.disabled) return false;
@@ -28,6 +28,23 @@ export function enterBlocked(e: Pick<KeyboardEvent, 'repeat' | 'isComposing' | '
   }
   if (t instanceof HTMLElement && t.isContentEditable) return true;
   return !!document.querySelector('[aria-modal="true"]');
+}
+
+/** A control that keeps its own Enter: a link, a fold, the grade the learner moved to with Tab, ×. */
+const OWN_ENTER = 'a, summary, .link-btn, .sess-grades, .sess-exit';
+
+// A control that was clicked keeps the focus but not Enter: after a click on "Hỏi AI" or a fold, Enter is still
+// "Câu tiếp" (the owner's habit, 2026-12-01). Only one reached with Tab owns it.
+let clicked: Element | null = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', (e) => (clicked = e.target instanceof Element ? e.target.closest(OWN_ENTER) : null), true);
+  window.addEventListener('focusin', (e) => (clicked = clicked && e.target instanceof Node && clicked.contains(e.target) ? clicked : null), true);
+}
+
+/** True when Enter must do what the focused control says, not "câu tiếp". */
+export function ownsEnter(target: EventTarget | null): boolean {
+  const own = target instanceof Element ? target.closest(OWN_ENTER) : null;
+  return !!own && own !== clicked;
 }
 
 export function useDictationKeys(o: {
@@ -69,7 +86,7 @@ export function useDictationKeys(o: {
   useEffect(() => {
     if (!checked) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || enterBlocked(e)) return;
+      if (e.key !== 'Enter' || enterBlocked(e) || ownsEnter(e.target)) return;
       if (tooSoonAfterCheck(atRef.current.current ?? 0, Date.now())) return;
       e.preventDefault();
       e.stopPropagation();

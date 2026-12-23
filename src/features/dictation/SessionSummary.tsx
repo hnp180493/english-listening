@@ -1,7 +1,8 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
-import { ArrowRight, BookOpen, RotateCcw, Target } from 'lucide-react';
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import PhTag from '../../components/PhTag';
+import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import { SoundMap } from '../../components/SoundNotes';
 import type { SessionSummary } from '../../core/dictation/goal';
 import { hrefFor, navigate, type RouteId } from '../../core/nav';
 import { PHENOMENON_INFO } from '../../core/phenomena';
@@ -14,7 +15,7 @@ function link(e: MouseEvent<HTMLAnchorElement>, id: RouteId, params: Record<stri
   navigate(id, params);
 }
 
-/** End-of-round card shown after the session goal (10 distinct sentences) is reached. */
+/** The end of a round (10 different sentences): how many were caught on the first listen, and what to work on. */
 export default function SessionSummaryCard({
   summary,
   goal,
@@ -34,36 +35,28 @@ export default function SessionSummaryCard({
   useEffect(() => {
     headRef.current?.focus();
   }, []);
-
-  const avgPct = Math.round(summary.avg * 100);
-  const praise =
-    avgPct >= 90
-      ? 'Tai bạn bắt nối âm rất tốt!'
-      : avgPct >= 70
-        ? 'Tiến bộ rõ rệt, giữ nhịp này nhé.'
-        : avgPct >= 50
-          ? 'Ổn rồi. Tập trung vào các hiện tượng bên dưới.'
-          : 'Các câu này khó. Hãy học lại bài lý thuyết rồi quay lại.';
+  const avg = tl`Điểm trung bình ${Math.round(summary.avg * 100)}%, ${summary.perfect}/${summary.count} câu đúng hoàn toàn.`;
 
   return (
-    <section className="card dict-sum" aria-labelledby="dict-sum-title">
-      <div className="dict-sum-head">
-        <h2 id="dict-sum-title" className="dict-sum-title" ref={headRef} tabIndex={-1}>
+    <>
+      <SessionBody>
+        <h2 className="sess-done dict-sum-title" ref={headRef} tabIndex={-1}>
           {tl`Xong ${goal} câu!`}
         </h2>
-        <p className="dict-sum-sub">
-          Điểm trung bình <b>{avgPct}%</b> · {summary.perfect}/{summary.count} câu đúng hoàn toàn. {praise}
-        </p>
         {summary.heard > 0 && (
-          <p className="dict-sum-sub">
-            Nghe 1 lần là đúng: <b>{summary.once}/{summary.heard}</b> câu. Ngoài đời người ta chỉ nói một lần, nên đây là con số
-            đáng nhìn nhất.
+          <p className="sess-fig">
+            <b className="tabular">
+              {summary.once}/{summary.heard}
+            </b>
+            <span>câu nghe 1 lần là đúng</span>
           </p>
         )}
-      </div>
+        <p className="dict-sum-sub">
+          {avg}
+          {summary.heard > 0 && <> Ngoài đời người ta chỉ nói một lần, nên số trên là con số đáng nhìn nhất.</>}
+        </p>
 
-      <div className="dict-sum-missed">
-        <h3 className="dict-h3">Bạn hay nghe sót nhất</h3>
+        <h3 className="dict-sum-h">Bạn hay nghe sót nhất</h3>
         {summary.topMissed.length === 0 ? (
           <p className="muted">Không có hiện tượng nào bị sót trong phiên này. Tuyệt vời!</p>
         ) : (
@@ -71,55 +64,35 @@ export default function SessionSummaryCard({
             {summary.topMissed.map((m) => {
               const info = PHENOMENON_INFO[m.phenomenon];
               return (
-                <li key={m.phenomenon} className="panel dict-sum-row">
-                  <div className="dict-sum-row-main">
-                    {info ? <PhTag p={m.phenomenon} /> : <span>{m.phenomenon}</span>}
-                    <span className="meta">
-                      sót ở {m.missed}/{Math.max(m.seen, m.missed)} câu
-                    </span>
-                    {info?.example && (
-                      <span className="dict-sum-ex">
-                        {info.example.written}
-                        <span className="respell-sep" aria-hidden="true">
-                          →
-                        </span>
-                        <span className="respell">{info.example.spoken}</span>
-                      </span>
-                    )}
-                  </div>
-                  <div className="dict-sum-links">
-                    <a
-                      className="btn btn-ghost btn-sm"
-                      href={hrefFor('lessons', { id: m.phenomenon })}
-                      onClick={(e) => link(e, 'lessons', { id: m.phenomenon })}
-                    >
-                      <Icon icon={BookOpen} size={15} />
+                <li key={m.phenomenon} style={{ '--c': info?.color } as CSSProperties}>
+                  <b>{info?.label ?? m.phenomenon}</b>
+                  <span className="meta">{tl`sót ở ${m.missed}/${Math.max(m.seen, m.missed)} câu`}</span>
+                  {info?.example && <SoundMap a={{ original: info.example.written, spoken: info.example.spoken }} />}
+                  <span className="dict-sum-links">
+                    <a className="link-btn" href={hrefFor('lessons', { id: m.phenomenon })} onClick={(e) => link(e, 'lessons', { id: m.phenomenon })}>
                       Học bài
                     </a>
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => onFocus(m.phenomenon)}>
-                      <Icon icon={Target} size={15} />
+                    <button type="button" className="link-btn" onClick={() => onFocus(m.phenomenon)}>
                       Luyện riêng
                     </button>
-                  </div>
+                  </span>
                 </li>
               );
             })}
           </ul>
         )}
-      </div>
-
-      <div className="dict-sum-actions">
+      </SessionBody>
+      <SessionDock>
         {reviewCount > 0 && (
-          <button type="button" className="btn btn-ghost" onClick={onReview}>
-            <Icon icon={RotateCcw} size={16} />
-            Ôn {reviewCount} câu đến hạn
+          <button type="button" className="dock-key dict-sum-due" onClick={onReview}>
+            Ôn câu đến hạn
           </button>
         )}
-        <button type="button" className="btn btn-primary btn-lg" onClick={onContinue}>
+        <button type="button" className="btn btn-primary btn-lg dock-main" onClick={onContinue}>
           {tl`Luyện tiếp ${goal} câu`}
-          <Icon icon={ArrowRight} size={17} />
+          <Icon icon={ArrowRight} size={19} />
         </button>
-      </div>
-    </section>
+      </SessionDock>
+    </>
   );
 }

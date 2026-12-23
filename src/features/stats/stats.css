@@ -1,239 +1,184 @@
-/* "Tiến độ" page. Tokens only, no hard-coded colors. Built on the shared classes in src/index.css. */
+/* "Tiến độ" (Tổng quan and what Báo cáo shares with it). Tokens only. The parts lie on the page, told apart by space and
+   one line; no cards. */
 
 .stats-page {
   min-width: 0;
+  container: stats / inline-size;
 }
 
-/* ───────── Shared bits ───────── */
-.stats-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.stats-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  flex-wrap: wrap;
-}
-.stats-h2 {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-}
-.stats-h3 {
-  font-size: var(--fs-md);
-  font-weight: 600;
-}
-.stats-note {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  max-width: var(--measure);
-}
-.stats-good {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.stats-trimmed {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-.stats-trimmed .icon {
-  margin-top: 2px;
-}
-.stats-dash {
-  color: var(--text-muted);
-}
-
-/* ───────── Empty state ───────── */
-.stats-empty {
-  padding-block: var(--space-7);
-}
-
-/* ───────── KPI row: 3 tiles ───────── */
-.stats-kpis {
+/* ───────── Two independent columns where they fit, one below ───────── */
+.stats-cols {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-.stats-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-4) var(--space-5);
-}
-.stats-kpi-label {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--text-muted);
-}
-.stats-kpi-value {
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.stats-kpi-unit {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--text-muted);
-}
-.stats-kpi-hint {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-.stats-kpi .stats-progress {
-  --progress-color: var(--accent);
-  height: 6px;
-  margin: 6px 0 2px;
-}
-
-/* ───────── Ôn tập: one row ───────── */
-.stats-review {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  padding-block: var(--space-4);
-}
-.stats-review-text {
-  min-width: 0;
-}
-.stats-review-line {
-  margin: 2px 0 0;
-}
-.stats-review .btn {
-  flex: none;
-  gap: 2px;
-}
-
-/* ───────── Weak spots | heatmap ───────── */
-.stats-pair {
-  display: grid;
-  gap: var(--space-6);
+  gap: 36px;
   align-items: start;
 }
-@media (min-width: 1040px) {
-  .stats-pair {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+.stats-col {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  min-width: 0;
+}
+@container stats (min-width: 760px) {
+  .stats-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    column-gap: clamp(48px, 9cqi, 80px);
   }
 }
 
-.stats-reco {
+/* ───────── A part: a title, then its content ───────── */
+.stats-sec {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
 }
-.stats-reco-top {
+.stats-sec-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
 }
-.stats-reco-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text);
+.stats-sec > .link-btn {
+  align-self: flex-start;
 }
-.stats-reco-example {
-  margin: 0 0 var(--space-1);
-  font-size: var(--fs-md);
-  overflow-wrap: anywhere;
-}
-
-.stats-bars {
-  list-style: none;
+.stats-sub {
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
-.stats-bar-row {
-  min-width: 0;
-}
-.stats-bar-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  margin-bottom: 6px;
-  font-size: var(--fs-sm);
-}
-.stats-bar-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: 600;
-}
-.stats-bar-num {
-  font-variant-numeric: tabular-nums;
+.stats-sub > a {
   white-space: nowrap;
 }
-.stats-bar-sub {
+/* the one number of a part, its unit beside it */
+.stats-figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
   color: var(--text-muted);
 }
-.stats-bar-track {
-  height: 8px;
+.stats-figure > b {
+  color: var(--text);
+  font-size: var(--fs-3xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* ───────── The weakest sound change ───────── */
+.stats-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.stats-hero-name {
+  margin: 0;
+  font-size: var(--fs-3xl);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.stats-hero > .stats-sub {
+  font-size: var(--fs-base);
+}
+.stats-hero > .stats-hero-name + .stats-sub {
+  margin-top: var(--space-1);
+}
+.stats-hero > .stats-go ~ .stats-sub {
+  margin-top: var(--space-4);
+}
+.stats-example {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4) 40px;
+  align-self: stretch;
+  margin-top: var(--space-5);
+}
+.stats-go {
+  min-width: 230px;
+  margin-top: var(--space-5);
+}
+@container stats (max-width: 599px) {
+  .stats-example {
+    justify-content: space-between;
+  }
+  .stats-go {
+    width: 100%;
+  }
+}
+
+/* ───────── The other weak spots ───────── */
+.stats-rates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stats-rate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 3.2em 18px;
+  align-items: center;
+  gap: 9px 12px;
+  padding: 15px 0 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.stats-rate:hover {
+  color: var(--accent-hover);
+}
+.stats-rate > .icon {
+  color: var(--text-muted);
+}
+.stats-rate-count {
+  color: var(--text-muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.stats-rate-pct {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* the rate again as a length, and the line between two rows */
+.stats-rate-bar {
+  grid-column: 1 / -1;
+  height: 3px;
   border-radius: var(--radius-full);
   background: var(--track);
   overflow: hidden;
 }
-.stats-bar-fill {
+.stats-rate-bar > span {
+  display: block;
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
-  transition: width 0.4s var(--ease);
-}
-.stats-bars-more {
-  align-self: flex-start;
-  margin-left: calc(-1 * var(--space-2));
 }
 
-/* ───────── Heatmap ───────── */
-/* The grid scrolls inside its own box on very narrow screens, never the page. */
-.stats-heat-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: 4px 6px 6px 2px; /* room for the selection/focus outline */
-}
+/* ───────── 12 weeks ───────── */
 .stats-heat {
-  --stats-heat-cell: 28px;
   display: grid;
-  grid-template-columns: auto repeat(12, minmax(14px, var(--stats-heat-cell)));
-  grid-template-rows: auto repeat(7, auto);
-  gap: 4px;
-  width: max-content;
-  max-width: 100%;
+  grid-template-columns: auto repeat(12, minmax(0, 1fr));
+  gap: 5px;
+  max-width: 460px;
+  margin-top: var(--space-2);
 }
 .stats-heat-month {
-  font-size: var(--fs-xs);
   color: var(--text-muted);
-  white-space: nowrap;
+  font-size: var(--fs-xs);
   line-height: 1.4;
+  white-space: nowrap;
 }
 .stats-heat-wd {
   display: flex;
   align-items: center;
   padding-right: 6px;
+  color: var(--text-muted);
   font-size: var(--fs-xs);
   line-height: 1;
-  color: var(--text-muted);
 }
 .stats-heat-cell {
   display: block;
@@ -242,247 +187,156 @@
   padding: 0;
   border: 0;
   border-radius: 5px;
-  background: var(--surface-2);
-}
-button.stats-heat-cell {
+  background: var(--track);
   cursor: pointer;
 }
-.stats-heat-cell.is-l1 {
-  background: color-mix(in srgb, var(--accent) 25%, var(--surface));
+:is(.stats-heat-cell, .stats-heat-key).is-l1 {
+  background: var(--level-1);
 }
-.stats-heat-cell.is-l2 {
-  background: color-mix(in srgb, var(--accent) 48%, var(--surface));
+:is(.stats-heat-cell, .stats-heat-key).is-l2 {
+  background: var(--level-2);
 }
-.stats-heat-cell.is-l3 {
-  background: color-mix(in srgb, var(--accent) 72%, var(--surface));
-}
-.stats-heat-cell.is-l4 {
-  background: var(--accent);
-}
-/* Practised, but details trimmed from storage: striped light fill. */
+/* Practised, but how much is no longer stored: striped. */
 .stats-heat-cell.is-archived {
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent 0 2px,
-    color-mix(in srgb, var(--surface) 70%, transparent) 2px 4px
-  );
-}
-.stats-heat-cell.is-future {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--border);
-  opacity: 0.6;
+  background-image: repeating-linear-gradient(45deg, transparent 0 2px, color-mix(in srgb, var(--bg) 60%, transparent) 2px 4px);
 }
 .stats-heat-cell.is-today {
   box-shadow: inset 0 0 0 2px var(--text-muted);
 }
-.stats-heat-cell.is-selected {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
-}
+.stats-heat-cell.is-selected,
 .stats-heat-cell:focus-visible {
-  outline: 2px solid var(--accent);
+  box-shadow: none;
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
-.stats-heat-cell.is-legend {
-  width: 13px;
-  height: 13px;
-  border-radius: 3px;
-}
-.stats-heat-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-}
-.stats-heat-detail {
-  margin: 0;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  min-height: 1.55em;
+.stats-heat-day {
+  margin-top: var(--space-2);
 }
 .stats-heat-legend {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: var(--fs-xs);
+  gap: var(--space-1);
   color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.stats-heat-key {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--track);
 }
 .stats-heat-legend > span:first-child {
-  margin-right: 4px;
+  margin-right: var(--space-1);
 }
 .stats-heat-legend > span:last-child {
-  margin-left: 4px;
+  margin-left: var(--space-1);
 }
 
-/* ───────── Lịch sử chi tiết (details.how, closed) ───────── */
-/* One column: the chart keeps its 560px box (labels stay 13px), tables and lists stay a readable width. */
-details.how.stats-history > .stats-history-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-7);
-  padding-top: var(--space-2);
+/* ───────── Folded parts ───────── */
+.stats-folds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.stats-block {
+/* every block of the town's part can be without data */
+.stats-folds:empty {
+  display: none;
+}
+/* two neighbours share one line */
+.stats-folds > li + li {
+  margin-top: -1px;
+}
+.stats-sec > h2 + .stats-folds {
+  margin-top: var(--space-2);
+}
+.stats-fold-h {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.stats-fold-fact {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  text-align: right;
+}
+/* the chevron follows the fact instead of being pushed away from it */
+.stats-folds > li > details > summary:has(> .stats-fold-fact)::after {
+  margin-left: var(--space-1);
+}
+.stats-fold-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-  max-width: 720px;
+}
+.stats-fold-body > p {
+  margin: 0;
 }
 
-/* Weekly trend: the box is 560 units wide and capped at 560px, so 13px labels render at ~13px. */
-.stats-trend {
-  display: block;
-  width: 100%;
-  max-width: 560px;
-  height: auto;
-  overflow: visible;
-}
-.stats-trend-grid {
-  stroke: var(--border);
-  stroke-width: 1;
-}
-.stats-trend-axis {
-  fill: var(--text-muted);
-  font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
-}
-.stats-trend-axis.is-current {
-  fill: var(--text);
-  font-weight: 600;
-}
-.stats-trend-stop1 {
-  stop-color: var(--accent);
-  stop-opacity: 0.2;
-}
-.stats-trend-stop2 {
-  stop-color: var(--accent);
-  stop-opacity: 0;
-}
-.stats-trend-line {
-  stroke: var(--accent);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-.stats-trend-line.is-gap {
-  stroke-dasharray: 4 4;
-  stroke-width: 1.5;
-  opacity: 0.7;
-}
-.stats-trend-dot {
-  fill: var(--surface);
-  stroke: var(--accent);
-  stroke-width: 2.5;
-}
-.stats-trend-dot.is-current {
-  fill: var(--accent);
-}
-.stats-trend-value {
-  fill: var(--text);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 3px;
-  stroke-linejoin: round;
-}
-
-/* Per-module table: neutral numbers, sentence-case headers. */
+/* Per part: neutral numbers. */
 .stats-mod-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-sm);
   table-layout: fixed;
-}
-.stats-mod-table thead th {
-  text-align: left;
   font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--text-muted);
-  padding: 0 var(--space-2) var(--space-2) 0;
 }
-.stats-mod-table thead th:first-child {
-  width: 38%;
-}
-.stats-mod-table tbody th,
-.stats-mod-table tbody td {
-  text-align: left;
-  vertical-align: middle;
-  padding: var(--space-3) var(--space-2) var(--space-3) 0;
-  border-top: 1px solid var(--border);
+.stats-mod-table :is(th, td) {
+  padding: 10px var(--space-2) 10px 0;
   font-weight: 400;
-  min-width: 0;
+  text-align: left;
+  vertical-align: top;
   overflow-wrap: anywhere;
 }
-.stats-mod-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.stats-mod-table thead th {
+  padding-top: 0;
+  color: var(--text-muted);
+}
+.stats-mod-table thead th:first-child {
+  width: 42%;
+}
+.stats-mod-table tbody tr {
+  border-top: 1px solid var(--border);
 }
 .stats-mod-link {
+  display: block;
   color: var(--text);
   font-size: var(--fs-base);
-  font-weight: 600;
   line-height: 1.35;
   text-decoration: none;
-  border-radius: var(--radius-xs);
 }
 .stats-mod-link:hover {
-  color: var(--accent);
+  color: var(--accent-hover);
   text-decoration: underline;
 }
-.stats-mod-last {
-  font-size: var(--fs-sm);
+.stats-mod-last,
+.stats-tally,
+.stats-dash {
   color: var(--text-muted);
 }
 .stats-tally {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   font-variant-numeric: tabular-nums;
 }
-.stats-tally-line {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-  color: var(--text-muted);
-}
-.stats-tally-line strong {
+.stats-tally-pct {
   color: var(--text);
   font-size: var(--fs-base);
-}
-.stats-tally-pct {
-  font-weight: 600;
-  color: var(--text);
-}
-.stats-tally-bar {
-  display: block;
-  height: 4px;
-  max-width: 140px;
-  border-radius: var(--radius-full);
-  background: var(--track);
-  overflow: hidden;
-}
-.stats-tally-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
+  line-height: 1.35;
 }
 
 /* 7-day review forecast: one column per day, bar height relative to the busiest day. */
 .stats-fc {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-2);
   align-items: end;
-  max-width: 480px;
+  max-width: 460px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .stats-fc-day {
   display: flex;
@@ -490,81 +344,75 @@ details.how.stats-history > .stats-history-body {
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
 }
 .stats-fc-count {
-  font-size: var(--fs-xs);
+  color: var(--text);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
 }
 .stats-fc-day.is-zero .stats-fc-count {
   color: var(--text-muted);
+  font-weight: 400;
 }
 .stats-fc-track {
   display: flex;
   align-items: flex-end;
   width: 100%;
-  max-width: 36px;
-  height: 80px;
-  border-radius: var(--radius-xs);
-  background: var(--track);
-  overflow: hidden;
+  height: 72px;
+  border-bottom: 1px solid var(--border-strong);
 }
 .stats-fc-bar {
   display: block;
   width: 100%;
-  border-radius: var(--radius-xs);
-  background: color-mix(in srgb, var(--accent) 55%, transparent);
-  transition: height 0.5s var(--ease);
+  border-radius: 6px 6px 0 0;
+  background: var(--level-1);
 }
 .stats-fc-day.is-today .stats-fc-bar {
-  background: var(--accent);
+  background: var(--level-2);
 }
 .stats-fc-label {
   /* "Hôm nay" may be a little wider than its column on phones: centered, it spills into the gaps. */
   white-space: nowrap;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
 }
 .stats-fc-day.is-today .stats-fc-label {
   color: var(--text);
   font-weight: 600;
 }
-.stats-review-suspended {
-  display: inline-flex;
+.stats-suspended {
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  font-size: var(--fs-sm);
+  gap: 0 var(--space-4);
   color: var(--text-muted);
+  font-size: 15px;
 }
-.stats-review-suspended:empty {
+.stats-suspended:empty {
   display: none;
 }
 
-/* Recent attempts: what was practised, right/wrong as a small icon. */
+/* Recent attempts: what was practised, right or wrong as a small icon. */
 .stats-recent {
-  list-style: none;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 .stats-recent-item {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
   min-width: 0;
+  padding: 10px 0;
 }
-.stats-recent-item:first-child {
-  border-top: 0;
-  padding-top: 0;
+.stats-recent-item + .stats-recent-item {
+  border-top: 1px solid var(--border);
 }
 .stats-mark {
-  flex: none;
   display: inline-grid;
+  flex: none;
   place-items: center;
-  width: 20px;
+  width: 16px;
   height: 24px;
 }
 .stats-mark.is-ok {
@@ -574,92 +422,19 @@ details.how.stats-history > .stats-history-body {
   color: var(--bad);
 }
 .stats-recent-main {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
 }
 .stats-recent-text {
   min-width: 0;
   overflow: hidden;
+  line-height: 1.5;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: 1.5;
 }
-
-/* ───────── Phones ───────── */
-/* Narrow screens draw the 560-unit chart smaller: raise its label size so they stay ≥ 13px on screen. */
-@media (max-width: 680px) {
-  .stats-trend-axis,
-  .stats-trend-value {
-    font-size: 15px;
-  }
-}
-@media (max-width: 520px) {
-  .stats-trend-axis,
-  .stats-trend-value {
-    font-size: 19px;
-  }
-}
-@media (max-width: 420px) {
-  .stats-trend-axis,
-  .stats-trend-value {
-    font-size: 24px;
-  }
-}
-
-@media (max-width: 599px) {
-  /* The view switch and the report period wrap onto two rows: both start at the left edge. */
-  .stats-toolbar .toolbar-end {
-    margin-left: 0;
-  }
-}
-
-@media (max-width: 600px) {
-  .stats-kpis {
-    gap: var(--space-2);
-  }
-  .stats-kpi {
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-  }
-  .stats-kpi-value {
-    font-size: var(--fs-xl);
-  }
-  .stats-kpi-unit {
-    display: block;
-  }
-  .stats-kpi-hint {
-    display: none;
-  }
-  .stats-reco {
-    padding: var(--space-4);
-  }
-  .stats-heat {
-    --stats-heat-cell: 22px;
-  }
-  .stats-fc {
-    gap: var(--space-1);
-  }
-  .stats-fc-track {
-    height: 64px;
-  }
-  .stats-mod-link {
-    font-size: var(--fs-sm);
-  }
-  /* Every other week label, counted back from "Nay", so the larger labels never touch. */
-  .stats-trend-axis.is-alt {
-    display: none;
-  }
-  .stats-tally-line {
-    flex-direction: column;
-    gap: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stats-fc-bar,
-  .stats-bar-fill {
-    transition: none;
-  }
+.stats-recent-meta {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
 }

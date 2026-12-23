@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef } from 'react';
-import { hrefFor, navigate, ROUTES, useRoute, type RouteId } from './core/nav';
+import { hrefFor, ROUTES, useRoute, type RouteId } from './core/nav';
 import { getSettings, useSettings } from './core/settings';
 import { applyTheme, watchSystemTheme } from './core/theme';
 import { stopSpeaking } from './core/tts';
@@ -10,6 +10,7 @@ import PageBoundary from './components/PageBoundary';
 import SyncBanner from './components/SyncBanner';
 import { ADMIN } from './core/admin';
 import VoiceNotice from './components/VoiceNotice';
+import { useInSession } from './components/session/sessionMode';
 import { lazyPage } from './components/lazyPage';
 import { focusPageHeading, shouldFocusHeading } from './components/shellFocus';
 import { beatGameClock, leaveAwayHold, resumeAwayHold, setTownHold } from './core/town/gameClock';
@@ -45,11 +46,13 @@ function renewFailedPages() {
   for (const p of Object.values(PAGES)) p.renew();
 }
 
-const goTo = (t: RouteId) => navigate(t);
 
 // Route → page. Keep this mapping complete: every RouteId renders its page.
 /** The admin's page (core/admin.ts), reached by its address only. */
 const ADMIN_ROUTE = 'duyet-k7q2m9x4';
+
+/** Pages with the game's bar and margins (AppNav.tsx BAR_ROUTES). */
+const GAME_ROUTES: readonly RouteId[] = ['town', ADMIN_ROUTE];
 
 function Page({ id }: { id: RouteId }) {
   switch (id) {
@@ -93,7 +96,7 @@ function Page({ id }: { id: RouteId }) {
     }
     case 'stats': {
       const C = PAGES.stats.current;
-      return <C onNavigate={goTo} />;
+      return <C />;
     }
     case 'listening': {
       const C = PAGES.listening.current;
@@ -167,6 +170,7 @@ export default function App() {
     };
   }, [awayFromTown]);
   const { theme, lang: wantedLang } = useSettings();
+  const inSession = useInSession();
   // The language on screen: it follows the setting once its dictionaries are loaded (i18n/load.ts).
   const lang = useLang();
   const mainRef = useRef<HTMLElement>(null);
@@ -268,7 +272,7 @@ export default function App() {
 
   // Keyed by language: a switch redraws every page from scratch, so no label computed earlier stays in the old one.
   return (
-    <div className="shell" key={lang}>
+    <div className={'shell' + (inSession ? ' is-session' : '')} key={lang}>
       <a
         className="shell-skip"
         href={hrefFor(route.id, route.params)}
@@ -280,7 +284,7 @@ export default function App() {
         Chuyển đến nội dung chính
       </a>
       <AppNav current={route.id} />
-      <main ref={mainRef} className="shell-main" tabIndex={-1} aria-label={tr(ROUTES.find((r) => r.id === route.id)?.label ?? '')}>
+      <main ref={mainRef} className={'shell-main' + (GAME_ROUTES.includes(route.id) ? ' is-game' : '')} tabIndex={-1} aria-label={tr(ROUTES.find((r) => r.id === route.id)?.label ?? '')}>
         <div className="shell-content">
           <SyncBanner />
           {ADMIN && (

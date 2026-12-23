@@ -209,7 +209,7 @@ the clips; the card says so). The game's level is kept with each day's count whe
 jobs' and the office's speech level), not shown yet. Stored per browser and local day, max per field on a merge (like
 `progress-history`); in a backup; dropped by "Xóa dữ liệu" with everything else (not by "Xóa lịch sử", which only resets
 `stats`); the admin sandbox writes under its own prefix. Recorded by `recordJobEar` / `recordDispatchEar`
-(`features/town/ear/gameEarFacts.ts`), one line each where a job and a shift end. The report shows the card "Nghe trong
+(`features/town/ear/gameEarFacts.ts`), one line each where a job and a shift end. The report shows the folded row "Nghe trong
 game" only once there is a count; under `MIN_EAR_SAMPLE` (20) a row says it is too few to tell; the card says these are
 lines written for a game and read by a machine, not real people. "Nhận xét" does not use it yet.
 
@@ -254,10 +254,12 @@ Periods: 4 tuần (3 full weeks + this week), 3 tháng (13 weeks), Tất cả. L
 the window is never overstated. "Tất cả" longer than 26 weeks is charted by month. Durations use one format
 everywhere (`formatDurationVi`): under 10 hours "3 giờ 20 phút", from 10 hours "46,1 giờ" / "2.413 giờ".
 
-Sections, each shown only with data (otherwise one muted line with a link): overview tiles; listening by week/month
+Sections, each shown only with data (otherwise one muted line with a link): one headline figure with its sentences; the checkup reminder when it is due;
+"Nhận xét" and the AI coach; listening by week/month
 with the goal line, a marker for the goal pro-rated to today on the current bar, and the source split; checkup
 scores (chart, table with form, notes); self-rating (always "tự đánh giá"); practice in the app (weekly accuracy,
-per module, retention, lessons, words); "Nhận xét".
+per module, retention, lessons, words), "Nghe trong game", "Nói và viết". Since 2026-12-23 everything after the checkup
+is a folded row; on a desktop the sentences are on the left, hours and checkup on the right.
 
 ## 6. Honesty rules ("Quy tắc trung thực")
 
@@ -330,7 +332,7 @@ counts once, as it went the last time. A sound change is "hay hụt" from `MIN_S
 `MIN_MISS_RATE` (30%, the report's own threshold). The most missed wins; those within 10 points of it (`NEAR_TIE`, no
 real difference on such samples) take turns. The row says "hay hụt", never "nhất", and no percentage. Nothing over the
 bar: the sound changes of the last 3 lessons passed take turns ("Bài bạn đã học: …"), with no claim about misses. No
-lesson either: no suggestion. "Điểm yếu nhất" lower on the page uses all-time counts of every exercise (from 3), so the
+lesson either: no suggestion. "Yếu nhất" beside it on a desktop uses all-time counts of every exercise (from 3), so the
 two can name different sounds.
 
 **The day.** The choice is stored, so it stays the same all local day whatever is practised; it is chosen again only
@@ -356,7 +358,7 @@ stored state), so a render never overwrites a return.
 
 ## 8. "Nói và viết" (2026-12-22)
 
-What the learner says and texts in English, a card of Báo cáo of its own, never added to a listening number. Pure model:
+What the learner says and texts in English, a folded row of Báo cáo of its own, never added to a listening number. Pure model:
 `core/chat/producedReport.ts` (tested); card: `features/stats/ProducedCard.tsx`. It replaces "Viết khi nhắn tin". Read from the day
 counts `chat-days` (docs/chat.md §17), the marks on `writing-notes` (`back`, §19) and `talk-situations` (§18). Nothing was
 counted before that record began and nothing is filled in; the card says from which day it counts when the period reaches back past it, and

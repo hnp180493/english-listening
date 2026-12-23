@@ -1,18 +1,29 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, TriangleAlert, X } from 'lucide-react';
+// The exercises of a lesson, one question per screen with the answer explained at once. Also a card of Ôn tập
+// (`embedded`). It returns the body and the dock of a session as siblings (components/session): whoever renders it
+// gives the frame.
+
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, TriangleAlert, Turtle } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import SwapLabel from '../../components/SwapLabel';
-import { decode } from '../../core/decoder';
-import { speak, stopSpeaking, ttsSupported } from '../../core/tts';
-import ListenPair from '../../components/ListenPair';
+import BigSentence from '../../components/BigSentence';
 import PlayButton from '../../components/PlayButton';
-import SpokenSentence from '../../components/SpokenSentence';
+import AnswerField from '../../components/session/AnswerField';
+import ChoiceList from '../../components/session/ChoiceList';
+import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import Verdict from '../../components/session/Verdict';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
-import { CAREFUL_RATE, CONNECTED_SLOW_TITLE, CONNECTED_TITLE, carefulPlan } from '../../core/playback';
-import type { ChooseItem, Lesson, ListenTypeItem, QuizItem, SilentLetterItem } from '../../data/lessonTypes';
-import { MarkedWord, WordListen } from './Blocks';
-import { quizPlayback, resultPlayback, type QuizPlayback } from './quizPlayback';
-import SpeakIconButton from './SpeakIconButton';
+import { WordByWord } from '../../components/WordByWord';
+import { decode } from '../../core/decoder';
+import { splitWords } from '../../core/dictation/normalize';
+import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_SLOW_TITLE, CONNECTED_TITLE, carefulPlan } from '../../core/playback';
+import { stopSpeaking, ttsSupported } from '../../core/tts';
+import type { DecodeResult } from '../../core/types';
+import type { Lesson, QuizItem } from '../../data/lessonTypes';
+import { clickTooSoon } from '../dictation/constants';
+import { MarkedWord } from './Blocks';
+import { gapMarks } from './gapMarks';
+import { NoBreakRespell } from './LessonBits';
+import { SaidLine } from './LineText';
 import {
   checkAnswer,
   correctIndices,
@@ -20,8 +31,10 @@ import {
   exactSpelling,
   isConnectedSpeechItem,
   itemSentence,
+  keyOf,
   letterDiff,
   letterDiffSummary,
+  letterGroups,
   letterIndices,
   optionLabels,
   optionUnit,
@@ -31,9 +44,13 @@ import {
   type QuizOutcome,
   type QuizResponse,
 } from './logic';
+import { quizPlayback, resultPlayback, type QuizPlayback } from './quizPlayback';
+import type { Plan } from './sectionModel';
+import SpotSentence from './SpotSentence';
 import { useKeyboard } from './useKeyboard';
-import { splitWords } from '../../core/dictation/normalize';
+import { usePlayKeys } from './usePlayKeys';
 import { tl, tr } from '../../i18n';
+import './lessons.css';
 
 /** The listen-choose prompt as one whole sentence per kind of option, so each has its own English (docs/i18n.md). */
 function listenChooseTitle(unit: OptionUnit): string {
@@ -42,61 +59,92 @@ function listenChooseTitle(unit: OptionUnit): string {
   return 'Nghe và chọn câu bạn nghe được';
 }
 
-/** The listen buttons of a quiz item before answering: "Nghe" + turtle, both in the item's playback mode. */
-function QuizListen({ play }: { play: QuizPlayback }) {
-  return (
-    <div className="lessons-q-audio">
-      <PlayButton
-        text={play.text}
-        mode={play.mode}
-        label="Nghe"
-        variant="soft"
-        title={play.mode === 'connected' ? CONNECTED_TITLE : undefined}
-      />
-      {/* connected items: still the connected version, slower (the careful one would give the answer away) */}
-      <SpeakIconButton
-        text={play.text}
-        mode={play.mode}
-        rate={play.slowRate}
-        slow={play.mode === 'connected'}
-        label={play.mode === 'connected' ? CONNECTED_SLOW_TITLE : undefined}
-        size="md"
-      />
-    </div>
-  );
+/** What is asked, as one line. */
+function askOf(item: QuizItem): string {
+  switch (item.type) {
+    case 'listen-choose':
+      return listenChooseTitle(optionUnit(item.options));
+    case 'listen-type':
+      return 'Nghe và điền từ còn thiếu';
+    case 'which-rule':
+      return 'Hiện tượng nào giải thích sự thay đổi này?';
+    case 'silent-letter':
+      return item.prompt ?? 'Chạm vào các chữ câm (viết nhưng không đọc).';
+    default:
+      return item.prompt;
+  }
 }
+
+const isListening = (item: QuizItem): boolean => item.type === 'listen-choose' || item.type === 'listen-type' || (item.type === 'choose' && !!item.play);
+
+/** The sentence with no sound changes marked (courses that teach the spelling; the decoder knows phrases, not words). */
+const asWritten = (sentence: string): DecodeResult => ({ ...decode(sentence), annotations: [], segments: [] });
+
+/** Both listen keys stay in the item's own mode: "Rõ từng từ" would give the answer away before it is given. */
+const slowOf = (p: QuizPlayback): Plan => ({ text: p.text, mode: p.mode, rate: p.slowRate, slow: p.mode === 'connected' });
 
 export interface QuizProps {
   lesson: Lesson;
   onFinish: (outcomes: QuizOutcome[]) => void;
   onExit: () => void; // back to the lesson content
-  /** Rendered inside another page (Ôn tập): hides "Câu x/y" and "Xem lại bài học". */
+  /** Rendered inside another page (Ôn tập): the page has its own frame and its own way out. */
   embedded?: boolean;
+  /** The question on screen and how many are answered, for the bar of the page around it. */
+  onProgress?: (index: number, answered: number) => void;
 }
 
-/** One-item-per-screen quiz with immediate feedback. */
-export default function Quiz({ lesson, onFinish, onExit, embedded = false }: QuizProps) {
+export default function Quiz({ lesson, onFinish, onExit, embedded = false, onProgress }: QuizProps) {
   const items = lesson.quiz;
   const total = items.length;
   const [seed] = useState(() => (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
   const [index, setIndex] = useState(0);
   const [outcomes, setOutcomes] = useState<QuizOutcome[]>([]);
+  // what is being answered: letters typed, letters marked, and the reminder when neither
+  const [typed, setTyped] = useState('');
+  const [picked, setPicked] = useState<number[]>([]);
+  const [nudge, setNudge] = useState(false);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const askRef = useRef<HTMLHeadingElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const checkedAt = useRef(0);
 
   const item: QuizItem | undefined = items[index];
   const current: QuizOutcome | undefined = outcomes[index];
   const order = useMemo(() => (item ? displayOrder(item, seed + index * 7919) : []), [item, seed, index]);
 
-  // Auto-play listening items when they appear; stop audio when leaving.
   const play = useMemo(() => (item ? quizPlayback(item, lesson.course) : null), [item, lesson.course]);
+  // once answered, an item with no audio of its own ("Chạm vào một từ…") has the sentence of its answer to hear
+  const after = useMemo(() => (current && item && !play ? resultPlayback(item, lesson.course) : null), [current, item, play, lesson.course]);
+  const heard = play ?? after;
+  // "Rõ từng từ" only after answering
+  const careful = current && item && isConnectedSpeechItem(item, lesson.course) && itemSentence(item).trim() ? carefulPlan(itemSentence(item), CAREFUL_RATE) : null;
+  const keys = usePlayKeys({ replay: heard && { text: heard.text, mode: heard.mode }, slow: heard && slowOf(heard), careful });
+
+  // Auto-play listening items when they appear; stop audio when leaving.
+  const sayIt = keys.play;
   useEffect(() => {
     if (!play) return;
-    const t = window.setTimeout(() => void speak(play.text, { mode: play.mode }), 300);
+    const t = window.setTimeout(() => sayIt('replay'), 300);
     return () => {
       window.clearTimeout(t);
       stopSpeaking();
     };
-  }, [play]);
+  }, [play, sayIt]);
+
+  useEffect(() => onProgress?.(index, index + (current ? 1 : 0)), [index, current, onProgress]);
+
+  // Where the keyboard goes: the answer box of a typed question, else the question itself (a screen reader reads it).
+  useEffect(() => {
+    const to = () => (item?.type === 'listen-type' ? inputRef.current : index > 0 || !embedded ? askRef.current : null);
+    to()?.focus({ preventScroll: true });
+    // a second try after the paint: a page-level focus move (route change, heading) may land after the first
+    const t = window.setTimeout(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body || (a !== to() && /^H[12]$/.test(a.tagName))) to()?.focus({ preventScroll: true });
+    }, 120);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
 
   // Move focus to "Tiếp" after answering so Enter continues.
   useEffect(() => {
@@ -111,6 +159,7 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
   const answer = (resp: QuizResponse) => {
     if (current || !item || answeredRef.current === index) return;
     answeredRef.current = index;
+    checkedAt.current = Date.now();
     const o = checkAnswer(item, resp, lesson.course);
     setOutcomes((prev) => {
       const next = [...prev];
@@ -119,39 +168,37 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
     });
   };
 
+  /** "Kiểm tra": what was typed or marked; a reminder when there is nothing yet. */
+  const check = () => {
+    if (current || !item) return;
+    if (item.type === 'silent-letter' ? picked.length === 0 : !typed.trim()) {
+      setNudge(true);
+      if (item.type === 'listen-type') inputRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    answer(item.type === 'silent-letter' ? { kind: 'set', indices: picked } : { kind: 'text', value: typed });
+  };
+
   const goNext = () => {
     if (!current || advancedRef.current === index) return;
     advancedRef.current = index;
     stopSpeaking();
     if (index + 1 < total) {
       setIndex(index + 1);
+      setTyped('');
+      setPicked([]);
+      setNudge(false);
       window.scrollTo({ top: 0 });
     } else {
       onFinish(items.map((_, i) => outcomes[i]).filter((o): o is QuizOutcome => !!o));
     }
   };
 
-  // once answered, an item with no audio of its own ("Chạm vào một từ…") has the result's "Nghe": the keys play that
-  const after = useMemo(() => (current && item && !play ? resultPlayback(item, lesson.course) : null), [current, item, play, lesson.course]);
-  const heard = play ?? after;
-
-  const replay = () => {
-    if (heard) void speak(heard.text, { mode: heard.mode });
-  };
-
-  // The shared practice keys (they work while typing): replay / slow = the item's "Nghe" and turtle (still the
-  // item's own mode); careful = "Rõ từng từ" of the feedback, so only after answering; skip = "Không nghe ra"
-  // before answering (typed items), "Câu tiếp" after.
+  // The shared practice keys (they work while typing). skip = "Không nghe ra" before answering (typed items), "Tiếp" after.
   useShortcuts({
-    replay: () => (heard ? void replay() : false),
-    slow: () => (heard ? void speak(heard.text, { rate: heard.slowRate, mode: heard.mode, slow: heard.mode === 'connected' }) : false),
-    careful: () => {
-      if (!current || !item || !isConnectedSpeechItem(item, lesson.course)) return false;
-      const sentence = itemSentence(item);
-      if (!sentence.trim()) return false;
-      const plan = carefulPlan(sentence, CAREFUL_RATE);
-      void speak(plan.text, { rate: plan.rate, mode: plan.mode });
-    },
+    replay: () => keys.play('replay'),
+    slow: () => keys.play('slow'),
+    careful: () => keys.play('careful'),
     skip: () => {
       if (current) return goNext();
       if (item?.type === 'listen-type') return answer({ kind: 'text', value: '' });
@@ -160,8 +207,8 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
   });
   const skipAria = useShortcutAria('skip');
 
-  // Answered: Enter goes on even when a button of the quiz has focus (a click on the result's "Nghe" left it there,
-  // and Enter then played it again instead), as in Chép chính tả (owner, 2026-12-01). "Xem lại bài học" keeps its own.
+  // Answered: Enter goes on even when a button of the question has focus (a click on "Nghe" left it there, and Enter
+  // then played it again instead), as in Chép chính tả (owner, 2026-12-01).
   const goNextRef = useRef(goNext);
   useEffect(() => {
     goNextRef.current = goNext;
@@ -171,7 +218,7 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const t = e.target instanceof HTMLButtonElement ? e.target : null;
-      if (!t || !t.closest('.lessons-quiz') || t.closest('.lessons-quiz-exit, [data-popover], [role="dialog"]')) return;
+      if (!t || !t.closest('.lessons-quiz, .lessons-quiz-dock') || t.closest('[data-popover], [role="dialog"]')) return;
       e.preventDefault();
       e.stopPropagation();
       goNextRef.current();
@@ -187,12 +234,14 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
         goNext();
         return true;
       }
+      // letters marked: Enter checks them, wherever the focus is
+      if (e.key === 'Enter' && item.type === 'silent-letter') {
+        check();
+        return true;
+      }
       return false;
     }
-    if (e.key === 'r' || e.key === 'R') {
-      replay();
-      return heard !== null;
-    }
+    if (e.key === 'r' || e.key === 'R') return keys.play('replay');
     if (/^[1-9]$/.test(e.key) && !current && item.type !== 'listen-type' && item.type !== 'silent-letter') {
       const pos = Number(e.key) - 1;
       if (pos < order.length) {
@@ -205,495 +254,331 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
 
   if (!item) {
     return (
-      <div className="card lessons-empty">
+      <SessionBody mid>
         <p>Bài này chưa có câu hỏi.</p>
         <button type="button" className="btn" onClick={onExit}>
-          <Icon icon={ArrowLeft} size={16} />
           Quay lại bài học
         </button>
-      </div>
+      </SessionBody>
     );
   }
 
-  const isLast = index + 1 === total;
+  const checks = item.type === 'listen-type' || item.type === 'silent-letter';
+  const begun = item.type === 'listen-type' ? !!typed.trim() : picked.length > 0;
+  const canSpeak = ttsSupported();
 
   return (
-    <div className="lessons-quiz">
-      {!ttsSupported() && (item.type === 'listen-choose' || item.type === 'listen-type' || (item.type === 'choose' && !!item.play)) && (
-        <div className="callout callout-warn" role="alert">
-          <Icon icon={TriangleAlert} size={16} />
-          <div>
-            Trình duyệt này không có giọng đọc nên không phát được câu nghe. Hãy dùng Chrome, Edge hoặc Safari bản mới.
+    <>
+      <SessionBody mid className="lessons-quiz">
+        {!canSpeak && isListening(item) && (
+          <div className="callout callout-warn lessons-notice" role="alert">
+            <Icon icon={TriangleAlert} size={16} />
+            <div>
+              Trình duyệt này không có giọng đọc nên không phát được câu nghe. Hãy dùng Chrome, Edge hoặc Safari bản mới.
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <div className="card lessons-quiz-card">
-        {!embedded && (
-          <p className="meta lessons-quiz-count">
-            {tl`Câu ${index + 1}/${total}`}
+        {current ? (
+          <VerdictOf item={item} outcome={current} />
+        ) : (
+          <h2 className="sess-ask" ref={askRef} tabIndex={-1}>
+            {askOf(item)}
+          </h2>
+        )}
+
+        <ItemView
+          key={index}
+          item={item}
+          course={lesson.course}
+          order={order}
+          outcome={current}
+          onAnswer={answer}
+          typed={typed}
+          onType={(v) => {
+            setTyped(v);
+            setNudge(false);
+          }}
+          picked={picked}
+          onLetter={(i) => {
+            setPicked((p) => (i === null ? [] : p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
+            setNudge(false);
+          }}
+          onCheck={check}
+          inputRef={inputRef}
+        />
+
+        {nudge && !current && (
+          <p className="meta lessons-nudge" role="status">
+            {item.type === 'listen-type' ? 'Gõ những gì bạn nghe được, sai cũng không sao.' : 'Chạm vào ít nhất một chữ bạn nghĩ là không đọc.'}
           </p>
         )}
-        <ItemView key={index} item={item} order={order} outcome={current} onAnswer={answer} play={play} />
-
-        {current && <Feedback item={item} outcome={current} course={lesson.course} />}
-
         {current && (
-          <div className="lessons-quiz-actions">
+          <p className="sess-gloss lessons-explain">
+            <NoBreakRespell text={item.explain} />
+          </p>
+        )}
+      </SessionBody>
+
+      {(current || checks || (heard && canSpeak)) && (
+        <SessionDock className="lessons-quiz-dock">
+          {heard && canSpeak && (
+            <>
+              <PlayButton {...keys.button('replay')} variant={current || begun ? 'key' : 'key-go'} label="Nghe" title={heard.mode === 'connected' ? CONNECTED_TITLE : undefined} />
+              <PlayButton {...keys.button('slow')} variant="key" icon={Turtle} label="Chậm" title={heard.mode === 'connected' ? CONNECTED_SLOW_TITLE : 'Nghe chậm'} />
+            </>
+          )}
+          {careful && canSpeak && <PlayButton {...keys.button('careful')} variant="key" icon={WordByWord} label={CAREFUL_LABEL} ariaLabel={CAREFUL_ARIA} title={CAREFUL_TITLE} />}
+          {current ? (
             <button
               ref={nextRef}
               type="button"
-              className="btn btn-primary btn-lg"
-              onClick={goNext}
+              className="btn btn-primary btn-lg dock-main"
+              onClick={(e) => {
+                // it stands where "Kiểm tra" was: the second tap of a double tap would skip the answer unread
+                if (!clickTooSoon(checkedAt.current, Date.now(), e.detail)) goNext();
+              }}
               aria-keyshortcuts={['Enter', skipAria].filter(Boolean).join(' ')}
             >
-              <SwapLabel show={isLast ? 0 : 1} labels={['Xem kết quả', 'Câu tiếp']} />
-              <Icon icon={ArrowRight} size={17} />
+              {index + 1 === total ? 'Xem kết quả' : 'Tiếp'}
+              <Icon icon={ArrowRight} size={19} />
             </button>
-          </div>
-        )}
-      </div>
-
-      {!embedded && (
-        <button type="button" className="btn btn-ghost btn-sm lessons-quiz-exit" onClick={onExit}>
-          <Icon icon={ArrowLeft} size={15} />
-          Xem lại bài học
-        </button>
+          ) : (
+            checks && (
+              <button type="button" className={'btn btn-lg dock-main ' + (begun ? 'btn-primary' : 'is-off')} onClick={check} aria-keyshortcuts="Enter">
+                Kiểm tra
+              </button>
+            )
+          )}
+        </SessionDock>
       )}
-    </div>
+    </>
   );
+}
+
+/** How it went, in words. */
+function VerdictOf({ item, outcome }: { item: QuizItem; outcome: QuizOutcome }) {
+  if (outcome.correct) {
+    // heard right, typed as it sounds ("bedder"): the sentence below shows how it is written
+    if (outcome.heardAs) return <Verdict ok title="Nghe đúng" sub="bạn gõ theo âm, xem cách viết bên dưới" />;
+    return <Verdict ok title="Đúng" sub={outcome.typo ? 'sai chính tả nhẹ, vẫn tính đúng' : undefined} />;
+  }
+  if (item.type === 'listen-type' && !outcome.typed.trim()) return <Verdict title="Đáp án" />;
+  return <Verdict title="Chưa đúng" />;
 }
 
 interface ItemViewProps {
   item: QuizItem;
+  course: string;
   order: number[];
   outcome: QuizOutcome | undefined;
   onAnswer: (r: QuizResponse) => void;
-  play: QuizPlayback | null;
+  typed: string;
+  onType: (v: string) => void;
+  picked: number[];
+  /** A letter tapped (marks it, or takes the mark off); null = take all marks off. */
+  onLetter: (i: number | null) => void;
+  onCheck: () => void;
+  inputRef: React.RefObject<HTMLTextAreaElement | null>;
 }
 
-function ItemView({ item, order, outcome, onAnswer, play }: ItemViewProps) {
-  switch (item.type) {
-    case 'listen-choose': {
-      return (
-        <>
-          <h2 className="lessons-q-title">{listenChooseTitle(optionUnit(item.options))}</h2>
-          {play && <QuizListen play={play} />}
-          <Options item={item} order={order} outcome={outcome} onAnswer={onAnswer} english />
-        </>
-      );
-    }
-    case 'listen-type':
-      return <TypeItemView item={item} outcome={outcome} onAnswer={onAnswer} play={play} />;
-    case 'spot':
-      return (
-        <>
-          <h2 className="lessons-q-title">{item.prompt}</h2>
-          <p className="lessons-q-sentence" lang="en">
-            {item.text}
-          </p>
-          <p className="lessons-q-sub muted">
-            {item.unit === 'boundary' ? 'Chạm vào chỗ nối giữa hai từ:' : 'Chạm vào một từ:'}
-          </p>
-          <Options item={item} order={order} outcome={outcome} onAnswer={onAnswer} chips />
-        </>
-      );
-    case 'choose':
-      return <ChooseView item={item} order={order} outcome={outcome} onAnswer={onAnswer} play={play} />;
-    case 'silent-letter':
-      return <SilentLetterView item={item} outcome={outcome} onAnswer={onAnswer} play={play} />;
-    case 'which-rule':
-      return (
-        <>
-          <h2 className="lessons-q-title">Hiện tượng nào giải thích sự thay đổi này?</h2>
-          <div className="lessons-q-rule" lang="en">
-            <span className="lessons-q-written">{item.written}</span>
-            <span className="lessons-q-arrow" role="img" aria-label="đọc là">
-              <Icon icon={ArrowRight} size={20} />
-            </span>
-            <span className="lessons-q-spoken">{item.spoken}</span>
-          </div>
-          <Options item={item} order={order} outcome={outcome} onAnswer={onAnswer} />
-        </>
-      );
-  }
-}
-
-interface OptionsProps {
-  item: QuizItem;
-  order: number[];
-  outcome: QuizOutcome | undefined;
-  onAnswer: (r: QuizResponse) => void;
-  english?: boolean;
-  chips?: boolean;
-}
-
-function Options({ item, order, outcome, onAnswer, english = false, chips = false }: OptionsProps) {
-  const labels = optionLabels(item);
-  const right = new Set(correctIndices(item));
-  const answered = !!outcome;
-
+/** "Bạn chọn: at this. Đáp án: look at" under a wrong answer that is not marked in a list. */
+function Yours({ label = 'Bạn chọn', yours, expected, right = 'Đáp án' }: { label?: string; yours: string; expected: string; right?: string }) {
   return (
-    <div className={chips ? 'lessons-chips' : 'lessons-options'} role="group" aria-label="Các lựa chọn">
-      {order.map((authored, pos) => {
-        const isRight = right.has(authored);
-        const isChosen = outcome?.chosen === authored;
-        const cls = [
-          chips ? 'lessons-chip-opt' : 'lessons-opt',
-          answered && isRight ? 'is-correct' : '',
-          answered && isChosen && !isRight ? 'is-wrong' : '',
-          answered && !isRight && !isChosen ? 'is-dim' : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-        let label = labels[authored];
-        if (chips && item.type === 'spot' && item.unit === 'boundary') label = label.replace(' ', '‿');
-        const state = answered ? (isRight ? ', đáp án đúng' : isChosen ? ', bạn chọn — sai' : '') : '';
-        return (
-          <button
-            key={authored}
-            type="button"
-            className={cls}
-            disabled={answered}
-            onClick={() => onAnswer({ kind: 'choice', index: authored })}
-            aria-label={`${pos + 1}. ${tr(labels[authored])}${tr(state)}`}
-            aria-keyshortcuts={pos < 9 ? String(pos + 1) : undefined}
-          >
-            {pos < 9 && (
-              <span className="lessons-opt-key" aria-hidden="true">
-                {pos + 1}
-              </span>
-            )}
-            <span className="lessons-opt-label" lang={english || chips ? 'en' : undefined}>
-              {label}
-            </span>
-            {answered && isRight && <Icon icon={Check} size={18} strokeWidth={2.5} className="lessons-opt-mark" />}
-            {answered && isChosen && !isRight && (
-              <Icon icon={X} size={18} strokeWidth={2.5} className="lessons-opt-mark" />
-            )}
-          </button>
-        );
-      })}
-    </div>
+    <p className="lessons-yours">
+      <span>
+        {tr(label)}: <s lang="en">{yours}</s>
+      </span>
+      <span>
+        {tr(right)}: <b lang="en">{expected}</b>
+      </span>
+    </p>
   );
 }
 
-/** Plain multiple choice: Vietnamese prompt, optional English word shown big, optional audio. */
-function ChooseView({
-  item,
-  order,
-  outcome,
-  onAnswer,
-  play,
-}: {
-  item: ChooseItem;
-  order: number[];
-  outcome: QuizOutcome | undefined;
-  onAnswer: (r: QuizResponse) => void;
-  play: QuizPlayback | null;
-}) {
-  return (
-    <>
-      <h2 className="lessons-q-title">{item.prompt}</h2>
-      {item.show?.trim() && (
-        <p className="lessons-q-sentence lessons-q-show" lang="en">
-          {item.show}
-        </p>
-      )}
-      {play && <QuizListen play={play} />}
-      <Options item={item} order={order} outcome={outcome} onAnswer={onAnswer} />
-    </>
-  );
-}
-
-/** Tap the silent letters of a word (toggle buttons with aria-pressed), then "Kiểm tra". */
-function SilentLetterView({
-  item,
-  outcome,
-  onAnswer,
-  play,
-}: {
-  item: SilentLetterItem;
-  outcome: QuizOutcome | undefined;
-  onAnswer: (r: QuizResponse) => void;
-  play: QuizPlayback | null;
-}) {
-  const [picked, setPicked] = useState<number[]>([]);
-  const [nudge, setNudge] = useState(false);
-  const tappable = useMemo(() => new Set(letterIndices(item.word)), [item.word]);
-  const silent = useMemo(() => new Set(item.silent), [item.silent]);
-  const chosen = new Set(outcome ? (outcome.picked ?? []) : picked);
-  const toggle = (i: number) => {
-    if (outcome) return;
-    setNudge(false);
-    setPicked((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]));
-  };
-  const check = () => {
-    if (outcome) return;
-    if (picked.length === 0) {
-      setNudge(true);
-      return;
-    }
-    onAnswer({ kind: 'set', indices: picked });
-  };
-
-  return (
-    <>
-      <h2 className="lessons-q-title">{item.prompt ?? 'Chạm vào các chữ câm (viết nhưng không đọc).'}</h2>
-      {play && <QuizListen play={play} />}
-      <div className="lessons-letters" role="group" aria-label={tl`Các chữ cái của từ ${item.word}`} lang="en">
-        {[...item.word].map((ch, i) => {
-          if (!tappable.has(i)) {
-            return (
-              <span key={i} className="lessons-letter-gap" aria-hidden="true">
-                {ch}
-              </span>
-            );
-          }
-          const on = chosen.has(i);
-          const state = outcome
-            ? silent.has(i)
-              ? on
-                ? ' is-correct'
-                : ' is-missed'
-              : on
-                ? ' is-wrong'
-                : ' is-dim'
-            : '';
-          const sr = outcome ? (silent.has(i) ? ', chữ câm' : on ? ', không phải chữ câm' : '') : '';
-          return (
-            <button
-              key={i}
-              type="button"
-              className={'lessons-letter' + state}
-              aria-pressed={on}
-              aria-label={tl`${ch}, chữ thứ ${i + 1}${sr}`}
-              disabled={!!outcome}
-              onClick={() => toggle(i)}
-            >
-              {ch}
-            </button>
-          );
-        })}
-      </div>
-      {!outcome && (
-        <div className="lessons-letters-actions">
-          <button type="button" className="btn btn-primary" onClick={check}>
-            Kiểm tra
-          </button>
-          {picked.length > 0 && (
-            <button type="button" className="btn btn-ghost" onClick={() => setPicked([])}>
-              Bỏ chọn
-            </button>
-          )}
-        </div>
-      )}
-      {nudge && !outcome && (
-        <p className="lessons-hint" role="status">
-          Chạm vào ít nhất một chữ bạn nghĩ là không đọc.
-        </p>
-      )}
-    </>
-  );
-}
-
-function TypeItemView({
-  item,
-  outcome,
-  onAnswer,
-  play,
-}: {
-  item: ListenTypeItem;
-  outcome: QuizOutcome | undefined;
-  onAnswer: (r: QuizResponse) => void;
-  play: QuizPlayback | null;
-}) {
-  const [value, setValue] = useState('');
-  const [nudge, setNudge] = useState(false);
-  const gap = parseGap(item.text);
-  const slots = gap ? splitWords(gap.gap).length : 1;
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Focus the box whenever a typed item appears (the item is remounted per question). Not `autoFocus`: it fires
-  // once, during the commit, and a parent's effect (or the previous "Tiếp" button leaving) could take it away.
-  useEffect(() => {
-    if (outcome) return;
-    inputRef.current?.focus({ preventScroll: true });
-    // a second try after the paint: a page-level focus move (route change, heading) may land after the first
-    const t = window.setTimeout(() => {
-      if (!outcome && document.activeElement !== inputRef.current) {
-        const a = document.activeElement;
-        if (!a || a === document.body || a.tagName === 'H2' || a.tagName === 'H1') inputRef.current?.focus({ preventScroll: true });
-      }
-    }, 120);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (outcome) return;
-    if (!value.trim()) {
-      setNudge(true);
-      return;
-    }
-    onAnswer({ kind: 'text', value });
-  };
-
-  return (
-    <>
-      <h2 className="lessons-q-title">Nghe và điền từ còn thiếu</h2>
-      {play && <QuizListen play={play} />}
-      <p className="lessons-q-sentence lessons-q-gapped" lang="en">
-        {gap?.before}{' '}
-        <span className={'lessons-gap' + (outcome ? (outcome.correct ? ' is-correct' : ' is-wrong') : '')}>
-          {outcome ? gap?.gap : Array.from({ length: slots }, () => '____').join(' ')}
-        </span>{' '}
-        {gap?.after}
-      </p>
-      <form className="lessons-type-form" onSubmit={submit}>
-        <label className="sr-only" htmlFor="lessons-type-input">
-          Từ còn thiếu ({slots} từ)
-        </label>
-        <input
-          id="lessons-type-input"
-          className="input"
-          lang="en"
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setNudge(false);
-          }}
-          disabled={!!outcome}
-          ref={inputRef}
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder={slots > 1 ? tl`${slots} từ…` : '1 từ…'}
-        />
-        {!outcome && (
-          <>
-            <button type="submit" className="btn btn-primary" aria-keyshortcuts="Enter">
-              Kiểm tra
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => onAnswer({ kind: 'text', value: '' })}>
-              Không nghe ra
-            </button>
-          </>
-        )}
-      </form>
-      {nudge && !outcome && (
-        <p className="lessons-hint" role="status">
-          Gõ những gì bạn nghe được, sai cũng không sao.
-        </p>
-      )}
-    </>
-  );
-}
-
-function Feedback({ item, outcome, course }: { item: QuizItem; outcome: QuizOutcome; course: string }) {
+function ItemView(props: ItemViewProps) {
+  const { item, course, outcome, onAnswer } = props;
   const sentence = itemSentence(item);
   // Only connected-speech items are decoded: the decoder knows phrases, not spelling (a lone word decodes to itself,
   // and a heteronym in a sentence may be respelled with the wrong vowel).
   const connected = isConnectedSpeechItem(item, course);
-  const result = useMemo(() => (connected ? decode(sentence) : null), [connected, sentence]);
-  // a listen-choose `say` is the authored speakable text of its answer
-  const sayOverride = item.type === 'listen-choose' ? item.say : undefined;
-  return (
-    <div
-      className={'lessons-feedback ' + (outcome.correct ? 'is-correct' : 'is-wrong')}
-      role="status"
-      aria-live="polite"
-    >
-      <p className="lessons-feedback-head">
-        <span className="lessons-feedback-icon" aria-hidden="true">
-          <Icon icon={outcome.correct ? Check : X} size={15} strokeWidth={2.75} />
-        </span>
-        {outcome.correct ? (
-          outcome.heardAs ? (
-            <span>
-              Nghe đúng! Bạn gõ theo âm, chữ viết là <strong lang="en">{outcome.expected}</strong>.
-            </span>
-          ) : (
-            <span>{outcome.typo ? 'Đúng (chỉ sai chính tả nhẹ).' : 'Chính xác!'}</span>
-          )
-        ) : item.type === 'silent-letter' ? (
-          <span>
-            Chưa đúng. Chữ câm: <strong lang="en">{outcome.expected}</strong>
-          </span>
-        ) : (
-          <span>
-            Chưa đúng. Đáp án: <strong lang={item.type === 'choose' ? undefined : 'en'}>{outcome.expected}</strong>
-          </span>
-        )}
-      </p>
-      {item.type === 'listen-type' && outcome.typed.trim() && !outcome.correct && (
-        <TypedMistake expected={outcome.expected} typed={outcome.typed} letters={exactSpelling(course)} />
-      )}
-      <p className="lessons-feedback-explain">{item.explain}</p>
-      {!connected && sentence.trim() && (
-        <div className="lessons-feedback-word">
-          {item.type === 'silent-letter' ? (
-            <MarkedWord word={item.word} parts={silentParts(item.word, item.silent)} className="lessons-feedback-term" />
-          ) : (
-            <span className="lessons-feedback-term" lang="en">
-              {sentence}
-            </span>
+  const result = useMemo(() => (connected ? decode(sentence) : asWritten(sentence)), [connected, sentence]);
+  const big = outcome && (item.type === 'listen-type' || item.type === 'spot' || item.type === 'which-rule') && (
+    <BigSentence result={result} heard={outcome.correct ? 'all' : undefined} tapToHear={connected} {...(item.type === 'listen-type' && !outcome.correct ? gapMarks(item.text, outcome.typed) : {})} />
+  );
+
+  switch (item.type) {
+    case 'listen-choose':
+      return <Choices {...props} item={item} said={connected} english />;
+    case 'choose': {
+      // what was played, once answered: not when it is one of the words listed below
+      const heard = outcome && item.play?.trim();
+      const term = item.show?.trim() || (heard && !item.options.some((o) => keyOf(o) === keyOf(heard)) ? heard : '');
+      return (
+        <>
+          {outcome && <p className="lessons-asked">{item.prompt}</p>}
+          {term && (
+            <p className="lessons-term" lang="en">
+              {term}
+            </p>
           )}
-          <WordListen text={sentence} name={item.type === 'silent-letter' ? item.word : sentence} />
-        </div>
-      )}
-      {result && result.tokens.length > 0 && (
-        <div className="lessons-feedback-decoded">
-          <SpokenSentence result={result} compact />
-          {/* answered: now the careful word-by-word version may be heard, next to the connected one */}
-          <ListenPair text={sentence} decoded={result} say={sayOverride} className="lessons-listen" />
-        </div>
-      )}
-    </div>
+          <Choices {...props} item={item} />
+        </>
+      );
+    }
+    case 'which-rule':
+      return (
+        <>
+          {big || (
+            <p className="lessons-term" lang="en">
+              {item.written}
+              {/* no colour yet: the colour of a sound change is its name */}
+              <span className="lessons-term-said">
+                <span className="sr-only">{tr('đọc là')} </span>
+                {item.spoken}
+              </span>
+            </p>
+          )}
+          <Choices {...props} item={item} />
+        </>
+      );
+    case 'spot':
+      if (!outcome) return <SpotSentence item={item} onPick={(i) => onAnswer({ kind: 'choice', index: i })} />;
+      return (
+        <>
+          <p className="lessons-asked">{item.prompt}</p>
+          {big}
+          {!outcome.correct && <Yours yours={optionLabels(item)[outcome.chosen] ?? ''} expected={outcome.expected} />}
+        </>
+      );
+    case 'listen-type':
+      return outcome ? (
+        <>
+          {big}
+          {!outcome.correct && exactSpelling(course) && outcome.typed.trim() && <LetterSlip expected={outcome.expected} typed={outcome.typed} />}
+        </>
+      ) : (
+        <TypeGap {...props} text={item.text} />
+      );
+    case 'silent-letter':
+      return outcome ? (
+        <>
+          <p className="lessons-term">
+            <MarkedWord word={item.word} parts={silentParts(item.word, item.silent)} />
+          </p>
+          {!outcome.correct && <Yours yours={letterGroups(item.word, outcome.picked ?? [])} right="Chữ câm" expected={outcome.expected} />}
+        </>
+      ) : (
+        <SilentLetters word={item.word} picked={props.picked} onLetter={props.onLetter} />
+      );
+  }
+}
+
+/** The list to pick from. `said`: once answered, how the right one and the picked one are said. */
+function Choices({ item, order, outcome, onAnswer, english = false, said = false }: Pick<ItemViewProps, 'item' | 'order' | 'outcome' | 'onAnswer'> & { english?: boolean; said?: boolean }) {
+  const labels = optionLabels(item);
+  const accepted = correctIndices(item);
+  const right = order.indexOf(outcome && accepted.includes(outcome.chosen) ? outcome.chosen : (accepted[0] ?? -1));
+  const mine = outcome ? order.indexOf(outcome.chosen) : null;
+  const saidLine = (text: string) => {
+    const r = decode(text);
+    return keyOf(r.spokenText) === keyOf(text) ? undefined : <SaidLine result={r} />;
+  };
+  return (
+    <ChoiceList
+      className="lessons-choices"
+      label="Các lựa chọn"
+      lang={english ? 'en' : 'vi'}
+      choices={order.map((authored, pos) => ({
+        id: String(authored),
+        text: labels[authored],
+        after: said && outcome && (pos === right || pos === mine) ? saidLine(labels[authored]) : undefined,
+      }))}
+      picked={mine}
+      right={right}
+      onPick={(pos) => onAnswer({ kind: 'choice', index: order[pos] })}
+    />
+  );
+}
+
+/** The sentence with its gap, and the lines to type on. */
+function TypeGap({ text, typed, onType, onCheck, onAnswer, inputRef }: Pick<ItemViewProps, 'typed' | 'onType' | 'onCheck' | 'onAnswer' | 'inputRef'> & { text: string }) {
+  const gap = parseGap(text);
+  const slots = gap ? splitWords(gap.gap).length : 1;
+  const skipAria = useShortcutAria('skip');
+  return (
+    <>
+      <p className="lessons-term lessons-gapped" lang="en">
+        {gap?.before}
+        {Array.from({ length: slots }, (_, i) => (
+          // one ruled place per missing word, all as wide: its length would be a hint
+          <Fragment key={i}>
+            {' '}
+            <span className="lessons-slot" role="img" aria-label="chỗ trống" />
+          </Fragment>
+        ))}
+        {gap?.after && !/^[.,!?;:]/.test(gap.after) && ' '}
+        {gap?.after}
+      </p>
+      <AnswerField value={typed} onChange={onType} onSubmit={onCheck} rows={1} placeholder={tl`Gõ ${slots} từ còn thiếu`} inputRef={inputRef} maxLength={200} />
+      <div className="sess-links">
+        <button type="button" className="link-btn is-muted" onClick={() => onAnswer({ kind: 'text', value: '' })} aria-keyshortcuts={skipAria}>
+          Không nghe ra
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Tap the silent letters of a word (toggle buttons with aria-pressed), then "Kiểm tra" in the dock. */
+function SilentLetters({ word, picked, onLetter }: { word: string; picked: number[]; onLetter: (i: number | null) => void }) {
+  const tappable = useMemo(() => new Set(letterIndices(word)), [word]);
+  return (
+    <>
+      <div className="lessons-letters" role="group" aria-label={tl`Các chữ cái của từ ${word}`} lang="en">
+        {[...word].map((ch, i) =>
+          tappable.has(i) ? (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={picked.includes(i)}
+              aria-label={tl`${ch}, chữ thứ ${i + 1}`}
+              onClick={() => onLetter(i)}
+            >
+              {ch}
+            </button>
+          ) : (
+            <span key={i} aria-hidden="true">
+              {ch}
+            </span>
+          ),
+        )}
+      </div>
+      <div className="sess-links lessons-unpick">
+        {picked.length > 0 && (
+          <button type="button" className="link-btn is-muted" onClick={() => onLetter(null)}>
+            Bỏ chọn
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 
 /**
- * "Bạn gõ: …" under a wrong typed answer. In spelling-focused courses (`letters`) a "Chỗ sai" line follows: the typed
- * letters against the answer, wrong/extra ones struck in red, missing ones inserted and underlined, plus a plain
- * "thiếu b · thừa p" (what screen readers get) so the colours never carry the meaning alone.
+ * Courses about spelling: the typed letters against the answer, wrong / extra ones struck, missing ones underlined,
+ * plus a plain "thiếu b, thừa p" (what screen readers get), so the marks never carry the meaning alone.
  */
-function TypedMistake({ expected, typed, letters }: { expected: string; typed: string; letters: boolean }) {
-  const parts = useMemo(() => (letters ? letterDiff(expected, typed) : []), [letters, expected, typed]);
+function LetterSlip({ expected, typed }: { expected: string; typed: string }) {
+  const parts = useMemo(() => letterDiff(expected, typed), [expected, typed]);
   const summary = letterDiffSummary(parts);
-  if (!letters || parts.length === 0 || !summary) {
-    return (
-      <p className="lessons-feedback-typed">
-        Bạn gõ: <span lang="en">{typed}</span>
-      </p>
-    );
-  }
+  if (parts.length === 0 || !summary) return null;
   return (
-    <p className="lessons-feedback-typed lessons-typed-diff">
-      <span>
-        Bạn gõ: <span lang="en">{typed.trim()}</span>
-      </span>
-      <span>
-        Chỗ sai:{' '}
-        <span className="lessons-diff-word" lang="en" aria-hidden="true">
-          {parts.map((p, i) =>
-            p.kind === 'same' ? (
-              <span key={i}>{p.text}</span>
-            ) : p.kind === 'extra' ? (
-              <del key={i} className="lessons-diff-extra">
-                {p.text}
-              </del>
-            ) : (
-              <ins key={i} className="lessons-diff-missing">
-                {p.text}
-              </ins>
-            ),
-          )}
-        </span>{' '}
-        <span className="lessons-diff-summary">({summary})</span>
-      </span>
+    <p className="lessons-slip">
+      <span lang="en" aria-hidden="true">
+        {parts.map((p, i) => (p.kind === 'same' ? <span key={i}>{p.text}</span> : p.kind === 'extra' ? <del key={i}>{p.text}</del> : <ins key={i}>{p.text}</ins>))}
+      </span>{' '}
+      <span className="meta">{summary}</span>
     </p>
   );
 }

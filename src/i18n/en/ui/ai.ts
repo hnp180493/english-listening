@@ -110,6 +110,7 @@ const ai: Record<string, string> = {
   'không có ảnh': 'no picture',
   'Chưa nhập tên deployment của {}.': 'No deployment name entered for {0}.',
   'Kết nối Azure OpenAI thành công (deployment {}).': 'Connected to Azure OpenAI (deployment {0}).',
+  'Hỏi AI': 'Ask AI',
 };
 
 export default ai;

@@ -17,6 +17,7 @@ import { addListen, NO_LISTENS, tallyKindFor, type ListenKind, type ListenTally 
 import { useSettings } from '../../core/settings';
 import { CAREFUL_RATE, CONNECTED_SLOW_RATE, dictationRate, type SpeechMode } from '../../core/playback';
 import { speak, stopSpeaking, ttsSupported, useSpeechPending, type SpeakVoice } from '../../core/tts';
+import { secondVoiceFor } from '../../core/studyVoice';
 import type { DictationAudio } from './decodeCache';
 import { session } from './session';
 
@@ -79,6 +80,8 @@ export function usePlayer(
     onListen?: (kind: ListenKind) => void;
     /** Who says the sentence (Ôn tập of a town episode line: its speaker); omitted = the app's voice. */
     voice?: SpeakVoice | null;
+    /** Said in the second voice when its clip is shipped (core/studyVoice): the turn of a card that comes back. */
+    secondVoice?: boolean;
     /** Never the paid AI voice (Ôn tập of a line of a Westbay job: the city's people speak in the browser's voice). */
     browserOnly?: boolean;
   },
@@ -87,6 +90,7 @@ export function usePlayer(
   const { connected, careful, level } = audio;
   const voice = opts.voice;
   const browserOnly = !!opts.browserOnly;
+  const second = !!opts.secondVoice;
   const canSpeak = ttsSupported();
   const [playing, setPlaying] = useState<PlayMode | null>(null);
   const [chunkPos, setChunkPos] = useState(-1);
@@ -145,7 +149,7 @@ export function usePlayer(
           }
         } else {
           const p = playbackFor(mode, { connected, careful, level }, rateRef.current);
-          await speak(p.text, { rate: p.rate, owner, mode: p.mode, slow: p.slow, auto, voice, ...(browserOnly ? { browserOnly } : {}) });
+          await speak(p.text, { rate: p.rate, owner, mode: p.mode, slow: p.slow, auto, voice: voice ?? secondVoiceFor(p.mode, p.text, second), ...(browserOnly ? { browserOnly } : {}) });
         }
       } catch {
         // speech errors end playback quietly
@@ -155,7 +159,7 @@ export function usePlayer(
       setPlaying(null);
       setChunkPos(-1);
     },
-    [canSpeak, chunks, connected, careful, level, stop, owner, voice, browserOnly],
+    [canSpeak, chunks, connected, careful, level, stop, owner, voice, second, browserOnly],
   );
 
   // stop audio on unmount (sentence change, tab change)

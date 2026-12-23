@@ -927,7 +927,7 @@ const city: Record<string, string> = {
   'Một cô khách lên xe': 'A woman gets in',
   'Nghe lại: mất xu thưởng nghe một lần': 'Hear it again: loses the first-listen bonus',
   'Khách muốn đi đâu?': 'Where do they want to go?',
-  'Hôm nay Rico còn trả tiền {} cuốc.': 'Rico still pays for {0|one fare|{0} fares} today.',
+  'Hôm nay Rico còn trả tiền {} cuốc.': 'Rico still pays for {0} {0|fare|fares} today.',
   'Hôm nay Rico đã trả đủ tiền cuốc; chạy tiếp vẫn để luyện nghe.': 'Rico has paid for all of today\'s fares; driving on is still listening practice.',
   'Chở khách tới {} trong {} giây. Đường đi hiện trên bản đồ nhỏ.': 'Take the passenger to {0} in {1} seconds. The way is on the minimap.',
   'Đi bộ thì không kịp: mượn xe taxi ở bến của Rico, hoặc gọi xe của bạn.': 'On foot you won\'t make it: borrow a taxi at Rico\'s rank, or call your own ride.',

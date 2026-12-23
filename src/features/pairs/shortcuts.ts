@@ -1,4 +1,4 @@
-// Keyboard shortcuts of a pairs round, listed only in the header's ShortcutsHelp (kept out of .tsx for fast refresh).
+// Keyboard shortcuts of a pairs round, listed only in the round's ShortcutsHelp (kept out of .tsx for fast refresh).
 
 import type { Shortcut } from '../../components/ShortcutsHelp';
 import type { ShortcutAction } from '../../core/shortcuts';

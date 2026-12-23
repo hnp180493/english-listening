@@ -17,7 +17,7 @@ export interface ChunkItemProps extends ItemBaseProps {
   item: Extract<Resolved, { kind: 'chunk' }>;
 }
 
-export default function ChunkItem({ item, state, graded, onGraded, onNext }: ChunkItemProps) {
+export default function ChunkItem({ item, state, graded, onGraded, onNext, lead }: ChunkItemProps) {
   const { chunk } = item;
   const settings = useSettings();
   const doneRef = useRef(false);
@@ -58,6 +58,7 @@ export default function ChunkItem({ item, state, graded, onGraded, onNext }: Chu
       showIpa={settings.showIpa}
       autoPlay
       onGrade={onGrade}
+      lead={lead}
     />
   );
 }

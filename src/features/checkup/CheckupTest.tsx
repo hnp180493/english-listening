@@ -1,30 +1,35 @@
+// The test itself: one sentence to write down, or one passage and its question. It returns a session's body and dock
+// (components/session); CheckupPage wraps them in <SessionScreen>. Nothing here tells right from wrong before the end.
+
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { ArrowRight, Check, LoaderCircle, Play, TriangleAlert, VolumeX } from 'lucide-react';
-import { pendingWords } from '../../components/pendingLabel';
+import { ArrowRight, Check, Volume2, VolumeX } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import SwapLabel from '../../components/SwapLabel';
+import OptionKey from '../../components/OptionKey';
+import PlayButton from '../../components/PlayButton';
+import AnswerField from '../../components/session/AnswerField';
+import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
-import { MAX_PLAYS } from '../../core/benchmark';
-import { sayOf } from '../../core/playback';
 import { DRAWN_FORM } from '../../core/benchmark';
-import { checkupClipVoice } from '../../data/checkupVoices';
-import { prefetchSpeech, useSpeechPendingKind } from '../../core/tts';
+import { sayOf } from '../../core/playback';
+import { prefetchSpeech } from '../../core/tts';
 import type { BenchmarkForm } from '../../data/benchmarkTypes';
+import { checkupClipVoice } from '../../data/checkupVoices';
 import {
   advance,
   blocker,
   choose,
   chosenOf,
   currentItem,
+  MAX_TYPED,
   nextLabel,
   optionOrder,
+  partLabel,
   playLabel,
   playsLeft,
+  playsNote,
   playsUsed,
-  progressPct,
   recordPlay,
   setTyped,
-  stepLabel,
   typedOf,
   type TestState,
 } from './checkupModel';
@@ -48,7 +53,6 @@ export default function CheckupTest({
   onChange,
   onVoice,
   onFinish,
-  onAbandon,
 }: {
   form: BenchmarkForm;
   state: TestState;
@@ -57,29 +61,30 @@ export default function CheckupTest({
   /** A voice actually spoke (the AI voice, or the browser voice it fell back to). */
   onVoice: (label: string | null) => void;
   onFinish: (final: TestState) => void;
-  onAbandon: () => void;
 }) {
   const item = currentItem(state, form);
   const audio = useCheckupAudio(onVoice, form.id === DRAWN_FORM);
-  const pendingKind = useSpeechPendingKind();
   const { stop } = audio;
   const [nudgeFor, setNudgeFor] = useState<string | null>(null); // the item the empty-answer nudge is for
-  const [confirmQuit, setConfirmQuit] = useState(false);
   const lastNext = useRef(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const headRef = useRef<HTMLHeadingElement>(null);
+  const askRef = useRef<HTMLHeadingElement>(null);
   const id = item ? (item.kind === 'sentence' ? item.sentence.id : item.question.id) : '';
   const [resumedAt] = useState(id); // the "resumed" note shows on the first item only
   const nudge = nudgeFor === id && !!id;
   const setNudge = (on: boolean) => setNudgeFor(on ? id : null);
 
-  // A new item: stop the audio, put focus where the work is.
+  /** Where the work is: the answer lines, or the question. Not on a phone, where it would open the keyboard. */
+  const focusWork = () => {
+    if (isCoarse()) return;
+    (inputRef.current ?? askRef.current)?.focus({ preventScroll: true });
+  };
+
   useEffect(() => {
     stop();
-    if (isCoarse()) return;
-    if (inputRef.current) inputRef.current.focus({ preventScroll: true });
-    else headRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+    focusWork();
   }, [id, stop]);
 
   // AI voice: generate this item's connected audio in the background (no-op with the browser voice). Only the current
@@ -108,6 +113,7 @@ export default function CheckupTest({
     if (!next) return;
     onChange(next); // saved before speaking: a reload never gives a free play
     setNudge(false);
+    focusWork(); // the key is disabled while it plays and would drop the focus
     if (item.kind === 'sentence') void audio.play(id, [item.sentence.text], sayOf(item.sentence), item.sentence.voice);
     else void audio.play(id, item.question.lines, item.question.say, item.question.voices);
   };
@@ -141,18 +147,17 @@ export default function CheckupTest({
   });
   const replayAria = useShortcutAria('replay');
 
-  // Keys outside the text field: Enter = listen / next, 1–4 = pick an option.
+  // Keys outside the answer field (it handles its own Enter): Enter = listen / next, 1–4 = pick an option.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     keyRef.current = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target instanceof HTMLElement ? e.target : null;
       if (t?.closest('[role="dialog"], [data-popover]')) return;
-      if (t && (t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable)) return;
-      if (t instanceof HTMLInputElement) return; // the answer field handles its own keys
+      if (t && (t instanceof HTMLTextAreaElement || t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t.isContentEditable)) return;
       if (e.key === 'Enter') {
-        // a focused link / other button keeps its own Enter; the listen button and options use "next"
-        if (t && t.closest('a, button') && !t.closest('.ck-opt, .ck-play')) return;
+        // a focused link / other button keeps its own Enter; the listen key and the options use "next"
+        if (t && t.closest('a, button') && !t.closest('.ck-opt, .dock-key')) return;
         e.preventDefault();
         if (!e.repeat) goNext();
         return;
@@ -174,17 +179,7 @@ export default function CheckupTest({
     return () => window.removeEventListener('keydown', h);
   }, []);
 
-  const onInputKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (!e.repeat) goNext();
-    }
-  };
-
   if (!item) return null;
-  const partLabel = item.kind === 'sentence' ? 'Phần 1 · Chép chính tả' : 'Phần 2 · Nghe hiểu';
-  const pct = progressPct(state, form);
   const chosen = chosenOf(state, form);
   // Options in this attempt's shuffled order; `order[k]` is the original index (what is stored).
   const order = item.kind === 'question' ? optionOrder(state, item.question) : [];
@@ -208,168 +203,101 @@ export default function CheckupTest({
   };
 
   return (
-    <section className="card ck-test" aria-labelledby="ck-test-title">
-      <div className="ck-top">
-        <h2 id="ck-test-title" className="ck-part" ref={headRef} tabIndex={-1}>
-          {partLabel}
-        </h2>
-        <span className="ck-step tabular" aria-live="polite">
-          {stepLabel(state, form)}
-        </span>
-      </div>
-      <div
-        className="progress ck-progress"
-        role="progressbar"
-        aria-label="Tiến độ bài kiểm tra"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-      >
-        <span style={{ width: `${pct}%` }} />
-      </div>
-      {resumed && id === resumedAt && <p className="meta ck-resumed">Đã mở lại bài đang làm dở.</p>}
-
-      {item.kind === 'question' && (
-        <p className="ck-question" id="ck-question">
-          {item.question.question}
+    <>
+      <SessionBody mid>
+        <p className="sess-lab">
+          {partLabel(state)}
+          {resumed && id === resumedAt && <> · Đã mở lại bài đang làm dở.</>}
         </p>
-      )}
+        {!audio.canSpeak && (
+          <div className="callout callout-warn ck-novoice" role="alert">
+            <Icon icon={VolumeX} size={16} />
+            <div>Trình duyệt này không có giọng đọc tiếng Anh. Hãy dùng Chrome, Edge hoặc Safari bản mới.</div>
+          </div>
+        )}
 
-      <div className="panel ck-listen">
-        <button
-          type="button"
-          className={'btn btn-lg ck-play ' + (used === 0 ? 'btn-primary' : 'btn-soft')}
-          onClick={listen}
-          disabled={!audio.canSpeak || left <= 0 || isPlaying}
-          aria-busy={(isPlaying && audio.pending) || undefined}
-          aria-keyshortcuts={replayAria}
-        >
-          {isPlaying && audio.pending ? (
-            <Icon icon={LoaderCircle} size={17} className="icon-spin" />
-          ) : (
-            <Icon icon={Play} size={17} fill="currentColor" strokeWidth={1.5} />
-          )}
-          {/* sized for the longest label it can show: the count, "Đang phát…" and "Đang tạo…" never resize it */}
-          <SwapLabel
-            show={isPlaying ? (audio.pending ? 2 : 1) : 0}
-            labels={[playLabel(used, false), playLabel(used, true), pendingWords(pendingKind).label, playLabel(1, false), playLabel(MAX_PLAYS, false)]}
-          />
-        </button>
-        <span className="ck-listen-note">
-          Tối đa {MAX_PLAYS} lần · tốc độ tự nhiên
-        </span>
-      </div>
-
-      {!audio.canSpeak && (
-        <div className="callout callout-warn" role="alert">
-          <Icon icon={VolumeX} size={16} />
-          <div>Trình duyệt này không có giọng đọc tiếng Anh. Hãy dùng Chrome, Edge hoặc Safari bản mới.</div>
-        </div>
-      )}
-
-      {item.kind === 'sentence' ? (
-        <div className="ck-answer">
-          <label htmlFor="ck-input" className="field-label">
-            Gõ lại những gì bạn nghe được
-          </label>
-          <input
+        {item.kind === 'sentence' ? (
+          <AnswerField
             id="ck-input"
-            ref={inputRef}
-            className="input ck-input"
+            inputRef={inputRef}
             value={typedOf(state, form)}
-            onChange={(e) => {
-              onChange(setTyped(state, form, e.target.value));
+            onChange={(v) => {
+              onChange(setTyped(state, form, v));
               if (nudge) setNudge(false);
             }}
-            onKeyDown={onInputKey}
-            maxLength={500}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            enterKeyHint="next"
-            lang="en"
-            aria-describedby={nudge ? 'ck-nudge' : undefined}
+            onSubmit={() => goNext()}
+            placeholder="Gõ lại những gì bạn nghe được"
+            describedBy={nudge ? 'ck-nudge' : undefined}
+            maxLength={MAX_TYPED}
           />
-        </div>
-      ) : (
-        <div className="ck-options" role="radiogroup" aria-labelledby="ck-question">
-          {order.map((orig, k) => {
-            const on = chosen === orig;
-            const o = item.question.options[orig];
-            return (
-              <button
-                key={orig}
-                ref={(el) => {
-                  optionRefs.current[k] = el;
-                }}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                aria-label={o}
-                tabIndex={k === focusIdx ? 0 : -1}
-                className={'ck-opt' + (on ? ' is-on' : '')}
-                onClick={() => pickAt(k, false)}
-                onKeyDown={(e) => onOptionKey(e, k)}
-                aria-keyshortcuts={String(k + 1)}
-              >
-                <span className="ck-opt-key" aria-hidden="true">
-                  {on ? <Icon icon={Check} size={15} strokeWidth={2.5} /> : k + 1}
-                </span>
-                <span className="ck-opt-label" aria-hidden="true">
-                  {o}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+        ) : (
+          <>
+            <h2 className="sess-ask ck-question" id="ck-question" ref={askRef} tabIndex={-1}>
+              {item.question.question}
+            </h2>
+            <div className="sess-choices" role="radiogroup" aria-labelledby="ck-question">
+              {order.map((orig, k) => {
+                const on = chosen === orig;
+                return (
+                  <button
+                    key={orig}
+                    ref={(el) => {
+                      optionRefs.current[k] = el;
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    tabIndex={k === focusIdx ? 0 : -1}
+                    className={'sess-choice ck-opt' + (on ? ' is-on' : '')}
+                    onClick={() => pickAt(k, false)}
+                    onKeyDown={(e) => onOptionKey(e, k)}
+                    aria-keyshortcuts={String(k + 1)}
+                  >
+                    <OptionKey n={k + 1} />
+                    <span className="sess-choice-text">{item.question.options[orig]}</span>
+                    {on && <Icon icon={Check} size={21} strokeWidth={2.6} />}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
 
-      {nudge && (
-        <div className="callout callout-warn ck-nudge" id="ck-nudge" role="status">
-          <Icon icon={TriangleAlert} size={16} />
-          <div>
+        {nudge && (
+          <p className="ck-nudge" id="ck-nudge" role="status">
             {item.kind === 'sentence' ? 'Bạn chưa gõ gì. Gõ vài từ nghe được, hoặc ' : 'Bạn chưa chọn đáp án. Chọn một đáp án, hoặc '}
             <button type="button" className="ck-link" onClick={() => goNext(true)}>
               {item.kind === 'sentence' ? 'bỏ qua câu này' : 'bỏ qua đoạn này'}
             </button>
             .
-          </div>
-        </div>
-      )}
-
-      <div className="ck-actions">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmQuit(true)} disabled={confirmQuit}>
-          Bỏ bài
-        </button>
+          </p>
+        )}
+      </SessionBody>
+      <SessionDock over={playsNote(used)}>
+        {/* one natural listening per play: it cannot be stopped, so the key only says that it is playing */}
+        <PlayButton
+          text=""
+          variant={used === 0 ? 'key-go' : 'key'}
+          icon={isPlaying ? Volume2 : undefined}
+          label={isPlaying ? 'Đang phát' : 'Nghe'}
+          playingLabel="Đang phát"
+          ariaLabel={playLabel(used, isPlaying)}
+          pending={isPlaying && audio.pending}
+          onToggle={listen}
+          disabled={!audio.canSpeak || left <= 0 || isPlaying}
+          keyShortcuts={replayAria}
+        />
         <button
           type="button"
-          className={'btn btn-lg ck-next' + (used > 0 ? ' btn-primary' : '')}
+          className={'btn btn-lg dock-main ' + (used > 0 && block === null ? 'btn-primary' : 'is-off')}
           onClick={() => goNext()}
           disabled={used === 0}
           aria-keyshortcuts="Enter"
         >
           {nextLabel(state, form)}
-          <Icon icon={ArrowRight} size={17} />
+          <Icon icon={ArrowRight} size={19} />
         </button>
-      </div>
-
-      {confirmQuit && (
-        <div className="callout callout-warn ck-quit" role="alert">
-          <Icon icon={TriangleAlert} size={16} />
-          <div className="stack-sm">
-            <span>Bỏ bài đang làm? Các câu trả lời sẽ không được lưu.</span>
-            <span className="row">
-              <button type="button" className="btn btn-sm btn-danger" onClick={onAbandon}>
-                Bỏ bài
-              </button>
-              <button type="button" className="btn btn-sm" onClick={() => setConfirmQuit(false)}>
-                Làm tiếp
-              </button>
-            </span>
-          </div>
-        </div>
-      )}
-    </section>
+      </SessionDock>
+    </>
   );
 }

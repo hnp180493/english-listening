@@ -1,10 +1,13 @@
 // "Báo cáo" view of Tiến độ (#/stats?view=report). It only renders what core/progressReport buildReport()
-// returns: no metric is computed here (labels and chart geometry only). Sections with data are cards; sections
-// without data collapse into one "Chưa có số liệu" card, one muted line each with a link to what produces it.
+// returns: no metric is computed here (labels and chart geometry only). On top the listening hours, the next step and
+// the comments; beside them the two things measured (listening, checkups); the rest are folded rows. A part without
+// data is one line of "Phần chưa có số liệu", with a link to what produces it.
 
-import { useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
-import { ChevronRight, ClipboardCheck, Info } from 'lucide-react';
+import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import { PhDot } from '../../components/PhTag';
+import Segmented from '../../components/Segmented';
 import SwapLabel from '../../components/SwapLabel';
 import { useCheckups, type CheckupResult } from '../../core/benchmark';
 import { loadHistory } from '../../core/history';
@@ -19,7 +22,7 @@ import { writingInsight } from '../../core/chat/notes';
 import { useProduced, useWritingNotes } from '../../core/chat/store';
 import { loadLessonProgress } from '../../core/lessons';
 import { addDays, daysBetween, ddmmyyyy, formatDurationVi, useListeningEntries } from '../../core/listening';
-import { hrefFor, navigate, type RouteId } from '../../core/nav';
+import type { RouteId } from '../../core/nav';
 import {
   buildReport,
   decimalVi,
@@ -27,6 +30,7 @@ import {
   MIN_RETENTION_SAMPLE,
   MIN_WEEK_ATTEMPTS,
   MIN_WEEK_RATINGS,
+  REPORT_PERIODS,
   understoodProse,
   type ProgressReport,
   type ReportPeriod,
@@ -36,6 +40,8 @@ import type { StatsState } from '../../core/stats';
 import { KEYS, loadJSON } from '../../core/storage';
 import AiCoach from '../ai/AiCoach';
 import { parseOnboarding } from '../home/homeModel';
+import Fold, { FoldList } from './Fold';
+import NavLink from './NavLink';
 import { DotLineChart, MinutesBarChart, Sparkline } from './ReportCharts';
 import './report.css';
 import { fullDateLabel, dayMonthLabel } from './statsModel';
@@ -43,18 +49,20 @@ import { getLang, tl, tr } from '../../i18n';
 
 export interface ReportViewProps {
   period: ReportPeriod;
+  onPeriod: (p: ReportPeriod) => void;
   stats: StatsState;
   /** The review store (KEYS.review value) from useReview(), for today's learned-word count. */
   reviewStore: unknown;
   now: number;
 }
 
-/** Rows of the checkup table shown before "Xem tất cả". */
+const PERIOD_OPTIONS = REPORT_PERIODS.map((p) => ({ value: p.id, label: p.label }));
+/** Rows of the checkup table shown before "Xem cả N lần". */
 const CHECKUP_ROWS = 4;
 /** Phenomenon rows shown before "Xem cả N". */
 const PHENOMENON_ROWS = 4;
 
-export default function ReportView({ period, stats, reviewStore, now }: ReportViewProps) {
+export default function ReportView({ period, onPeriod, stats, reviewStore, now }: ReportViewProps) {
   const log = useListeningEntries();
   const checkups = useCheckups();
   const settings = useSettings();
@@ -87,74 +95,98 @@ export default function ReportView({ period, stats, reviewStore, now }: ReportVi
   );
 
   const due = report.checkups.due.kind;
-  // The "Làm bài kiểm tra" row on top already covers a missing baseline.
+  // The checkup button on top already covers a missing baseline.
   const missing = missingRows(report).filter((m) => !(due && m.key === 'checkup'));
-  const cards: { key: string; node: ReactNode }[] = [];
-  if (report.listening.empty === null) cards.push({ key: 'listening', node: <ListeningCard report={report} /> });
-  if (report.checkups.empty === null) cards.push({ key: 'checkups', node: <CheckupCard report={report} /> });
-  if (report.understood.empty === null) cards.push({ key: 'understood', node: <UnderstoodCard report={report} /> });
-  if (report.practice.empty === null) cards.push({ key: 'practice', node: <PracticeCard report={report} /> });
-  // the game's own first-listen count (core/town/gameEar.ts), apart from the practice numbers; only once there is one
+  // the game's own first-listen count (core/town/gameEar.ts), apart from the practice numbers
   const ear = earTotals(gameEar, report.overview.fromDay, report.overview.toDay);
   // the town's own answers (talks, episodes, the café, Westbay's scenes), their own number again
   const { fromDay, toDay } = report.overview;
   const prevWindow = period === 'all' ? null : { from: addDays(fromDay, -(daysBetween(fromDay, toDay) + 1)), to: addDays(fromDay, -1) };
   const townEar = buildTownEarReport(gameEar, fromDay, toDay, prevWindow);
-  if (ear.browser.n + ear.clip.n > 0 || !townEar.empty) cards.push({ key: 'game', node: <GameEarCard totals={ear} town={townEar} /> });
-  // what the learner said and texted (core/chat/producedReport), apart from every listening number; only once there is something
+  // what the learner said and texted (core/chat/producedReport), apart from every listening number
   const speaking = buildProducedReport({ produced, notes: writingNotes, situations, from: fromDay, to: toDay, prev: prevWindow, buckets: report.weeks });
-  if (!speaking.empty || writing.notes > 0) cards.push({ key: 'produced', node: <ProducedCard report={speaking} insight={writing} unit={report.unit} /> });
   const spoken = producedInsight(speaking, period === 'all' ? 'all' : fromDay);
   const known = report.overview.empty === null;
   const insights = [...(known ? report.insights : []), ...(spoken ? [spoken] : [])];
+  const measured = report.listening.empty === null || report.checkups.empty === null;
+
+  const folds: ReactNode[] = [];
+  if (report.understood.empty === null)
+    folds.push(
+      <Fold key="understood" level={2} title="Tự đánh giá mức hiểu" fact={report.understood.avg === null ? null : `${decimalVi(report.understood.avg)}/5`}>
+        <UnderstoodPart report={report} />
+      </Fold>,
+    );
+  if (report.practice.empty === null) {
+    const { n, pct } = report.practice.total;
+    folds.push(
+      <Fold key="practice" level={2} title="Luyện trong app" fact={n > 0 ? tl`${n} lượt · ${pct}% đúng` : null}>
+        <PracticePart report={report} />
+      </Fold>,
+    );
+  }
+  if (ear.browser.n + ear.clip.n > 0 || !townEar.empty)
+    folds.push(
+      <Fold key="game" level={2} title="Nghe trong game">
+        <GameEarCard totals={ear} town={townEar} />
+      </Fold>,
+    );
+  if (!speaking.empty || writing.notes > 0)
+    folds.push(
+      <Fold key="produced" level={2} title="Nói và viết">
+        <ProducedCard report={speaking} insight={writing} unit={report.unit} />
+      </Fold>,
+    );
+  if (known && missing.length > 0)
+    folds.push(
+      <Fold key="missing" level={2} title="Phần chưa có số liệu">
+        <MissingRows rows={missing} />
+      </Fold>,
+    );
 
   return (
-    <div className="stack-lg rep-view">
-      {report.overview.empty === null && <OverviewTiles report={report} />}
+    <div className={'stats-cols rep-view' + (measured ? ' has-figures' : '')}>
+      <div className="stats-col rep-main">
+        {known && <Segmented block ariaLabel="Khoảng thời gian" value={period} options={PERIOD_OPTIONS} onChange={onPeriod} />}
+        {known ? <Headline report={report} logNow={!due} /> : <Start report={report} logNow={!due} />}
 
-      {due && (
-        <section className="card rep-due" aria-label="Kiểm tra định kỳ">
-          <Icon icon={ClipboardCheck} size={20} className="rep-due-icon" />
-          <p className="rep-due-text">
-            {due === 'due' ? (
-              <>
-                <strong>Đến lúc kiểm tra định kỳ.</strong> Bài nghe khoảng 10 phút để so với lần trước.
-              </>
-            ) : (
-              <>
-                <strong>Chưa có mốc so sánh.</strong> Làm bài kiểm tra khoảng 10 phút để đo tiến bộ về sau.
-              </>
-            )}
-          </p>
-          <Link to="checkup" className="btn btn-soft btn-sm rep-due-btn">
-            Làm bài kiểm tra định kỳ
-          </Link>
-        </section>
-      )}
-
-      {insights.length > 0 && (
-        <Insights items={insights} footer={known ? <AiCoach report={report} latest={latestCheckup(checkups)} checkups={checkups} /> : undefined} />
-      )}
-
-      {cards.length > 0 && (
-        // Two independent columns from 1040px (cards alternate, so a tall card never leaves a hole beside the next
-        // row); below that the columns dissolve (display: contents) and `order` keeps the section order.
-        <div className="rep-grid">
-          {[0, 1].map((col) => (
-            <div className="rep-col" key={col}>
-              {cards.map(({ key, node }, i) =>
-                i % 2 === col ? (
-                  <div className="rep-cell" key={key} style={{ order: i }}>
-                    {node}
-                  </div>
-                ) : null,
+        {due && (
+          <section className="rep-due" aria-label="Kiểm tra định kỳ">
+            <p>
+              {due === 'due' ? (
+                <>
+                  <strong>Đến lúc kiểm tra định kỳ.</strong> Bài nghe khoảng 12 phút để so với lần trước.
+                </>
+              ) : (
+                <>
+                  <strong>Chưa có mốc so sánh.</strong> Làm bài kiểm tra khoảng 12 phút để đo tiến bộ về sau.
+                </>
               )}
-            </div>
-          ))}
+            </p>
+            <NavLink to="checkup" className="btn btn-primary btn-lg stats-go">
+              Làm bài kiểm tra định kỳ
+            </NavLink>
+          </section>
+        )}
+
+        {insights.length > 0 && (
+          <Insights items={insights} footer={known ? <AiCoach report={report} latest={latestCheckup(checkups)} checkups={checkups} /> : undefined} />
+        )}
+      </div>
+
+      {measured && (
+        <div className="stats-col rep-figures">
+          {report.listening.empty === null && <ListeningPart report={report} />}
+          {report.checkups.empty === null && <CheckupPart report={report} />}
         </div>
       )}
 
-      {missing.length > 0 && <MissingCard intro={report.overview.empty} rows={missing} />}
+      {(folds.length > 0 || !known) && (
+        <div className="rep-rest">
+          {!known && <MissingRows rows={missing} />}
+          {folds.length > 0 && <FoldList>{folds}</FoldList>}
+        </div>
+      )}
     </div>
   );
 }
@@ -167,28 +199,13 @@ function readAfter<T>(triggers: readonly unknown[], read: () => T): T {
   return read();
 }
 
-/** Real link that navigates in-app on a plain click. */
-function Link({ to, className, children }: { to: RouteId; className?: string; children: ReactNode }) {
-  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    navigate(to);
-  };
+/** "Xem cả N" ↔ "Thu gọn" under a list cut short. */
+function MoreButton({ all, onToggle, controls, label }: { all: boolean; onToggle: () => void; controls: string; label: string }) {
   return (
-    <a href={hrefFor(to)} className={className} onClick={onClick}>
-      {children}
-    </a>
-  );
-}
-
-function CardHead({ id, title, meta }: { id: string; title: string; meta?: ReactNode }) {
-  return (
-    <div className="rep-head">
-      <h2 id={id} className="rep-h2">
-        {title}
-      </h2>
-      {meta && <span className="meta rep-head-meta">{meta}</span>}
-    </div>
+    <button type="button" className="link-btn" aria-expanded={all} aria-controls={controls} onClick={onToggle}>
+      <SwapLabel show={all ? 0 : 1} labels={['Thu gọn', label]} />
+      <Icon icon={all ? ChevronUp : ChevronDown} size={18} />
+    </button>
   );
 }
 
@@ -198,74 +215,73 @@ function markTitle(p: { repeatForm: boolean; inTrend: boolean }): string {
   return !p.inTrend ? 'Làm lại sớm (dưới 7 ngày): không tính vào xu hướng' : 'Đề đã làm trước đây: điểm có thể cao hơn thực tế';
 }
 
-// ───────────────────────── 1. overview ─────────────────────────
+// ───────────────────────── 1. the hours ─────────────────────────
 
-function OverviewTiles({ report }: { report: ProgressReport }) {
+/** The period's listening hours, what they compare with, and (when no checkup is due) the way to log more. */
+function Headline({ report, logNow }: { report: ProgressReport; logNow: boolean }) {
+  const id = useId();
   const o = report.overview;
-  const neverListened = o.totalMinutes === 0;
-  // "800 ngày có nghe" under "800 ngày" says nothing new: only shown when it differs.
-  const daysHint = [
+  // "Tất cả": the period total equals the lifetime total, so the weekly average stands where the comparison was.
+  const all = report.period === 'all';
+  const never = o.totalMinutes === 0;
+  const lines = never
+    ? ['Mốc đầu tiên: 10 giờ']
+    : [
+        all ? (o.avgPerWeekLabel ? tl`Trung bình ${o.avgPerWeekLabel} mỗi tuần` : '') : o.listenMinutes > 0 ? listenHint(o) : '',
+        all ? '' : tl`Tổng ${o.totalLabel}`,
+        o.milestone.label,
+      ];
+  // Each part is translated before it is glued: the joined line is no dictionary key.
+  const detail = lines
+    .filter(Boolean)
+    .map((s) => tr(s) + '.')
+    .join(' ');
+  const days = [
+    o.activeDays > 0 ? tl`${o.activeDays} ngày hoạt động` : '',
+    // "18 ngày có nghe" next to "18 ngày hoạt động" says nothing new: only when it differs
     o.listeningDays > 0 && o.listeningDays !== o.activeDays ? tl`${o.listeningDays} ngày có nghe` : '',
     o.checkupsTaken > 0 ? tl`${o.checkupsTaken} bài kiểm tra` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  // "Tất cả": the period total equals the lifetime total, so the first tile shows the weekly average instead.
-  const all = report.period === 'all';
+  ].filter(Boolean);
   return (
-    <section className="rep-tiles" aria-label={tl`Tổng quan, ${inSentence(o.periodLabel)}`}>
-      <div className="card rep-tile">
-        <span className="rep-tile-label">{all ? 'Trung bình mỗi tuần' : tl`Giờ nghe · ${inSentence(o.periodLabel)}`}</span>
-        {neverListened ? (
-          <>
-            <span className="rep-tile-value is-text">Chưa ghi</span>
-            <Link to="listening" className="rep-link">
-              Ghi giờ nghe
-              <Icon icon={ChevronRight} size={15} />
-            </Link>
-          </>
-        ) : (
-          <>
-            <span className="rep-tile-value">{all ? (o.avgPerWeekLabel ?? o.listenLabel) : o.listenLabel}</span>
-            {!all && listenHint(o) && <span className="rep-tile-hint">{listenHint(o)}</span>}
-            {all && <span className="rep-tile-hint">{tl`${o.listeningDays} ngày có nghe`}</span>}
-          </>
-        )}
-      </div>
-      <div className="card rep-tile">
-        <span className="rep-tile-label">Tổng giờ nghe</span>
-        {neverListened ? (
-          <>
-            <span className="rep-tile-value is-text">Chưa có</span>
-            <span className="rep-tile-hint">Mốc đầu tiên: 10 giờ</span>
-          </>
-        ) : (
-          <>
-            <span className="rep-tile-value">{o.totalLabel}</span>
-            {o.milestone.nextHours !== null && (
-              <div
-                className="progress rep-progress"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(o.milestone.progress * 100)}
-                aria-label={o.milestone.label}
-              >
-                <span style={{ width: `${Math.round(o.milestone.progress * 100)}%` }} />
-              </div>
-            )}
-            <span className="rep-tile-hint">{o.milestone.label}</span>
-          </>
-        )}
-      </div>
-      <div className="card rep-tile">
-        <span className="rep-tile-label">Ngày hoạt động</span>
-        <span className="rep-tile-value">
-          {o.activeDays}
-          <span className="rep-tile-unit">{' ' + tr('ngày', o.activeDays)}</span>
-        </span>
-        {daysHint && <span className="rep-tile-hint">{daysHint}</span>}
-      </div>
+    <section className="stats-hero" aria-labelledby={id}>
+      <p className="stats-sub">{all ? 'Tổng giờ nghe' : tl`Giờ nghe ${inSentence(o.periodLabel)}`}</p>
+      <h2 id={id} className="stats-hero-name">
+        {(all ? o.totalMinutes : o.listenMinutes) === 0 ? 'Chưa ghi' : all ? o.totalLabel : o.listenLabel}
+      </h2>
+      {detail && <p className="stats-sub">{detail}</p>}
+      {days.length > 0 && (
+        <p className="stats-sub">
+          {days.map((d, i) => (
+            <Fragment key={d}>
+              {i > 0 && ' '}
+              <span className="nowrap-seg">{i < days.length - 1 ? `${d},` : d}</span>
+            </Fragment>
+          ))}
+        </p>
+      )}
+      {logNow && (
+        <NavLink to="listening" className="btn btn-primary btn-lg stats-go">
+          Ghi giờ nghe
+        </NavLink>
+      )}
+    </section>
+  );
+}
+
+/** Nothing recorded anywhere yet. */
+function Start({ report, logNow }: { report: ProgressReport; logNow: boolean }) {
+  const id = useId();
+  return (
+    <section className="stats-hero" aria-labelledby={id}>
+      <h2 id={id} className="stats-hero-name">
+        Để báo cáo có số liệu
+      </h2>
+      <p className="stats-sub">{report.overview.empty}</p>
+      {logNow && (
+        <NavLink to="listening" className="btn btn-primary btn-lg stats-go">
+          Ghi giờ nghe
+        </NavLink>
+      )}
     </section>
   );
 }
@@ -305,7 +321,7 @@ function checkupDayMonth(p: { at: number; dateLabel: string }): string {
   return getLang() === 'en' ? dayMonthLabel(new Date(p.at)) : p.dateLabel.slice(0, 5);
 }
 
-// ───────────────────────── 6. Nhận xét ─────────────────────────
+// ───────────────────────── 2. Nhận xét ─────────────────────────
 
 /** The most recent checkup (its per-phenomenon misses go to the AI coach as numbers). */
 function latestCheckup(list: readonly CheckupResult[]): CheckupResult | null {
@@ -317,9 +333,9 @@ function latestCheckup(list: readonly CheckupResult[]): CheckupResult | null {
 function Insights({ items, footer }: { items: readonly string[]; footer?: ReactNode }) {
   const id = useId();
   return (
-    <section className="card rep-card rep-insights" aria-labelledby={id}>
-      <CardHead id={id} title="Nhận xét" />
-      <ul className="rep-insight-list">
+    <section className="stats-sec" aria-labelledby={id}>
+      <h2 id={id}>Nhận xét</h2>
+      <ul className="rep-insights">
         {items.map((s) => (
           <li key={s}>{s}</li>
         ))}
@@ -329,10 +345,12 @@ function Insights({ items, footer }: { items: readonly string[]; footer?: ReactN
   );
 }
 
-// ───────────────────────── 2. giờ nghe theo tuần ─────────────────────────
+// ───────────────────────── 3. giờ nghe ─────────────────────────
 
-function ListeningCard({ report }: { report: ProgressReport }) {
+/** The hours by day, week or month against the goal, then where they came from. */
+function ListeningPart({ report }: { report: ProgressReport }) {
   const id = useId();
+  const sourcesId = useId();
   const l = report.listening;
   const month = l.unit === 'month';
   const day = l.unit === 'day';
@@ -346,88 +364,127 @@ function ListeningCard({ report }: { report: ProgressReport }) {
       `${month || day ? capitalize(tr(w.rangeLabel)) : tl`Tuần ${w.rangeLabel}`}${w.isCurrent ? tr(' (chưa hết)') : ''}: ${w.minutesLabel}` +
       (w.minutes > 0 ? tl`, trung bình ${w.avgPerDay} phút/ngày` : ''),
   }));
-  const goalPerBar = formatDurationVi(l.goalPerBar);
+  const goalText = formatDurationVi(l.goalPerBar);
   return (
-    <section className="card rep-card" aria-labelledby={id}>
-      <CardHead
-        id={id}
-        title={month ? 'Giờ nghe theo tháng' : day ? 'Giờ nghe theo ngày' : 'Giờ nghe theo tuần'}
-        meta={report.overview.listenLabel + ' · ' + inSentence(report.overview.periodLabel)}
-      />
-      <MinutesBarChart data={data} max={l.maxMinutes} goal={l.goalPerBar} goalCurrent={l.goalCurrent} label={l.summary} />
-      {l.goalPerDay > 0 && (
-        <p className="rep-legend">
-          <span className="rep-legend-goal" aria-hidden="true" />
-          {tl`Mục tiêu ${l.goalPerDay} phút mỗi ngày`}
-          {day ? '' : month ? tl`, tức ${goalPerBar} mỗi tháng` : tl`, tức ${goalPerBar} mỗi tuần`}
-          {l.goalCurrent > 0
-            ? month
-              ? '; vạch đậm trên cột tháng này: mục tiêu tính đến hôm nay'
-              : day
-                ? '; vạch đậm trên cột ngày này: mục tiêu tính đến hôm nay'
-                : '; vạch đậm trên cột tuần này: mục tiêu tính đến hôm nay'
-            : ''}
-        </p>
-      )}
+    <>
+      <section className="stats-sec" aria-labelledby={id}>
+        <h2 id={id}>{month ? 'Giờ nghe theo tháng' : day ? 'Giờ nghe theo ngày' : 'Giờ nghe theo tuần'}</h2>
+        <MinutesBarChart data={data} max={l.maxMinutes} goal={l.goalPerBar} goalCurrent={l.goalCurrent} label={l.summary} />
+        {l.goalPerDay > 0 && (
+          <p className="rep-legend">
+            <span>
+              <i className="rep-legend-goal" aria-hidden="true" />
+              {day ? tl`Mục tiêu ${goalText} mỗi ngày` : month ? tl`Mục tiêu ${goalText} mỗi tháng` : tl`Mục tiêu ${goalText} mỗi tuần`}
+            </span>
+            {l.goalCurrent > 0 && (
+              <span>
+                <i className="rep-legend-now" aria-hidden="true" />
+                {tl`Mức cần tới hôm nay: ${formatDurationVi(l.goalCurrent)}`}
+              </span>
+            )}
+          </p>
+        )}
+      </section>
       {l.sources.length > 0 && (
-        <div className="rep-sub">
-          <h3 className="rep-h3">Nguồn nghe</h3>
+        <section className="stats-sec" aria-labelledby={sourcesId}>
+          <h2 id={sourcesId}>Nguồn nghe</h2>
           <ul className="rep-shares">
             {l.sources.map((s) => {
               const pct = Math.round(s.share * 100);
               return (
-                <li key={s.source} className="rep-share">
-                  <span className="rep-share-label">{s.label}</span>
-                  <span className="rep-share-track" aria-hidden="true">
-                    <span className="rep-share-fill" style={{ width: `${Math.max(pct, 2)}%` }} />
-                  </span>
+                <li key={s.source}>
+                  <span>{s.label}</span>
                   <span className="rep-share-num">
-                    {formatDurationVi(s.minutes)} · {pct}%
+                    {formatDurationVi(s.minutes)}, {pct}%
+                  </span>
+                  <span className="progress" aria-hidden="true">
+                    <span style={{ width: `${Math.max(pct, 2)}%` }} />
                   </span>
                 </li>
               );
             })}
           </ul>
-        </div>
+        </section>
       )}
+    </>
+  );
+}
+
+// ───────────────────────── 4. điểm kiểm tra định kỳ ─────────────────────────
+
+/** The latest score against the first one, and the misses by sound change; every single test is in the fold. */
+function CheckupPart({ report }: { report: ProgressReport }) {
+  const id = useId();
+  const phId = useId();
+  const c = report.checkups;
+  const [allPh, setAllPh] = useState(false);
+  const ph = c.baselineOnly ? [] : c.phenomena;
+  const shownPh = allPh ? ph : ph.slice(0, PHENOMENON_ROWS);
+  const latest = [...c.points].reverse().find((p) => p.inTrend);
+  const notes = [c.baselineOnly ? null : c.deltaHedge, c.baselineNote, c.staleNote, c.voiceNote, c.due.kind ? null : c.nextLabel];
+  return (
+    <section className="stats-sec" aria-labelledby={id}>
+      <h2 id={id}>Điểm kiểm tra định kỳ</h2>
+      {c.latestScore !== null && (
+        <p className="stats-figure">
+          <b>{c.latestScore}</b>
+          <span>{c.baselineOnly ? 'Lần đầu, dùng làm mốc' : c.deltaFirstLabel}</span>
+        </p>
+      )}
+      {latest && (
+        <p className="rep-note">
+          {c.deltaPrevLabel && `${c.deltaPrevLabel}. `}
+          {tl`Chép đúng ${latest.dictationPct}%, hiểu ${latest.comprehensionCorrect}/${latest.comprehensionTotal} câu.`}
+        </p>
+      )}
+      {notes.map((n) =>
+        n ? (
+          <p key={n} className="rep-note">
+            {n}
+          </p>
+        ) : null,
+      )}
+
+      {ph.length > 0 && (
+        <>
+          <h3 className="rep-h3">Câu nghe sót: lần đầu → gần nhất</h3>
+          <ul className="rep-ph" id={phId}>
+            {shownPh.map((p) => (
+              <li key={p.phenomenon} className={p.lowSample ? 'is-low' : undefined}>
+                <PhDot p={p.phenomenon} />
+                <span>{p.label}</span>
+                <span className="rep-ph-first">
+                  {p.firstMissed}/{p.firstSeen} →
+                </span>
+                <span className="rep-ph-latest">
+                  {p.latestMissed}/{p.latestSeen}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {shownPh.some((p) => p.lowSample) && <p className="rep-note">Dòng mờ: ít câu, chưa đủ để kết luận.</p>}
+          {ph.length > PHENOMENON_ROWS && <MoreButton all={allPh} onToggle={() => setAllPh((v) => !v)} controls={phId} label={tl`Xem cả ${ph.length}`} />}
+        </>
+      )}
+
+      <FoldList>
+        <Fold title="Từng lần kiểm tra" fact={tl`${c.count} lần`}>
+          <CheckupHistory report={report} />
+        </Fold>
+      </FoldList>
     </section>
   );
 }
 
-// ───────────────────────── 3. điểm kiểm tra định kỳ ─────────────────────────
-
-function CheckupCard({ report }: { report: ProgressReport }) {
-  const id = useId();
+function CheckupHistory({ report }: { report: ProgressReport }) {
   const tableId = useId();
-  const phId = useId();
   const c = report.checkups;
   const [allRows, setAllRows] = useState(false);
-  const [allPh, setAllPh] = useState(false);
   const rows = [...c.points].reverse();
   const shownRows = allRows ? rows : rows.slice(0, CHECKUP_ROWS);
-  const ph = c.baselineOnly ? [] : c.phenomena;
-  const shownPh = allPh ? ph : ph.slice(0, PHENOMENON_ROWS);
-  const latest = c.latestScore;
+  const marked = shownRows.some((p) => p.repeatForm || !p.inTrend);
   return (
-    <section className="card rep-card" aria-labelledby={id}>
-      <CardHead id={id} title="Điểm kiểm tra định kỳ" meta={c.due.kind ? null : c.nextLabel} />
-
-      {latest !== null && (
-        <div className="rep-score">
-          <span className="rep-score-num">
-            {latest}
-            <span className="rep-score-unit"> điểm</span>
-          </span>
-          <span className="rep-score-delta">
-            {c.baselineOnly ? 'Lần đầu, dùng làm mốc' : c.deltaFirstLabel}
-            {c.deltaPrevLabel && <span className="meta"> · {c.deltaPrevLabel}</span>}
-          </span>
-        </div>
-      )}
-      {c.deltaHedge && !c.baselineOnly && <p className="rep-note">{c.deltaHedge}</p>}
-      {c.baselineNote && <p className="rep-note">{c.baselineNote}</p>}
-      {c.staleNote && <p className="rep-note">{c.staleNote}</p>}
-
+    <>
       {c.points.length >= 2 && (
         <DotLineChart
           values={c.points.map((p) => p.score)}
@@ -444,12 +501,6 @@ function CheckupCard({ report }: { report: ProgressReport }) {
           labelEnds
         />
       )}
-      {c.earlier > 0 && (
-        <p className="rep-note">
-          {c.points.length === 0 ? tl`${c.earlier} bài kiểm tra trước kỳ này.` : tl`Cộng thêm ${c.earlier} bài trước kỳ này (xem ở "Tất cả").`}
-        </p>
-      )}
-
       {shownRows.length > 0 && (
         <>
           <table className="rep-table" id={tableId}>
@@ -486,64 +537,33 @@ function CheckupCard({ report }: { report: ProgressReport }) {
             </tbody>
           </table>
           {rows.length > CHECKUP_ROWS && (
-            <button type="button" className="btn btn-ghost btn-sm rep-more" aria-expanded={allRows} aria-controls={tableId} onClick={() => setAllRows((v) => !v)}>
-              <SwapLabel show={allRows ? 0 : 1} labels={['Thu gọn', tl`Xem cả ${rows.length} lần`]} />
-            </button>
+            <MoreButton all={allRows} onToggle={() => setAllRows((v) => !v)} controls={tableId} label={tl`Xem cả ${rows.length} lần`} />
           )}
         </>
       )}
-
-      {(c.formNote || shownRows.some((p) => p.repeatForm || !p.inTrend)) && (
+      {c.earlier > 0 && (
+        <p className="rep-note">
+          {c.points.length === 0 ? tl`${c.earlier} bài kiểm tra trước kỳ này.` : tl`Cộng thêm ${c.earlier} bài trước kỳ này (xem ở "Tất cả").`}
+        </p>
+      )}
+      {(c.formNote || marked) && (
         <p className="rep-note">
           {c.formNote}
-          {shownRows.some((p) => p.repeatForm || !p.inTrend) ? ' Dấu * là đề đã làm trước đây hoặc bài làm lại sớm (dưới 7 ngày), không tính vào xu hướng.' : ''}
+          {marked ? ' Dấu * là đề đã làm trước đây hoặc bài làm lại sớm (dưới 7 ngày), không tính vào xu hướng.' : ''}
         </p>
       )}
-
-      {c.voiceNote && (
-        <p className="rep-note rep-note-icon">
-          <Icon icon={Info} size={16} />
-          <span>{c.voiceNote}</span>
-        </p>
-      )}
-
-      {ph.length > 0 && (
-        <div className="rep-sub">
-          <div className="rep-head">
-            <h3 className="rep-h3">Theo hiện tượng</h3>
-            <span className="meta">Câu nghe sót: lần đầu → gần nhất</span>
-          </div>
-          <ul className="rep-ph" id={phId}>
-            {shownPh.map((p) => (
-              <li key={p.phenomenon} className={'rep-ph-row' + (p.lowSample ? ' is-low' : '')}>
-                <span className="rep-ph-label">{p.label}</span>
-                <span className="rep-ph-num">
-                  {p.firstMissed}/{p.firstSeen} câu → <strong>{p.latestMissed}/{p.latestSeen} câu</strong>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {shownPh.some((p) => p.lowSample) && <p className="rep-note">Dòng mờ: ít câu, chưa đủ để kết luận.</p>}
-          {ph.length > PHENOMENON_ROWS && (
-            <button type="button" className="btn btn-ghost btn-sm rep-more" aria-expanded={allPh} aria-controls={phId} onClick={() => setAllPh((v) => !v)}>
-              <SwapLabel show={allPh ? 0 : 1} labels={['Thu gọn', tl`Xem cả ${ph.length}`]} />
-            </button>
-          )}
-        </div>
-      )}
-    </section>
+    </>
   );
 }
 
-// ───────────────────────── 4. tự đánh giá ─────────────────────────
+// ───────────────────────── 5. tự đánh giá ─────────────────────────
 
-function UnderstoodCard({ report }: { report: ProgressReport }) {
-  const id = useId();
+function UnderstoodPart({ report }: { report: ProgressReport }) {
   const u = report.understood;
   const current = u.weeks.length - 1;
   return (
-    <section className="card rep-card" aria-labelledby={id}>
-      <CardHead id={id} title="Tự đánh giá mức hiểu" meta={u.avgLabel} />
+    <>
+      {u.avgLabel && <p>{u.avgLabel}</p>}
       <p className="rep-note">
         {u.note}
         {u.rated < 4 ? ' Mới có vài lần đánh giá nên chưa nói lên nhiều.' : ''}
@@ -570,14 +590,13 @@ function UnderstoodCard({ report }: { report: ProgressReport }) {
           titles={u.weeks.map((w) => (w.avg === null ? '' : tl`${w.rangeLabel}: ${understoodProse(w.avg)} (${w.count} lần ghi)`))}
         />
       )}
-    </section>
+    </>
   );
 }
 
-// ───────────────────────── 5. luyện trong app ─────────────────────────
+// ───────────────────────── 6. luyện trong app ─────────────────────────
 
-function PracticeCard({ report }: { report: ProgressReport }) {
-  const id = useId();
+function PracticePart({ report }: { report: ProgressReport }) {
   const p = report.practice;
   const weeks = p.weeks;
   const current = weeks.length - 1;
@@ -599,8 +618,7 @@ function PracticeCard({ report }: { report: ProgressReport }) {
   if (p.words.total > 0) facts.push(tl`Từ đã thuộc: ${p.words.total} từ${p.words.added > 0 ? tl`, thêm ${p.words.added} từ trong kỳ` : ''}`);
   const archiveNote = p.archiveSince && p.archiveSince > report.overview.fromDay ? tl`Số liệu ôn tập được ghi từ ${ddmmyyyy(p.archiveSince)}.` : null;
   return (
-    <section className="card rep-card" aria-labelledby={id}>
-      <CardHead id={id} title="Luyện trong app" meta={p.total.n > 0 ? tl`${p.total.n} lượt · ${p.total.pct}% đúng` : null} />
+    <>
       {hasWeekly && (
         <DotLineChart
           values={weeks.map((w) => w.total.pct)}
@@ -662,10 +680,9 @@ function PracticeCard({ report }: { report: ProgressReport }) {
         </ul>
       )}
       {archiveNote && <p className="rep-note">{archiveNote}</p>}
-    </section>
+    </>
   );
 }
-
 
 // ───────────────────────── sections without data ─────────────────────────
 
@@ -674,7 +691,6 @@ interface MissingRow {
   title: string;
   text: string;
   to: RouteId;
-  action: string;
 }
 
 function missingRows(r: ProgressReport): MissingRow[] {
@@ -686,35 +702,31 @@ function missingRows(r: ProgressReport): MissingRow[] {
       title: r.understood.empty ? 'Giờ nghe và mức hiểu' : 'Giờ nghe',
       text: r.understood.empty ? 'Ghi giờ nghe (kèm mức hiểu) ở Nhật ký nghe.' : r.listening.empty,
       to: 'listening',
-      action: 'Mở Nhật ký nghe',
     });
   else if (r.understood.empty)
-    out.push({ key: 'understood', title: 'Tự đánh giá mức hiểu', text: r.understood.empty, to: 'listening', action: 'Mở Nhật ký nghe' });
-  if (r.checkups.empty)
-    out.push({ key: 'checkup', title: 'Điểm kiểm tra định kỳ', text: r.checkups.empty, to: 'checkup', action: 'Làm bài kiểm tra' });
-  if (r.practice.empty) out.push({ key: 'practice', title: 'Luyện trong app', text: r.practice.empty, to: 'home', action: 'Mở Hôm nay' });
+    out.push({ key: 'understood', title: 'Tự đánh giá mức hiểu', text: r.understood.empty, to: 'listening' });
+  if (r.checkups.empty) out.push({ key: 'checkup', title: 'Điểm kiểm tra định kỳ', text: r.checkups.empty, to: 'checkup' });
+  if (r.practice.empty) out.push({ key: 'practice', title: 'Luyện trong app', text: r.practice.empty, to: 'home' });
   return out;
 }
 
-function MissingCard({ intro, rows }: { intro: string | null; rows: MissingRow[] }) {
-  const id = useId();
+/** What is missing and where it comes from: each row opens the page that produces it. */
+function MissingRows({ rows }: { rows: MissingRow[] }) {
   return (
-    <section className="card rep-card rep-missing" aria-labelledby={id}>
-      <CardHead id={id} title={intro ? 'Để báo cáo có số liệu' : 'Phần chưa có số liệu'} />
-      <ul className="rep-missing-list">
-        {rows.map((m) => (
-          <li key={m.key} className="rep-missing-row">
-            <span className="rep-missing-text">
-              <span className="rep-missing-title">{m.title}</span>
-              <span className="rep-note">{m.text}</span>
+    <ul className="list-rows">
+      {rows.map((m) => (
+        <li key={m.key}>
+          <NavLink to={m.to} className="list-row">
+            <span className="list-row-body">
+              <span className="list-row-title">{m.title}</span>
+              <span className="rep-missing-text">{m.text}</span>
             </span>
-            <Link to={m.to} className="rep-link">
-              {m.action}
-              <Icon icon={ChevronRight} size={15} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+            <span className="list-row-end">
+              <Icon icon={ChevronRight} size={18} />
+            </span>
+          </NavLink>
+        </li>
+      ))}
+    </ul>
   );
 }

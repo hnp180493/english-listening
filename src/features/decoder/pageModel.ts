@@ -2,6 +2,7 @@
 // "send this sentence to dictation". No DOM, no storage access here.
 
 import { hrefFor } from '../../core/nav';
+import type { DecodeResult } from '../../core/types';
 import {
   addCustom,
   cleanText,
@@ -151,4 +152,82 @@ export function authoredSay(
     if (say.trim() && dedupeKey(text) === k) return say;
   }
   return undefined;
+}
+
+// ───────────────────────── a pasted text of several sentences
+
+/** "Mr. Smith", "Dr. Lee": the dot is the abbreviation's, the sentence goes on. */
+const TITLES = new Set(['mr', 'mrs', 'ms', 'dr', 'st', 'prof', 'jr', 'sr', 'mt', 'gen', 'sen', 'gov', 'capt', 'sgt', 'lt', 'col', 'no', 'vs']);
+
+function endsSentence(raw: string, next: string): boolean {
+  if (!/[.!?…]["'”’)\]]*$/.test(raw)) return false;
+  if (!/^["'“‘([]*[\p{Lu}\p{N}]/u.test(next)) return false;
+  const word = raw.replace(/^["'“‘([]+/, '').replace(/["'”’)\]]+$/, '');
+  if (!word.endsWith('.')) return true;
+  const stem = word.slice(0, -1);
+  // "J. Smith", "8 a.m. Friday"
+  return !TITLES.has(stem.toLowerCase()) && !/^\p{L}(\.\p{L})*$/u.test(stem);
+}
+
+/**
+ * decode(), one line at a time: pasted lines (lyrics, subtitles) are said with a pause between them, so nothing links
+ * over a line break. One result for the whole text, as decode() gives.
+ */
+export function decodeLines(text: string, decode: (line: string) => DecodeResult): DecodeResult {
+  if (!/\S\s*\n\s*\S/.test(text)) return decode(text);
+  const out: DecodeResult = { input: text, tokens: [], annotations: [], segments: [], spokenText: '', speakText: '' };
+  let at = 0;
+  text.split('\n').forEach((line, k) => {
+    const r = decode(line);
+    const from = out.tokens.length;
+    const id = (a: string) => `${k}.${a}`;
+    out.tokens.push(...r.tokens.map((t) => ({ ...t, index: from + t.index, start: at + t.start, end: at + t.end })));
+    out.annotations.push(...r.annotations.map((a) => ({ ...a, id: id(a.id), from: from + a.from, to: from + a.to })));
+    out.segments.push(...r.segments.map((s) => ({ ...s, from: from + s.from, to: from + s.to, annotationIds: s.annotationIds.map(id) })));
+    out.spokenText = [out.spokenText, r.spokenText].filter(Boolean).join(' ');
+    const said = (r.speakText ?? line).trim();
+    // a line without an end mark still ends: the voice needs the full stop to pause
+    if (said) out.speakText = `${out.speakText} ${/[.!?…,;:]["'”’)\]]*$/.test(said) ? said : said + '.'}`.trim();
+    at += line.length + 1;
+  });
+  return out;
+}
+
+/**
+ * The decoded text cut into its sentences (and its lines, when pasted with line breaks), each a result of its own:
+ * tokens, segments and annotations counted from its first word, annotation ids kept. Never cuts through a group the
+ * decoder joined. One sentence: the result itself.
+ */
+export function sentencesOf(r: DecodeResult): DecodeResult[] {
+  const n = r.tokens.length;
+  if (n === 0) return [];
+  const joined = (i: number) => [...r.segments, ...r.annotations].some((s) => s.from <= i && s.to > i);
+  const cuts: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const gap = r.input.slice(r.tokens[i].end, r.tokens[i + 1].start);
+    if (/\s/.test(gap) && (gap.includes('\n') || endsSentence(r.tokens[i].raw, r.tokens[i + 1].raw)) && !joined(i)) cuts.push(i);
+  }
+  if (cuts.length === 0) return [r];
+  return [...cuts, n - 1].map((to, k) => {
+    const from = k === 0 ? 0 : cuts[k - 1] + 1;
+    const start = r.tokens[from].start;
+    const moved = <T extends { from: number; to: number }>(list: readonly T[]): T[] =>
+      list.filter((x) => x.from >= from && x.to <= to).map((x) => ({ ...x, from: x.from - from, to: x.to - from }));
+    const segments = moved(r.segments);
+    return {
+      input: r.input.slice(start, r.tokens[to].end),
+      tokens: r.tokens.slice(from, to + 1).map((t, i) => ({ ...t, index: i, start: t.start - start, end: t.end - start })),
+      annotations: moved(r.annotations),
+      segments,
+      spokenText: segments.map((s) => s.spoken).join(' '),
+    };
+  });
+}
+
+/** One sentence this long no longer fits a phone's screen at the big size. */
+const LONG_SENTENCE = 80;
+
+/** 'say': one sentence, the biggest thing on the screen. 'sm': a long one, or a text of several. */
+export function sentenceSize(parts: readonly DecodeResult[]): 'say' | 'sm' {
+  return parts.length > 1 || (parts[0]?.input.trim().length ?? 0) > LONG_SENTENCE ? 'sm' : 'say';
 }

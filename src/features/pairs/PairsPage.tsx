@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PageHeader from '../../components/PageHeader';
+import SessionScreen from '../../components/session/SessionScreen';
+import { focusPageHeading } from '../../components/shellFocus';
+import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { navigate, useRoute } from '../../core/nav';
 import { recordReview } from '../../core/review';
 import { recordAttempt } from '../../core/stats';
@@ -27,6 +31,7 @@ import RoundResults from './RoundResults';
 import { pairSetReviewCalls, pairsReviewNote } from './reviewHook';
 import RoundView from './RoundView';
 import SetPicker from './SetPicker';
+import { PAIRS_SHARED, PAIRS_SHORTCUTS } from './shortcuts';
 import { commitPairsProgress, isPairsStorageKey, loadPairsProgress } from './store';
 import './pairs.css';
 
@@ -142,6 +147,8 @@ export default function PairsPage() {
     stopSpeaking();
     setSession(null);
     if (setParam || modeParam) navigate('pairs', { focus: focus ?? undefined });
+    // no new address ("Luyện câu hay sai"), so the shell does not see that the button with the focus is gone
+    else requestAnimationFrame(() => focusPageHeading(document.querySelector('main')));
   }, [focus, modeParam, setParam]);
 
   const choose = useCallback(
@@ -226,9 +233,10 @@ export default function PairsPage() {
     const { round, mode } = session;
     if (round.queue.length === 0) {
       return (
-        <div className="pairs page-focus">
-          <div className="card empty-state">
-            <h1 className="pairs-empty-title">Không có câu nào để luyện</h1>
+        <div className="page-focus">
+          <PageHeader title="Phân biệt âm" />
+          <div className="empty-state">
+            <h2>Không có câu nào để luyện</h2>
             <p>Bộ này hiện chưa có câu hỏi. Hãy chọn một bộ khác.</p>
             <div className="row">
               <button type="button" className="btn btn-primary" onClick={exit}>
@@ -239,11 +247,11 @@ export default function PairsPage() {
         </div>
       );
     }
+    const total = round.queue.length;
     if (isFinished(round)) {
       return (
-        <div className="pairs page-focus">
+        <SessionScreen title={modeTitle} onExit={exit} steps={{ total, done: total }}>
           <RoundResults
-            title={modeTitle}
             round={round}
             items={ITEM_BY_ID}
             sets={SET_BY_ID}
@@ -251,43 +259,27 @@ export default function PairsPage() {
             reviewNote={session.reviewNote}
             onReplay={() => start(mode)}
             onReviewMissed={(ids) => start({ kind: 'review', itemIds: ids })}
-            onExit={exit}
           />
-        </div>
+        </SessionScreen>
       );
     }
     const q = currentQuestion(round);
     const ref = q ? ITEM_BY_ID.get(q.itemId) : undefined;
     if (q && ref) {
+      const answer = answerFor(round, q.key);
       return (
-        <div className="pairs page-focus">
-          <RoundView
-            key={q.key}
-            title={modeTitle}
-            showSet={mode.kind !== 'set'}
-            round={round}
-            question={q}
-            set={ref.set}
-            item={ref.item}
-            answer={answerFor(round, q.key)}
-            onChoose={choose}
-            onNext={next}
-            onQuit={exit}
-          />
-        </div>
+        <SessionScreen
+          title={modeTitle}
+          onExit={exit}
+          steps={{ total, done: round.answers.length, open: !answer }}
+          count={`${Math.min(round.index + 1, total)}/${total}`}
+          help={<ShortcutsHelp look="text" shared={PAIRS_SHARED} items={PAIRS_SHORTCUTS} />}
+        >
+          <RoundView key={q.key} round={round} question={q} item={ref.item} answer={answer} onChoose={choose} onNext={next} />
+        </SessionScreen>
       );
     }
   }
 
-  return (
-    <div className="pairs">
-      <SetPicker
-        sets={PAIR_SETS}
-        focus={focus}
-        progress={progress}
-        missingSet={missingSet ? setParam : null}
-        onStart={start}
-      />
-    </div>
-  );
+  return <SetPicker sets={PAIR_SETS} focus={focus} progress={progress} missingSet={missingSet ? setParam : null} onStart={start} />;
 }

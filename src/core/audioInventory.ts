@@ -27,7 +27,7 @@ import { DEFAULT_TTS_STYLE } from './ai/defaults';
 import { AUDIO_STYLE_VERSION, AUDIO_VOICE, audioKey, clipVoiceId, isDefaultClipVoice, normalizeAccent, styleWithAccent, type AudioClipMode, type ClipVoice } from './audioKey';
 import { decode, speakableFor } from './decoder';
 import { PHENOMENON_INFO } from './phenomena';
-import { annotationPlayback, CAREFUL_STYLE, carefulPlan, compareCarefulPlan, CONNECTED_STYLE, connectedPlan, connectedText, sayOf, segmentPlayback, writtenText } from './playback';
+import { annotationPlayback, CAREFUL_STYLE, carefulPlan, citationText, compareCarefulPlan, CONNECTED_STYLE, connectedPlan, connectedText, sayOf, segmentPlayback, writtenText } from './playback';
 import type { Chunk, DecodeResult, Sentence, SpokenSegment } from './types';
 import { BENCHMARK_FORMS } from '../data/benchmark';
 import { POOL_QUESTIONS, POOL_SENTENCES } from '../data/benchmarkPool';
@@ -48,7 +48,6 @@ import { DEFAULT_TEXT, EXAMPLE_SAY, EXAMPLES, EXAMPLES_SHOWN } from '../features
 import { authoredSay } from '../features/decoder/pageModel';
 import { chunksOf, dictationAudio, safeDecode, targetTokens } from '../features/dictation/decodeCache';
 import { sanitizeChunks } from '../features/drill/chunkData';
-import { citationText } from '../features/drill/match';
 import { contextSentence, isConnectedSpeechItem, itemSentence } from '../features/lessons/logic';
 import { quizPlayback } from '../features/lessons/quizPlayback';
 import { wordAudio } from '../features/review/wordModel';
@@ -87,20 +86,22 @@ import { streetPlan } from './town/streetTalk';
 import type { StreetTalk } from './town/streetTalkTypes';
 import { suitorScenes, type ChatLine, type KidLines, type RomanceScene, type Suitor } from './town/romanceTypes';
 import { everyLine } from './town/romanceBranch';
+import { SECOND_VOICE, STUDY_CLIP_GROUPS, type StudyClipGroup } from './studyVoice';
 import { TOWN_SCENE_GROUP, townSceneClipLines, type TownSceneClipLine } from './town/townSceneLines';
 import { CITY_CLIP_GROUPS, westbayClipLines, type CityClipGroup, type WestbayClipLine } from './town/westbayLines';
 
 /** Where a clip is played from (first use wins when several share one clip). */
-export type ClipSource = 'dictation' | 'decoder' | 'lesson' | 'checkup' | 'chunk' | 'shadowing' | 'home' | 'guide' | 'pairs' | 'words' | 'settings' | 'town' | typeof TOWN_SCENE_GROUP | CityClipGroup | CafeClipGroup;
+export type ClipSource = 'dictation' | 'decoder' | 'lesson' | 'checkup' | 'chunk' | 'shadowing' | 'home' | 'guide' | 'pairs' | 'words' | 'settings' | 'town' | StudyClipGroup | typeof TOWN_SCENE_GROUP | CityClipGroup | CafeClipGroup;
 
 /**
  * Westbay's groups (core/town/westbayLines.ts, owner 2026-11-30): made only when the owner asks for a group
  * (scripts/generate-audio.mjs --source city-jobs, or --source all). An ordinary run neither makes them nor counts them
- * as missing; a line without its clip plays the browser's voice.
+ * as missing; a line without its clip plays the browser's voice. The study part's groups (core/studyVoice, 2026-12-23)
+ * are made the same way: without them a missed place is said clearly by the browser's voice, and there is no second voice.
  */
-export const OPTIONAL_CLIP_SOURCES: readonly ClipSource[] = [TOWN_SCENE_GROUP, ...CAFE_CLIP_GROUPS, ...CITY_CLIP_GROUPS];
+export const OPTIONAL_CLIP_SOURCES: readonly ClipSource[] = [...STUDY_CLIP_GROUPS, TOWN_SCENE_GROUP, ...CAFE_CLIP_GROUPS, ...CITY_CLIP_GROUPS];
 
-/** A clip only Westbay's optional groups use (a clip a required source shares is required). */
+/** A clip only optional groups use (a clip a required source shares is required). */
 export function isOptionalClip(e: Pick<ClipEntry, 'source' | 'sources'>): boolean {
   return (e.sources ?? [e.source]).every((x) => (OPTIONAL_CLIP_SOURCES as readonly string[]).includes(x));
 }
@@ -217,6 +218,8 @@ export interface InventoryContent {
   westbay?: readonly WestbayClipLine[];
   /** The town residents' lines in the overheard talks and evening events (core/town/townSceneLines), optional group town-scenes. */
   townScenes?: readonly TownSceneClipLine[];
+  /** The study part's optional groups (core/studyVoice): missed places said clearly, and the second voice. */
+  studyExtras?: boolean;
 }
 
 export function defaultInventoryContent(): InventoryContent {
@@ -254,6 +257,7 @@ export function defaultInventoryContent(): InventoryContent {
     rideShouts: RIDE_SHOUTS,
     westbay: westbayClipLines(),
     townScenes: townSceneClipLines(),
+    studyExtras: true,
   };
 }
 
@@ -338,7 +342,7 @@ class Collector {
   }
 }
 
-/** A tapped block (SpokenSentence tapToHear) and annotation ▶ (decoder AnnotationCard / dictation WhyWrong + card). */
+/** A tapped block (SpokenSentence tapToHear) and annotation ▶ (SoundNotes: the decoder, a checked sentence). */
 function addDecodedParts(c: Collector, source: ClipSource, ref: string, result: DecodeResult, o: { segments: boolean; annotations: boolean }): void {
   // buttons that would contradict the screen are hidden (playback.segmentPlayback / annotationPlayback): no clip
   if (o.segments) displaySegments(result).forEach((seg, i) => c.add(source, `${ref}#seg${i}`, 'segment', 'connected', segmentPlayback(seg)));
@@ -356,12 +360,12 @@ function addDictation(c: Collector, sentences: readonly Sentence[]): void {
     const decoded = safeDecode(s.text);
     // "Từng cụm": speak(chunk, { mode: 'connected', browserOnly: true }) (shipped clip, else the browser voice)
     chunksOf(decoded, targetTokens(decoded, s.text)).forEach((chunk, i) => c.add('dictation', `${s.id}#chunk${i}`, 'chunk', 'connected', chunk, true));
-    // WhyWrong / AnnotationCard "Nghe": annotationSpeech(a, decoded.segments); a tapped block plays a chunk's clip
+    // SoundNotes "Nghe": annotationSpeech(a, decoded.segments); a tapped block plays a chunk's clip
     addDecodedParts(c, 'dictation', s.id, decoded, { segments: false, annotations: true });
   }
 }
 
-/** DecoderPage: ListenPair(query, result, say) + SpokenSentence (tapped blocks) + AnnotationList speechFor. */
+/** DecoderPage: ListenPair(query, result, say) + BigSentence (tapped groups) + SoundNotes. */
 function addDecoderText(c: Collector, ref: string, text: string, say: string | undefined): void {
   const result = safeDecode(text);
   c.add('decoder', ref, 'main', 'connected', connectedPlan(text, result, say).text);
@@ -385,7 +389,7 @@ function addDecoder(c: Collector, content: InventoryContent): void {
   }
   // ... and on a Shadowing suggestion chip (practised as a custom source)
   content.shadowSuggestions.forEach((t, i) => addDecoderText(c, `suggest${i}#link`, t, authoredSay(t, content.exampleSay, null, content.sentences)));
-  // PhenomenaGuide: SpeakIconButton(info.example.say, mode connected)
+  // PhenomenaGuide: PlayButton(info.example.say, mode connected)
   content.guideSays.forEach((say, i) => c.add('guide', `phenomenon${i}`, 'main', 'connected', say));
 }
 
@@ -464,7 +468,7 @@ function addCheckup(c: Collector, forms: readonly BenchmarkForm[]): void {
 }
 
 function addChunks(c: Collector, chunks: readonly Chunk[]): void {
-  // DrillPage uses sanitizeChunks(CHUNKS); DrillCard / ChunkList ListenIcon / FocusPanels
+  // DrillPage uses sanitizeChunks(CHUNKS); DrillCard / ChunkList / RoundEnd
   for (const ch of sanitizeChunks(chunks)) {
     c.add('chunk', ch.id, 'main', 'connected', ch.ttsText);
     if (ch.example) c.add('chunk', `${ch.id}#example`, 'main', 'connected', speakableFor(ch.example));
@@ -679,6 +683,27 @@ function addRomance(c: Collector, { suitors, kids, kidTopics = [] }: NonNullable
   }
 }
 
+/**
+ * The study part's optional groups (core/studyVoice). SoundNotes, open: "Rõ từng từ" says the words of the place in their
+ * citation form (several words only: one weak word said alone would be its strong form). The second voice says what
+ * the sound pairs, Chép chính tả and Cụm từ play, in the same mode.
+ */
+function addStudyExtras(c: Collector, content: InventoryContent): void {
+  for (const s of content.sentences) {
+    const decoded = safeDecode(s.text);
+    for (const a of decoded.annotations) {
+      const words = a.original.replace(/[.,!?;:]+$/, '').trim();
+      if (/\s/.test(words) && annotationPlayback(a, decoded.segments) !== null) c.add('study-spots', `${s.id}#${a.id}`, 'careful', 'careful', citationText(words));
+    }
+  }
+  for (const set of content.pairs) for (const item of set.items) item.options.forEach((o, i) => c.add('study-pairs', `${item.id}#${i}`, 'plain', 'plain', o, false, SECOND_VOICE));
+  for (const s of content.sentences) c.add('study-sentences', s.id, 'main', 'connected', dictationAudio(s).connected, false, SECOND_VOICE);
+  for (const ch of sanitizeChunks(content.chunks)) {
+    c.add('study-phrases', ch.id, 'main', 'connected', ch.ttsText, false, SECOND_VOICE);
+    if (ch.example) c.add('study-phrases', `${ch.id}#example`, 'main', 'connected', speakableFor(ch.example), false, SECOND_VOICE);
+  }
+}
+
 function addShadowing(c: Collector, sentences: readonly Sentence[], chunks: readonly Chunk[], suggestions: readonly string[]): void {
   // SourcePicker: a suggestion chip fills the custom box; starting turns it into resolveSource({ text })
   const suggested = suggestions.map((text) => resolveSource({ text }, sentences, chunks)).filter((s): s is ShadowSource => !!s);
@@ -741,6 +766,7 @@ export function buildAudioInventory(content: InventoryContent = defaultInventory
   // Westbay's own people, last: a clip a town source also has stays the town's (required)
   for (const w of content.westbay ?? []) c.add(w.group, w.ref, 'main', 'connected', w.text, false, w.voice);
   for (const w of content.townScenes ?? []) c.add(w.group, w.ref, 'main', 'connected', w.text, false, w.voice);
+  if (content.studyExtras) addStudyExtras(c, content);
   return c.result();
 }
 

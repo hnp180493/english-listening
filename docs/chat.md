@@ -203,8 +203,7 @@ copied as before.
   listening). On the farm it grows eggplants.
 - **Suggestions**, from `writingInsight` (the last 30 days, live notes, per kind the number of messages with an error of
   it; style remarks are not mistakes): a kind is "recurring" from `RECURRING_MIN` (3) messages.
-  - Hôm nay: one row "Lỗi viết hay gặp: <kind>" in the plan card's extras (like the checkup row: behind "Xem thêm" while
-    plan rows are hidden), linking to a lesson where the app has an honest one, else to Câu trong game.
+  - Hôm nay: one row "Lỗi viết hay gặp: <kind>" inside "Xem thêm" (like the checkup row), linking to a lesson where the app has an honest one, else to Câu trong game.
   - Báo cáo: the kinds with their counts and the lesson links of recurring kinds are part of "Nói và viết"
     (docs/progress-report.md §8; until 2026-12-22 a card of their own, "Viết khi nhắn tin").
   - Lessons linked (`helpFor`), only where the link is true: articles, prepositions and missing words → Âm yếu

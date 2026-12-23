@@ -168,11 +168,11 @@ export default function AiGenerator({
 
   if (!status.configured) {
     return (
-      <div className="panel dict-mgr-form">
+      <div className="ai-gen">
         <p className="field-label">Tạo câu luyện bằng AI</p>
         <AiSetupLink what="Cần một nhà cung cấp AI" />
-        <div className="dict-mgr-form-btns">
-          <button type="button" className="btn btn-sm btn-ghost" onClick={onClose}>
+        <div className="ai-gen-btns">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
             Đóng
           </button>
         </div>
@@ -220,7 +220,7 @@ export default function AiGenerator({
     : '';
 
   return (
-    <form className="panel dict-mgr-form ai-gen" onSubmit={submit} onKeyDown={onKey} aria-labelledby={`${uid}-h`}>
+    <form className="ai-gen" onSubmit={submit} onKeyDown={onKey} aria-labelledby={`${uid}-h`}>
       <p id={`${uid}-h`} className="field-label">
         Tạo câu luyện bằng AI
       </p>
@@ -228,7 +228,7 @@ export default function AiGenerator({
         <div className="ai-gen-fields">
           <div className="ai-gen-row">
             <label className="ai-gen-field">
-              <span className="meta">Hiện tượng</span>
+              <span className="ai-gen-label">Hiện tượng</span>
               <select className="select" value={phenomenon} onChange={(e) => setPhenomenon(e.target.value as Phenomenon)}>
                 {PHENOMENA.map((p) => (
                   <option key={p} value={p}>
@@ -239,19 +239,17 @@ export default function AiGenerator({
               </select>
             </label>
             <div className="ai-gen-field">
-              <span className="meta" id={`${uid}-lv`}>
-                Độ khó
-              </span>
+              <span className="ai-gen-label">Độ khó</span>
               <Segmented options={LEVELS} value={level} onChange={setLevel} ariaLabel="Độ khó" />
             </div>
             <div className="ai-gen-field">
-              <span className="meta">Số câu</span>
+              <span className="ai-gen-label">Số câu</span>
               <Segmented options={COUNTS} value={count} onChange={setCount} ariaLabel="Số câu" />
             </div>
           </div>
           <div className="ai-gen-field">
-            <label className="meta" htmlFor={`${uid}-topic`}>
-              Chủ đề <span className="dict-opt">(không bắt buộc)</span>
+            <label className="ai-gen-label" htmlFor={`${uid}-topic`}>
+              Chủ đề <span className="meta">(không bắt buộc)</span>
             </label>
             <input
               id={`${uid}-topic`}
@@ -278,21 +276,17 @@ export default function AiGenerator({
       ) : (
         <p className="ai-gen-summary">
           <span>{summary}</span>
-          <button type="button" className="ai-gen-change" onClick={() => setEditing(true)} disabled={busy}>
+          <button type="button" className="link-btn" onClick={() => setEditing(true)} disabled={busy}>
             Đổi
           </button>
         </p>
       )}
 
       {busy && (
-        <div className="ai-action">
-          <AiBusy text="AI đang viết câu…" onCancel={cancel} />
-        </div>
+        <AiBusy text="AI đang viết câu…" onCancel={cancel} />
       )}
       {state.status === 'error' && (
-        <div className="ai-action">
-          <AiErrorLine message={state.message} code={state.code} onRetry={() => start({ force: true })} />
-        </div>
+        <AiErrorLine message={state.message} code={state.code} onRetry={() => start({ force: true })} />
       )}
 
       {result && (
@@ -301,6 +295,7 @@ export default function AiGenerator({
             <ul className="ai-gen-list">
               {result.ok.map((it) => (
                 <li key={it.text} className="ai-gen-item">
+                  <PlayButton text={listPlayback(it).text} mode="connected" variant="bare" title={tl`Nghe "${it.text}" (${CONNECTED_TITLE.toLowerCase()})`} />
                   <label>
                     <input
                       type="checkbox"
@@ -319,7 +314,6 @@ export default function AiGenerator({
                     </span>
                     {it.vi && <span className="ai-gen-vi">{it.vi}</span>}
                   </label>
-                  <PlayButton text={listPlayback(it).text} mode="connected" size="sm" variant="ghost" title={tl`Nghe "${it.text}" (${CONNECTED_TITLE.toLowerCase()})`} />
                 </li>
               ))}
             </ul>
@@ -337,23 +331,23 @@ export default function AiGenerator({
           </button>
         )}
         {!busy && state.status !== 'error' && (
-          <button type="submit" className={'btn ' + (result && !showFields ? 'btn-ghost' : 'btn-sm')}>
-            <Icon icon={Sparkles} size={15} />
+          <button type="submit" className={result && result.ok.length > 0 ? 'btn' : 'btn btn-primary'}>
+            <Icon icon={Sparkles} size={18} />
             <SwapLabel show={sameAsShown && result ? 0 : 1} labels={['Tạo lại', 'Tạo câu']} />
           </button>
         )}
         {state.status === 'error' && !sameAsAsked && (
-          <button type="submit" className="btn btn-sm">
-            <Icon icon={Sparkles} size={15} />
+          <button type="submit" className="btn">
+            <Icon icon={Sparkles} size={18} />
             Tạo câu
           </button>
         )}
-        <button type="button" className={'btn btn-ghost' + (result && !showFields ? '' : ' btn-sm')} onClick={close}>
+        <button type="button" className="btn btn-ghost" onClick={close}>
           Đóng
         </button>
       </div>
       {!result && !busy && state.status !== 'error' && (
-        <p className="dict-mgr-tip">App kiểm tra lại từng câu và chỉ giữ câu có đúng hiện tượng bạn chọn.</p>
+        <p className="ai-gen-drop">App kiểm tra lại từng câu và chỉ giữ câu có đúng hiện tượng bạn chọn.</p>
       )}
     </form>
   );

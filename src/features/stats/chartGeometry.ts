@@ -1,6 +1,7 @@
-import { getLang, tl } from '../../i18n';
 // Geometry for the "Báo cáo" charts (pure: no DOM, no React). The charts draw their SVG at the real pixel
 // width of their box (viewBox width = measured width), so 1 unit = 1px and 13px labels stay 13px on a phone.
+
+import { getLang, tl } from '../../i18n';
 
 export interface ChartBox {
   width: number;
@@ -29,10 +30,27 @@ export function bandCenter(i: number, n: number, box: ChartBox): number {
   return r1(box.left + step * (i + 0.5));
 }
 
-/** Bar width for n bands: 62% of the band, at most `maxWidth`, at least 2px. */
-export function barWidth(n: number, box: ChartBox, maxWidth = 36): number {
+/** Bar width for n bands: `share` of the band, at most `maxWidth`, at least 2px. */
+export function barWidth(n: number, box: ChartBox, maxWidth = 36, share = 0.62): number {
   const step = innerWidth(box) / Math.max(1, n);
-  return r1(Math.max(2, Math.min(maxWidth, step * 0.62)));
+  return r1(Math.max(2, Math.min(maxWidth, step * share)));
+}
+
+/** A bar standing on the baseline `base`: only its top corners are rounded. */
+export function barPath(cx: number, base: number, w: number, h: number, radius = 6): string {
+  const r = Math.min(radius, w / 2, h);
+  const [l, rt, top] = [r1(cx - w / 2), r1(cx + w / 2), r1(base - h)];
+  return `M${l} ${base}V${r1(top + r)}Q${l} ${top} ${r1(l + r)} ${top}H${r1(rt - r)}Q${rt} ${top} ${rt} ${r1(top + r)}V${base}Z`;
+}
+
+/**
+ * Baseline of the number over a bar whose top is at `top`: right above it, moved up over a goal line that would run
+ * through its digits (`lines`: the y of every line over this bar).
+ */
+export function valueLabelY(top: number, lines: readonly number[]): number {
+  let y = top - 7;
+  for (const line of [...lines].sort((a, b) => b - a)) if (line > y - 14 && line < y + 5) y = line - 7;
+  return r1(y);
 }
 
 /**

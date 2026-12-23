@@ -98,9 +98,9 @@ export interface Route {
  *              A bare #/dictation (no filter param) resumes the last session's filters; any filter
  *              param makes the link a complete request (missing ones fall back to the defaults).
  * - pairs:     focus=<Phenomenon> | set=<pairSetId> | mode=mix (a mixed round, optionally with focus)
- * - drill:     focus=<Phenomenon>
+ * - drill:     focus=<Phenomenon> (a round of it) | view=list (the phrase list; neither → the start page)
  * - shadowing: id=<sentenceId|chunkId> | text=<english sentence> (id wins when both are given)
- * - media:     id=<itemId> | unit=<n> (player at that transcript line; without id → library)
+ * - media:     id=<itemId> | unit=<n> (player at that transcript line) | add=1 (the add form); none → the library
  */
 export function parseHash(hash: string): Route {
   const h = hash.replace(/^#\/?/, '');

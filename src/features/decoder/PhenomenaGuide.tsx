@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
-import { CircleHelp, Volume2 } from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import PlayButton from '../../components/PlayButton';
 import { PHENOMENA } from '../../core/types';
 import { PHENOMENON_INFO } from '../../core/phenomena';
-import SpeakIconButton from '../lessons/SpeakIconButton';
 import { naturalRate } from '../../core/playback';
 import { getLang, tl } from '../../i18n';
 
@@ -24,27 +24,23 @@ export default function PhenomenaGuide() {
           const style: ColorStyle = { '--dec-color': info.color };
           return (
             <li key={p} className="dec-guide-item" style={style}>
-              <strong className="dec-guide-name" title={getLang() === 'en' ? undefined : info.en}>
-                {info.label}
-              </strong>
-              <p className="dec-guide-text">{info.summary}</p>
+              <div>
+                <strong className="dec-guide-name" title={getLang() === 'en' ? undefined : info.en}>
+                  {info.label}
+                </strong>
+                <p className="dec-guide-text">{info.summary}</p>
+              </div>
               <div className="dec-guide-ex">
-                <span lang="en">{info.example.written}</span>
-                <span className="respell-sep" aria-hidden="true">
-                  →
+                <PlayButton text={info.example.say} rate={naturalRate()} mode="connected" variant="bare" ariaLabel={tl`Nghe "${info.example.written}"`} />
+                <span lang="en">
+                  {info.example.written}
+                  <span className="respell-sep" aria-hidden="true">
+                    →
+                  </span>
                 </span>
-                <span className="dec-sr">đọc là</span>
+                <span className="sr-only">đọc là</span>
                 <span className="respell dec-guide-spoken" lang="en">
                   {info.example.spoken}
-                </span>
-                <span className="dec-guide-play">
-                  <SpeakIconButton
-                    text={info.example.say}
-                    rate={naturalRate()}
-                    mode="connected"
-                    icon={Volume2}
-                    label={tl`Nghe "${info.example.written}"`}
-                  />
                 </span>
               </div>
             </li>

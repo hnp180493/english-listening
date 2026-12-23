@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildCheckupResult, MAX_PLAYS, type CheckupDraft, type CheckupResult } from '../../core/benchmark';
+import { decode } from '../../core/decoder';
+import type { DiffUnit } from '../../core/dictation/diff';
 import { BENCHMARK_FORMS } from '../../data/benchmark';
 import type { BenchmarkForm } from '../../data/benchmarkTypes';
 import {
@@ -14,6 +16,8 @@ import {
   dateVi,
   deltaInfo,
   durationVi,
+  itemsDone,
+  missedIdsOf,
   newTest,
   noteVoice,
   nextLabel,
@@ -21,7 +25,7 @@ import {
   playLabel,
   playsLeft,
   playsUsed,
-  progressPct,
+  playsNote,
   recordPlay,
   resumeDraft,
   setTyped,
@@ -59,7 +63,7 @@ describe('step machine', () => {
     s = beginTest(s, T0 + 5000);
     expect(s.startedAt).toBe(T0 + 5000);
     expect(stepLabel(s, FORM)).toBe('Câu 1/10');
-    expect(progressPct(s, FORM)).toBe(0);
+    expect(itemsDone(s, FORM)).toBe(0);
     const { s: end, steps, done } = runAll(s, FORM);
     expect(done).toBe(true);
     expect(steps).toBe(FORM.sentences.length + FORM.questions.length);
@@ -77,7 +81,7 @@ describe('step machine', () => {
     expect(s.index).toBe(0);
     expect(stepLabel(s, FORM)).toBe('Đoạn 1/4');
     expect(nextLabel(s, FORM)).toBe('Đoạn tiếp');
-    expect(progressPct(s, FORM)).toBe(Math.round((10 / 14) * 100));
+    expect(itemsDone(s, FORM)).toBe(10);
     s = { ...s, index: 3 };
     expect(nextLabel(s, FORM)).toBe('Nộp bài');
   });
@@ -123,12 +127,15 @@ describe('play-count limit', () => {
     let s = beginTest(newTest(FORM.id, T0, null), T0);
     expect(playsLeft(s, FORM)).toBe(2);
     expect(playLabel(playsUsed(s, FORM), false)).toBe('Nghe');
+    expect(playsNote(playsUsed(s, FORM))).toBe('Nghe tối đa 2 lần, tốc độ tự nhiên');
     s = recordPlay(s, FORM)!;
     expect(playsLeft(s, FORM)).toBe(1);
     expect(playLabel(playsUsed(s, FORM), false)).toBe('Nghe (còn 1 lần)');
+    expect(playsNote(playsUsed(s, FORM))).toBe('Còn nghe được 1 lần');
     s = recordPlay(s, FORM)!;
     expect(playsLeft(s, FORM)).toBe(0);
     expect(playLabel(playsUsed(s, FORM), false)).toBe('Hết lượt nghe');
+    expect(playsNote(playsUsed(s, FORM))).toBe('Hết lượt nghe');
     expect(recordPlay(s, FORM)).toBeNull();
     expect(playLabel(1, true)).toBe('Đang phát…');
   });
@@ -276,6 +283,26 @@ describe('result helpers', () => {
     expect(durationVi(3700)).toBe('1 giờ 1 phút');
     expect(durationVi(Number.NaN)).toBe('0 giây');
     expect(dateVi(T0)).toBe('06/11/2026');
+  });
+});
+
+describe('missedIdsOf', () => {
+  it('names the sound changes over the words heard wrong or missed, in sentence order', () => {
+    const r = decode('Turn it off, please.');
+    expect(r.annotations.length).toBeGreaterThan(1);
+    const units: DiffUnit[] = [
+      { kind: 'ok', targetIndex: 0, target: 'Turn' },
+      { kind: 'missing', targetIndex: 1, target: 'it' },
+      { kind: 'ok', targetIndex: 2, target: 'off,' },
+      { kind: 'extra', answer: 'now' },
+      { kind: 'ok', targetIndex: 3, target: 'please.' },
+    ];
+    const ids = missedIdsOf([...r.annotations].reverse(), units);
+    const over = r.annotations.filter((a) => a.from <= 1 && 1 <= a.to);
+    expect(new Set(ids)).toEqual(new Set(over.map((a) => a.id)));
+    const from = ids.map((id) => r.annotations.find((a) => a.id === id)!.from);
+    expect(from).toEqual([...from].sort((a, b) => a - b));
+    expect(missedIdsOf(r.annotations, units.filter((u) => u.kind === 'ok'))).toEqual([]);
   });
 });
 

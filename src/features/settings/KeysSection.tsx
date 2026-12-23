@@ -22,7 +22,7 @@ import {
   withPlayKey,
   type ShortcutAction,
 } from '../../core/shortcuts';
-import { FoldSection } from './SectionHead';
+import { FoldSection, SwitchRow } from './SectionHead';
 import { tl, tr } from '../../i18n';
 
 export const KEYS_SECTION_ID = 'set-keys';
@@ -108,21 +108,12 @@ export default function KeysSection() {
 
   return (
     <FoldSection className="set-keys-section" id={KEYS_SECTION_ID} headId={`${uid}-h`} title="Phím tắt" sub="Một bộ phím cho mọi trang luyện, dùng được cả khi đang gõ. Chỉ lưu trên máy này." data-no-shortcuts="">
-
-      <label className="set-row set-switch-row">
-        <span className="set-row-text">
-          <span className="set-label">Dùng phím tắt khi luyện</span>
-          <span className="set-hint">Tắt thì Enter, phím số và phím chữ của từng trang vẫn dùng được.</span>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          className="set-switch-input"
-          checked={prefs.on}
-          onChange={(e) => setShortcutPrefs({ ...prefs, on: e.target.checked })}
-        />
-        <span className="set-switch" aria-hidden="true" />
-      </label>
+      <SwitchRow
+        label="Dùng phím tắt khi luyện"
+        hint="Tắt thì Enter, phím số và phím chữ của từng trang vẫn dùng được."
+        checked={prefs.on}
+        onChange={(on) => setShortcutPrefs({ ...prefs, on })}
+      />
 
       {prefs.on && (
         <>
@@ -134,7 +125,7 @@ export default function KeysSection() {
               const err = error?.action === a ? error.text : null;
               return (
                 <li key={a} className="set-keys-item">
-                  <div className="set-keys-row">
+                  <div className="set-row is-inline">
                     <span className="set-row-text">
                       <span className="set-label" id={`${uid}-${a}`}>
                         {SHORTCUT_LABELS[a]}
@@ -144,7 +135,7 @@ export default function KeysSection() {
                     <span className="set-keys-ctl">
                       <button
                         type="button"
-                        className={'btn btn-sm set-keys-key' + (rec ? ' is-recording' : '') + (c ? '' : ' is-empty')}
+                        className={'btn set-keys-key' + (rec ? ' is-recording' : '') + (c ? '' : ' is-empty')}
                         aria-describedby={`${uid}-${a}`}
                         aria-pressed={rec}
                         onClick={() => {
@@ -161,7 +152,7 @@ export default function KeysSection() {
                       {own && (
                         <button
                           type="button"
-                          className="btn btn-ghost btn-icon btn-sm"
+                          className="btn btn-ghost btn-icon"
                           title={tl`Về phím mặc định (${comboText(DEFAULT_SHORTCUTS[a], mac)})`}
                           aria-label={tl`Về phím mặc định (${comboText(DEFAULT_SHORTCUTS[a], mac)})`}
                           onClick={() => {
@@ -169,13 +160,13 @@ export default function KeysSection() {
                             setShortcutPrefs(withKey(prefs, a, undefined));
                           }}
                         >
-                          <Icon icon={RotateCcw} size={15} />
+                          <Icon icon={RotateCcw} size={18} />
                         </button>
                       )}
                       {c && !own && (
                         <button
                           type="button"
-                          className="btn btn-ghost btn-icon btn-sm"
+                          className="btn btn-ghost btn-icon"
                           title="Bỏ phím này"
                           aria-label="Bỏ phím này"
                           onClick={() => {
@@ -183,7 +174,7 @@ export default function KeysSection() {
                             setShortcutPrefs(withKey(prefs, a, null));
                           }}
                         >
-                          <Icon icon={X} size={15} />
+                          <Icon icon={X} size={18} />
                         </button>
                       )}
                     </span>
@@ -202,7 +193,7 @@ export default function KeysSection() {
               );
             })}
             <li className="set-keys-item">
-              <div className="set-keys-row">
+              <div className="set-row is-inline">
                 <span className="set-row-text">
                   <span className="set-label">Kiểm tra, rồi sang câu tiếp</span>
                   <span className="set-hint">Phím của ô gõ, không đổi được.</span>
@@ -213,27 +204,28 @@ export default function KeysSection() {
               </div>
             </li>
           </ul>
-          <div className="row">
+          {changed && (
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
-              disabled={!changed}
+              className="link-btn"
               onClick={() => {
                 setError(null);
                 setRecording(null);
                 setShortcutPrefs({ ...prefs, keys: {} });
+                // this button is about to go
+                document.getElementById(KEYS_SECTION_ID)?.querySelector('summary')?.focus();
               }}
             >
-              <Icon icon={RotateCcw} size={14} />
+              <Icon icon={RotateCcw} size={18} />
               Khôi phục mặc định
             </button>
-          </div>
+          )}
         </>
       )}
 
       <ul className="set-keys" aria-label="Phím trong thị trấn">
         <li className="set-keys-item">
-          <div className="set-keys-row">
+          <div className="set-row is-inline">
             <span className="set-row-text">
               <span className="set-label" id={`${uid}-play`}>
                 Mở menu Chơi
@@ -243,7 +235,7 @@ export default function KeysSection() {
             <span className="set-keys-ctl">
               <button
                 type="button"
-                className={'btn btn-sm set-keys-key' + (recPlay ? ' is-recording' : '') + (playKey ? '' : ' is-empty')}
+                className={'btn set-keys-key' + (recPlay ? ' is-recording' : '') + (playKey ? '' : ' is-empty')}
                 aria-describedby={`${uid}-play`}
                 aria-pressed={recPlay}
                 onClick={() => {
@@ -258,7 +250,7 @@ export default function KeysSection() {
               {playKey !== TOWN_PLAY_KEY_DEFAULT && (
                 <button
                   type="button"
-                  className="btn btn-ghost btn-icon btn-sm"
+                  className="btn btn-ghost btn-icon"
                   title={tl`Về phím mặc định (${TOWN_PLAY_KEY_DEFAULT.toUpperCase()})`}
                   aria-label={tl`Về phím mặc định (${TOWN_PLAY_KEY_DEFAULT.toUpperCase()})`}
                   onClick={() => {
@@ -266,13 +258,13 @@ export default function KeysSection() {
                     setShortcutPrefs(withPlayKey(prefs, undefined));
                   }}
                 >
-                  <Icon icon={RotateCcw} size={15} />
+                  <Icon icon={RotateCcw} size={18} />
                 </button>
               )}
               {playKey === TOWN_PLAY_KEY_DEFAULT && (
                 <button
                   type="button"
-                  className="btn btn-ghost btn-icon btn-sm"
+                  className="btn btn-ghost btn-icon"
                   title="Bỏ phím này"
                   aria-label="Bỏ phím này"
                   onClick={() => {
@@ -280,7 +272,7 @@ export default function KeysSection() {
                     setShortcutPrefs(withPlayKey(prefs, null));
                   }}
                 >
-                  <Icon icon={X} size={15} />
+                  <Icon icon={X} size={18} />
                 </button>
               )}
             </span>

@@ -1,0 +1,133 @@
+/* The big sentence (BigSentence.tsx): written text large, the spoken form of a group under it, a wrong answer over it.
+   Tokens only; sizes --fs-say* (index.css). */
+
+.say {
+  --size: var(--fs-say);
+  --sub: 0.64; /* the spoken line, of the sentence's size */
+  --up: 17px; /* the typed word */
+  margin: 0;
+  font-size: var(--size);
+  font-weight: 500;
+  letter-spacing: -0.024em;
+  line-height: 1.24;
+}
+.say--lg {
+  --size: var(--fs-say-lg);
+  --sub: 0.66;
+  --up: 20px;
+  letter-spacing: -0.03em;
+}
+.say--sm {
+  --size: var(--fs-say-sm);
+}
+
+.say-w {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+button.say-w {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.say-w.is-long {
+  white-space: normal;
+}
+.say-g {
+  display: block;
+}
+
+/* how it is said: under the group, in the colour of the sound change */
+.say-w.is-said {
+  min-width: calc(var(--sn, 0) * 0.5em * var(--sub));
+  margin-bottom: calc(var(--sub) * 1.22em + 11px);
+}
+.say-w.is-said > .say-g {
+  background: linear-gradient(var(--c), var(--c)) 0 100% / 100% 2px no-repeat;
+}
+.say-w.is-heard > .say-g {
+  background: linear-gradient(var(--c), var(--c)) 0 100% / 100% 1px no-repeat;
+}
+.say-s {
+  position: absolute;
+  top: calc(100% + 0.06em);
+  left: 0;
+  color: var(--c);
+  font-size: calc(var(--sub) * 1em);
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+}
+@media (hover: hover) {
+  button.say-w:hover > .say-g {
+    background-color: color-mix(in srgb, var(--c, var(--text)) 12%, transparent);
+  }
+}
+.say-w.is-active > .say-g {
+  background-color: color-mix(in srgb, var(--c) 16%, transparent);
+}
+.say-w.is-now > .say-g {
+  border-radius: 6px 6px 0 0;
+  background-color: color-mix(in srgb, var(--c, var(--text)) 30%, transparent);
+}
+
+/* what was typed: over the word */
+.say-w.has-typed,
+.say-extra {
+  margin-top: 27px;
+}
+.say-tok {
+  position: relative;
+  display: inline-block;
+  min-width: calc(var(--tn, 0) * 0.56 * var(--up) + 7px);
+}
+.say-tok.is-wrong,
+.say-tok.is-missing {
+  font-weight: 600;
+}
+.say-typed {
+  position: absolute;
+  bottom: calc(100% - 3px);
+  left: 0;
+  color: var(--text-muted);
+  font-size: var(--up);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.say-typed s {
+  text-decoration-color: var(--bad);
+  text-decoration-thickness: 2px;
+}
+/* an extra word: an empty place with the word over it */
+.say-extra {
+  min-width: calc(var(--tn, 0) * 0.56 * var(--up));
+}
+.say-extra > .say-g {
+  background: linear-gradient(var(--border-strong), var(--border-strong)) 0 100% / 100% 1.5px no-repeat;
+}
+
+@media (min-width: 900px) {
+  .say {
+    --up: 22px;
+  }
+  .say--lg {
+    --up: 26px;
+  }
+  .say--sm {
+    --up: 17px;
+  }
+  .say-w.has-typed,
+  .say-extra {
+    margin-top: 28px;
+  }
+}

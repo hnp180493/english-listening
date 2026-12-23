@@ -50,8 +50,7 @@ own Gemini voice, so the learner hears many speakers instead of one.
   id is `gemini-kore` for no voice, or for Kore with no accent, so **every key made before voices existed is
   unchanged** (pinned in `audioKey.test.ts` against real keys from `public/audio/manifest.json`). Any other voice is
   `gemini-<voice lowercased>`, plus `~<accent>` when there is one (`clipVoiceId`). The same words by two speakers
-  are two clips. Sarah (office) speaks with Kore and no accent, so her lines share any clip the app already ships
-  for those words.
+  are two clips. (Sarah of the office has Sulafat since the voices were spread out; before that she shared Kore's clips.)
 - **Style**: `clipStyle(mode, accent)` (`audioInventory.ts`) = the mode's style; with an accent, "American English"
   becomes "English" and ", spoken with a <accent>" is appended (`styleWithAccent` in `audioKey.ts`). The generator
   and the app's live AI voice send the same string, so an AI clip made in the app and a shipped clip sound alike.
@@ -77,6 +76,34 @@ and its lines in `src/data/townStories.ts`; run `npm run audio:inventory` (count
 changes the keys of every line that character says: the old files drop out of the manifest (`--prune` deletes them)
 and new clips are made. The generator stops before any request when an inventory voice is not a Gemini prebuilt
 voice.
+
+## The study part's optional clips (2026-12-23)
+
+Four groups for the redrawn practice pages (`src/core/studyVoice.ts` `STUDY_CLIP_GROUPS`; owner, 2026-12-23: "cần
+generate clips thì mày cứ bổ sung vào tao sẽ generate clips sau"). Optional like Westbay's: an ordinary run neither
+makes nor counts them. In the order worth making them (dry run of 2026-12-23: 1,517 clips, about 49 minutes of sound):
+
+| `--source` | clips | voice | what it is for | without the clip |
+|---|---|---|---|---|
+| `study-spots` | 590 | Kore, careful | "Rõ từng từ" of ONE place, in the explanation of a checked sentence (`SoundNotes`): `Did you` said clearly, then `didja` as in the sentence. Text = `citationText` ("Did, you"), several words only: a lone weak word said alone would be its strong form | the browser's voice says it |
+| `study-pairs` | 249 | Fenrir, plain | Phân biệt âm: every other question in a man's voice | Kore, as before |
+| `study-sentences` | 300 | Fenrir, connected | the 300 sentences, every other time one comes back in Ôn tập | Kore |
+| `study-phrases` | 378 | Fenrir, connected | Cụm từ, phrase and example, the same way | Kore |
+
+- **When the second voice speaks**: `secondVoiceFor(mode, text, turn)`. Only when that very clip is in the manifest,
+  and never when the learner chose the browser voice, so nothing changes until the clips are made. The turn is every
+  other meeting (`isSecondVoiceTurn`), never the first.
+- **Why Fenrir** and not Puck: the checkup is read by Puck and Charon. Practising with the test's own reader would
+  lift the score without better listening (`studyVoice.test.ts` holds this).
+- Whether several voices teach better than one is **not settled** in the studies read for this
+  (docs/drafts/study-ui-research/README.md): it is here because nobody outside the app speaks in Kore's voice, not
+  as a proven gain. Make `study-spots` first, then `study-pairs`, and judge by ear before the other two.
+
+To make a group on a free key (10 requests a day), once a day until nothing is left:
+
+```
+node scripts/generate-audio.mjs --source study-spots --mode sequential --bundle 4 --limit 10 --concurrency 1
+```
 
 ## The café counter's optional groups (2026-12-15)
 

@@ -10,21 +10,24 @@ export interface OnboardingProps {
   hasLessons: boolean;
 }
 
-/** First visit: one sentence, one primary action, one way out. Reopened from Cài đặt → Giới thiệu. */
+/**
+ * First visit: one sentence, one primary action, one way out, in the place of the day's job (never a second start button
+ * under it). Reopened from Cài đặt → Giới thiệu.
+ */
 export default function Onboarding({ onStart, onSkip, hasLessons }: OnboardingProps) {
   return (
-    <section className="card home-onb" aria-labelledby="home-onb-title">
-      <div className="home-onb-text">
-        <h2 id="home-onb-title">{tl`Chào mừng bạn đến với ${APP_NAME}`}</h2>
-        <p>
+    <section className="home-job home-onb" aria-labelledby="home-onb-title">
+      <div className="home-job-text">
+        <h2 id="home-onb-title" className="home-onb-title">{tl`Chào mừng bạn đến với ${APP_NAME}`}</h2>
+        <p className="home-onb-lead">
           Người bản xứ nối, nuốt và rút gọn âm. Bài 1 chỉ mất vài phút để bạn bắt đầu nghe ra điều đó.
         </p>
       </div>
       <div className="home-onb-btns">
-        <button type="button" className="btn btn-primary" onClick={onStart}>
+        <button type="button" className="btn btn-primary btn-lg home-job-go" onClick={onStart}>
           {hasLessons ? 'Bắt đầu' : 'Xem bài học'}
         </button>
-        <button type="button" className="btn btn-ghost" onClick={onSkip}>
+        <button type="button" className="link-btn is-muted" onClick={onSkip}>
           Bỏ qua
         </button>
       </div>

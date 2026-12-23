@@ -1,7 +1,8 @@
 // "Gần đây": the last 30 days of the log, with edit and delete (+ "Hoàn tác").
 
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { AudioLines, Clapperboard, ExternalLink, Film, MonitorPlay, Pencil, Podcast, Trash2, type LucideIcon } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import {
   deleteListeningEntry,
@@ -9,20 +10,11 @@ import {
   updateListeningEntry,
   urlHost,
   type ListeningEntry,
-  type ListeningSource,
 } from '../../core/listening';
 import EntryFields from './EntryFields';
 import { entryMeta, entryMetaParts, entryTitle, formFromEntry, readForm, RECENT_PAGE, type EntryForm, type FormErrors } from './listeningModel';
 import { tl, tr } from '../../i18n';
 import LoadMore from '../../components/LoadMore';
-
-const SOURCE_ICON: Record<ListeningSource, LucideIcon> = {
-  phim: Film,
-  youtube: MonitorPlay,
-  podcast: Podcast,
-  app: Clapperboard,
-  khac: AudioLines,
-};
 
 /** How long the "Hoàn tác" bar stays after a delete. */
 const UNDO_MS = 10_000;
@@ -43,20 +35,32 @@ export default function EntryList({ entries, today }: Props) {
     return () => window.clearTimeout(id);
   }, [deleted]);
 
+  // A closed form gives the focus back to the pencil it came from.
+  const listRef = useRef<HTMLUListElement>(null);
+  const focusRow = (id: string) => listRef.current?.querySelector<HTMLButtonElement>(`[data-edit="${CSS.escape(id)}"]`)?.focus();
+  const closeEdit = (id: string) => {
+    flushSync(() => setEditing(null));
+    focusRow(id);
+  };
+
   const visible = entries.slice(0, shown);
   const more = entries.length - visible.length;
 
   return (
-    <div className="stack-sm">
+    <div className="lis-list">
       {deleted && (
         <div className="lis-undo" role="status">
           <span className="lis-undo-text">Đã xóa {entryTitle(deleted)}.</span>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="link-btn"
+            autoFocus
             onClick={() => {
-              restoreListeningEntry(deleted);
-              setDeleted(null);
+              flushSync(() => {
+                restoreListeningEntry(deleted);
+                setDeleted(null);
+              });
+              focusRow(deleted.id);
             }}
           >
             Hoàn tác
@@ -64,14 +68,14 @@ export default function EntryList({ entries, today }: Props) {
         </div>
       )}
       {entries.length > 0 && (
-        <ul className="list-rows lis-rows">
+        <ul className="list-rows" ref={listRef}>
           {visible.map((e) =>
             editing === e.id ? (
               <li key={e.id}>
                 <EditRow
                   entry={e}
                   today={today}
-                  onDone={() => setEditing(null)}
+                  onDone={() => closeEdit(e.id)}
                   onDelete={() => {
                     const gone = deleteListeningEntry(e.id);
                     setEditing(null);
@@ -82,9 +86,6 @@ export default function EntryList({ entries, today }: Props) {
             ) : (
               <li key={e.id}>
                 <div className="list-row lis-row">
-                  <span className="list-row-lead" aria-hidden="true">
-                    <Icon icon={SOURCE_ICON[e.source]} size={18} />
-                  </span>
                   <span className="list-row-body">
                     <span className="list-row-title">
                       <span className="list-row-text">{entryTitle(e)}</span>
@@ -101,7 +102,7 @@ export default function EntryList({ entries, today }: Props) {
                   <span className="list-row-end">
                     {e.url && (
                       <a
-                        className="btn btn-ghost btn-icon btn-sm"
+                        className="btn btn-ghost btn-icon"
                         href={e.url}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -113,9 +114,10 @@ export default function EntryList({ entries, today }: Props) {
                     )}
                     <button
                       type="button"
-                      className="btn btn-ghost btn-icon btn-sm"
+                      className="btn btn-ghost btn-icon"
                       aria-label={tl`Sửa: ${entryTitle(e)}, ${entryMeta(e, today)}`}
                       title="Sửa"
+                      data-edit={e.id}
                       onClick={() => setEditing(e.id)}
                     >
                       <Icon icon={Pencil} size={16} />
@@ -179,14 +181,14 @@ function EditRow({ entry, today, onDone, onDelete }: { entry: ListeningEntry; to
         autoFocusMinutes
       />
       <div className="lis-actions">
-        <button type="submit" className="btn btn-soft btn-sm">
+        <button type="submit" className="btn">
           Lưu
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>
+        <button type="button" className="btn btn-ghost" onClick={onDone}>
           Hủy
         </button>
-        <button type="button" className="btn btn-danger btn-sm lis-delete" onClick={onDelete}>
-          <Icon icon={Trash2} size={15} />
+        <button type="button" className="link-btn lis-delete" onClick={onDelete}>
+          <Icon icon={Trash2} size={16} />
           Xóa
         </button>
       </div>

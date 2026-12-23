@@ -139,6 +139,21 @@ export function setMastery(set: PairSet, progress: PairsProgress): SetMastery {
   return { total: set.items.length, seen, mastered, weak };
 }
 
+/**
+ * The set to play now: one begun and not all learned (the least learned; of equals, the one left longest), else the
+ * first never played, else the one played longest ago.
+ */
+export function nextSet(sets: readonly PairSet[], progress: PairsProgress): PairSet | null {
+  const rows = sets.map((set) => {
+    const m = setMastery(set, progress);
+    return { set, m, left: m.total - m.mastered, share: m.total ? m.mastered / m.total : 1, at: progress.sets[set.id]?.lastAt ?? 0 };
+  });
+  const begun = rows.filter((r) => r.m.seen > 0 && r.left > 0).sort((a, b) => a.share - b.share || a.at - b.at)[0];
+  const fresh = rows.find((r) => r.m.seen === 0);
+  const oldest = [...rows].sort((a, b) => a.at - b.at)[0];
+  return (begun ?? fresh ?? oldest)?.set ?? null;
+}
+
 /** Item ids the learner is currently weak on, weakest first. */
 export function weakItemIds(sets: readonly PairSet[], progress: PairsProgress, now: number): string[] {
   const out: { id: string; p: number }[] = [];

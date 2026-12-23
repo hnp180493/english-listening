@@ -1,215 +1,122 @@
-// Library of saved videos / audio files, plus the add form and the opt-in YouTube help.
+// The library: the recording to go on with, then the others as rows. Without any, the form that adds the first one.
 
-import { useCallback, useRef, useState } from 'react';
-import { Film, Headphones, MoreHorizontal, PencilLine, Plus, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
-import Popover from '../../components/Popover';
 import { youTubeThumb } from '../../core/media/youtube';
-import { scrollBehavior } from '../../core/motion';
 import { hrefFor } from '../../core/nav';
-import AddForm, { YouTubeHowTo } from './AddForm';
-import {
-  MAX_TITLE_LENGTH,
-  donePercent,
-  relativeDay,
-  resetProgress,
-  sortItems,
-  type MediaItem,
-  type MediaLibrary,
-} from './library';
-import { deleteItem, dismissSaveWarning, updateItem, useSaveFailed } from './store';
+import AddForm from './AddForm';
+import { useItemActions } from './ItemActions';
+import { donePercent, isStarted, relativeDay, sortItems, toContinue, type MediaItem, type MediaLibrary } from './library';
+import { dismissSaveWarning, useSaveFailed } from './store';
 import { getLang, tl, tr } from '../../i18n';
-
-const STEPS = ['Chọn video có phụ đề', 'Dán bản chép lời', 'Nghe và chép từng câu'];
 
 function kindLabel(item: MediaItem): string {
   return item.kind === 'youtube' ? 'YouTube' : item.fileType === 'audio' ? 'Audio' : 'Video';
 }
 
 /**
- * " · mở hôm nay". The day is lower-cased after it is translated (the dictionary knows "Hôm nay", not "hôm nay");
+ * "mở hôm nay". The day is lower-cased after it is translated (the dictionary knows "Hôm nay", not "hôm nay");
  * in English only the words "Today" / "Yesterday" are, never a date.
  */
 function openedLabel(openedAt: number, now: number): string {
   const day = relativeDay(openedAt, now);
-  if (getLang() !== 'en') return tl` · mở ${day.toLowerCase()}`;
+  if (getLang() !== 'en') return tl`mở ${day.toLowerCase()}`;
   const en = tr(day);
-  return tl` · mở ${day === 'Hôm nay' || day === 'Hôm qua' ? en.toLowerCase() : en}`;
+  return tl`mở ${day === 'Hôm nay' || day === 'Hôm qua' ? en.toLowerCase() : en}`;
 }
 
-function ItemCard({ item, now }: { item: MediaItem; now: number }) {
-  const [menu, setMenu] = useState<'none' | 'confirm-delete' | 'rename' | 'confirm-reset'>('none');
-  const [name, setName] = useState(item.title);
-  const [thumbFailed, setThumbFailed] = useState(false);
-  const pct = donePercent(item);
+/** "YouTube · 3/8 câu · mở hôm qua": what it is, how far, last time. */
+function Facts({ item, now, far = true }: { item: MediaItem; now: number; far?: boolean }) {
+  const done = item.progress.done.length;
+  const n = item.units.length;
+  return (
+    <>
+      {kindLabel(item)}{' '}
+      <span className="nowrap-seg">
+        {'· '}
+        {done === 0 || !far ? tl`${n} câu` : done >= n ? tl`xong cả ${n} câu` : tl`${done}/${n} câu`}
+      </span>{' '}
+      {item.openedAt ? (
+        <span className="nowrap-seg">
+          {'· '}
+          {openedLabel(item.openedAt, now)}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function Thumb({ item, className }: { item: MediaItem; className: string }) {
+  const [failed, setFailed] = useState(false);
+  if (item.kind !== 'youtube' || !item.youtubeId || failed) return null;
+  return <img className={className} src={youTubeThumb(item.youtubeId)} alt="" loading="lazy" width={320} height={180} onError={() => setFailed(true)} />;
+}
+
+/** The one job of the page: go on where the learner left off. */
+function NextItem({ item, now }: { item: MediaItem; now: number }) {
+  const { menu, form } = useItemActions(item);
+  const started = isStarted(item);
   const href = hrefFor('media', { id: item.id });
-  const started = item.progress.done.length > 0 || Object.keys(item.progress.scores).length > 0 || item.progress.unitIndex > 0;
+  return (
+    <section className="media-next" aria-label={started ? 'Đang luyện' : undefined}>
+      <Thumb item={item} className="media-next-thumb" />
+      <div className="media-next-body">
+        {form ?? (
+          <>
+            {started && <p className="media-next-tag">Đang luyện</p>}
+            <h2>
+              <a href={href}>{item.title}</a>
+            </h2>
+            <p className="media-facts">
+              <Facts item={item} now={now} far={false} />
+            </p>
+            {item.progress.done.length > 0 && (
+              <p className="media-next-far">
+                <span className="progress" aria-hidden="true">
+                  <span style={{ width: `${donePercent(item)}%` }} />
+                </span>
+                {tl`${item.progress.done.length}/${item.units.length} câu`}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      {!form && (
+        <>
+          <a className="btn btn-primary btn-lg media-next-go" href={href}>
+            {started ? 'Luyện tiếp' : 'Bắt đầu'}
+          </a>
+          {menu}
+        </>
+      )}
+    </section>
+  );
+}
 
-  const saveName = () => {
-    const t = name.trim().slice(0, MAX_TITLE_LENGTH);
-    if (t) updateItem(item.id, (it) => ({ ...it, title: t }));
-    setMenu('none');
-  };
-
+function ItemRow({ item, now }: { item: MediaItem; now: number }) {
+  const { menu, form } = useItemActions(item);
   return (
     <li>
-      <div className="item-card media-card">
-        <div className="media-card-thumb" aria-hidden="true">
-          {item.kind === 'youtube' && item.youtubeId && !thumbFailed ? (
-            <img
-              src={youTubeThumb(item.youtubeId)}
-              alt=""
-              loading="lazy"
-              width={320}
-              height={180}
-              onError={() => setThumbFailed(true)}
-            />
-          ) : (
-            <Icon icon={item.fileType === 'audio' ? Headphones : Film} size={28} />
-          )}
-        </div>
-
-        <div className="media-card-head">
-          {menu === 'rename' ? (
-            <form
-              className="row media-rename"
-              onSubmit={(e) => {
-                e.preventDefault();
-                saveName();
-              }}
-            >
-              <input
-                className="input"
-                value={name}
-                maxLength={MAX_TITLE_LENGTH}
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') setMenu('none');
-                }}
-                aria-label="Tên mới"
-                autoFocus
-              />
-              <button type="submit" className="btn btn-sm btn-soft">
-                Lưu
-              </button>
-              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMenu('none')}>
-                Huỷ
-              </button>
-            </form>
-          ) : (
+      <div className="list-row media-row">
+        <div className="list-row-body">
+          {form ?? (
             <>
-              <h2 className="item-card-title media-card-title">
-                <a className="media-card-link" href={href} title={item.title}>
-                  {item.title}
-                </a>
+              <h2 className="media-row-title">
+                <a href={hrefFor('media', { id: item.id })}>{item.title}</a>
               </h2>
-              <Popover
-                className="media-card-menu"
-                triggerClassName="btn btn-ghost btn-sm btn-icon"
-                trigger={<Icon icon={MoreHorizontal} size={18} />}
-                triggerLabel={tl`Tùy chọn cho ${item.title}`}
-                title="Tùy chọn"
-                align="end"
-              >
-                {(close) => (
-                  <div className="media-menu">
-                    <button
-                      type="button"
-                      className="btn btn-ghost media-menu-item"
-                      onClick={() => {
-                        setName(item.title);
-                        setMenu('rename');
-                        close();
-                      }}
-                    >
-                      <Icon icon={PencilLine} size={16} />
-                      Đổi tên
-                    </button>
-                    {started && (
-                      <button
-                        type="button"
-                        className="btn btn-ghost media-menu-item"
-                        onClick={() => {
-                          setMenu('confirm-reset');
-                          close();
-                        }}
-                      >
-                        <Icon icon={RotateCcw} size={16} />
-                        Luyện lại từ đầu
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-ghost media-menu-item media-btn-del"
-                      onClick={() => {
-                        setMenu('confirm-delete');
-                        close();
-                      }}
-                    >
-                      <Icon icon={Trash2} size={16} />
-                      Xoá
-                    </button>
-                  </div>
-                )}
-              </Popover>
+              <p className="media-facts">
+                <Facts item={item} now={now} />
+              </p>
             </>
           )}
         </div>
-
-        <span className="item-card-meta">
-          {kindLabel(item)} · {item.units.length} câu
-          {item.openedAt ? openedLabel(item.openedAt, now) : ''}
-        </span>
-
-        {menu === 'confirm-delete' ? (
-          <div className="media-confirm is-danger" role="alert">
-            <span>Xoá “{item.title}” và toàn bộ tiến độ?</span>
-            <div className="row">
-              <button type="button" className="btn btn-sm btn-danger" onClick={() => deleteItem(item.id)}>
-                <Icon icon={Trash2} size={14} />
-                Xoá
-              </button>
-              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMenu('none')} autoFocus>
-                Huỷ
-              </button>
-            </div>
-          </div>
-        ) : menu === 'confirm-reset' ? (
-          <div className="media-confirm" role="alert">
-            <span>Xoá điểm và dấu đã xong để luyện lại từ đầu?</span>
-            <div className="row">
-              <button
-                type="button"
-                className="btn btn-sm btn-soft"
-                onClick={() => {
-                  updateItem(item.id, resetProgress);
-                  setMenu('none');
-                }}
-              >
-                Làm lại
-              </button>
-              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMenu('none')} autoFocus>
-                Huỷ
-              </button>
-            </div>
-          </div>
-        ) : (
-          started && (
-            <span className="item-card-foot">
-              <span
-                className={'progress' + (pct >= 100 ? ' is-done' : '')}
-                role="progressbar"
-                aria-label={tl`Tiến độ ${item.title}`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={pct}
-              >
-                <span style={{ width: `${pct}%` }} />
-              </span>
-              {pct}%
-            </span>
-          )
+        {!form && (
+          <>
+            <Thumb item={item} className="media-row-thumb" />
+            {menu}
+          </>
         )}
       </div>
     </li>
@@ -218,76 +125,43 @@ function ItemCard({ item, now }: { item: MediaItem; now: number }) {
 
 export default function LibraryView({ library }: { library: MediaLibrary }) {
   const items = sortItems(library.items);
-  const empty = items.length === 0;
-  const [adding, setAdding] = useState(false);
-  const [howOpen, setHowOpen] = useState(false);
-  const howRef = useRef<HTMLDetailsElement>(null);
   const [now] = useState(() => Date.now());
   const saveFailed = useSaveFailed();
-  const showForm = empty || adding;
+  if (items.length === 0) return <AddForm first />;
 
-  // stable: AddForm opens the help from an effect when a pasted transcript has no times
-  const openHow = useCallback((show: boolean) => {
-    setHowOpen(true);
-    if (show) requestAnimationFrame(() => howRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }));
-  }, [setHowOpen]);
+  const next = toContinue(items);
+  const others = items.filter((i) => i !== next);
+  const add = (
+    <a className={'btn' + (next ? '' : ' btn-primary')} href={hrefFor('media', { add: '1' })}>
+      <Icon icon={Plus} size={18} />
+      Thêm video/audio
+    </a>
+  );
 
   return (
-    // an empty library is one task (add the first video): the narrow column; a library to browse: the full one
-    <div className={'media media-lib stack-lg ' + (empty ? 'page-focus' : 'page-browse')}>
-      <PageHeader
-        title="Video thật"
-        subtitle="Luyện nghe video YouTube hoặc audio của bạn, từng câu một."
-        actions={
-          !showForm && (
-            <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
-              <Icon icon={Plus} size={17} />
-              Thêm video/audio
-            </button>
-          )
-        }
-      />
+    <div className="stack-lg page-browse">
+      <PageHeader title="Video thật" subtitle="Luyện nghe video YouTube hoặc audio của bạn, từng câu một." actions={add} />
 
       {saveFailed && (
-        <div className="callout callout-warn media-save-warn" role="status">
-          <Icon icon={TriangleAlert} size={16} />
-          <span>Chưa lưu được thay đổi vào trình duyệt (bộ nhớ có thể đã đầy). Hãy xoá bớt video cũ để giải phóng chỗ.</span>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={dismissSaveWarning}>
-            Đã hiểu
-          </button>
-        </div>
+        <p className="media-warn" role="status">
+          <Icon icon={TriangleAlert} size={18} />
+          <span>
+            Chưa lưu được thay đổi vào trình duyệt (bộ nhớ có thể đã đầy). Hãy xoá bớt video cũ để giải phóng chỗ.{' '}
+            <button type="button" className="media-link" onClick={dismissSaveWarning}>
+              Đã hiểu
+            </button>
+          </span>
+        </p>
       )}
 
-      {showForm && <AddForm onCancel={empty ? undefined : () => setAdding(false)} onNeedHelp={openHow} />}
-
-      <section className="stack media-lib-list" aria-labelledby="media-lib-h">
-        <h2 id="media-lib-h" className="section-title">
-          Thư viện {!empty && <span className="meta">· {items.length} mục</span>}
-        </h2>
-        {empty ? (
-          <div className="card media-empty">
-            <p>Thư viện còn trống. Thêm video đầu tiên ở trên:</p>
-            <ol className="media-empty-steps">
-              {STEPS.map((st, i) => (
-                <li key={st}>
-                  <span className="media-empty-num" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  {st}
-                </li>
-              ))}
-            </ol>
-          </div>
-        ) : (
-          <ul className="card-grid media-grid" aria-label="Thư viện của bạn">
-            {items.map((it) => (
-              <ItemCard key={it.id} item={it} now={now} />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {showForm && <YouTubeHowTo ref={howRef} open={howOpen} onOpenChange={setHowOpen} />}
+      {next && <NextItem key={next.id} item={next} now={now} />}
+      {others.length > 0 && (
+        <ul className="list-rows media-rows" aria-label="Thư viện của bạn">
+          {others.map((it) => (
+            <ItemRow key={it.id} item={it} now={now} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decode } from '../decoder';
 import { SENTENCES } from '../../data/sentences';
 import type { Annotation, DecodeResult, Phenomenon, Token } from '../types';
-import { blankBudget, buildCloze, checkBlank, clozeBlanks, gradeCloze, selectClozeTokens } from './cloze';
+import { blankBudget, buildCloze, checkBlank, clozeBlanks, clozeDiff, gradeCloze, selectClozeTokens } from './cloze';
 
 function mk(text: string, anns: [Phenomenon, number, number][]): DecodeResult {
   let pos = 0;
@@ -151,5 +151,28 @@ describe('gradeCloze', () => {
   });
   it('gives a perfect score when there are no blanks', () => {
     expect(gradeCloze([], []).score).toBe(1);
+  });
+});
+
+describe('clozeDiff: the learner’s blanks over the whole sentence', () => {
+  const r = decode('Did you get my message last night?');
+  const raw = r.tokens.map((t) => t.raw);
+  const units = buildCloze(r);
+  const blanks = clozeBlanks(units);
+  const answers = (f: (target: string, k: number) => string) => blanks.map((b, k) => f(b.target, k));
+
+  it('all right: nothing is marked, in the order of the sentence', () => {
+    const d = clozeDiff(raw, units, answers((t) => t));
+    expect(d.every((u) => u.kind === 'ok')).toBe(true);
+    expect(d.map((u) => ('targetIndex' in u ? u.targetIndex : -1))).toEqual(raw.map((_, i) => i));
+  });
+
+  it('a wrong blank is marked on its own words, an empty one as missing', () => {
+    const wrong = clozeDiff(raw, units, answers((t, k) => (k === 0 ? 'zebra' : t)));
+    const marked = wrong.filter((u) => u.kind === 'wrong' || u.kind === 'missing');
+    expect(marked.length).toBeGreaterThan(0);
+    for (const u of marked) if ('targetIndex' in u) expect(u.targetIndex >= blanks[0].from && u.targetIndex <= blanks[0].to).toBe(true);
+    const empty = clozeDiff(raw, units, answers((t, k) => (k === 0 ? '' : t)));
+    expect(empty.filter((u) => u.kind === 'missing')).toHaveLength(blanks[0].to - blanks[0].from + 1);
   });
 });

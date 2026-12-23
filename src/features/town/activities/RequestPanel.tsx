@@ -58,17 +58,20 @@ export default function RequestPanel({ onClose, onReward, focus }: ActivityPanel
           <p className="town-dl-sub">{done ? tr('Bạn đã giúp xong hôm nay. Nghe lại thoải mái nhé.') : tl`Nhờ bạn nghe rồi chép lại câu này, chép đúng hết được ${REQUEST_XU} xu.`}</p>
         </div>
       </div>
-      <Exercise
-        key={take}
-        sentence={sentence}
-        autoPlay
-        focusOnMount
-        voice={voice}
-        onChecked={onChecked}
-        onNext={onClose}
-        onRetry={() => setTake((n) => n + 1)}
-        onSkip={onClose}
-      />
+      <div className="sess-embed">
+        <Exercise
+          key={take}
+          sentence={sentence}
+          autoPlay
+          focusOnMount
+          voice={voice}
+          nextLabel="Xong"
+          onChecked={onChecked}
+          onNext={onClose}
+          onRetry={() => setTake((n) => n + 1)}
+          onSkip={onClose}
+        />
+      </div>
     </div>
   );
 }

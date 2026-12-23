@@ -1,155 +1,207 @@
-/* Settings page. Tokens only, no hard-coded colors. Built on the shared classes in src/index.css. */
+/* Cài đặt (SettingsPage, CloudSection, KeysSection; the AI part's own bits are in AiSection.css). Tokens only.
+   Parts split by a line; inside a part one setting is one row, without lines of its own. */
 
 .set-page > .page-head {
-  margin-bottom: 0;
+  margin-bottom: var(--space-6);
 }
 
-/* ───────── Card shell ───────── */
+/* ───────── a part ───────── */
 .set-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
   min-width: 0;
+  padding: var(--space-6) 0 var(--space-4);
+  border-top: 1px solid var(--border);
 }
-.set-section-head {
-  min-width: 0;
+.set-page > .page-head + .set-section {
+  padding-top: 0;
+  border-top: 0;
 }
-.set-section-head h2 {
-  font-size: var(--fs-lg);
-  font-weight: 600;
+.set-page > .set-section:last-child {
+  border-bottom: 1px solid var(--border);
 }
-.set-section-head p {
-  margin: 2px 0 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
+.set-head {
+  margin-bottom: var(--space-1);
+}
+.set-section > .set-head > h2 {
+  font-size: var(--fs-xl);
+}
+.set-section > .callout,
+.set-fold-body > .callout {
+  margin: var(--space-2) 0;
 }
 
-/* A card shown folded (FoldSection: Phím tắt, Dữ liệu, Giới thiệu): the head opens it */
-.set-fold {
-  gap: 0;
+/* folded (FoldSection): the head is the button that opens it */
+.set-section.set-fold {
+  padding: 0;
 }
-.set-fold-summary {
+.set-fold > summary {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin: calc(-1 * var(--space-2));
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
+  min-height: 72px;
+  padding: var(--space-3) 0;
   cursor: pointer;
   list-style: none;
 }
-.set-fold-summary::-webkit-details-marker {
+.set-fold > summary::-webkit-details-marker,
+.set-more > summary::-webkit-details-marker {
   display: none;
 }
-.set-fold-summary > .set-section-head {
+.set-fold > summary > .set-head {
   flex: 1;
+  min-width: 0;
+  margin: 0;
 }
-.set-fold-summary::after {
+.set-fold > summary::after,
+.set-more > summary::after {
   content: '';
   flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: var(--space-1);
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
   border-right: 2px solid var(--text-muted);
   border-bottom: 2px solid var(--text-muted);
   transform: translateY(-2px) rotate(45deg);
   transition: transform var(--dur) var(--ease);
 }
-.set-fold[open] > .set-fold-summary::after {
+.set-fold[open] > summary::after,
+.set-more[open] > summary::after {
   transform: translateY(2px) rotate(-135deg);
 }
-.set-fold-summary:hover {
-  background: var(--surface-2);
-}
-.set-fold-summary:focus-visible {
-  outline-offset: 0;
+.set-fold > summary:hover h2,
+.set-more > summary:hover {
+  color: var(--accent-hover);
 }
 .set-fold-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
   min-width: 0;
-  margin-top: var(--space-5);
+  padding-bottom: var(--space-5);
 }
 
-/* ───────── Fields ───────── */
-.set-field {
+/* ───────── a row: the setting on the left, its control on the right ───────── */
+.set-row {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  min-width: 0;
+  padding: var(--space-3) 0;
+}
+.set-row.is-switch {
+  cursor: pointer;
+}
+.set-row-text {
+  flex: 1 1 0;
   min-width: 0;
 }
 .set-label {
   display: block;
   margin: 0;
   padding: 0;
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--fs-base);
+  font-weight: 500;
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 .set-hint {
   display: block;
+  max-width: var(--measure);
   margin: 0;
   font-size: var(--fs-sm);
-  color: var(--text-muted);
   line-height: 1.5;
-  max-width: var(--measure);
+  color: var(--text-muted);
+  text-wrap: pretty;
 }
-.set-label-row {
+.set-hint strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.set-row > :is(.select, .set-range) {
+  flex: none;
+  width: 330px;
+}
+.set-row > .set-short {
+  width: 170px;
+}
+.set-row > .btn {
+  flex: none;
+}
+/* actions of a row: words, not boxes */
+.set-links {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
 }
-.set-value {
+.set-text {
+  max-width: var(--measure);
+  margin: var(--space-2) 0;
+  text-wrap: pretty;
+}
+.set-text + .set-label {
+  margin-top: var(--space-4);
+}
+.set-list {
+  display: grid;
+  gap: 6px;
+  max-width: var(--measure);
+  margin: var(--space-1) 0 var(--space-3);
+  padding-left: 1.3em;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.set-list strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* a quiet "read more" (MoreInfo) */
+.set-more > summary {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  font-variant-numeric: tabular-nums;
-}
-.set-field-hint {
-  margin: 0;
-}
-.set-value-badge {
-  font-size: var(--fs-sm);
-  padding: 2px 10px;
-}
-.set-value-hint {
-  font-size: var(--fs-sm);
+  gap: 9px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 500;
   color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
 }
-
-/* Label on the left, control on the right; wraps on phones. */
-.set-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  flex-wrap: wrap;
+.set-more-body {
   min-width: 0;
+  padding: var(--space-1) 0 var(--space-3);
 }
-.set-row-text {
+/* an action inside a sentence */
+.set-linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.set-linkbtn:hover:not(:disabled) {
+  color: var(--accent-hover);
+}
+.set-linkbtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.set-callout-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  flex: 1 1 220px;
-  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 
-/* Daily real-listening goal: a compact select on the right of its row. */
-.set-listen-goal {
-  width: auto;
-  min-width: 140px;
-}
-
-/* ───────── Range slider: filled track follows --set-pct (set inline) ───────── */
+/* ───────── slider: the filled track follows --set-pct (set inline) ───────── */
 .set-range {
   --set-pct: 50%;
   -webkit-appearance: none;
   appearance: none;
-  width: 100%;
-  height: 24px;
+  height: 44px;
   margin: 0;
   background: transparent;
   cursor: pointer;
@@ -157,12 +209,12 @@
 .set-range::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: var(--radius-full);
-  background: linear-gradient(to right, var(--accent) var(--set-pct), var(--surface-3) var(--set-pct));
+  background: linear-gradient(to right, var(--accent) var(--set-pct), var(--key) var(--set-pct));
 }
 .set-range::-moz-range-track {
   height: 6px;
   border-radius: var(--radius-full);
-  background: var(--surface-3);
+  background: var(--key);
 }
 .set-range::-moz-range-progress {
   height: 6px;
@@ -172,45 +224,28 @@
 .set-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 20px;
-  height: 20px;
-  margin-top: -7px;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
   border: 0;
-  border-radius: var(--radius-full);
-  background: var(--surface-raised);
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--shadow-sm);
-  transition: box-shadow var(--dur) var(--ease);
+  border-radius: 50%;
+  background: var(--accent);
 }
 .set-range::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border: 0;
-  border-radius: var(--radius-full);
-  background: var(--surface-raised);
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--shadow-sm);
-}
-.set-range:hover::-webkit-slider-thumb {
-  box-shadow:
-    0 0 0 2px var(--accent),
-    0 0 0 6px var(--accent-soft),
-    var(--shadow-sm);
+  border-radius: 50%;
+  background: var(--accent);
 }
 .set-range:focus-visible {
   outline: none;
 }
 .set-range:focus-visible::-webkit-slider-thumb {
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--focus-ring);
+  box-shadow: var(--focus-ring);
 }
 .set-range:focus-visible::-moz-range-thumb {
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--focus-ring);
+  box-shadow: var(--focus-ring);
 }
 .set-scale {
   display: flex;
@@ -219,209 +254,61 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
-
-.set-try {
+.set-goal {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
   flex-wrap: wrap;
-  margin-top: var(--space-2);
-}
-.set-sample {
-  flex: 1 1 200px;
-  min-width: 0;
-  font-size: var(--fs-sm);
-  font-style: italic;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
-.set-callout-body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-/* ───────── Display ───────── */
-.set-theme .seg-btn {
-  min-height: 36px;
-}
-.set-switch-row {
-  cursor: pointer;
-  flex-wrap: nowrap;
-}
-.set-switch-input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
-}
-.set-switch {
-  /* Same look as the shared .switch (src/index.css); this one is a span driven by a hidden checkbox. */
-  position: relative;
-  flex: none;
-  width: 40px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  background: var(--border-strong);
-  transition: background-color var(--dur) var(--ease);
-}
-.set-switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--radius-full);
-  background: var(--on-gradient);
-  box-shadow: var(--shadow-xs);
-  transition: transform var(--dur) var(--ease);
-}
-.set-switch-input:checked + .set-switch {
-  background: var(--accent-gradient);
-}
-.set-switch-input:checked + .set-switch::after {
-  transform: translateX(16px);
-}
-.set-switch-input:focus-visible + .set-switch {
-  outline: 2px solid var(--focus-ring-color);
-  outline-offset: 2px;
-}
-/* ───────── Goal: presets + "Tùy chỉnh…" (slider only on demand) ───────── */
-.set-goal-row {
-  display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
+  gap: 0 var(--space-4);
 }
-.set-presets .seg-btn {
-  font-variant-numeric: tabular-nums;
-}
+/* "Tùy chỉnh…" of the daily goal */
 .set-custom {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-top: var(--space-2);
+  padding-bottom: var(--space-3);
+}
+.set-custom > .set-range {
+  width: 100%;
 }
 
-/* ───────── Account & data ───────── */
-.set-steps {
-  counter-reset: set-step;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  max-width: var(--measure);
-}
-.set-steps li {
-  counter-increment: set-step;
-  position: relative;
-  padding-left: 36px;
-  line-height: 1.5;
-}
-.set-steps li::before {
-  content: counter(set-step);
-  position: absolute;
-  left: 0;
-  top: -1px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-}
+/* ───────── Tài khoản ───────── */
 .set-connect {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
-  flex-wrap: wrap;
+  padding: var(--space-3) 0;
 }
-.set-connect .set-hint {
+.set-connect > .set-hint {
   flex: 1 1 240px;
-}
-/* File and folder names: body font, 600 (never monospace). */
-.set-file-name {
-  font-family: var(--font);
-  font-weight: 600;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-/* Connected: one sentence + one status badge (no stat tiles). */
-.set-sync-state {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
 }
 .set-sync-line {
   margin: 0;
-  min-width: 0;
   overflow-wrap: anywhere;
 }
-.set-sync-buttons {
-  flex-wrap: wrap;
+.set-sync-line strong {
+  font-weight: 600;
 }
-/* What the sync knows: label / value rows that stack on a phone. */
+/* what the sync knows: name / value, stacked on a phone */
 .set-sync-facts {
   display: grid;
-  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px var(--space-6);
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--fs-sm);
 }
 .set-sync-facts dt {
   color: var(--text-muted);
 }
 .set-sync-facts dd {
   margin: 0;
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 .set-sync-devices {
+  display: grid;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
-@media (max-width: 520px) {
-  .set-sync-facts {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .set-sync-facts dd {
-    margin-bottom: var(--space-2);
-  }
-}
-.set-linkbtn {
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.set-linkbtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Account (Google sign-in): the one-time code row, shown or pasted (portable file). */
+/* the one-time code, shown or pasted (the app opened from a file) */
 .set-cloud-code {
   display: flex;
   flex-wrap: wrap;
@@ -433,30 +320,11 @@
   min-width: 0;
 }
 
-/* Action list (export / import / delete). As the first block of its card: no hairline above. */
-.set-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-top: var(--space-5);
+/* ───────── Dữ liệu ───────── */
+.set-danger {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
-}
-.set-actions--top {
-  padding-top: 0;
-  border-top: 0;
-}
-.set-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  padding: var(--space-2) 0;
-}
-.set-action > div {
-  min-width: 0;
-}
-.set-action .btn {
-  flex: none;
 }
 .set-file {
   position: absolute;
@@ -467,22 +335,20 @@
 }
 .set-btn-danger-solid {
   background: var(--bad);
-  box-shadow: var(--shadow-xs);
   color: var(--surface);
 }
 .set-btn-danger-solid:hover:not(:disabled) {
   background: color-mix(in srgb, var(--bad) 88%, var(--text));
   color: var(--surface);
 }
-
-/* Inline confirmation (no border: a tinted inset). */
+/* a question before something is replaced or deleted */
 .set-confirm {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--accent-soft);
+  background: var(--surface-2);
 }
 .set-confirm--danger {
   background: var(--bad-bg);
@@ -495,191 +361,92 @@
   color: var(--text);
 }
 .set-confirm-body {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--space-2);
 }
 
-/* ───────── About ───────── */
-.set-about-text {
-  margin: 0;
-  max-width: var(--measure);
-}
-/* Privacy bullets and the sync steps (.set-how): closed by default. */
-.set-privacy {
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-.set-privacy > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-4);
-  border-radius: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-}
-.set-privacy > summary::-webkit-details-marker {
-  display: none;
-}
-.set-privacy > summary > .icon {
-  color: var(--text-muted);
-}
-.set-privacy > summary::after {
-  content: '';
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin-left: auto;
-  border-right: 2px solid var(--text-muted);
-  border-bottom: 2px solid var(--text-muted);
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform var(--dur) var(--ease);
-}
-.set-privacy[open] > summary::after {
-  transform: translateY(2px) rotate(-135deg);
-}
-.set-privacy > summary:focus-visible {
-  outline-offset: -2px;
-}
-.set-how > .set-steps {
-  padding: var(--space-1) var(--space-4) var(--space-4);
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-.set-how strong {
-  color: var(--text);
-}
-.set-privacy ul {
-  margin: 0;
-  padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 20px);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  max-width: var(--measure);
-}
-.set-privacy li::marker {
-  color: var(--text-subtle);
-}
-.set-privacy strong {
-  color: var(--text);
-}
-
-/* ───────── Phones ───────── */
-@media (max-width: 560px) {
-  .set-page.stack-lg {
-    gap: var(--space-5);
-  }
-  .set-theme,
-  .set-presets {
-    display: flex;
-    width: 100%;
-  }
-  .set-theme > .seg-btn,
-  .set-presets > .seg-btn {
-    flex: 1 1 auto;
-    padding: 0 6px;
-  }
-  .set-row > .seg > .seg-btn {
-    padding: 0 9px;
-  }
-  .set-action {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .set-action .btn,
-  .set-connect > .btn {
-    justify-content: center;
-  }
-  .set-connect > .btn {
-    width: 100%;
-  }
-}
-@media (max-width: 380px) {
-  .set-theme > .seg-btn {
-    flex-direction: column;
-    gap: 2px;
-    min-height: 48px;
-    font-size: var(--fs-xs);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .set-switch,
-  .set-switch::after,
-  .set-privacy > summary::after,
-  .set-fold-summary::after,
-  .set-range::-webkit-slider-thumb {
-    transition: none;
-  }
-}
-
-/* ───────── Phím tắt (KeysSection): one row per action, the key as a button that records the next combo ───────── */
+/* ───────── Phím tắt: the key is a button that records the next combo ───────── */
 .set-keys {
-  list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  list-style: none;
 }
-.set-keys-item {
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--border);
-}
-.set-keys-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  flex-wrap: wrap;
-  min-width: 0;
+.set-keys .set-row {
+  padding: var(--space-2) 0;
 }
 .set-keys-ctl {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-1);
-  flex: none;
-  margin-left: auto;
 }
-.set-keys-key {
-  min-width: 132px;
+.set-keys-key,
+.set-keys-fixed {
   justify-content: center;
+  min-width: 150px;
   font-variant-numeric: tabular-nums;
 }
 .set-keys-key.is-empty {
   color: var(--text-muted);
-  font-weight: 500;
 }
 .set-keys-key.is-recording {
-  border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
+/* lines up with the keys above it: they have a small button on their right */
 .set-keys-fixed {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 132px;
-  min-height: 32px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  margin-right: 48px;
   color: var(--text-muted);
+  text-align: center;
 }
 .set-keys-note,
 .set-keys-error {
-  margin: var(--space-2) 0 0;
+  margin: 0 0 var(--space-2);
 }
 .set-keys-error {
   font-size: var(--fs-sm);
   color: var(--bad);
 }
-/* No keyboard on a touch device: like ShortcutsHelp, the card is not shown there. */
+/* No keyboard on a touch device: like ShortcutsHelp, the part is not shown there. */
 @media (hover: none), (pointer: coarse) {
   .set-keys-section {
     display: none;
+  }
+}
+
+/* ───────── a phone: the control goes under its label ───────── */
+@media (max-width: 640px) {
+  .set-row:not(.is-inline) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .set-row:not(.is-inline) > .set-row-text {
+    flex: none;
+  }
+  .set-row.is-inline {
+    column-gap: var(--space-4);
+  }
+  .set-row > :is(.select, .set-range, .set-short) {
+    width: 100%;
+  }
+  .set-row > .seg > .seg-btn {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+  .set-sync-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .set-sync-facts dd {
+    margin-bottom: var(--space-2);
+  }
+  .set-confirm {
+    padding: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .set-fold > summary::after,
+  .set-more > summary::after {
+    transition: none;
   }
 }

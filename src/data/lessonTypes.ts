@@ -19,6 +19,25 @@ export interface LessonExample {
    * ASCII letters, apostrophes, spaces and the sentence's punctuation only (docs/courses.md).
    */
   say?: string;
+  /**
+   * Exactly which letters run together, marked by hand (never worked out by code). Leave it out when unsure: the
+   * decoder's groups are shown instead. A test reads every mark against the decoder (ties.test.ts).
+   */
+  tied?: TiedText;
+  /** The section's one phrase shown big above its text; the others stay rows. At most one per section. */
+  hero?: boolean;
+}
+
+/**
+ * Both lines of an example with the joined letters in braces. Without the braces (and the kind right after "{") they
+ * are `text` and the decoder's spokenText, letter for letter; the n-th brace of one line belongs to the n-th of the other.
+ *   text:   'Pic{k i}{!t u}p.'   from the last letter of one word to the first of the next: a ‿ is drawn under it
+ *   spoken: 'pi-{k}i-{!d}up'     the letter that starts the next syllable
+ * Kinds: none = a consonant moves over · "!" = flap T (T said like a quick D) · "~" = a /w/ or /y/ slips in between.
+ */
+export interface TiedText {
+  text: string;
+  spoken: string;
 }
 
 /**

@@ -11,16 +11,17 @@ html {
 }
 
 /*
- * Mobile: the sticky .nav-topbar (src/components/AppNav.css) covers the top of the page, so in-page
- * scrolls (scrollIntoView, #anchor jumps, focus scrolling) must stop below it.
- * Keep 64px in sync with .nav-topbar: with border-box sizing its height is 8px top padding + 44px
- * .nav-menu-btn + 8px bottom padding + 1px border-bottom = 61px (above its 56px min-height), plus
- * 3px of breathing room. The safe-area inset is added because the bar's top padding grows by
- * env(safe-area-inset-top).
- * The 899px breakpoint mirrors AppNav.css, where the top bar is hidden from 900px up.
+ * In-page scrolls (scrollIntoView, #anchor jumps, focus scrolling) keep clear of what is stuck to the edges: a session's
+ * dock (components/session), the game's bar on phones (64px, AppNav.css), a little air anywhere else.
  */
+html {
+  scroll-padding-top: calc(16px + env(safe-area-inset-top));
+}
+html:has(.sess) {
+  scroll-padding-bottom: 110px;
+}
 @media (max-width: 899px) {
-  html {
+  html:has(.nav-topbar) {
     scroll-padding-top: calc(64px + env(safe-area-inset-top));
   }
 }
@@ -37,32 +38,64 @@ body {
 @media (min-width: 900px) {
   .shell {
     display: grid;
-    grid-template-columns: 264px minmax(0, 1fr);
+    grid-template-columns: 236px minmax(0, 1fr);
     align-items: start;
   }
 }
 
 .shell-main {
   min-width: 0;
-  padding: 20px 16px calc(96px + env(safe-area-inset-bottom));
+  padding: calc(8px + env(safe-area-inset-top)) var(--pad) calc(92px + env(safe-area-inset-bottom));
   outline: none;
+}
+/* the game keeps its bar and its margins: its stage is measured from them (features/town/town.css) */
+.shell-main.is-game {
+  padding: 20px 16px calc(96px + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 900px) {
-  .shell-main {
-    padding: 40px clamp(24px, 3vw, 48px) 80px;
+  .shell-main,
+  .shell-main.is-game {
+    padding: 40px clamp(24px, 4vw, 64px) 64px clamp(28px, 4.5vw, 72px);
   }
 }
 
 /*
- * One 1240px column for every route. Browse pages (.page-browse) fill it; single-task pages (.page-focus, see
- * src/index.css) centre a 760px column inside it. At 1600px the main area is 1336px with 48px padding, so browse
- * content starts at 264 + 48 + (1240 - 1240) / 2 = 312px; the sidebar's visible card ends at 247px, a 65px gap
- * (the plan's ≤ 80px check; 1180 left 95px). At 1280px the column already fills the space between the paddings.
+ * One column beside the sidebar, starting at the same left edge on every page. The game fills 1240px; other pages set
+ * their own width (.page-browse 1004px, .page-focus 760px, src/index.css).
  */
 .shell-content {
   max-width: 1240px;
+}
+/* the game keeps the middle of a wide window: its stage grows from there (core/town/stageSize.ts) */
+.shell-main.is-game > .shell-content {
   margin-inline: auto;
+}
+
+/*
+ * A session (components/session/SessionScreen): no menu at all. The navigation stays mounted (it runs the review
+ * reconcile) but is not drawn, and the page's bars reach the edges of the window.
+ */
+.shell.is-session {
+  display: block;
+}
+.shell.is-session > :is(.nav-sidebar, .nav-topbar, .nav-tabbar) {
+  display: none !important;
+}
+.shell.is-session .shell-main {
+  padding: 0;
+}
+.shell.is-session .shell-content {
+  max-width: none;
+}
+.shell.is-session .shell-content > :is(.syncb, .voice-notice, .shell-admin) {
+  margin: 8px var(--pad);
+}
+@media (min-width: 900px) {
+  .shell.is-session .shell-content > :is(.syncb, .voice-notice, .shell-admin) {
+    width: min(860px, 100% - 80px);
+    margin: 12px auto;
+  }
 }
 
 /* Headings receive programmatic focus on route change; no ring for that. */

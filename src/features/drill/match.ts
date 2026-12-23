@@ -253,10 +253,4 @@ export function splitHighlight(text: string, candidates: readonly string[]): Hig
   return null;
 }
 
-/** "want to" → "want, to": each word in citation form for slow, clear TTS. */
-export function citationText(written: string): string {
-  return written
-    .split(/\s+/)
-    .filter(Boolean)
-    .join(', ');
-}
+export { citationText } from '../../core/playback';

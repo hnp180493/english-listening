@@ -18,8 +18,8 @@ import {
 import RoundView from '../../pairs/RoundView';
 import { commitPairsProgress, loadPairsProgress } from '../../pairs/store';
 import { pairReviewQuestions, type Resolved } from '../resolve';
+import ItemResult from './ItemResult';
 import type { ItemBaseProps } from './types';
-import Verdict from './Verdict';
 import { tl } from '../../../i18n';
 
 export interface PairItemProps extends ItemBaseProps {
@@ -27,9 +27,7 @@ export interface PairItemProps extends ItemBaseProps {
   seed: number;
 }
 
-const noop = () => {};
-
-export default function PairItem({ item, seed, graded, onGraded, onNext }: PairItemProps) {
+export default function PairItem({ item, seed, graded, onGraded, onNext, lead, back }: PairItemProps) {
   const { set } = item;
   const [questions] = useState(() => pairReviewQuestions(set, loadPairsProgress(), Date.now(), seed));
   const [round, setRound] = useState<RoundState>(() => startRound(questions));
@@ -101,11 +99,11 @@ export default function PairItem({ item, seed, graded, onGraded, onNext }: PairI
     const grade = gradePairSet(right, questions.length);
     const ok = grade !== null && grade !== 'again';
     return (
-      <Verdict
+      <ItemResult
         correct={right}
         total={questions.length}
-        ok={ok}
         detail={ok ? tl`Bạn vẫn phân biệt tốt nhóm “${set.title}”.` : tl`Nhóm “${set.title}” cần nghe thêm vài lần.`}
+        back={back}
         onNext={onNext}
       />
     );
@@ -114,25 +112,26 @@ export default function PairItem({ item, seed, graded, onGraded, onNext }: PairI
   const q = currentQuestion(round);
   const pairItem = q ? set.items.find((i) => i.id === q.itemId) : undefined;
   if (!q || !pairItem) return null;
+  // Which of its questions this is; the set's name would be a hint. Why it is here: on the first one only.
+  const step = tl`Câu ${round.index + 1}/${questions.length}`;
   return (
-    <div className="stack-sm rev-pair">
-      <p className="rev-step muted tabular">
-        Câu {round.index + 1}/{questions.length}
-      </p>
-      <RoundView
-        key={q.key}
-        embedded
-        title="Ôn tập"
-        showSet
-        round={round}
-        question={q}
-        set={set}
-        item={pairItem}
-        answer={answerFor(round, q.key)}
-        onChoose={choose}
-        onNext={next}
-        onQuit={noop}
-      />
-    </div>
+    <RoundView
+      key={q.key}
+      round={round}
+      question={q}
+      item={pairItem}
+      answer={answerFor(round, q.key)}
+      onChoose={choose}
+      onNext={next}
+      lead={
+        round.index === 0 && lead ? (
+          <>
+            {step} · {lead}
+          </>
+        ) : (
+          step
+        )
+      }
+    />
   );
 }

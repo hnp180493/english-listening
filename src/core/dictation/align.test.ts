@@ -93,3 +93,18 @@ describe('buildDiff', () => {
     expect(buildDiff(target, answer, align(target, answer).ops)[0]).toMatchObject({ kind: 'typo', answer: 'recieve' });
   });
 });
+
+describe('two readings that cost the same', () => {
+  const S = 'Did you get my message last night?';
+  it('the one with more right words wins: an extra word and a missing one never strike out a right word', () => {
+    const r = align(S, 'did you get my new message that');
+    expect(r.ops.map((o) => o.kind)).toEqual(['match', 'match', 'match', 'match', 'ins', 'match', 'del', 'sub']);
+    expect(r.matched).toBe(5);
+  });
+  it('nothing extra or missing: word by word as before', () => {
+    expect(kinds('get my message last night', 'got my message last nite')).toEqual(['sub', 'match', 'match', 'match', 'sub']);
+  });
+  it('costs stay exact: a cheaper reading always wins over one with more matches', () => {
+    expect(kinds('a b c', 'x y c')).toEqual(['sub', 'sub', 'match']);
+  });
+});

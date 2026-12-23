@@ -1,33 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, CircleCheck, CircleX, Play, RotateCcw, Square, TriangleAlert, Turtle, Volume2, X } from 'lucide-react';
+// One question of a round: a sentence is read, the learner picks which of the two or three it was, then hears each of
+// them to compare. It returns a session's body and dock (components/session) as siblings: the page around it renders the
+// <SessionScreen>. Used by Phân biệt âm and by Ôn tập.
+
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, TriangleAlert, Turtle } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import SwapLabel from '../../components/SwapLabel';
-import ShortcutsHelp from '../../components/ShortcutsHelp';
-import OptionKey from '../../components/OptionKey';
+import PlayButton from '../../components/PlayButton';
+import ChoiceList from '../../components/session/ChoiceList';
+import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import Verdict from '../../components/session/Verdict';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { useSettings } from '../../core/settings';
+import { SECOND_VOICE, secondVoiceFor } from '../../core/studyVoice';
 import { speak, stopSpeaking, ttsSupported } from '../../core/tts';
-import type { PairItem, PairSet } from '../../data/pairs';
-import { roundKeyAction, type AnswerRecord, type Question, type RoundState } from './game';
+import type { PairItem } from '../../data/pairs';
+import CompareRows from './CompareRows';
 import CueText from './CueText';
-import { PAIRS_SHARED, PAIRS_SHORTCUTS } from './shortcuts';
-import { tl, tr } from '../../i18n';
+import { roundKeyAction, type AnswerRecord, type Question, type RoundState } from './game';
 
 export interface RoundViewProps {
-  title: string;
-  /** @deprecated The round no longer shows the set name (kept so callers don't break). */
-  showSet: boolean;
   round: RoundState;
   question: Question;
-  /** The item's set (not shown: the question view names no set or phenomenon). */
-  set: PairSet;
   item: PairItem;
   answer: AnswerRecord | null;
   onChoose: (choice: number) => void;
   onNext: () => void;
-  onQuit: () => void;
-  /** Rendered inside another page (Ôn tập): hides the round title, counter, progress bar and "Thoát". */
-  embedded?: boolean;
+  /** One muted line above the question ("Bạn hay nhầm nhóm này"). */
+  lead?: ReactNode;
 }
 
 type PlayKey = 'main' | 'slow' | `opt-${number}`;
@@ -49,42 +48,32 @@ function inOverlay(t: EventTarget | null): boolean {
   return t instanceof Element && !!t.closest('nav, [role="dialog"], [data-popover]');
 }
 
-function isActivatable(t: EventTarget | null): boolean {
-  return t instanceof HTMLElement && (t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'SUMMARY');
+/** The focused control answers Enter / Space itself. */
+function ownsKey(t: EventTarget | null, key: string, answered: boolean): boolean {
+  if (!(t instanceof HTMLElement)) return false;
+  // after the answer, Enter means "câu tiếp" from a listen key too: a click on "Nghe" leaves the focus there
+  if (answered && key === 'Enter') return !!t.closest('a, summary, .sess-top, .dock-main');
+  return t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'SUMMARY';
 }
 
-export default function RoundView({
-  title,
-  round,
-  question,
-  item,
-  answer,
-  onChoose,
-  onNext,
-  onQuit,
-  embedded = false,
-}: RoundViewProps) {
+export default function RoundView({ round, question, item, answer, onChoose, onNext, lead }: RoundViewProps) {
   const { rate } = useSettings();
-  const QHeading = embedded ? 'h2' : 'h1';
   const slowRate = Math.max(0.5, rate * SLOW_FACTOR);
   const [playing, setPlaying] = useState<PlayKey | null>(null);
-  const [heard, setHeard] = useState(false);
   const token = useRef(0);
   const nextRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const tts = ttsSupported();
   const played = item.options[question.answer] ?? item.options[0];
+  // every other question in a man's voice, when all its sentences have that clip (they are compared with each other)
+  const voice = useMemo(() => (item.options.every((o) => secondVoiceFor('plain', o, round.index % 2 === 1)) ? SECOND_VOICE : undefined), [item.options, round.index]);
 
-  const play = useCallback(
-    async (text: string, r: number, key: PlayKey) => {
-      const my = ++token.current;
-      setPlaying(key);
-      if (key === 'main' || key === 'slow') setHeard(true);
-      await speak(text, { rate: r });
-      if (token.current === my) setPlaying(null);
-    },
-    [],
-  );
+  const play = useCallback(async (text: string, r: number, key: PlayKey) => {
+    const my = ++token.current;
+    setPlaying(key);
+    await speak(text, { rate: r, voice });
+    if (token.current === my) setPlaying(null);
+  }, [voice]);
 
   const toggle = useCallback(
     (text: string, r: number, key: PlayKey) => {
@@ -122,7 +111,9 @@ export default function RoundView({
 
   // Move focus to "next" after answering so Enter/Space continue.
   useEffect(() => {
-    if (answer) nextRef.current?.focus({ preventScroll: true });
+    if (!answer) return;
+    nextRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
   }, [answer]);
 
   useEffect(() => {
@@ -131,7 +122,7 @@ export default function RoundView({
       const action = roundKeyAction(e.key, {
         answered: !!answer,
         optionCount: item.options.length,
-        onControl: isActivatable(e.target),
+        onControl: ownsKey(e.target, e.key, !!answer),
         ignore: e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || inOverlay(e.target),
         repeat: e.repeat,
       });
@@ -170,209 +161,71 @@ export default function RoundView({
   const replayAria = useShortcutAria('replay');
   const slowAria = useShortcutAria('slow');
 
-  const answeredCount = round.answers.length;
-  const total = round.queue.length;
-  const isLast = round.index >= total - 1;
-  const answerStatus = (i: number): 'right' | 'wrong' | 'idle' => {
-    if (!answer) return 'idle';
-    if (i === answer.answer) return 'right';
-    if (i === answer.choice) return 'wrong';
-    return 'idle';
-  };
-  const tip = <CueText text={item.cue} />;
-
+  const isLast = round.index >= round.queue.length - 1;
   return (
-    <section className="pairs-round" aria-labelledby="pairs-q-heading">
-      {!embedded && (
-        <header className="pairs-round-top">
-          <div className="pairs-round-meta">
-            <p className="pairs-round-title">
-              <strong>{title}</strong>
-              <span className="meta">
-                {Math.min(round.index + 1, total)}/{total}
-              </span>
-            </p>
-            <div className="pairs-round-tools">
-              <ShortcutsHelp shared={PAIRS_SHARED} items={PAIRS_SHORTCUTS} />
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onQuit}>
-                <Icon icon={X} size={15} />
-                Thoát
-              </button>
-            </div>
-          </div>
-          <div
-            className="progress pairs-progress"
-            role="progressbar"
-            aria-label="Tiến độ lượt chơi"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={answeredCount}
-          >
-            <span style={{ width: `${total ? (answeredCount / total) * 100 : 0}%` }} />
-          </div>
-        </header>
-      )}
-
-      <div className="card pairs-question">
-        <div className="pairs-ask">
-          {tts ? (
-            <button
-              type="button"
-              className={`pairs-listen-main${playing === 'main' ? ' is-playing' : ''}${!heard ? ' is-fresh' : ''}${answer ? ' is-answered' : ''}`}
-              onClick={() => toggle(played, rate, 'main')}
-              aria-pressed={playing === 'main'}
-              aria-label={heard ? 'Nghe lại' : 'Nghe câu'}
-              aria-keyshortcuts={['R', replayAria].filter(Boolean).join(' ')}
-              title={heard ? 'Nghe lại (R)' : 'Nghe câu (R)'}
-            >
-              {playing === 'main' ? (
-                <Icon icon={Square} size={26} fill="currentColor" strokeWidth={1.5} />
-              ) : (
-                <Icon icon={Play} size={30} fill="currentColor" strokeWidth={1.5} className="pairs-listen-play" />
-              )}
-            </button>
-          ) : null}
-          <div className="pairs-ask-text">
-            {question.requeue && (
-              <span className="badge pairs-requeue">
-                <Icon icon={RotateCcw} size={13} strokeWidth={2.5} />
-                Nghe lại câu đã sai
-              </span>
-            )}
-            {/* Embedded in another page (which owns the page's only h1): an h2 with the same look. */}
-            <QHeading id="pairs-q-heading" ref={headingRef} tabIndex={-1} className="pairs-q-heading">
+    <div className="pairs-ex">
+      <SessionBody mid={!answer}>
+        {!answer ? (
+          <>
+            {(question.requeue || lead) && <div className="sess-lab">{question.requeue ? 'Nghe lại câu đã sai' : lead}</div>}
+            <h2 className="sess-ask pairs-ask" ref={headingRef} tabIndex={-1}>
               Bạn nghe thấy câu nào?
-            </QHeading>
-            {tts && (
-              <div className="pairs-listen-side">
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => toggle(played, slowRate, 'slow')}
-                  aria-pressed={playing === 'slow'}
-                  aria-keyshortcuts={['S', slowAria].filter(Boolean).join(' ')}
-                  title="Nghe chậm (S)"
-                >
-                  {playing === 'slow' ? (
-                    <Icon icon={Square} size={12} fill="currentColor" strokeWidth={1.5} />
-                  ) : (
-                    <Icon icon={Turtle} size={16} />
-                  )}
-                  Nghe chậm
-                </button>
+            </h2>
+            {!tts && (
+              <div className="callout callout-warn" role="alert">
+                <Icon icon={TriangleAlert} size={18} />
+                <div>Trình duyệt này không hỗ trợ đọc giọng nói, nên không thể phát câu. Hãy dùng Chrome, Edge hoặc Safari bản mới.</div>
               </div>
             )}
-          </div>
-        </div>
-
-        {!tts && (
-          <div className="callout callout-warn" role="alert">
-            <Icon icon={TriangleAlert} size={18} />
-            <div>Trình duyệt này không hỗ trợ đọc giọng nói, nên không thể phát câu. Hãy dùng Chrome, Edge hoặc Safari bản mới.</div>
-          </div>
-        )}
-
-        {!answer ? (
-          <div className="pairs-options" role="group" aria-label="Các lựa chọn">
-            {item.options.map((opt, i) => (
-              <button
-                key={i}
-                type="button"
-                className="pairs-option"
-                onClick={() => onChoose(i)}
-                aria-keyshortcuts={String(i + 1)}
-              >
-                <OptionKey n={i + 1} />
-                <span className="pairs-option-text" lang="en">
-                  {opt}
-                </span>
-              </button>
-            ))}
-          </div>
+            <ChoiceList choices={item.options.map((text, i) => ({ id: String(i), text }))} picked={null} right={question.answer} onPick={onChoose} label="Các lựa chọn" />
+          </>
         ) : (
           <>
-            <div
-              className={`callout pairs-feedback ${answer.correct ? 'callout-ok is-right' : 'callout-bad is-wrong'}`}
-              role="status"
-              aria-live="polite"
-            >
-              <Icon icon={answer.correct ? CircleCheck : CircleX} size={20} />
-              <div className="pairs-feedback-body">
-                <p className="pairs-feedback-title">
-                  {answer.correct ? (
-                    question.requeue ? (
-                      'Lần này bạn đã nghe ra!'
-                    ) : (
-                      'Chính xác!'
-                    )
-                  ) : (
-                    <>
-                      Chưa đúng<span aria-hidden="true"> · </span>
-                      <span className="pairs-feedback-said">
-                        Câu được đọc: <strong lang="en">{played}</strong>
-                      </span>
-                    </>
-                  )}
-                </p>
-                <p className="pairs-tip">{tip}</p>
-                <details className="pairs-tip-more">
-                  <summary>Mẹo nghe</summary>
-                  <p>{tip}</p>
-                </details>
-              </div>
-            </div>
-
-            <ul className="pairs-compare" aria-label="Nghe so sánh">
-              {item.options.map((opt, i) => {
-                const st = answerStatus(i);
-                const picked = i === answer.choice;
-                const key: PlayKey = `opt-${i}`;
-                const on = playing === key;
-                return (
-                  <li key={i}>
-                    <button
-                      type="button"
-                      className={`pairs-compare-row is-${st}`}
-                      onClick={() => toggle(opt, rate, key)}
-                      aria-pressed={on}
-                      aria-keyshortcuts={String(i + 1)}
-                      aria-label={tl`Nghe: ${opt}` + (st === 'right' ? tr(', câu được đọc') : '') + (picked ? tr(', bạn chọn') : '')}
-                      disabled={!tts}
-                    >
-                      <span className="pairs-compare-mark" aria-hidden="true">
-                        {st === 'right' && <Icon icon={Check} size={16} strokeWidth={2.6} />}
-                        {st === 'wrong' && <Icon icon={X} size={16} strokeWidth={2.6} />}
-                      </span>
-                      <span className="pairs-compare-text">
-                        <span lang="en">{opt}</span>
-                        {picked && <span className="pairs-compare-you">bạn chọn</span>}
-                      </span>
-                      {on ? (
-                        <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} className="pairs-compare-play" />
-                      ) : (
-                        <Icon icon={Volume2} size={16} className="pairs-compare-play" />
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <div className="pairs-next">
-              <button
-                ref={nextRef}
-                type="button"
-                className="btn btn-primary btn-lg pairs-next-btn"
-                onClick={onNext}
-                aria-keyshortcuts="Enter"
-              >
-                <SwapLabel show={isLast ? 0 : 1} labels={['Xem kết quả', 'Câu tiếp']} />
-                <Icon icon={ArrowRight} size={18} />
-              </button>
-            </div>
+            <Verdict ok={answer.correct} title={!answer.correct ? 'Chưa đúng' : question.requeue ? 'Lần này bạn đã nghe ra!' : 'Chính xác!'} />
+            <CompareRows
+              options={item.options}
+              right={answer.answer}
+              picked={answer.choice}
+              keys
+              playing={(i) => playing === `opt-${i}`}
+              onToggle={(i) => toggle(item.options[i], rate, `opt-${i}`)}
+            />
+            <p className="sess-gloss pairs-cue">
+              <CueText text={item.cue} />
+            </p>
           </>
         )}
-      </div>
-    </section>
+      </SessionBody>
+      <SessionDock>
+        {tts && (
+          <>
+            <PlayButton
+              text={played}
+              variant={answer ? 'key' : 'key-go'}
+              label="Nghe"
+              playing={playing === 'main'}
+              onToggle={() => toggle(played, rate, 'main')}
+              keyShortcuts={['R', replayAria].filter(Boolean).join(' ')}
+            />
+            <PlayButton
+              text={played}
+              variant="key"
+              icon={Turtle}
+              label="Chậm"
+              title="Nghe chậm"
+              playing={playing === 'slow'}
+              onToggle={() => toggle(played, slowRate, 'slow')}
+              keyShortcuts={['S', slowAria].filter(Boolean).join(' ')}
+            />
+          </>
+        )}
+        {answer && (
+          <button ref={nextRef} type="button" className="btn btn-primary btn-lg dock-main" onClick={onNext} aria-keyshortcuts="Enter">
+            {isLast ? 'Xem kết quả' : 'Câu tiếp'}
+            <Icon icon={ArrowRight} size={19} />
+          </button>
+        )}
+      </SessionDock>
+    </div>
   );
 }

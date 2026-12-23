@@ -54,6 +54,10 @@ describe('the dictionaries', () => {
     expect(entries.length).toBeGreaterThan(200);
   });
 
+  it('never put a slot inside a plural: it would print its braces ("these {0 sentences}")', () => {
+    expect(entries.filter((e) => /\{\d+\|[^}]*\{/.test(e.en)).map((e) => e.vi)).toEqual([]);
+  });
+
   it('give one English text per Vietnamese string among the bundles loaded together', () => {
     const clashes: string[] = [];
     for (const bundle of ['ui', 'town', 'city']) {

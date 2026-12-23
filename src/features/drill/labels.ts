@@ -20,9 +20,9 @@ export const STATUS_LABEL: Record<CardStatus, string> = {
 /** The shared practice keys a drill card answers (core/shortcuts.ts). */
 export const DRILL_SHARED: readonly ShortcutAction[] = ['replay', 'slow', 'careful', 'skip'];
 
-/** The drill's keyboard shortcuts, listed only in the header's ShortcutsHelp. */
+/** The drill's keyboard shortcuts, listed only in the round's ShortcutsHelp. */
 export const DRILL_SHORTCUTS: readonly Shortcut[] = [
-  { keys: ['Enter'], text: 'Kiểm tra câu trả lời đã gõ' },
+  { keys: ['Enter'], text: 'Kiểm tra, rồi chấm theo gợi ý' },
   { keys: ['Shift', 'Enter'], text: 'Không biết, xem đáp án' },
   { keys: ['R'], text: 'Nghe lại cụm / câu' },
   { keys: ['C'], text: 'Nghe câu ví dụ' },

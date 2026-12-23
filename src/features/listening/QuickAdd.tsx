@@ -54,11 +54,11 @@ export default function QuickAdd({ defaultSource, now, onSaved }: Props) {
         collapseDetails
       />
       <div className="lis-actions">
-        <button type="submit" className="btn btn-primary">
+        <button type="submit" className="btn btn-primary btn-lg lis-go">
           Lưu
         </button>
         {saved && (
-          <span className="meta lis-saved" role="status">
+          <span className="lis-saved" role="status">
             <Icon icon={Check} size={16} />
             {saved}
           </span>

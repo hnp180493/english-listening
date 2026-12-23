@@ -134,6 +134,7 @@ import { hasFace } from '../skin/person';
 import '../town.css';
 import SceneFrame from '../skin/SceneFrame';
 import '../skin/skin.css';
+import '../skin/chatNight.css';
 import './city.css';
 
 const CityScenePanel = lazy(() => import('./CityScenePanel'));

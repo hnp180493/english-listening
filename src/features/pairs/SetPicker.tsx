@@ -1,19 +1,15 @@
-import { useMemo, useState, type CSSProperties } from 'react';
-import { CircleHelp, Shuffle, Target, TriangleAlert } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Check, ChevronRight, CircleHelp, Shuffle, Target, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
-import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { hrefFor, navigate } from '../../core/nav';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import { ttsSupported } from '../../core/tts';
 import { PHENOMENA, type Phenomenon } from '../../core/types';
 import type { PairSet } from '../../data/pairs';
-import { ROUND_SIZE, percent, setMastery, setsForFocus, weakItemIds, type PairsProgress } from './game';
+import { ROUND_SIZE, nextSet, percent, setMastery, setsForFocus, weakItemIds, type PairsProgress } from './game';
 import type { PlayMode } from './PairsPage';
-import { PAIRS_SHORTCUTS } from './shortcuts';
 import { tl, tr } from '../../i18n';
-
-const FLAT_ACCENT = { '--progress-color': 'var(--accent)' } as CSSProperties;
 
 export interface SetPickerProps {
   sets: readonly PairSet[];
@@ -21,6 +17,38 @@ export interface SetPickerProps {
   progress: PairsProgress;
   missingSet: string | null;
   onStart: (mode: PlayMode) => void;
+}
+
+/** One set: its name, what it trains, and how many of its sentences are learned once it was played. */
+function SetRow({ set, progress, disabled, onStart }: { set: PairSet; progress: PairsProgress; disabled: boolean; onStart: () => void }) {
+  const m = setMastery(set, progress);
+  const st = progress.sets[set.id];
+  const played = !!st && st.plays > 0;
+  const label = PHENOMENON_INFO[set.phenomenon].label;
+  return (
+    <button
+      type="button"
+      className="list-row pairs-set"
+      disabled={disabled}
+      onClick={onStart}
+      aria-label={
+        tl`${set.title}. ${label}, ${set.items.length} câu` +
+        (played ? tl`, đã thuộc ${m.mastered}/${m.total}, cao nhất ${percent(st.best)}%` : '') +
+        `. ${tr(set.description)}`
+      }
+    >
+      <span className="list-row-body">
+        <span className="pairs-set-title">{set.title}</span>
+        <span className="pairs-set-meta">
+          {label} · {set.items.length} câu
+        </span>
+      </span>
+      <span className="list-row-end pairs-set-end tabular">
+        {m.total > 0 && m.mastered === m.total ? <Icon icon={Check} size={18} strokeWidth={2.6} /> : played && m.mastered > 0 && `${m.mastered}/${m.total}`}
+        <Icon icon={ChevronRight} size={20} />
+      </span>
+    </button>
+  );
 }
 
 export default function SetPicker({ sets, focus, progress, missingSet, onStart }: SetPickerProps) {
@@ -41,38 +69,12 @@ export default function SetPicker({ sets, focus, progress, missingSet, onStart }
   const played = useMemo(() => sets.some((s) => (progress.sets[s.id]?.plays ?? 0) > 0), [sets, progress]);
   const tts = ttsSupported();
   const focusLabel = focus ? PHENOMENON_INFO[focus].label : null;
+  const up = nextSet(visible, progress);
+  const upMastery = up ? setMastery(up, progress) : null;
 
   return (
     <div className="stack-lg page-browse">
-      <PageHeader
-        title="Phân biệt âm"
-        subtitle="Nghe một câu, chọn đúng câu bạn nghe được."
-        actions={
-          <>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!tts || visible.length === 0}
-              onClick={() => onStart({ kind: 'mix', focus })}
-            >
-              <Icon icon={Shuffle} size={16} />
-              {focusLabel ? tl`Trộn ${focusLabel}` : 'Trộn tất cả'} · {ROUND_SIZE} câu
-            </button>
-            {weakIds.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-soft"
-                disabled={!tts}
-                onClick={() => onStart({ kind: 'review', itemIds: weakIds })}
-              >
-                <Icon icon={Target} size={16} />
-                Luyện câu hay sai ({weakIds.length})
-              </button>
-            )}
-          </>
-        }
-        help={<ShortcutsHelp items={PAIRS_SHORTCUTS} />}
-      />
+      <PageHeader title="Phân biệt âm" subtitle="Nghe một câu, chọn đúng câu bạn nghe được." />
 
       {!tts && (
         <div className="callout callout-warn" role="alert">
@@ -87,21 +89,42 @@ export default function SetPicker({ sets, focus, progress, missingSet, onStart }
       {missingSet && (
         <div className="callout callout-warn" role="alert">
           <Icon icon={TriangleAlert} size={18} />
-          <div>Không tìm thấy bộ “{missingSet}”. Hãy chọn một bộ bên dưới.</div>
+          <div>{tl`Không tìm thấy bộ “${missingSet}”. Hãy chọn một bộ bên dưới.`}</div>
         </div>
       )}
 
-      <section className="stack" aria-labelledby="pairs-sets-h">
-        <div className="toolbar">
-          <h2 id="pairs-sets-h" className="pairs-sets-title">
-            Các bộ luyện
-            {totals.mastered > 0 && (
-              <span className="meta pairs-sets-count">
-                {' '}
-                · {totals.mastered}/{totals.items} câu đã thuộc
-              </span>
+      {up && upMastery && (
+        <section className="pairs-now" aria-labelledby="pairs-now-h">
+          <div className="pairs-now-text">
+            <h2 id="pairs-now-h">{up.title}</h2>
+            <p>{upMastery.mastered > 0 ? tl`${PHENOMENON_INFO[up.phenomenon].label} · đã thuộc ${upMastery.mastered}/${upMastery.total} câu` : tl`${PHENOMENON_INFO[up.phenomenon].label} · ${upMastery.total} câu`}</p>
+          </div>
+          <button type="button" className="btn btn-primary btn-lg pairs-go" disabled={!tts} onClick={() => onStart({ kind: 'set', setId: up.id })} aria-describedby="pairs-now-h">
+            Bắt đầu
+          </button>
+          <div className="pairs-now-links">
+            <button type="button" className="link-btn" disabled={!tts} onClick={() => onStart({ kind: 'mix', focus })}>
+              <Icon icon={Shuffle} size={18} />
+              {focusLabel ? tl`Trộn ${focusLabel} · ${ROUND_SIZE} câu` : tl`Trộn tất cả · ${ROUND_SIZE} câu`}
+            </button>
+            {weakIds.length > 0 && (
+              <button type="button" className="link-btn" disabled={!tts} onClick={() => onStart({ kind: 'review', itemIds: weakIds })}>
+                <Icon icon={Target} size={18} />
+                {tl`Luyện câu hay sai (${weakIds.length})`}
+              </button>
             )}
-          </h2>
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="pairs-sets-h">
+        <div className="pairs-sets-head">
+          <div>
+            <h2 id="pairs-sets-h" className="section-title">
+              Các bộ luyện
+            </h2>
+            {totals.mastered > 0 && visible.length > 1 && <p className="meta tabular">{tl`${totals.mastered}/${totals.items} câu đã thuộc`}</p>}
+          </div>
           <select
             className="select pairs-focus"
             aria-label="Lọc theo hiện tượng"
@@ -121,65 +144,22 @@ export default function SetPicker({ sets, focus, progress, missingSet, onStart }
         </div>
 
         {visible.length === 0 ? (
-          <div className="card empty-state">
-            <h2>Chưa có bộ nào cho “{focusLabel}”</h2>
+          <div className="empty-state">
+            <h3>{tl`Chưa có bộ nào cho “${focusLabel ?? ''}”`}</h3>
             <p>Hiện tượng này chưa có bài phân biệt âm.</p>
             <div className="row">
-              <a className="btn" href={hrefFor('pairs')}>
+              <a className="btn btn-primary" href={hrefFor('pairs')}>
                 Xem tất cả các bộ
               </a>
             </div>
           </div>
         ) : (
-          <ul className="card-grid pairs-grid" aria-label="Các bộ luyện">
-            {visible.map((s) => {
-              const m = setMastery(s, progress);
-              const st = progress.sets[s.id];
-              const info = PHENOMENON_INFO[s.phenomenon];
-              const playedSet = !!st && st.plays > 0;
-              const done = m.total > 0 && m.mastered === m.total;
-              const pct = m.total ? (m.mastered / m.total) * 100 : 0;
-              return (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    className="item-card pairs-set"
-                    disabled={!tts}
-                    onClick={() => onStart({ kind: 'set', setId: s.id })}
-                    aria-label={
-                      tl`${s.title}. ${info.label}, ${s.items.length} câu` +
-                      (playedSet ? tl`, đã thuộc ${m.mastered}/${m.total}, cao nhất ${percent(st.best)}%` : '') +
-                      `. ${tr(s.description)}`
-                    }
-                  >
-                    <span className="item-card-title" title={s.title}>
-                      {s.title}
-                    </span>
-                    {/* Progress stays slim (count on the meta line, a thin bar under it) so unplayed
-                        cards in the same row are not left with an empty band. */}
-                    <span className="item-card-meta pairs-set-meta">
-                      <span>
-                        {info.label} · {s.items.length} câu
-                      </span>
-                      {playedSet && (
-                        <span className="tabular" aria-hidden="true">
-                          {m.mastered}/{m.total}
-                        </span>
-                      )}
-                    </span>
-                    {playedSet && (
-                      <span
-                        className={'progress pairs-set-bar' + (done ? ' is-done' : '')}
-                        style={FLAT_ACCENT}
-                        aria-hidden="true"
-                      >
-                        <span style={{ width: `${pct}%` }} />
-                      </span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
+          <ul className="pairs-sets" aria-label="Các bộ luyện">
+            {visible.map((s) => (
+              <li key={s.id}>
+                <SetRow set={s} progress={progress} disabled={!tts} onStart={() => onStart({ kind: 'set', setId: s.id })} />
+              </li>
+            ))}
           </ul>
         )}
       </section>

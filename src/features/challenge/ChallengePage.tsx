@@ -3,10 +3,11 @@
 // the score is kept when it beats the week's best (core/weeklyStore), and the best ever stands as a statue in the
 // town's square. Nothing here records practice attempts: a test is not practice (core/weekly).
 
-import { useMemo, useState } from 'react';
-import { CircleHelp, Trophy } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, CircleHelp } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
+import SessionScreen, { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import { rightOnFirstListen } from '../../core/dictation/listens';
 import { hrefFor } from '../../core/nav';
 import { bestEver, daysLeftInWeek, TIER_NAME, tierOf, weekBest, weeklyScore, weeklySentences, weekOf, WEEKLY_SIZE, type WeeklyAnswer } from '../../core/weekly';
@@ -29,9 +30,16 @@ export default function ChallengePage() {
   const tier = tierOf(ever);
   const [phase, setPhase] = useState<Phase>({ kind: 'intro' });
   const [answers, setAnswers] = useState<(WeeklyAnswer | null)[]>([]);
+  // the sentence on screen whose answer was checked: its tick is full
+  const [checkedKey, setCheckedKey] = useState('');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [phase]);
 
   const start = () => {
     setAnswers(sentences.map(() => null));
+    setCheckedKey('');
     setPhase({ kind: 'run', index: 0, take: 0 });
   };
 
@@ -50,32 +58,29 @@ export default function ChallengePage() {
 
   if (phase.kind === 'run') {
     const s = sentences[phase.index];
+    const key = `${s.id}:${phase.take}`;
     const onChecked = (info: CheckedInfo) => {
+      setCheckedKey(key);
       // only the first check of a sentence counts
       if (answers[phase.index]) return;
       const score = info.revealed ? 0 : info.score;
       const answer: WeeklyAnswer = { score, firstListen: rightOnFirstListen({ score, hinted: info.hinted, revealed: info.revealed, listens: info.listens }) };
       setAnswers((a) => a.map((x, i) => (i === phase.index ? answer : x)));
     };
-    const top = (
-      <div className="dict-goal">
-        <div className="progress dict-goal-bar" role="progressbar" aria-valuemin={0} aria-valuemax={sentences.length} aria-valuenow={phase.index} aria-label={tl`Câu ${phase.index + 1}/${sentences.length}`}>
-          <span style={{ width: `${(phase.index / sentences.length) * 100}%` }} />
-        </div>
-        <span className="dict-goal-v" aria-hidden="true">
-          {tl`Câu ${phase.index + 1}/${sentences.length}`}
-        </span>
-      </div>
-    );
     return (
-      <div className="stack-lg page-focus chal-page">
-        <PageHeader title="Thử thách tuần" subtitle="Chỉ lần Kiểm tra đầu tiên của mỗi câu được tính điểm." />
+      <SessionScreen
+        title="Thử thách tuần"
+        onExit={() => setPhase({ kind: 'intro' })}
+        steps={{ total: sentences.length, done: phase.index + (checkedKey === key ? 1 : 0), open: checkedKey !== key }}
+        count={`${phase.index + 1}/${sentences.length}`}
+      >
         <Exercise
-          key={`${s.id}:${phase.take}`}
+          key={key}
           sentence={s}
           autoPlay
           focusOnMount
-          top={top}
+          note={answers[phase.index] && checkedKey !== key ? 'Lần này chỉ để luyện, điểm của câu đã tính ở lần đầu.' : 'Chỉ lần Kiểm tra đầu tiên của mỗi câu được tính điểm.'}
+          nextLabel={phase.index + 1 >= sentences.length ? 'Xem điểm' : undefined}
           onChecked={onChecked}
           onNext={() => next()}
           onRetry={() => setPhase({ ...phase, take: phase.take + 1 })}
@@ -85,38 +90,47 @@ export default function ChallengePage() {
             next(list);
           }}
         />
-      </div>
+      </SessionScreen>
     );
   }
 
   if (phase.kind === 'done') {
     const doneTier = tierOf(bestEver(store));
     return (
-      <div className="stack-lg page-focus chal-page">
-        <PageHeader title="Thử thách tuần" subtitle={tl`Tuần bắt đầu ${week}`} />
-        <section className="card chal-result" aria-live="polite">
-          <Icon icon={Trophy} size={28} className="chal-trophy" />
-          <p className="chal-score tabular">{tl`${phase.score} điểm`}</p>
-          <p className="chal-line">{phase.beat ? tr('Điểm cao nhất của bạn tuần này.') : tl`Chưa vượt điểm cao nhất tuần này (${best ?? 0}).`}</p>
-          {doneTier && <p className="chal-line">{tl`Tượng của bạn ở quảng trường: ${tr(TIER_NAME[doneTier])}.`}</p>}
-          <div className="chal-actions">
-            <a className="btn btn-primary" href={hrefFor('town')}>
-              Xem tượng trong thị trấn
-            </a>
-            <button type="button" className="btn btn-ghost" onClick={start}>
-              Làm lại
-            </button>
+      <SessionScreen title="Thử thách tuần" onExit={() => setPhase({ kind: 'intro' })} steps={{ total: sentences.length, done: sentences.length }}>
+        <SessionBody>
+          <div aria-live="polite">
+            <h2 className="sess-done">{tl`Xong ${sentences.length} câu!`}</h2>
+            <p className="sess-fig">
+              <b className="tabular">{phase.score}</b>
+              <span>điểm tuần này</span>
+            </p>
+            <p className="chal-line">{phase.beat ? tr('Điểm cao nhất của bạn tuần này.') : tl`Chưa vượt điểm cao nhất tuần này (${best ?? 0}).`}</p>
+            {doneTier && <p className="chal-line">{tl`Tượng của bạn ở quảng trường: ${tr(TIER_NAME[doneTier])}.`}</p>}
           </div>
-        </section>
-      </div>
+        </SessionBody>
+        <SessionDock>
+          <button type="button" className="dock-key" onClick={start}>
+            Làm lại
+          </button>
+          <a className="btn btn-primary btn-lg dock-main" href={hrefFor('town')}>
+            Xem tượng trong thị trấn
+          </a>
+        </SessionDock>
+      </SessionScreen>
     );
   }
 
   const left = daysLeftInWeek(now);
   return (
-    <div className="stack-lg page-browse chal-page">
-      <PageHeader title="Thử thách tuần" subtitle={tl`${WEEKLY_SIZE} câu khó, giống nhau cho cả tuần. Còn ${left} ngày.`} />
-      <section className="card chal-intro">
+    <div className="stack-lg page-focus chal-page">
+      <PageHeader title="Thử thách tuần" />
+      <p className="chal-lead">{tl`${WEEKLY_SIZE} câu khó, giống nhau cho cả tuần. Còn ${left} ngày.`}</p>
+      <button type="button" className="btn btn-primary btn-lg chal-start" onClick={start} disabled={sentences.length === 0}>
+        Bắt đầu
+        <Icon icon={ArrowRight} size={19} />
+      </button>
+      {ever !== null && (
         <dl className="chal-facts">
           <div>
             <dt>Tuần này</dt>
@@ -124,17 +138,16 @@ export default function ChallengePage() {
           </div>
           <div>
             <dt>Cao nhất</dt>
-            <dd className="tabular">{ever === null ? tr('Chưa có') : tl`${ever} điểm`}</dd>
+            <dd className="tabular">{tl`${ever} điểm`}</dd>
           </div>
-          <div>
-            <dt>Tượng</dt>
-            <dd>{tier ? tr(TIER_NAME[tier]) : tr('Chưa có')}</dd>
-          </div>
+          {tier && (
+            <div>
+              <dt>Tượng</dt>
+              <dd>{tr(TIER_NAME[tier])}</dd>
+            </div>
+          )}
         </dl>
-        <button type="button" className="btn btn-primary btn-lg" onClick={start} disabled={sentences.length === 0}>
-          Bắt đầu
-        </button>
-      </section>
+      )}
       <details className="how">
         <summary>
           <Icon icon={CircleHelp} size={18} />

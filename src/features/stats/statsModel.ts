@@ -2,7 +2,7 @@
 
 import { PHENOMENA, type Phenomenon } from '../../core/types';
 import { localDay, MODULE_LABEL, type Attempt, type ModuleId, type PhenomenonStat } from '../../core/stats';
-import { getLang, tl } from '../../i18n';
+import { getLang, tl, tr } from '../../i18n';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -150,6 +150,12 @@ export interface ForecastBar {
   minutes: number; // ceil(seconds / 60), 0 when nothing
   pct: number; // bar height 0..100 relative to the busiest day (min 6 when count > 0)
   isToday: boolean;
+}
+
+/** What Ôn tập has for today: due items, or what was done, or nothing. */
+export function reviewLine(s: { dueToday: number; minutesToday: number; reviewedToday: number }): string {
+  if (s.dueToday > 0) return tl`${s.dueToday} mục đến hạn · ~${s.minutesToday} phút`;
+  return s.reviewedToday > 0 ? tl`Đã ôn ${s.reviewedToday} mục hôm nay, hết mục đến hạn` : tr('Hôm nay không có mục đến hạn');
 }
 
 const WD_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];

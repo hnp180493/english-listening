@@ -2,8 +2,8 @@
 // through the same small MediaHandle so PlayerView does not care which one it drives.
 
 import { useEffect, useRef, useState } from 'react';
-import { Headphones, RotateCw } from 'lucide-react';
-import { Icon, IconTile } from '../../components/Icon';
+import { RotateCw } from 'lucide-react';
+import { Icon } from '../../components/Icon';
 import { YT_HOST, YT_STATE, loadYouTubeApi, youTubeErrorMessage, type YTPlayer } from './youtubeApi';
 import { asIs, tl } from '../../i18n';
 
@@ -130,6 +130,7 @@ export function YouTubeSurface({ videoId, onReady, onError, onPlayingChange }: S
       {loading && (
         <div className="media-frame-loading" role="status">
           <span className="media-spinner" aria-hidden="true" /> Đang tải trình phát YouTube…
+          <span className="media-frame-hint">Nếu bấm nghe mà chưa có tiếng, hãy chạm vào video một lần.</span>
         </div>
       )}
       {failed && !loading && (
@@ -224,15 +225,9 @@ export function FileSurface({
   };
 
   return fileType === 'audio' ? (
-    <div className="media-audio">
-      <IconTile icon={Headphones} tint="var(--text-muted)" />
-      <span className="media-audio-name" title={file.name}>
-        {file.name}
-      </span>
-      <audio {...common} className="media-audio-el" aria-label={tl`Âm thanh: ${asIs(file.name)}`} />
-    </div>
+    <audio {...common} className="media-audio-el" aria-label={tl`Âm thanh: ${asIs(file.name)}`} />
   ) : (
-    <div className="media-frame media-frame-video">
+    <div className="media-frame">
       <video {...common} playsInline className="media-video-el" aria-label={tl`Video: ${asIs(file.name)}`} />
     </div>
   );

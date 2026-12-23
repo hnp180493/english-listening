@@ -59,6 +59,11 @@ Rules for the words you write:
 interface LessonSection { title: string; blocks: LessonBlock[] }
 ```
 
+An item of `examples` may carry two more fields (course "connected"; types in `src/data/lessonTypes.ts`): `hero: true` = this
+phrase is the big sentence of its part and leaves the rows (at most one per section, short: it is printed in the largest type); and
+`tied: { text, spoken }` = which letters run together, marked by hand in braces (`Pic{k i}{!t u}p.` / `pi-{k}i-{!d}up`). Never guess a
+tie: without it the decoder's own groups are shown. `src/features/lessons/ties.test.ts` reads every mark against the decoder.
+
 Every block type of course "connected" still works (`text`, `rule`, `examples`, `compare`, `tip`). `examples`
 and `compare` run the connected-speech decoder, so use them for phrases and sentences, not for single words. For
 spelling and irregular words, use the two blocks below.

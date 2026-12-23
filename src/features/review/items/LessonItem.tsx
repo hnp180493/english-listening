@@ -1,18 +1,17 @@
 // Ôn tập item: a lesson, reviewed as 4 of its quiz questions (listening first, rotating between reviews).
 
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { hrefFor } from '../../../core/nav';
 import { gradeLessonScore, lessonReviewItems, recordReview } from '../../../core/review';
 import { recordAttempt } from '../../../core/stats';
-import { courseTitle } from '../../../data/courses';
 import { isListeningItem, itemPhenomena, type QuizOutcome } from '../../lessons/logic';
 import Quiz from '../../lessons/Quiz';
+import { tl } from '../../../i18n';
 import type { Resolved } from '../resolve';
+import ItemResult from './ItemResult';
 import type { ItemBaseProps } from './types';
-import Verdict from './Verdict';
-import { tr } from '../../../i18n';
 
 export interface LessonItemProps extends ItemBaseProps {
   item: Extract<Resolved, { kind: 'lesson' }>;
@@ -20,7 +19,7 @@ export interface LessonItemProps extends ItemBaseProps {
 
 const noop = () => {};
 
-export default function LessonItem({ item, state, graded, onGraded, onNext }: LessonItemProps) {
+export default function LessonItem({ item, state, graded, onGraded, onNext, lead, back }: LessonItemProps) {
   const { lesson } = item;
   // Picked once per mount: the card state changes when this item is graded, the questions must not.
   const [idx] = useState(() =>
@@ -32,9 +31,16 @@ export default function LessonItem({ item, state, graded, onGraded, onNext }: Le
   );
   const sub = useMemo(() => ({ ...lesson, quiz: idx.map((i) => lesson.quiz[i]) }), [lesson, idx]);
   const [done, setDone] = useState<{ correct: number; total: number } | null>(null);
+  const [at, setAt] = useState({ index: 0, answered: false });
+  const onProgress = useCallback((index: number, answered: number) => setAt({ index, answered: answered > index }), []);
   const gradedRef = useRef(false);
-  // No focus on the heading here: that effect ran after the quiz's own and took the focus off the answer box
-  // (a typed question could not be answered straight away). The quiz focuses what the learner needs next.
+  const rootRef = useRef<HTMLDivElement>(null);
+  // The quiz focuses the answer box of a typed question itself (a focus on the heading here once took it away, and the
+  // question could not be answered straight away); any other first question gets the heading.
+  useEffect(() => {
+    const a = document.activeElement;
+    if (!a || a === document.body) rootRef.current?.querySelector<HTMLElement>('.sess-ask')?.focus({ preventScroll: true });
+  }, []);
 
   const onFinish = (outcomes: QuizOutcome[]) => {
     if (done) return;
@@ -67,31 +73,33 @@ export default function LessonItem({ item, state, graded, onGraded, onNext }: Le
     onGraded({ grade, correct: correct === total, current: res.current });
   };
 
-  const ok = done ? gradeLessonScore(done.total ? done.correct / done.total : 0) !== 'again' : false;
-
+  if (done) {
+    const ok = gradeLessonScore(done.total ? done.correct / done.total : 0) !== 'again';
+    return (
+      <ItemResult
+        correct={done.correct}
+        total={done.total}
+        detail={ok ? 'Bạn vẫn nắm được bài này.' : 'Đọc lại phần giải thích của bài sẽ giúp bạn nhớ lâu hơn.'}
+        back={back}
+        onNext={onNext}
+        links={
+          <a className="link-btn" href={hrefFor('lessons', { id: lesson.id })}>
+            <Icon icon={BookOpen} size={18} />
+            Xem lại bài
+          </a>
+        }
+      />
+    );
+  }
   return (
-    <div className="stack rev-lesson">
-      <h2 className="rev-lesson-title">
-        Ôn bài {lesson.order}
-        {lesson.course !== 'connected' && ` (${tr(courseTitle(lesson.course))})`} · {lesson.title}
-      </h2>
-      {done ? (
-        <Verdict
-          correct={done.correct}
-          total={done.total}
-          ok={ok}
-          detail={ok ? 'Bạn vẫn nắm được bài này.' : 'Đọc lại phần giải thích của bài sẽ giúp bạn nhớ lâu hơn.'}
-          onNext={onNext}
-          extra={
-            <a className="btn btn-ghost" href={hrefFor('lessons', { id: lesson.id })}>
-              <Icon icon={BookOpen} size={16} />
-              Xem lại bài
-            </a>
-          }
-        />
-      ) : (
-        <Quiz embedded lesson={sub} onFinish={onFinish} onExit={noop} />
+    <div className="rev-item" ref={rootRef}>
+      {!at.answered && (
+        // over the question, outside the quiz's own body: which lesson this is and which of its questions, or a notice
+        <div className="rev-lead">
+          <p>{at.index === 0 && typeof lead !== 'string' && lead ? lead : tl`Câu ${at.index + 1}/${sub.quiz.length} · bài ${lesson.order}: ${lesson.title}`}</p>
+        </div>
       )}
+      <Quiz embedded lesson={sub} onFinish={onFinish} onExit={noop} onProgress={onProgress} />
     </div>
   );
 }

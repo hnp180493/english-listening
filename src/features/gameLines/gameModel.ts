@@ -25,6 +25,29 @@ export function countGameLines(entries: readonly Pick<ReviewEntry, 'availableAt'
   return { total: entries.length, due, nextAt };
 }
 
+export interface GameGroup extends GameLinesCount {
+  /** Whose lines: the speaker, or the person the learner texted. */
+  who: string;
+  ids: CardId[];
+}
+
+/**
+ * The saved lines by person, for the list outside a round: those with most due lines first, then those with most lines.
+ * Lines, not their English: reading it first would spoil the round.
+ */
+export function gameGroups(entries: readonly Pick<ReviewEntry, 'id' | 'availableAt'>[], now: number, whoOf: (id: CardId) => string): GameGroup[] {
+  const by = new Map<string, Pick<ReviewEntry, 'id' | 'availableAt'>[]>();
+  for (const e of entries) {
+    const who = whoOf(e.id);
+    const list = by.get(who);
+    if (list) list.push(e);
+    else by.set(who, [e]);
+  }
+  return [...by]
+    .map(([who, list]) => ({ who, ids: list.map((e) => e.id), ...countGameLines(list, now) }))
+    .sort((a, b) => b.due - a.due || b.total - a.total || (a.who < b.who ? -1 : 1));
+}
+
 /**
  * The next round: due lines first (longest due first), then the others (soonest due first), so a round never waits
  * on the schedule. Lines practised earlier on this visit (`done`) come after every other line; lines the page cannot

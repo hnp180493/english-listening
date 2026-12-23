@@ -478,7 +478,7 @@ export function filterMissingByWho(missing, who, cityVoices, normalizeAccent) {
 export function optionalReport(absent, optional, source, rpm = 10) {
   if (!optional.length) return []
   const asked = source?.includes('all') ? new Set(optional) : new Set(source ?? [])
-  const lines = ['Nhóm tự chọn (Westbay và quầy cà phê; chỉ tạo khi có --source <nhóm> hoặc --source all; chưa có clip thì giọng trình duyệt):']
+  const lines = ['Nhóm tự chọn (phần học, Westbay, quầy cà phê; chỉ tạo khi có --source <nhóm> hoặc --source all; chưa có clip thì giọng trình duyệt):']
   for (const g of optional) {
     const mine = absent.filter((c) => optionalGroupsOf(c, optional)[0] === g)
     const chars = mine.reduce((n, c) => n + c.text.length, 0)

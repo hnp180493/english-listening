@@ -246,7 +246,15 @@ export function connectedPlan(text: string, decoded?: MaybeSpeakable | null, say
   return { text: connectedText(text, decoded, say), mode: 'connected', rate };
 }
 
-/** Turtle "Đọc rõ từng từ": the standard written text, slower. */
+/** "want to" → "want, to": each word of a short phrase in its citation form, for slow, clear TTS (its careful clip's text). */
+export function citationText(written: string): string {
+  return written
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** "Rõ từng từ": the standard written text, slower. */
 export function carefulPlan(text: string, rate: number = CAREFUL_RATE): PlaybackPlan {
   return { text, mode: 'careful', rate };
 }

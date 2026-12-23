@@ -1,9 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CalendarCheck, History, Inbox, Repeat, SearchX, UserRound, X, type LucideIcon } from 'lucide-react';
-import FilterButton from '../../components/FilterButton';
-import { Icon, IconTile } from '../../components/Icon';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { ArrowRight, Check, ChevronDown, X } from 'lucide-react';
+import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
-import { PhDot } from '../../components/PhTag';
+import Popover from '../../components/Popover';
+import SessionScreen, { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import Segmented, { type SegmentedOption } from '../../components/Segmented';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import type { ShortcutAction } from '../../core/shortcuts';
@@ -33,7 +33,6 @@ import {
   type ProgressMap,
 } from '../../core/dictation/progress';
 import { loadProgress, loadProgressOr } from '../../core/dictation/progressStore';
-import { scrollBehavior } from '../../core/motion';
 import { hrefFor, navigate, useRoute } from '../../core/nav';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import { formatDueVi, makeCardId, nextAvailable, resetCard, statesOfKind, useReview } from '../../core/review';
@@ -95,7 +94,7 @@ const MODE_INFO: Record<DictMode, { label: string; hint: string }> = {
 };
 
 const LEVEL_OPTS: readonly SegmentedOption<LevelFilter>[] = [
-  { value: 0, label: 'Tất cả' },
+  { value: 0, label: 'Mọi mức' },
   { value: 1, label: 'Dễ' },
   { value: 2, label: 'Vừa' },
   { value: 3, label: 'Khó' },
@@ -438,6 +437,8 @@ export default function DictationPage() {
   // ------------------------------------------------------------ session goal
   // the goal counts distinct sentences: retrying the same sentence does not fill it
   const goal = roundProgress(checks, goalStart);
+  // the exercise on screen whose answer was checked (its tick is full; before, half)
+  const [checkedKey, setCheckedKey] = useState('');
   const summary = summaryOpen ? summarizeChecks(roundChecks(checks, goalStart)) : null;
 
   const dueTotal = useMemo(() => countDue(all, dictStates, review.now), [all, dictStates, review.now]);
@@ -478,6 +479,7 @@ export default function DictationPage() {
 
   const onChecked = (info: CheckedInfo) => {
     if (!current) return;
+    setCheckedKey(exerciseKey);
     // the answer is on screen now: the plays so far are spent and the sentence is known for the rest of the session
     noteChecked(session.listenMemory, current.id);
     const out = recordTypedCheck({ at: 'dictation', id: current.id, mode, retry: !!nav.retry, known, memory: progress }, info);
@@ -496,8 +498,26 @@ export default function DictationPage() {
     setGoalStart(session.goalStart);
   };
 
-  const exerciseRef = useRef<HTMLDivElement>(null);
-  const practiseCustom = (id: string) => {
+  // a new sentence starts at the top (the result before it may have been scrolled)
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [exerciseKey, summaryOpen]);
+
+  // "Câu của tôi": the learner's list is a page of its own, practising it is a session like the others
+  const [managing, setManaging] = useState(() => mode === 'custom' && !linkId);
+  const openManager = () => {
+    if (mode !== 'custom') applyFilters({ ...filters, mode: 'custom' });
+    setManaging(true);
+  };
+
+  const practiseCustom = (id?: string) => {
+    setManaging(false);
+    if (summaryOpen) startNewRound();
+    if (!id) {
+      // the sentence left on screen was checked: go on with the next one, never ask it again as a new one
+      if (!summaryOpen && checkedKey === exerciseKey) advance();
+      return;
+    }
     setNav({
       ...nav,
       queue: [id, ...nav.queue.filter((x) => x !== id)],
@@ -508,8 +528,6 @@ export default function DictationPage() {
       newRound: false,
       retry: false,
     });
-    if (summaryOpen) startNewRound();
-    requestAnimationFrame(() => exerciseRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }));
   };
 
   const onCustomsChange = (next: CustomSentence[], removedId?: string) => {
@@ -548,93 +566,60 @@ export default function DictationPage() {
 
   // ------------------------------------------------------------ render pieces
   const uid = useId();
-  const modeOpts: SegmentedOption<DictMode>[] = (['normal', 'cloze', 'review', 'custom'] as const).map((m) => ({
-    value: m,
-    label: MODE_INFO[m].label,
-    // only what waits is counted; how many sentences of their own is in the heading of that tab
-    count: m === 'review' ? dueTotal || undefined : undefined,
-    title: MODE_INFO[m].hint,
-  }));
   const focusInfo = focus ? PHENOMENON_INFO[focus] : null;
   const filtered = level !== 0 || !!focus || !!effTopic;
-  const activeFilters = (level !== 0 ? 1 : 0) + (focus ? 1 : 0) + (effTopic ? 1 : 0);
-  // nothing to filter: "Ôn đến hạn" with no due sentence at all, "Câu của tôi" with no sentence yet
-  const showFilters = !((mode === 'review' && dueTotal === 0) || (mode === 'custom' && customs.length === 0));
+  // nothing to filter: "Đến hạn" with no due sentence at all
+  const showFilters = !(mode === 'review' && dueTotal === 0);
 
-  const emptyCard = (icon: LucideIcon, title: string, text: string, actions: ReactNode) => (
-    <div className="card empty-state dict-empty">
-      <IconTile icon={icon} tint="var(--text-muted)" size="lg" />
-      <h2>{title}</h2>
-      <p>{text}</p>
-      <div className="row">{actions}</div>
-    </div>
+  // no sentence to do: what is missing, and the one way on, in the same frame as an exercise
+  const emptyCard = (title: string, text: string, label: string, onGo: () => void, second?: { label: string; onClick: () => void }) => (
+    <>
+      <SessionBody mid>
+        <h2 className="sess-ask">{title}</h2>
+        <p className="dict-empty">{text}</p>
+      </SessionBody>
+      <SessionDock>
+        {second && (
+          <button type="button" className="dock-key" onClick={second.onClick}>
+            {second.label}
+          </button>
+        )}
+        <button type="button" className="btn btn-primary btn-lg dock-main" onClick={onGo}>
+          {label}
+          <Icon icon={ArrowRight} size={19} />
+        </button>
+      </SessionDock>
+    </>
   );
 
   const renderEmpty = () => {
-    if (mode === 'custom' && customs.length === 0) return null; // the manager shows its own empty state
     if (mode === 'review') {
       if (Object.keys(dictStates).length === 0) {
-        return emptyCard(
-          Inbox,
-          'Chưa có câu nào để ôn',
-          'Câu bạn đã chép sẽ quay lại đây đúng lúc cần ôn.',
-          <button type="button" className="btn btn-primary" onClick={() => applyFilters({ ...filters, mode: 'normal' })}>
-            Bắt đầu chép chính tả
-          </button>,
-        );
+        return emptyCard('Chưa có câu nào để ôn', 'Câu bạn đã chép sẽ quay lại đây đúng lúc cần ôn.', 'Bắt đầu chép chính tả', () => applyFilters({ ...filters, mode: 'normal' }));
       }
       if (filtered && dueTotal > 0) {
-        return emptyCard(
-          SearchX,
-          'Không có câu đến hạn nào khớp bộ lọc',
-          tl`Bạn còn ${dueTotal} câu đến hạn ở các mức độ / hiện tượng khác.`,
-          <button type="button" className="btn btn-primary" onClick={resetFilters}>
-            Bỏ lọc
-          </button>,
-        );
+        return emptyCard('Không có câu đến hạn nào khớp bộ lọc', tl`Bạn còn ${dueTotal} câu đến hạn ở các mức độ / hiện tượng khác.`, 'Bỏ lọc', resetFilters);
       }
       const nextAt = nextAvailable(review.entries, review.now, 'dict');
       return emptyCard(
-        CalendarCheck,
         'Chưa đến lúc ôn câu nào',
         nextAt === null ? 'Bạn đã ôn hết các câu đến hạn.' : tl`Câu tiếp theo đến hạn ${formatDueVi(nextAt, review.now)}.`,
-        <>
-          <button type="button" className="btn btn-primary" onClick={() => applyFilters({ ...filters, mode: 'normal' })}>
-            Chép câu mới
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={() => navigate('review')}>
-            Mở Ôn tập
-          </button>
-        </>,
+        'Chép câu mới',
+        () => applyFilters({ ...filters, mode: 'normal' }),
+        { label: 'Mở Ôn tập', onClick: () => navigate('review') },
       );
     }
     if (effTopic === MINE_TOPIC && customs.length === 0) {
-      return emptyCard(
-        UserRound,
-        'Bạn chưa thêm câu nào',
-        'Thêm câu bạn nghe được trong phim, podcast hay công việc.',
-        <button type="button" className="btn btn-primary" onClick={() => applyFilters({ ...filters, mode: 'custom' })}>
-          Thêm câu của tôi
-        </button>,
-      );
+      return emptyCard('Bạn chưa thêm câu nào', 'Thêm câu bạn nghe được trong phim, podcast hay công việc.', 'Thêm câu của tôi', openManager);
     }
     if (all.length === 0) {
-      return emptyCard(
-        Inbox,
-        'Chưa có câu luyện nào',
-        'Kho câu đang được cập nhật. Bạn có thể tự thêm câu để luyện ngay.',
-        <button type="button" className="btn btn-primary" onClick={() => applyFilters({ ...filters, mode: 'custom' })}>
-          Thêm câu của tôi
-        </button>,
-      );
+      return emptyCard('Chưa có câu luyện nào', 'Kho câu đang được cập nhật. Bạn có thể tự thêm câu để luyện ngay.', 'Thêm câu của tôi', openManager);
     }
     return emptyCard(
-      SearchX,
       'Không có câu nào khớp bộ lọc này',
       (mode === 'cloze' ? tr('Chế độ Điền từ chỉ dùng câu có chỗ nối âm. ') : '') + tr('Thử bỏ bớt điều kiện lọc.'),
-      <button type="button" className="btn btn-primary" onClick={resetFilters}>
-        Xem tất cả câu
-      </button>,
+      'Xem tất cả câu',
+      resetFilters,
     );
   };
 
@@ -643,190 +628,176 @@ export default function DictationPage() {
       ? 'Hết các câu đến hạn. Câu nào vừa sai sẽ sớm quay lại để bạn ôn tiếp.'
       : 'Bạn đã đi hết một vòng. Vòng mới ưu tiên những câu bạn làm chưa tốt.';
 
-  // the card's top row: the session goal ("3/10") as a thin bar, nothing else
-  const goalBar = (
-    <div className="dict-goal">
-      <div
-        className={'progress dict-goal-bar' + (goal.reached ? ' is-done' : '')}
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={goal.goal}
-        aria-valuenow={goal.done}
-        aria-label={tl`Mục tiêu phiên: ${goal.done}/${goal.goal} câu`}
-      >
-        <span style={{ width: `${goal.pct}%` }} />
-      </div>
-      {/* No "0/10" before the first answer: the target alone. Named "Phiên này" so it is not read as Home's
-          daily "Đã chép x/10" (a different count). */}
-      <span className="dict-goal-v" aria-hidden="true">
-        Phiên này: {goal.done > 0 ? `${goal.done}/${goal.goal}` : tl`${goal.goal} câu`}
-      </span>
-    </div>
-  );
+  const pickMode = (m: DictMode, close: () => void) => {
+    close();
+    if (m === 'custom') return openManager();
+    setManaging(false);
+    applyFilters({ ...filters, mode: m });
+  };
 
-  const manager = (
-    <CustomManager
-      list={customs}
-      progress={progress}
-      onChange={onCustomsChange}
-      onPractice={practiseCustom}
-      defaultOpen={customs.length > 0 && customs.length <= 3}
-    />
-  );
-
-  const filterButton = (
-    <FilterButton active={activeFilters} onReset={resetFilters}>
-      <div className="dict-filter-field">
-        <span className="field-label">Độ khó</span>
-        <Segmented
-          ariaLabel="Độ khó"
-          block
-          options={LEVEL_OPTS}
-          value={level}
-          onChange={(lv) => applyFilters({ ...filters, level: lv })}
-        />
-      </div>
-      {usesTopic && (
-        <div className="dict-filter-field">
-          <label className="field-label" htmlFor={`${uid}-topic`}>
-            Chủ đề
-          </label>
-          <select id={`${uid}-topic`} className="select" value={topic} onChange={(e) => applyTopic(e.target.value)}>
-            <option value="">Mọi chủ đề</option>
-            <option value={MINE_TOPIC}>Câu của tôi ({customs.length})</option>
-            {topics.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
+  // the one control of the bar: how to practise, and with which sentences
+  const modeSheet = (
+    <Popover
+      triggerClassName="link-btn dict-mode"
+      trigger={
+        <>
+          {MODE_INFO[mode].label}
+          <Icon icon={ChevronDown} size={18} />
+        </>
+      }
+      triggerLabel={tl`Chế độ luyện: ${tr(MODE_INFO[mode].label)}`}
+      title="Chế độ luyện"
+      panelClassName="dict-sheet"
+    >
+      {(close) => (
+        <>
+          <ul className="dict-modes">
+            {(['normal', 'cloze', 'review', 'custom'] as const).map((m) => (
+              <li key={m}>
+                <button type="button" aria-pressed={m === mode} title={MODE_INFO[m].hint} onClick={() => pickMode(m, close)}>
+                  <span>{MODE_INFO[m].label}</span>
+                  {m === 'review' && dueTotal > 0 && <span className="meta">{dueTotal}</span>}
+                  {m === mode && <Icon icon={Check} size={20} />}
+                </button>
+              </li>
             ))}
-          </select>
-        </div>
-      )}
-      <div className="dict-filter-field">
-        <label className="field-label" htmlFor={`${uid}-focus`}>
-          Hiện tượng
-        </label>
-        <select
-          id={`${uid}-focus`}
-          className="select"
-          value={focus ?? ''}
-          onChange={(e) => applyFilters({ ...filters, focus: parseFocus(e.target.value) })}
-        >
-          <option value="">Mọi hiện tượng</option>
-          {PHENOMENA.map((p) => (
-            <option key={p} value={p}>
-              {PHENOMENON_INFO[p]?.label ?? p}
-            </option>
-          ))}
-        </select>
-      </div>
-    </FilterButton>
-  );
-
-  return (
-    <div className="stack-lg page-focus dict-page">
-      <PageHeader
-        className="page-head-inline"
-        title="Chép chính tả"
-        subtitle="Nghe câu nói tự nhiên rồi gõ lại."
-        actions={showFilters && filterButton}
-        help={<ShortcutsHelp shared={SHARED_KEYS} items={SHORTCUTS} />}
-      />
-
-      <Segmented
-        className="dict-modes"
-        ariaLabel="Chế độ luyện"
-        options={modeOpts}
-        value={mode}
-        onChange={(m) => applyFilters({ ...filters, mode: m })}
-      />
-
-      {focus && focusInfo && (
-        <div className="dict-focus" role="status">
-          <PhDot p={focus} />
-          <span className="dict-focus-text">
-            Đang luyện: <b>{focusInfo.label}</b>
-          </span>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-icon dict-focus-x"
-            onClick={() => applyFilters({ ...filters, focus: null })}
-            aria-label={tl`Bỏ lọc ${focusInfo.label}`}
-            title="Bỏ lọc"
-          >
-            <Icon icon={X} size={16} />
-          </button>
-        </div>
-      )}
-
-
-      {nav.newRound && !summaryOpen && current && (
-        <div className="callout dict-round">
-          <Icon icon={Repeat} size={16} />
-          <div>{roundMsg}</div>
-        </div>
-      )}
-
-      <div ref={exerciseRef} className="dict-stage">
-        {summary ? (
-          <SessionSummaryCard
-            summary={summary}
-            goal={SESSION_GOAL}
-            reviewCount={dueTotal}
-            onContinue={() => {
-              startNewRound();
-              advance();
-            }}
-            onReview={() => applyFilters({ mode: 'review', level: 0, focus: null })}
-            onFocus={(p) => applyFilters({ ...filters, mode: mode === 'review' ? 'normal' : mode, focus: p })}
-          />
-        ) : current ? (
-          mode === 'cloze' ? (
-            <ClozeExercise
-              key={exerciseKey}
-              sentence={current}
-              focus={focus}
-              autoPlay={nav.autoPlay}
-              focusOnMount={nav.focus}
-              top={goalBar}
-              onChecked={onChecked}
-              onNext={goNext}
-              onRetry={retry}
-              onSkip={goNext}
-            />
-          ) : (
+          </ul>
+          {showFilters && (
             <>
-              <Exercise
-                key={exerciseKey}
-                sentence={current}
-                autoPlay={nav.autoPlay}
-                focusOnMount={nav.focus}
-                top={goalBar}
-                known={known}
-                heardBefore={heardBefore}
-                onListen={(kind) => noteListen(session.listenMemory, current.id, kind)}
-                onHint={() => noteShown(session.listenMemory, current.id)}
-                onChecked={onChecked}
-                onNext={goNext}
-                onRetry={retry}
-                onSkip={goNext}
-              />
-              {reviewNote && reviewNote.key === exerciseKey && (
-                <p className="dict-review-note muted" role="status">
-                  <Icon icon={History} size={15} />
-                  <span>{reviewNote.text}</span>
-                </p>
+              <div className="dict-filter">
+                <span className="field-label">Độ khó</span>
+                <Segmented ariaLabel="Độ khó" block options={LEVEL_OPTS} value={level} onChange={(lv) => applyFilters({ ...filters, level: lv })} />
+              </div>
+              {usesTopic && (
+                <div className="dict-filter is-row">
+                  <label htmlFor={`${uid}-topic`}>Chủ đề</label>
+                  <select id={`${uid}-topic`} className="select" value={topic} onChange={(e) => applyTopic(e.target.value)}>
+                    <option value="">Mọi chủ đề</option>
+                    <option value={MINE_TOPIC}>Câu của tôi ({customs.length})</option>
+                    {topics.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="dict-filter is-row">
+                <label htmlFor={`${uid}-focus`}>Hiện tượng</label>
+                <select id={`${uid}-focus`} className="select" value={focus ?? ''} onChange={(e) => applyFilters({ ...filters, focus: parseFocus(e.target.value) })}>
+                  <option value="">Mọi hiện tượng</option>
+                  {PHENOMENA.map((p) => (
+                    <option key={p} value={p}>
+                      {PHENOMENON_INFO[p]?.label ?? p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {filtered && (
+                <button type="button" className="link-btn is-muted" onClick={resetFilters}>
+                  <Icon icon={X} size={18} />
+                  Xóa bộ lọc
+                </button>
               )}
             </>
-          )
-        ) : (
-          renderEmpty()
-        )}
-      </div>
+          )}
+        </>
+      )}
+    </Popover>
+  );
 
-      {/* the exercise is the job, the list is managed below it (with no sentence yet the stage is empty, so the
-          manager's "Thêm câu" comes first). One slot, so adding the first sentence does not remount the manager. */}
-      {mode === 'custom' && manager}
-    </div>
+  if (mode === 'custom' && (managing || customs.length === 0)) {
+    return (
+      <div className="stack-lg page-focus dict-page">
+        <PageHeader
+          back={{ href: hrefFor('dictation', { mode: 'normal' }), label: 'Chép chính tả' }}
+          title="Câu của tôi"
+        />
+        <CustomManager list={customs} progress={progress} onChange={onCustomsChange} onPractice={practiseCustom} />
+      </div>
+    );
+  }
+
+  // The bar: one tick per sentence of the round. A retry is not a new one; a short "Đến hạn" list ends with its last.
+  const open = !!current && checkedKey !== exerciseKey;
+  const fresh = open && !nav.retry;
+  const left = nav.queue.length - nav.pos - (open ? 0 : 1);
+  const total = mode === 'review' && current ? Math.max(1, Math.min(goal.goal, goal.done + left)) : goal.goal;
+  const at = Math.min(total, Math.max(1, goal.done + (fresh ? 1 : 0)));
+  const bar = current || summary ? { steps: { total, done: summary ? total : Math.min(goal.done, total), open: fresh }, count: `${summary ? total : at}/${total}` } : {};
+
+  // under the work, one muted line each: what this round is, when the sentence comes back
+  const comesBack = reviewNote && reviewNote.key === exerciseKey ? reviewNote.text : '';
+  const note =
+    comesBack || (open && (nav.newRound || focusInfo)) ? (
+      <>
+        {comesBack}
+        {open && nav.newRound && roundMsg}
+        {open && focusInfo && !nav.newRound && (
+          <>
+            {tl`Đang luyện riêng: ${tr(focusInfo.label)}.`}{' '}
+            <button type="button" className="dict-link" onClick={() => applyFilters({ ...filters, focus: null })} aria-label={tl`Bỏ lọc ${focusInfo.label}`}>
+              Bỏ lọc
+            </button>
+          </>
+        )}
+      </>
+    ) : undefined;
+
+  return (
+    <SessionScreen
+      title="Chép chính tả"
+      exitHref={hrefFor('home')}
+      {...bar}
+      tools={modeSheet}
+      help={<ShortcutsHelp look="text" shared={SHARED_KEYS} items={SHORTCUTS} />}
+    >
+      {summary ? (
+        <SessionSummaryCard
+          summary={summary}
+          goal={SESSION_GOAL}
+          reviewCount={dueTotal}
+          onContinue={() => {
+            startNewRound();
+            advance();
+          }}
+          onReview={() => applyFilters({ mode: 'review', level: 0, focus: null })}
+          onFocus={(p) => applyFilters({ ...filters, mode: mode === 'review' ? 'normal' : mode, focus: p })}
+        />
+      ) : current ? (
+        mode === 'cloze' ? (
+          <ClozeExercise
+            key={exerciseKey}
+            sentence={current}
+            focus={focus}
+            autoPlay={nav.autoPlay}
+            focusOnMount={nav.focus}
+            note={note}
+            onChecked={onChecked}
+            onNext={goNext}
+            onRetry={retry}
+            onSkip={goNext}
+          />
+        ) : (
+          <Exercise
+            key={exerciseKey}
+            sentence={current}
+            autoPlay={nav.autoPlay}
+            focusOnMount={nav.focus}
+            note={note}
+            known={known}
+            heardBefore={heardBefore}
+            onListen={(kind) => noteListen(session.listenMemory, current.id, kind)}
+            onHint={() => noteShown(session.listenMemory, current.id)}
+            onChecked={onChecked}
+            onNext={goNext}
+            onRetry={retry}
+            onSkip={goNext}
+          />
+        )
+      ) : (
+        renderEmpty()
+      )}
+    </SessionScreen>
   );
 }

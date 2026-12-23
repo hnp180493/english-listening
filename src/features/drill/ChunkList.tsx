@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react';
-import { RotateCcw, Search, Target } from 'lucide-react';
+import { RotateCcw, Search } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import LoadMore from '../../components/LoadMore';
+import PlayButton from '../../components/PlayButton';
 import Segmented from '../../components/Segmented';
 import { PHENOMENON_INFO } from '../../core/phenomena';
+import { CONNECTED_TITLE, naturalRate } from '../../core/playback';
 import { cardStatus, type CardState, type CardStatus } from '../../core/srs';
 import { PHENOMENA, type Chunk, type Phenomenon } from '../../core/types';
 import { STATUS_LABEL } from './labels';
 import { inFocus, isQuestionStarter, QUESTION_FOCUS, type FocusKey } from './focus';
-import ListenIcon from './ListenIcon';
 import { dueInfo, sortChunks } from './listStats';
+import PhraseText from './PhraseText';
 import { tl, tr } from '../../i18n';
-import LoadMore from '../../components/LoadMore';
 
 /** Rows rendered at first, and added by each "Xem thêm". */
 const PAGE = 30;
@@ -31,20 +33,13 @@ export interface ChunkListProps {
   cards: Readonly<Record<string, CardState | undefined>>;
   now: number;
   onReset: () => void;
-  /** Pre-select this phenomenon filter (e.g. during a focus session). */
-  initialFocus?: FocusKey | null;
   /** Start a focus session for one phenomenon ("Luyện nhóm này"). */
   onPractice: (p: FocusKey) => void;
 }
 
-/** The short gloss of a meaning: its first sentence ("Sẽ, định (làm gì)."), so a row never ends in a clipped "…". */
-function gloss(meaning: string): string {
-  return meaning.split(/(?<=[.!?])\s|\s—\s/)[0] ?? meaning;
-}
-
-export default function ChunkList({ chunks, cards, now, onReset, initialFocus = null, onPractice }: ChunkListProps) {
+export default function ChunkList({ chunks, cards, now, onReset, onPractice }: ChunkListProps) {
   const [query, setQuery] = useState('');
-  const [phenomenon, setPhenomenon] = useState<FocusKey | ''>(initialFocus ?? '');
+  const [phenomenon, setPhenomenon] = useState<FocusKey | ''>('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [limit, setLimit] = useState(PAGE);
 
@@ -84,7 +79,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
 
   if (chunks.length === 0) {
     return (
-      <div className="card empty-state">
+      <div className="empty-state">
         <h2>Chưa có cụm từ nào</h2>
         <p>Danh sách cụm từ đang được cập nhật. Bạn quay lại sau nhé.</p>
       </div>
@@ -96,7 +91,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
   const shown = filtered.slice(0, limit);
 
   return (
-    <div className="stack drill-list">
+    <div className="stack">
       <div className="toolbar drill-list-tools">
         <label className="toolbar-grow drill-search">
           <Icon icon={Search} size={17} className="drill-search-icon" />
@@ -138,8 +133,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
               {hasQuestions && <option value={QUESTION_FOCUS}>Đầu câu hỏi</option>}
             </select>
             {phenomenon && (
-              <button type="button" className="btn btn-soft drill-practice" onClick={() => onPractice(phenomenon)}>
-                <Icon icon={Target} size={15} />
+              <button type="button" className="btn btn-primary" onClick={() => onPractice(phenomenon)}>
                 Luyện nhóm này
               </button>
             )}
@@ -148,7 +142,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
       </div>
 
       {filtered.length === 0 ? (
-        <div className="card empty-state">
+        <div className="empty-state">
           <p>Không tìm thấy cụm nào phù hợp với bộ lọc.</p>
           {anyFilter && (
             <div className="row">
@@ -167,7 +161,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
           )}
         </div>
       ) : (
-        <ul className="list-rows drill-rows" aria-label="Danh sách cụm từ">
+        <ul className="list-rows" aria-label="Danh sách cụm từ">
           {shown.map((c) => {
             const st = cards[c.id];
             const due = st ? dueInfo(st, now) : null;
@@ -175,31 +169,9 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
             return (
               <li key={c.id}>
                 <div className="list-row drill-row">
-                  <div className="list-row-body">
-                    <div className="list-row-title">
-                      <span className="list-row-text" lang="en">
-                        {c.written}
-                        {c.spoken !== c.written && (
-                          <>
-                            <span className="respell-sep" aria-hidden="true">
-                              →
-                            </span>
-                            <span className="sr-only">, đọc là </span>
-                            <span className="respell">{c.spoken}</span>
-                          </>
-                        )}
-                      </span>
-                      {isDue && <span className="badge">Đến hạn</span>}
-                    </div>
-                    {c.meaning && (
-                      <div className="list-row-meta drill-row-gloss" title={c.meaning}>
-                        {gloss(tr(c.meaning))}
-                      </div>
-                    )}
-                  </div>
-                  <div className="list-row-end">
-                    <ListenIcon text={c.ttsText} label={tl`Nghe: ${c.written}`} />
-                  </div>
+                  <PlayButton text={c.ttsText} rate={naturalRate()} mode="connected" variant="bare" ariaLabel={tl`Nghe: ${c.written}`} title={CONNECTED_TITLE} />
+                  <PhraseText chunk={c} />
+                  {isDue && <span className="list-row-end meta">Đến hạn</span>}
                 </div>
               </li>
             );
@@ -212,15 +184,15 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
       )}
 
       {hasStarted && (
-        <div className="drill-reset-wrap">
+        <div>
           <button
             type="button"
-            className="btn btn-danger btn-sm drill-reset"
+            className="link-btn is-muted"
             onClick={() => {
               if (window.confirm(tr('Xóa toàn bộ tiến độ học cụm từ? Thao tác này không hoàn tác được.'))) onReset();
             }}
           >
-            <Icon icon={RotateCcw} size={14} />
+            <Icon icon={RotateCcw} size={17} />
             Đặt lại tiến độ cụm từ
           </button>
         </div>

@@ -1,8 +1,9 @@
-import { ExternalLink, Turtle, Users } from 'lucide-react';
+import { ExternalLink, Users } from 'lucide-react';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_TITLE, carefulPlan, connectedPlan, writtenText, youglishUrl, type MaybeSpeakable } from '../core/playback';
 import type { SpeakVoice } from '../core/tts';
 import { Icon } from './Icon';
 import PlayButton from './PlayButton';
+import { WordByWord } from './WordByWord';
 import './ListenPair.css';
 import { tl, tr } from '../i18n';
 
@@ -35,7 +36,7 @@ export interface ListenPairProps {
 /**
  * The playback pattern for any sentence the app shows decoded (docs/design-system.md → Playback):
  *  - "Nghe": the CONNECTED version (say ?? speakText ?? text) at the normal rate, like real speech;
- *  - "Rõ từng từ" (turtle): the STANDARD written text, slower: the deliberate contrast.
+ *  - "Rõ từng từ" (three separate blocks): the STANDARD written text, slower: the deliberate contrast.
  */
 export default function ListenPair({ text, decoded, say, size = 'sm', variant = 'soft', rate, asWritten, className, voice, browserOnly, onPlay }: ListenPairProps) {
   const fast = asWritten ? { text: writtenText(text, say), mode: undefined, rate } : connectedPlan(text, decoded, say, rate);
@@ -59,7 +60,7 @@ export default function ListenPair({ text, decoded, say, size = 'sm', variant = 
         text={slow.text}
         rate={slow.rate}
         mode={slow.mode}
-        icon={Turtle}
+        icon={WordByWord}
         label={CAREFUL_LABEL}
         size={size}
         variant="ghost"

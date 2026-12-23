@@ -651,7 +651,7 @@ cosy game:
   `CAR_BODY_GAP` 0.45 (0.55). Not changed: the lots' room between their trees (`LOT_ROOM`, so the drawn lots are as
   they were), the path finder's `GRID_CLEAR` and `CLEARANCE` (more careful than the body), the cars' own stopping
   distances, the rooms' anchors. In the rain two umbrellas held side by side at talking distance touch. Seen only in
-  pictures on the software renderer (`.assets-try/previews/hitbox-*.png`); the classic code body (Cài đặt → Hiển thị)
+  pictures on the software renderer (`.assets-try/previews/hitbox-*.png`); the classic code body (Cài đặt → Thị trấn)
   is wider than the new body, so in that look two people pressed together or a body against a wall can overlap a little.
 - **A click walk** keeps its A* path (`smoothPath`) and moves by the same rules (same start, same turning), steering for
   a point `CARROT` 0.45 tile on along the path, never faster than the body can turn onto a point close by (no circling
@@ -3677,7 +3677,7 @@ in code again.
 - Night: a VRM's colours are multiplied towards `NIGHT` with the scene's night amount (a light blue-grey: the first
   value turned dark clothes into a silhouette on the owner's screen). The name tag sits over its
   head (`headTop`).
-- **The way back**: `townUi.people` `'anime' | 'classic'` (device-local, default anime), Cài đặt → Hiển thị → "Nhân
+- **The way back**: `townUi.people` `'anime' | 'classic'` (device-local, default anime), Cài đặt → Thị trấn → "Nhân
   vật trong thị trấn". It applies when the town is opened.
 - The service worker keeps avatars cache-first in their own cache (`nghe-noi-am-vrm`); `VRM_VERSION` in the address
   goes up when the files are baked again.
@@ -5528,7 +5528,7 @@ and afkcity.com plays there: "làm đi". Until now `webglAvailable()` refused su
 - `stageModeFor(support, optedIn)`: gpu → the stage as always; none → the list as always; software → the list with one
   offer, "Vẫn thử vẽ 3D", until it is chosen, then the stage. Tested (`soft3d.test.ts`).
 - The choice is device-local (`KEYS.soft3d`, never synced nor in a backup; "Xóa dữ liệu" clears it). Ways back to the list:
-  Cài đặt → Hiển thị ("Vẽ 3D bằng CPU", under "Đồ họa", only on such a machine), the stage's settings popover
+  Cài đặt → Thị trấn ("Vẽ 3D bằng CPU", under "Đồ họa", only on such a machine), the stage's settings popover
   ("Quay lại dạng danh sách"), and the notice below.
 - Dev / probe builds: `?r=soft` still draws on a software renderer as if chosen; `?r=flat` forces the list (dev).
 
@@ -6233,6 +6233,8 @@ nearest one off to a free tile a moment after they arrived; a walk could also be
 out of that rule and of "no walking away from a talk", do not wait for each other, take up a walk that stopped, and are stood
 at their spot after `ASIDE_BY` 6 s at the latest. The spots are `engine/joinSpots.ts`; the test walks the scene at 60 places
 of the town (before: 98 of 240 checks off by up to ~1.5 tiles; now none by more than 0.35). Not watched in 3D.
+- **Nhắn tin at night** (2026-12-23): with the app in its dark theme the chat's sheet wears the app's own blue-black and violet, in the town and in Westbay (`skin/chatNight.css`, no colour written there). Owner: "sao cái màu này nhìn không hợp vậy cho chat vậy, tao vẫn thích màu cũ cho dark theme". The light theme, and talking face to face, stay in the game's look.
+
 ## 57. The scenery made anew: ground, plants, light, houses (2026-12-23)
 
 Owner, 2026-12-22: "nghiên cứu cảnh vật xung quanh nữa, hiện tại quá phèn". The research (sixteen findings, four trial packs,

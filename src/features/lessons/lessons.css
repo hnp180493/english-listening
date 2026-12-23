@@ -1,1402 +1,935 @@
-/* Lessons module ("Bài học"). Tokens + shared classes only (see docs/design-system.md). */
+/* Bài học: the course pages, a part of a lesson, its exercises and their result. The frame of a session, its dock and
+   its choices are components/session; the big sentence is components/BigSentence. Tokens only. */
 
-/* Page roots are .stack-lg .page-focus (docs/design-system.md, templates). */
-.lessons-page,
-.lessons-view {
-  min-width: 0;
+.lessons-page :is(h1, h2, h3, p) {
+  text-wrap: pretty;
 }
-
-/* ───────── Overview: "Tất cả bài học" list (.list-rows) ───────── */
-.lessons-all {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.lessons-all-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-}
-.lessons-bar {
-  height: 6px;
-  margin-bottom: var(--space-1);
-}
-/* Lesson titles wrap instead of ending in "…". */
-.lessons-row .list-row-text {
-  white-space: normal;
-}
-.lessons-row-summary {
-  display: block;
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  line-height: 1.45;
-}
-@media (max-width: 599px) {
-  .lessons-row-summary {
-    display: none;
-  }
-}
-/* The recommended next lesson: accent outline + the page's one primary action ("Học tiếp"). */
-.lessons-row.is-next {
-  border-color: transparent;
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--shadow-sm);
-}
-.lessons-row-cta {
-  pointer-events: none;
-}
-/* Number tile: neutral; accent for the next lesson; a muted check once done. */
-.lessons-num {
-  font-weight: 600;
-}
-.lessons-num.is-next {
-  background: var(--accent-soft);
-  color: var(--accent);
+.lessons-nobr {
+  white-space: nowrap;
 }
 .lessons-notice {
-  overflow-wrap: anywhere;
+  margin-bottom: var(--space-4);
 }
 
-/* ───────── Lesson view: one segmented bar (sections + quiz) ───────── */
-.lessons-dots {
+/* ───────── the courses ───────── */
+.lessons-top {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  margin-top: calc(-1 * var(--space-2));
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 18px;
 }
-.lessons-dots ol {
-  flex: 1;
-  min-width: 0;
-  list-style: none;
+.lessons-top > h1 {
+  font-size: var(--fs-md);
+}
+
+/* the course being learned, and its next lesson */
+.lessons-now {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.lessons-now h2 {
+  margin: 2px 0 4px;
+  font-size: var(--fs-3xl);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.lessons-now-sub {
+  margin: 0;
+  color: var(--text-muted);
+}
+.lessons-now-go {
+  min-height: 56px;
+}
+.lessons-now-all {
+  justify-self: start;
+  margin-block: -8px -12px;
+}
+.lessons-progress {
+  --progress-color: var(--text);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.lessons-courses {
+  border-top: 1px solid var(--border);
+}
+.lessons-row-title {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.lessons-row-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.lessons-row-count {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+/* ───────── one course: its lessons in order ───────── */
+.lessons-list {
   margin: 0;
   padding: 0;
-  display: flex;
+  list-style: none;
+}
+.lessons-list > li {
+  border-top: 1px solid var(--border);
+}
+.lessons-list a {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 8px;
+  min-height: 52px;
+  padding: 14px 0 13px;
+  color: var(--text);
+  line-height: 1.45;
+  text-decoration: none;
+}
+.lessons-list a::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -12px;
+  border-radius: var(--radius-md);
+}
+.lessons-list a:hover::before {
+  background: var(--surface-2);
+}
+.lessons-list-n,
+.lessons-list-end {
+  color: var(--text-muted);
+}
+.lessons-list-end {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  font-size: 15px;
 }
-.lessons-dots li {
-  flex: 1 1 0;
-  min-width: 0;
+.lessons-list-end > svg {
+  color: var(--ok);
 }
-.lessons-dot-btn {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: none;
+.lessons-list .is-done {
+  color: var(--text-muted);
 }
-.lessons-dot-bar {
-  display: block;
-  width: 100%;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--surface-3);
-  transition: background-color var(--dur) var(--ease);
+.lessons-list .is-next {
+  font-weight: 600;
 }
-.lessons-dot-btn:hover .lessons-dot-bar {
-  background: color-mix(in srgb, var(--accent) 35%, var(--surface-3));
+.lessons-list .is-next > .lessons-list-n {
+  color: var(--text);
 }
-.lessons-dot-btn.is-past .lessons-dot-bar {
-  background: color-mix(in srgb, var(--accent) 45%, var(--surface-3));
-}
-.lessons-dot-btn.is-active .lessons-dot-bar {
-  background: var(--accent);
-}
-.lessons-dots-label {
-  flex: none;
+.lessons-list .is-next > .lessons-list-end {
+  font-weight: 400;
 }
 
-/* ───────── Lesson section (the main card) ───────── */
-.lessons-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  min-width: 0;
+@media (min-width: 900px) {
+  /* the page's name is in the sidebar */
+  .lessons-top {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lessons-now {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px 40px;
+    margin-bottom: 26px;
+  }
+  .lessons-now > * {
+    grid-column: 1;
+  }
+  .lessons-now h2 {
+    margin: 4px 0 6px;
+    font-size: 40px;
+  }
+  .lessons-now > .lessons-now-go {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    min-width: 210px;
+  }
+  .lessons-now-all {
+    margin-top: -10px;
+  }
+  .lessons-progress {
+    max-width: 420px;
+  }
+  .lessons-courses > li:first-child > .list-row {
+    padding-top: 15px;
+  }
+  .lessons-courses .list-row {
+    min-height: 72px;
+  }
+  .lessons-list a {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    font-size: var(--fs-md);
+  }
 }
-/* Focus lands here when switching sections (screen readers announce it); no ring for a non-interactive heading. */
-.lessons-section-title:focus {
+
+/* ───────── a part of a lesson ───────── */
+.lessons-head {
+  margin-bottom: 14px;
+}
+.lessons-head > h2 {
+  margin-top: 2px;
+  font-size: 24px;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
   outline: none;
+  text-wrap: pretty;
 }
-/* Card title like every page (h2: --fs-lg, 600). */
-.lessons-section-title {
-  font-size: var(--fs-lg);
-}
-.lessons-section-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
+.lessons-col {
   min-width: 0;
+}
+.lessons-col > * + *:not(.lessons-head) {
+  margin-top: 18px;
+}
+.lessons-col > .lessons-head + * {
+  margin-top: 0;
 }
 
 .lessons-md {
   max-width: var(--measure);
+  font-size: var(--fs-md);
+  line-height: 1.55;
 }
-.lessons-md p {
-  margin: 0 0 var(--space-3);
+.lessons-md > * {
+  margin: 0;
+  text-wrap: pretty;
 }
-.lessons-md p:last-child,
-.lessons-md ul:last-child {
-  margin-bottom: 0;
+.lessons-md > * + * {
+  margin-top: 10px;
+}
+.lessons-md strong {
+  font-weight: 600;
 }
 .lessons-md ul {
-  margin: 0 0 var(--space-3);
   padding-left: 20px;
 }
-.lessons-md li {
-  margin: 4px 0;
+.lessons-md li + li {
+  margin-top: 6px;
 }
-.lessons-md li::marker {
-  color: var(--text-subtle);
-}
-.lessons-text {
-  font-size: var(--fs-md);
-  line-height: 1.7;
-}
-/* Opening text of a section: 3 lines on phones + "Xem thêm", so the first example sits near the fold. */
-.lessons-clamp-toggle {
-  display: none;
-}
-@media (max-width: 599px) {
-  .lessons-text {
-    font-size: var(--fs-base);
-  }
-  .lessons-clamp:not(.is-open) .lessons-clamp-body {
-    max-height: calc(3 * 1.7em);
-    overflow: hidden;
-    mask-image: linear-gradient(to bottom, black 55%, transparent);
-  }
-  .lessons-clamp-toggle {
-    display: inline-flex;
-    margin: var(--space-1) 0 0 calc(-1 * var(--space-3));
-  }
-}
-
-.lessons-tip {
-  font-size: var(--fs-base);
-}
-.lessons-tip > .lessons-md {
-  min-width: 0;
-}
-
-.lessons-rule {
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-}
-.lessons-rule-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  font-weight: 700;
-}
-.lessons-rule-title > .icon {
-  color: var(--accent);
-}
-
 .lessons-block-title {
-  margin: 0 0 var(--space-3);
-  font-size: var(--fs-sm);
+  margin: 0 0 6px;
+  font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--text-muted);
+  line-height: 1.4;
 }
-
-/* Examples: each one is an inset panel holding a SpokenSentence + listen buttons. */
-.lessons-example-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.lessons-example {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-@media (min-width: 760px) {
-  /* Sentence left, listen buttons right; note + explanation below across the panel. */
-  .lessons-example {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--space-4);
-    row-gap: var(--space-3);
-  }
-  .lessons-example > * {
-    grid-column: 1 / -1;
-  }
-  .lessons-example > :first-child {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .lessons-example > .lessons-example-play {
-    grid-column: 2;
-    grid-row: 1;
-  }
-}
-@media (max-width: 520px) {
-  .lessons-example.panel {
-    padding-inline: var(--space-3);
-  }
-  .lessons-listen {
-    gap: 2px;
-  }
-  .lessons-listen .btn-sm:not(.btn-icon) {
-    padding: 0 10px;
-  }
-}
-.lessons-example-play {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.lessons-example-note {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-.lessons-ann {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  align-items: baseline;
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-size: var(--fs-sm);
-}
-.lessons-ann-label {
-  font-weight: 700;
-  color: var(--lessons-color, var(--accent));
-}
-.lessons-listen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-/* Ghost buttons sit on a gray panel here: hover with a lighter fill. */
-.lessons-example .btn-ghost:hover:not(:disabled),
-.lessons-compare-col .btn-ghost:hover:not(:disabled),
-.lessons-feedback .btn-ghost:hover:not(:disabled) {
-  background: var(--surface);
-}
-
-/* Compare: "read clearly" vs "native speaker" */
-.lessons-compare {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.lessons-compare-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-2);
-}
-@media (min-width: 640px) {
-  .lessons-compare-grid {
-    grid-template-columns: 1fr auto 1fr;
-    align-items: stretch;
-  }
-}
-.lessons-compare-col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  min-width: 0;
-}
-.lessons-compare-col--natural {
-  background: var(--accent-soft);
-}
-.lessons-compare-col--natural .btn-ghost {
-  color: var(--accent);
-}
-.lessons-compare-col--natural .btn-ghost:hover:not(:disabled) {
-  background: var(--accent-soft-hover);
-  color: var(--accent);
-}
-.lessons-compare-col--natural .btn-soft {
-  background: var(--surface);
-}
-.lessons-compare-label {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.lessons-compare-text {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.lessons-compare-spoken {
-  font-size: var(--fs-base);
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-.lessons-compare-arrow {
-  display: grid;
-  place-items: center;
-  color: var(--text-subtle);
-}
-.lessons-compare-arrow-h {
-  display: none;
-}
-@media (min-width: 640px) {
-  .lessons-compare-arrow-h {
-    display: block;
-  }
-  .lessons-compare-arrow-v {
-    display: none;
-  }
-}
-.lessons-compare-note {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  max-width: var(--measure);
-}
-
-/* Stepper at the bottom of the card */
-.lessons-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-top: var(--space-5);
+.lessons-tip {
+  padding-top: 14px;
   border-top: 1px solid var(--border);
+  color: var(--text-muted);
 }
-.lessons-stepper .btn {
-  min-height: 44px;
+.lessons-tip strong {
+  color: var(--text);
 }
-.lessons-stepper-next {
-  margin-left: auto;
-}
-/* Phones: the footer (Quay lại · Làm lại quiz · Tiếp) sticks above the tab bar, as Pairs does for "Câu tiếp",
-   so the page's one primary is always on screen while reading. */
-@media (max-width: 599px) {
-  .lessons-stepper {
-    position: sticky;
-    bottom: calc(72px + env(safe-area-inset-bottom));
-    z-index: 2;
-    /* full card width, flush with the card's bottom edge (card padding is space-6 here, space-5/4 ≤ 520px) */
-    margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
-    padding: var(--space-3) var(--space-6);
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-    background: var(--surface);
-    box-shadow: 0 -8px 16px -12px rgb(0 0 0 / 0.35);
-  }
-  .lessons-stepper-next {
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-}
-@media (max-width: 520px) {
-  .lessons-stepper {
-    margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
-    padding: var(--space-3) var(--space-4);
-    border-radius: 0 0 var(--radius-md) var(--radius-md);
-  }
-}
-/* Narrow phones: the ghost steps keep their icon (the label stays for screen readers). */
-@media (max-width: 420px) {
-  .lessons-stepper .btn-ghost {
-    padding-inline: var(--space-3);
-  }
-  .lessons-stepper-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* ───────── Quiz ───────── */
-.lessons-quiz {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.lessons-quiz-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.lessons-quiz-count {
-  margin: 0 0 calc(-1 * var(--space-2));
-}
-.lessons-q-title {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-}
-.lessons-q-sub {
-  margin: calc(-1 * var(--space-2)) 0 0;
-  font-size: var(--fs-sm);
-}
-.lessons-q-audio {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.lessons-q-audio .btn {
-  min-height: 44px;
-}
-.lessons-q-sentence {
-  margin: 0;
-  font-size: var(--fs-xl);
-  font-weight: 600;
+.lessons-note {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 15px;
   line-height: 1.5;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-.lessons-gap {
-  display: inline-block;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  letter-spacing: 0.04em;
-}
-.lessons-gap.is-correct {
-  background: var(--ok-bg);
-  color: var(--ok);
-  letter-spacing: normal;
-}
-.lessons-gap.is-wrong {
-  background: var(--bad-bg);
-  color: var(--bad);
-  letter-spacing: normal;
-}
-.lessons-type-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.lessons-type-form .input {
-  flex: 1 1 220px;
-  min-width: 0;
-  min-height: 48px;
-  font-size: var(--fs-lg);
-}
-.lessons-type-form .btn {
-  min-height: 48px;
 }
 
-.lessons-q-rule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  font-size: var(--fs-xl);
+@media (max-width: 899px) {
+  /* a long text before the first line to hear: three lines, the rest on a tap */
+  .lessons-clamp:not(.is-open) > .lessons-clamp-body {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
 }
-.lessons-q-written {
-  font-weight: 600;
-}
-.lessons-q-arrow {
-  display: inline-flex;
-  color: var(--text-subtle);
-}
-.lessons-q-spoken {
-  font-weight: 700;
-  color: var(--text);
-}
-
-/* Answer options: raised rows (keys 1–9 still work; listed in the header's shortcuts popover) */
-.lessons-options {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.lessons-opt {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 52px;
-  padding: 10px 16px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1px var(--border),
-    var(--shadow-xs);
-  color: var(--text);
-  text-align: left;
-  font-size: var(--fs-md);
-  font-weight: 500;
-  transition:
-    background-color var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-.lessons-opt:hover:not(:disabled) {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-.lessons-opt:disabled,
-.lessons-chip-opt:disabled {
-  cursor: default;
-}
-.lessons-opt-label {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.lessons-opt-mark {
-  flex: none;
-}
-/* the number key that picks the option (1–9, Quiz useKeyboard); a finger has no number keys */
-.lessons-opt-key {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.lessons-chip-opt .lessons-opt-key {
-  width: 20px;
-  height: 20px;
-  margin-left: -6px;
-}
-.lessons-opt.is-correct .lessons-opt-key,
-.lessons-opt.is-wrong .lessons-opt-key,
-.lessons-chip-opt.is-correct .lessons-opt-key,
-.lessons-chip-opt.is-wrong .lessons-opt-key {
-  background: transparent;
-  color: inherit;
-}
-@media (hover: none), (pointer: coarse) {
-  .lessons-opt-key {
+@media (min-width: 900px) {
+  .lessons-clamp-toggle {
     display: none;
   }
 }
-.lessons-opt.is-correct,
-.lessons-chip-opt.is-correct {
-  background: var(--ok-bg);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 55%, transparent);
-  color: var(--ok);
+
+/* the letters that join: a ‿ under them, in the colour of the sound change */
+.lessons-tie {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
 }
-.lessons-opt.is-wrong,
-.lessons-chip-opt.is-wrong {
-  background: var(--bad-bg);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bad) 55%, transparent);
-  color: var(--bad);
+.lessons-tie > i {
+  font-style: normal;
 }
-.lessons-opt.is-dim,
-.lessons-chip-opt.is-dim {
-  opacity: 0.5;
-  box-shadow: inset 0 0 0 1px var(--border);
+.lessons-tie > svg,
+.lessons-spot-gap > svg {
+  position: absolute;
+  top: calc(100% - 0.17em);
+  left: 10%;
+  width: 80%;
+  height: 0.24em;
+  overflow: visible;
+  fill: none;
+  stroke: var(--c);
+  stroke-linecap: round;
+  stroke-width: 2px;
+}
+.lessons-said-c {
+  color: var(--c);
+  font-style: normal;
+}
+.lessons-group {
+  background: linear-gradient(var(--c), var(--c)) 0 100% / 100% 2px no-repeat;
 }
 
-.lessons-chips {
+/* the phrase of the part */
+.lessons-hero-pick {
+  display: block;
+  width: calc(100% + 24px);
+  margin-inline: -12px;
+  padding: 14px 12px 16px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lessons-hero-pick:hover {
+  background: var(--surface-2);
+}
+.lessons-hero-pick.is-on {
+  background: var(--key);
+}
+.lessons-hero-text {
+  display: block;
+  font-size: var(--fs-say-lg);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.16;
+}
+.lessons-hero-text .lessons-tie > i {
+  color: var(--c);
+}
+.lessons-hero-text .lessons-tie > svg {
+  stroke-width: 3px;
+}
+.lessons-hero-said {
+  display: block;
+  margin-top: 12px;
+  font-size: calc(var(--fs-say-lg) * 0.66);
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+}
+.lessons-hero-note {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+.lessons-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 2px 22px;
+  margin: 10px 0 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  list-style: none;
 }
-.lessons-chip-opt {
+.lessons-legend > li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1px var(--border),
-    var(--shadow-xs);
-  color: var(--text);
-  font-size: var(--fs-lg);
-  font-weight: 500;
-  transition:
-    background-color var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease);
+  gap: 8px;
 }
-.lessons-chip-opt:hover:not(:disabled) {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+.lessons-legend > li::before {
+  content: '';
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c);
 }
 
-/* Feedback after answering: soft fill + round status icon */
-.lessons-feedback {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-.lessons-feedback.is-correct {
-  background: var(--ok-bg);
-}
-.lessons-feedback.is-wrong {
-  background: var(--bad-bg);
-}
-.lessons-feedback p {
+/* lines of English, one row each */
+.lessons-lines {
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.lessons-feedback-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  font-weight: 600;
-  font-size: var(--fs-md);
-}
-.lessons-feedback-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-top: 1px;
-  border-radius: 50%;
-  color: var(--surface);
-}
-.lessons-feedback.is-correct .lessons-feedback-head {
-  color: var(--ok);
-}
-.lessons-feedback.is-correct .lessons-feedback-icon {
-  background: var(--ok);
-}
-.lessons-feedback.is-wrong .lessons-feedback-head {
-  color: var(--bad);
-}
-.lessons-feedback.is-wrong .lessons-feedback-icon {
-  background: var(--bad);
-}
-.lessons-feedback-typed {
-  font-size: var(--fs-sm);
-}
-/* Spelling courses: "Bạn gõ: dept" then "Chỗ sai: de~~p~~b̲t (thiếu b · thừa p)". */
-.lessons-typed-diff {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px var(--space-4);
-}
-.lessons-diff-word {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.lessons-diff-extra {
-  color: var(--bad);
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-}
-.lessons-diff-missing {
-  padding: 0 1px;
-  border-radius: 3px;
-  background: var(--ok-bg);
-  color: var(--ok);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-.lessons-diff-summary {
-  color: var(--text-muted);
-}
-.lessons-feedback-explain {
-  max-width: var(--measure);
-}
-.lessons-feedback-decoded {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: 18px var(--space-3) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  min-width: 0;
-}
-.lessons-feedback-decoded .btn-ghost:hover:not(:disabled) {
-  background: var(--surface-2);
-}
-.lessons-quiz-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-}
-.lessons-hint {
-  margin: 0;
-  color: var(--text-subtle);
-  font-size: var(--fs-sm);
-}
-.lessons-quiz-exit {
-  align-self: flex-start;
-  margin-left: calc(-1 * var(--space-3));
-}
-@media (max-width: 520px) {
-  .lessons-quiz-actions .btn {
-    width: 100%;
-  }
-  .lessons-q-sentence,
-  .lessons-q-rule {
-    font-size: var(--fs-lg);
-  }
-}
-
-/* ───────── Result ───────── */
-.lessons-result {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-.lessons-result-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-6);
-}
-.lessons-result-score {
-  --lessons-ring: var(--accent);
+.lessons-line {
   position: relative;
-  flex: none;
+  z-index: 0;
   display: flex;
-  align-items: baseline;
-  justify-content: center;
-  padding-top: 38px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: conic-gradient(var(--lessons-ring) var(--lessons-pct, 0%), var(--surface-3) 0);
-  color: var(--lessons-ring);
+  flex-wrap: wrap;
+  align-items: flex-start;
+  border-top: 1px solid var(--border);
 }
-.lessons-result-score::before {
+.lessons-line::before {
   content: '';
   position: absolute;
-  inset: 10px;
-  border-radius: 50%;
-  background: var(--surface);
+  z-index: -1;
+  inset: 0 -12px;
+  border-radius: var(--radius-md);
 }
-.lessons-result-score > span {
-  position: relative;
+.lessons-line:not(.is-on):has(button.lessons-line-pick:hover)::before {
+  background: var(--surface-2);
 }
-.is-pass .lessons-result-score {
-  --lessons-ring: var(--ok);
+.lessons-line.is-on::before {
+  background: var(--key);
 }
-.lessons-result-num {
-  font-size: var(--fs-3xl);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
+/* no line on either side of the filled row */
+.lessons-line.is-on,
+.lessons-line.is-on + .lessons-line {
+  border-color: transparent;
 }
-.lessons-result-den {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text-muted);
+.lessons-line > .play-bare {
+  margin: 4px 2px 0 -14px;
 }
-.lessons-result-text {
-  flex: 1 1 280px;
+.lessons-line-pick {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px 20px;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-.lessons-result-text h2 {
-  font-size: var(--fs-xl);
-  font-weight: 700;
-}
-.lessons-result-text h2:focus {
-  outline: none;
-}
-.lessons-result-sub {
-  margin: 0;
-  color: var(--text-muted);
-}
-.lessons-result-review {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-  max-width: var(--measure);
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-.lessons-result-review-icon {
-  flex: none;
-  margin-top: 2px;
-  color: var(--text-muted);
-}
-.lessons-result-actions {
-  margin-top: var(--space-2);
-}
-.lessons-result-actions .btn {
-  max-width: 100%;
-  white-space: normal;
+  min-height: 52px;
+  padding: 12px 0;
+  align-content: center;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
   text-align: left;
-  /* A long "Bài tiếp theo: …" title wraps on phones; keep air above and below the two lines. */
-  padding-block: 8px;
 }
-@media (max-width: 520px) {
-  .lessons-result-hero {
-    gap: var(--space-4);
-  }
-  .lessons-result-score {
-    width: 96px;
-    height: 96px;
-    padding-top: 28px;
-  }
-  .lessons-result-score::before {
-    inset: 8px;
-  }
-  .lessons-result-num {
-    font-size: var(--fs-2xl);
-  }
-  .lessons-result-actions,
-  .lessons-result-actions .btn-primary {
-    width: 100%;
-  }
-  .lessons-result-actions .btn-primary {
-    justify-content: center;
-  }
+button.lessons-line-pick {
+  cursor: pointer;
+}
+.lessons-line-text {
+  margin: 0;
+  font-size: var(--fs-say-row);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.42;
+}
+.lessons-line-said {
+  font-size: var(--fs-md);
+  line-height: 1.4;
+}
+.lessons-line-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.lessons-line-lab {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
 }
 
-.lessons-result-steps {
+/* "Vì sao?" of the chosen line */
+.lessons-why {
+  flex: 0 0 100%;
+  margin: 0;
+  padding: 2px 0 14px;
+  scroll-margin-bottom: 150px;
+  list-style: none;
+}
+.lessons-line > .lessons-why {
+  padding-left: 32px;
+}
+.lessons-hero > .lessons-why {
+  margin-top: 12px;
+}
+.lessons-why > li + li {
+  margin-top: 12px;
+}
+.lessons-why p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.lessons-why > li > .lessons-why-head {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 500;
 }
-.lessons-step-hint {
-  white-space: normal;
+.lessons-why-head > .play-bare {
+  margin-left: -14px;
+}
+.lessons-why b {
+  font-weight: 600;
 }
 
-.lessons-review-head {
+/* the dock: which line its keys play */
+.lessons-chosen {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-.lessons-review-head h3 {
-  font-size: var(--fs-md);
-}
-.lessons-review-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-.lessons-review-list li {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
+  gap: 0 16px;
   min-width: 0;
-  padding: var(--space-3) 0;
-}
-.lessons-review-list li + li {
-  border-top: 1px solid var(--border);
-}
-.lessons-review-list li > div {
-  min-width: 0;
-}
-.lessons-review-mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-}
-.is-correct > .lessons-review-mark {
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-.is-wrong > .lessons-review-mark {
-  background: var(--bad-bg);
-  color: var(--bad);
-}
-.lessons-review-q {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.lessons-review-explain {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 2px;
-  font-size: var(--fs-sm);
   color: var(--text-muted);
+  font-size: 15px;
 }
-.lessons-review-explain strong {
+.lessons-chosen-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lessons-chosen b {
   color: var(--text);
-}
-
-.lessons-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-.lessons-empty p {
-  margin: 0;
-}
-
-/* ───────── Course list (#/lessons): one row per course ───────── */
-/* The row is a div (it holds the "Học tiếp" button); its title link is stretched over the whole row. */
-.lessons-course {
-  position: relative;
-}
-.lessons-course:hover {
-  background: var(--surface-2);
-}
-.lessons-course.is-next {
-  border-color: transparent;
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--shadow-sm);
-}
-.lessons-course-link {
-  color: inherit;
-  text-decoration: none;
-  white-space: normal;
-}
-.lessons-course-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.lessons-course-link:focus-visible {
-  outline: none;
-}
-.lessons-course:has(.lessons-course-link:focus-visible) {
-  outline: 2px solid var(--focus-ring-color);
-  outline-offset: 2px;
-}
-.lessons-course-meta {
-  display: block;
-}
-.lessons-course-bar {
-  display: block;
-  max-width: 240px;
-  height: 4px;
-  margin-top: var(--space-2);
-}
-.lessons-course-cta {
-  position: relative;
-  z-index: 1;
-}
-
-/* ───────── Words block: a calm word table ───────── */
-.lessons-word-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.lessons-word {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--border);
-}
-.lessons-word:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-.lessons-word:last-child {
-  padding-bottom: 0;
-}
-.lessons-word-main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px var(--space-3);
-  min-width: 0;
-}
-.lessons-word-text {
-  font-size: var(--fs-lg);
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
-.lessons-word-sound {
-  display: inline-flex;
-  flex-wrap: wrap;
+.lessons-why-btn {
+  flex: none;
+  gap: 4px;
+  margin-block: -8px;
+}
+.lessons-why-btn > svg,
+.lessons-clamp-toggle > svg,
+.lessons-words-more > svg {
+  transition: transform var(--dur) var(--ease);
+}
+:is(.lessons-why-btn, .lessons-clamp-toggle, .lessons-words-more)[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+/* words */
+.lessons-word > .lessons-line-pick {
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
-  gap: 0 var(--space-2);
-  min-width: 0;
+  column-gap: 14px;
+}
+.lessons-word .lessons-line-note {
+  grid-column: 1 / -1;
 }
 .lessons-word-read {
-  color: var(--text-subtle);
-  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  font-size: 15px;
 }
-/* "Đọc cột cách đọc thế nào?" (RespellKey.tsx): one row per spelling, the respelling in a fixed column. */
+.lessons-word-ipa {
+  margin-left: 12px;
+}
+/* coloured and underlined: the titles of the tables say "Chữ tô màu là …" */
+.lessons-mark {
+  background: none;
+  color: var(--ph-linking);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.2em;
+}
+.lessons-silent {
+  color: var(--text-muted);
+  text-decoration-thickness: 1.5px;
+}
+.lessons-story-of {
+  flex: 0 0 100%;
+  padding-left: 32px;
+}
+.lessons-story-of > summary,
+.lessons-respell-key > summary {
+  list-style: none;
+}
+/* at the end of the word's own line; the story opens under the row */
+.has-story > .lessons-line-pick {
+  padding-right: 84px;
+}
+.lessons-story-of > summary {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+:is(.lessons-story-of, .lessons-respell-key) > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.lessons-story-of, .lessons-respell-key) > summary > svg {
+  transition: transform var(--dur) var(--ease);
+}
+:is(.lessons-story-of, .lessons-respell-key)[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.lessons-story-of > .lessons-md {
+  padding: 0 0 14px;
+  font-size: var(--fs-base);
+}
 .lessons-respell-key {
-  margin-bottom: var(--space-3);
+  margin-bottom: 6px;
 }
-.lessons-respell-list {
-  display: grid;
-  gap: var(--space-2);
+.lessons-respell-key > :not(summary) {
+  max-width: var(--measure);
+  margin: 0 0 12px;
+  font-size: 15px;
 }
 .lessons-respell-row {
   display: grid;
-  grid-template-columns: 7.5em minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: baseline;
-}
-.lessons-respell-row > dt {
-  font-weight: 600;
+  grid-template-columns: 84px minmax(0, 1fr);
+  padding: 5px 0;
+  border-top: 1px solid var(--border);
 }
 .lessons-respell-row > dd {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-2);
+  gap: 0 16px;
   margin: 0;
-  min-width: 0;
 }
-.lessons-respell-ex {
-  color: var(--text-muted);
-}
-.lessons-word-ipa {
-  font-size: var(--fs-sm);
-}
-.lessons-word-play {
-  display: flex;
-  gap: 2px;
-}
-.lessons-word-more {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-  min-width: 0;
-}
-/* Context sentence a heteronym row plays ("I read it yesterday."; its label is for screen readers only): one quiet
-   full-width line. Same look as .rev-word-context in Ôn tập. */
-.lessons-word-say {
-  flex-basis: 100%;
-  min-width: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-/* "Xem thêm N từ" under a long words block. */
-.lessons-words-more {
-  margin: var(--space-2) 0 0 calc(-1 * var(--space-3));
-  color: var(--accent);
-}
-.lessons-word-note {
-  margin: 0;
-  max-width: var(--measure);
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-
-/* Highlighted letters ([..] in `mark`) and silent letters ((..) in `mark`, silent-letter feedback).
-   A mark is often ONE thin letter ("h[i]t"), so a tint alone vanishes in dark mode: the letters themselves take the
-   accent colour (on --accent-soft: 5.5:1 light, 5.4:1 dark) and an underline carries it without colour vision. */
-.lessons-mark {
-  padding: 0 1px;
-  border-radius: 3px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-  text-decoration-skip-ink: none;
-}
-.lessons-silent {
-  color: var(--text-subtle);
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-}
-
-/* "Vì sao?" story behind a small disclosure under a word row. */
-.lessons-why > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  border-radius: var(--radius-xs);
-  color: var(--accent);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  cursor: pointer;
-  list-style: none;
-}
-.lessons-why > summary::-webkit-details-marker {
-  display: none;
-}
-.lessons-why > summary::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform var(--dur) var(--ease);
-}
-.lessons-why[open] > summary::after {
-  transform: translateY(1px) rotate(-135deg);
-}
-.lessons-why > summary:hover {
-  color: var(--accent-hover);
-}
-.lessons-why-body {
-  max-width: var(--measure);
-  padding-bottom: var(--space-1);
-  font-size: var(--fs-sm);
-}
-
-/* ───────── Story block: "Vì sao lại thế?" ───────── */
-.lessons-story {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-.lessons-story-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: var(--fs-base);
-  font-weight: 600;
-}
-.lessons-story-title > .icon {
-  flex: none;
-  color: var(--text-muted);
+.lessons-respell-row .ipa {
+  min-width: 104px;
 }
 .lessons-story-words {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: var(--space-1) 0 0;
+  gap: 4px 8px;
+  margin: 8px 0 0 -12px;
   padding: 0;
   list-style: none;
 }
-.lessons-story .btn-ghost:hover:not(:disabled) {
-  background: var(--surface);
-}
-@media (max-width: 520px) {
-  .lessons-story {
-    padding: var(--space-4);
-  }
-}
 
-/* ───────── Quiz: silent-letter (tap letters) ───────── */
-.lessons-letters {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-3);
+/* real speech */
+.lessons-reals > p {
+  margin: 0 0 12px;
+}
+.lessons-reals > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lessons-real {
+  padding: 14px 0 6px;
+  border-top: 1px solid var(--border);
+}
+.lessons-real-focus {
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 0.2em;
+}
+.lessons-real-player {
+  max-width: 560px;
+  margin-top: 10px;
+  overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--surface-2);
 }
-.lessons-letter,
-.lessons-letter-gap {
-  flex: 1 1 0;
-  min-width: 24px;
-  max-width: 48px;
-  height: 56px;
-}
-.lessons-letter {
-  display: inline-grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1px var(--border),
-    var(--shadow-xs);
-  color: var(--text);
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  transition:
-    background-color var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease);
-}
-.lessons-letter-gap {
-  display: inline-grid;
-  place-items: center;
-  color: var(--text-muted);
-  font-size: var(--fs-xl);
-}
-.lessons-letter:hover:not(:disabled) {
-  background: var(--accent-soft);
-}
-.lessons-letter[aria-pressed='true'] {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-  color: var(--accent);
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-}
-.lessons-letter:disabled {
-  cursor: default;
-}
-.lessons-letter.is-correct {
-  background: var(--ok-bg);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 55%, transparent);
-  color: var(--ok);
-}
-.lessons-letter.is-wrong {
-  background: var(--bad-bg);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bad) 55%, transparent);
-  color: var(--bad);
-  text-decoration: none;
-}
-.lessons-letter.is-missed {
-  background: var(--bad-bg);
-  box-shadow: none;
-  outline: 2px dashed color-mix(in srgb, var(--bad) 70%, transparent);
-  outline-offset: -2px;
-  color: var(--bad);
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-}
-.lessons-letter.is-dim {
-  opacity: 0.55;
-}
-.lessons-letters-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.lessons-letters-actions .btn {
-  min-height: 44px;
-}
-@media (max-width: 520px) {
-  .lessons-letters {
-    padding: var(--space-3) var(--space-2);
-  }
-}
-
-/* Feedback of spelling items: the word/sentence itself + play buttons (not decoded). */
-.lessons-feedback-word {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  min-width: 0;
-}
-.lessons-feedback-term {
-  min-width: 0;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.lessons-feedback-word .btn-ghost:hover:not(:disabled) {
-  background: var(--surface-2);
-}
-
-/* A hyphenated respelling in a title stays on one line ("EV-ri", not "EV-" / "ri"). */
-.lessons-nobr {
-  white-space: nowrap;
-}
-
-/* "Nghe người thật nói": real-speech clips (RealClips.tsx). */
-.lessons-reals {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.lessons-real-intro {
-  margin: 0;
-  color: var(--text-muted);
-}
-.lessons-real-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.lessons-real {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.lessons-real-text {
-  margin: 0;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.lessons-real-focus {
-  padding: 0 2px;
-  border-radius: var(--radius-xs);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-.lessons-real-note {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-.lessons-real-player {
-  position: relative;
-  width: 100%;
-  max-width: 560px;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--surface-3);
-}
 .lessons-real-player > iframe {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 16 / 9;
   border: 0;
 }
 .lessons-real-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-.lessons-real-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--fs-sm);
+  gap: 0 24px;
 }
 .lessons-real-source {
-  margin-left: auto;
-  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.lessons-reals > .how {
+  margin-top: 8px;
+}
+
+/* the parts of the lesson (session bar) */
+.lessons-parts {
+  gap: 4px;
+}
+.lessons-parts-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lessons-parts-list > li + li {
+  border-top: 1px solid var(--border);
+}
+.lessons-parts-list button {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lessons-parts-list button:hover {
+  color: var(--accent-hover);
+}
+.lessons-parts-list button > :first-child {
   color: var(--text-muted);
 }
-.lessons-real-more {
-  align-self: flex-start;
+.lessons-parts-list [aria-current] {
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .lessons-head > h2 {
+    font-size: 28px;
+  }
+  .lessons-part.is-two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 72px;
+    align-content: start;
+  }
+  .lessons-col > * + *:not(.lessons-head) {
+    margin-top: 24px;
+  }
+  .lessons-hero-pick {
+    width: calc(100% + 32px);
+    margin-inline: -16px;
+    padding: 20px 16px 22px;
+  }
+  .lessons-hero-text {
+    font-size: 60px;
+  }
+  .lessons-hero-said {
+    font-size: 40px;
+  }
+  /* half the page: a little smaller than a sentence alone */
+  .lessons-hero .say--lg {
+    --size: 60px;
+  }
+  .lessons-line-text {
+    font-size: var(--fs-say-row);
+  }
+  .is-beside .lessons-line-pick {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: baseline;
+  }
+  .is-beside .lessons-line-note {
+    grid-column: 1 / -1;
+  }
+  .lessons-word > .lessons-line-pick {
+    grid-template-columns: minmax(120px, 0.8fr) minmax(0, 1fr);
+  }
+  /* the table has the whole page: the note stands in a column of its own */
+  .lessons-part:not(.is-two) .lessons-word > .lessons-line-pick {
+    grid-template-columns: 200px 260px minmax(0, 1fr);
+  }
+  .lessons-part:not(.is-two) .lessons-word .lessons-line-note {
+    grid-column: 3;
+  }
+  * + .lessons-chosen {
+    margin-left: 10px;
+  }
+  .lessons-chosen > .lessons-why-btn {
+    margin-block: 0;
+  }
+}
+
+/* ───────── the exercises ───────── */
+.lessons-quiz h2 {
+  outline: none;
+}
+.lessons-asked {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+/* what the question is about: a word, "gonna", a sentence with a gap */
+.lessons-term {
+  margin: 0 0 16px;
+  font-size: var(--fs-say);
+  font-weight: 500;
+  letter-spacing: -0.024em;
+  line-height: 1.24;
+  overflow-wrap: break-word;
+}
+.lessons-term-said {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.68em;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+.lessons-gapped {
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+.lessons-slot {
+  display: inline-block;
+  width: 1.7em;
+  height: 0.9em;
+  margin-right: 0.05em;
+  border-bottom: 2px solid var(--border-strong);
+}
+ul.lessons-choices {
+  margin-top: 14px;
+}
+/* right under what was asked */
+h2 + ul.lessons-choices {
+  margin-top: 0;
+}
+.lessons-explain {
+  margin-top: 14px;
+}
+.lessons-nudge {
+  margin: 8px 0 0;
+}
+.lessons-yours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+}
+.lessons-yours s {
+  text-decoration-color: var(--bad);
+  text-decoration-thickness: 2px;
+}
+.lessons-yours b {
+  color: var(--text);
+  font-weight: 600;
+}
+.lessons-slip {
+  margin: 10px 0 0;
+  font-size: 22px;
+  font-weight: 500;
+}
+.lessons-slip > .meta {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.lessons-slip del {
+  color: var(--bad);
+  text-decoration-thickness: 2px;
+}
+.lessons-slip ins {
+  color: var(--ok);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+
+/* tap where it happens: the sentence itself */
+.lessons-spot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+  margin-top: 8px;
+  font-size: var(--fs-say);
+  font-weight: 500;
+  letter-spacing: -0.024em;
+  line-height: 1.3;
+}
+.lessons-spot > span {
+  padding-block: 8px;
+}
+.lessons-spot > button {
+  position: relative;
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.lessons-spot > button:hover {
+  background: var(--key);
+}
+.lessons-spot-word {
+  padding: 4px 14px;
+}
+.lessons-spot-gap {
+  --c: var(--text);
+  width: 50px;
+}
+.lessons-spot-gap > svg {
+  top: 42%;
+  left: 25%;
+  width: 50%;
+  height: 10px;
+}
+.lessons-spot .opt-key {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.lessons-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: var(--fs-say);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.lessons-letters > button {
+  min-width: 46px;
+  min-height: 60px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.lessons-letters > button:hover {
+  background: var(--key);
+}
+.lessons-letters > [aria-pressed='true'] {
+  background: var(--key);
+  box-shadow: inset 0 0 0 2px var(--text);
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--text);
+}
+/* the row keeps its place: nothing jumps at the first letter */
+.lessons-unpick {
+  min-height: 44px;
+}
+
+/* ───────── how they went ───────── */
+.lessons-result > .sess-done {
+  outline: none;
+  text-wrap: balance;
+}
+.lessons-result-review {
+  max-width: var(--measure);
+  margin: 10px 0 0;
+  text-wrap: pretty;
+}
+.lessons-result > .lessons-block {
+  margin-top: 26px;
+}
+.lessons-missed .lessons-yours {
+  margin: 0;
+  font-size: 15px;
 }
