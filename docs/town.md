@@ -3027,7 +3027,8 @@ browser voice of the customer's sex plays; never a paid request (`browserOnly`).
   right; there is only a sanity cap (`SKILL_CEIL` 100). Patience shortens to half of the order's time (never under 6 s),
   tiers 5–6 are spoken up to 1.2× the learner's own rate (`orderPace`), harder tiers pay +6 per tier over the third.
   It also goes DOWN: misses lower the skill, and a rough shift (3 right or fewer) lowers the next start more
-  (`nextShiftSkill`). The result says "Khó nhất bạn giao đúng: bậc N/6" and, in the start screen's closed "Độ khó của
+  (`nextShiftSkill`), but a shift takes the shown tier down by one at most (`skillKept`; owner, 2026-12-23: three misses
+  took 3/6 straight to 1/6). The result says "Khó nhất bạn giao đúng: bậc N/6" and, in the start screen's closed "Độ khó của
   quầy", that the tier is a game score to tune the difficulty, not a measure of real listening (docs/progress-report.md §6).
 
 Not done: customers walking up to the counter in 3D; a card in Ôn tập for a missed order (it only comes back inside

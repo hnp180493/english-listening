@@ -538,7 +538,8 @@ describe("the café counter's tier over two browsers", () => {
     phone.write('town-cafe', shift(phone.get('town-cafe') as TownCafe, -6, 'd-phone001', clock.t));
     await runCloudCycle(phone.ctx, { canApply: () => true });
     await runCloudCycle(computer.ctx, { canApply: () => true });
-    expect(tier(phone.get('town-cafe'))).toBe(1);
-    expect(tier(computer.get('town-cafe'))).toBe(1);
+    // one tier at most a shift (cafe.ts skillKept)
+    expect(tier(phone.get('town-cafe'))).toBe(2);
+    expect(tier(computer.get('town-cafe'))).toBe(2);
   });
 });

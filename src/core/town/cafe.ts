@@ -130,6 +130,23 @@ export function nextShiftSkill(s: Pick<Shift, 'skill' | 'lines'>): number {
   return clamp(s.skill - warm - rough, 0, SKILL_CEIL);
 }
 
+/** The tier a skill is shown as ("Bậc hiện tại: N/6"): the one it stands closest to. */
+export const shownTier = (skill: number): CafeTier => tierFor(skill, 0.5);
+
+/** The lowest stored skill (two decimals) that is shown as `tier`: just past the middle of the step that brings it in. */
+export function lowestSkillOf(tier: CafeTier): number {
+  return tier <= 1 ? 0 : Math.round(((TIER_FROM[tier - 2] + TIER_FROM[tier - 1]) / 2 + 0.01) * 100) / 100;
+}
+
+/**
+ * The skill a shift leaves behind, given the one kept before it: a bad shift takes the shown tier down by one at most
+ * (owner, 2026-12-23: three misses took 3/6 straight to 1/6). The next bad shift can take the next one.
+ */
+export function skillKept(before: number, next: number): number {
+  const floor = lowestSkillOf(Math.max(1, shownTier(before) - 1) as CafeTier);
+  return Math.max(floor, Math.round(next * 100) / 100);
+}
+
 /**
  * How long a customer waits (ms) once they have said their order: time to find the tiles and serve, shorter as the
  * skill rises (never under 6 s). The clock keeps running through a replay (PatienceClock).
@@ -583,7 +600,8 @@ export function recordShift(cafe: TownCafe, s: Shift, day: string, device: strin
     ...cafe,
     best: record ? { score: s.score, at: now } : cafe.best,
     // the next shift starts a little under where this one ended (a warm-up, never from zero again; a little more after a rough one)
-    skill: { v: Math.round(nextShiftSkill(s) * 100) / 100, at: now },
+    // and never more than one shown tier down
+    skill: { v: skillKept(cafe.skill?.v ?? 0, nextShiftSkill(s)), at: now },
     orders,
     visits,
     days: trimDays({ ...cafe.days, [day]: { ...(cafe.days[day] ?? {}), [device]: row } }),
