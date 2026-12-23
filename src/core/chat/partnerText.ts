@@ -88,13 +88,17 @@ export function markPartnerWrote(who: string, at: number): void {
   setPartnerNext(wroteKey(who), Math.max(1, at));
 }
 
+/** The schedule's mark that the time of `who` was drawn as an ex's (none: as a partner's, or by a build before this mark). */
+const exKey = (who: string) => `${who}#ex`;
+
 /**
  * The time to set now for `who`, or null to leave the schedule: none yet → the first (a few minutes for a partner who
  * has never written here, 3 to 5 days for an ex); a partner who has never written whose time is further than the
- * first would be (set by an earlier build) → pulled in.
+ * first would be (set by an earlier build) → pulled in; a time drawn before a break-up or a reunion → a new one, by
+ * what the two are now.
  */
 export function partnerScheduleFix(s: PartnerSchedule, who: string, ex: boolean, game: number, rnd: () => number = Math.random, textedBefore = false): number | null {
-  const at = s[who];
+  const at = (typeof s[exKey(who)] === 'number') === ex ? s[who] : undefined;
   if (ex) return at == null ? nextPartnerTextAt(game, rnd, true) : null;
   // (`textedBefore`: the synced thread already has their texts, from another machine: no quick first text on this one)
   if (partnerHasWritten(s, who) || textedBefore) return at == null ? nextPartnerTextAt(game, rnd) : null;
@@ -121,8 +125,9 @@ export function loadPartnerSchedule(): PartnerSchedule {
   return out;
 }
 
-export function setPartnerNext(who: string, at: number): void {
-  saveJSON(KEYS.chatPartnerNext, withPartnerNext(loadPartnerSchedule(), who, at));
+/** `ex`: the time was drawn as an ex's (partnerScheduleFix draws a new one when that changes). */
+export function setPartnerNext(who: string, at: number, ex = false): void {
+  saveJSON(KEYS.chatPartnerNext, withPartnerNext(withPartnerNext(loadPartnerSchedule(), exKey(who), ex ? 1 : 0), who, at));
 }
 
 /** The cue the AI gets as the user's turn: the system prompt says it is only a cue, never the learner's words. */
@@ -141,7 +146,8 @@ export async function writePartnerText(ctx: ChatContext, opts: { signal?: AbortS
     reasoning: 'off',
     temperature: 0.9,
     signal: opts.signal,
-  });
+    // (nobody clicked for this one: a failure waits for the next due time, it is never tried again)
+  }, { retries: 0 });
   return readPartnerText(res.text, now, res.truncated);
 }
 

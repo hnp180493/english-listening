@@ -17,7 +17,12 @@ export interface TurnStore {
 /** Nhắn tin: the stored thread. */
 export const threadTurns: TurnStore = {
   all: (who) => threadOf(loadChatThreads(), who).msgs,
-  keep: (who, msgs) => void appendMessages(who, msgs),
+  keep: (who, msgs) => {
+    // "Xóa đoạn chat" pressed while the answer was on its way: this turn lands after it, whole. By its own times the learner's
+    // message, sent before, went and the answer to it stayed alone.
+    const { cleared } = threadOf(loadChatThreads(), who);
+    appendMessages(who, msgs.map((m, i) => ({ ...m, at: Math.max(m.at, cleared + 1 + i) })));
+  },
   reviewed: (who, id, review) => void reviewOf(who, id, review),
 };
 

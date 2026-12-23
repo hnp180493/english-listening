@@ -103,6 +103,47 @@ describe('sendChatMessage', () => {
     expect(system).toContain('Nam has an exam on Friday and is nervous.');
   });
 
+  it('"Quên hết" while the answer is on its way: what it remembers from before stays forgotten, the messages are kept', async () => {
+    const { send, store } = await load();
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    store.rememberTurn('park', [], 'Nam has an exam.', T0, () => 'note-x', 'They met at the park.');
+    const memory = { notes: [{ kind: 'fact', text: 'has an exam on Friday', weight: 2 }], summary: 'Nam has an exam and is nervous.', story: 'They met at the park. Nam has an exam.' };
+    const answer = () => geminiStream(`Good luck!\n@@REVIEW@@\n${JSON.stringify({ mood: 'happy', memory })}`);
+    mockChat(() => {
+      store.forgetAll('park', T0 + 1500);
+      return answer();
+    });
+    const clock = (...at: number[]) => () => (at.length > 1 ? at.shift()! : at[0]);
+    await send.sendChatMessage(ctx, 'Hello there', { now: clock(T0 + 1000, T0 + 2000) });
+    expect(store.loadChatMemory().people.park).toMatchObject({ notes: [], summary: null, story: null });
+    expect(store.loadChatThreads().threads.park.msgs.map((m) => m.from)).toEqual(['me', 'them']);
+    // the next message is remembered as usual
+    mockChat(answer);
+    await send.sendChatMessage(ctx, 'I have an exam', { now: clock(T0 + 3000, T0 + 4000) });
+    expect(store.loadChatMemory().people.park).toMatchObject({ notes: [{ text: 'has an exam on Friday' }], summary: { text: memory.summary }, story: { text: memory.story } });
+  });
+
+  it('"Xóa đoạn chat" while the answer is on its way: the message and its answer stay together, in order', async () => {
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    // (the last clear is by another machine whose clock is ahead)
+    for (const cleared of [T0 + 1500, T0 + 1999, T0 + 9000]) {
+      stubStorage();
+      const { send, store } = await load();
+      store.appendMessages('park', [{ id: 'old-1', at: T0, from: 'me', text: 'hi' }]);
+      mockChat(() => {
+        store.clearChat('park', cleared);
+        return geminiStream(JSON.stringify({ reaction: 'none', reply: 'Yes!\nWhere?', mood: 'happy', forgive: 'no', memory: { notes: [], summary: '', story: '' }, photo: '' }));
+      }, () => found());
+      const at = [T0 + 1000, T0 + 2000];
+      const r = await send.sendChatMessage(ctx, 'I go to park with Pip yesterday', { now: () => (at.length > 1 ? at.shift()! : at[0]) });
+      await r.reviewed;
+      const { msgs } = store.loadChatThreads().threads.park;
+      expect(msgs.map((m) => m.text), String(cleared)).toEqual(['I go to park with Pip yesterday', 'Yes!', 'Where?']);
+      expect(msgs.map((m) => m.id)).toEqual([r.me.id, ...r.parts.map((m) => m.id)]);
+      expect(msgs[0].review?.mistakes).toHaveLength(1);
+    }
+  });
+
   it('a broken memory part changes nothing', async () => {
     const { send, store } = await load();
     mockChat(() => geminiStream('Nice!\n@@REVIEW@@\n{"mood":"happy","memory":"oops"}'));

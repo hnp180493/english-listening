@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { GEMINI_KEY, json, mockFetch, stubStorage } from '../ai/aiTestUtils';
 import { isDeviceLocalKey, KEYS } from '../storage';
 import { GAME_DAY_MS as DAY } from '../town/clockMath';
 import { FIRST_CUE, nextPartnerTextAt, partnerTextDue, PARTNER_GAP_MAX_DAYS, PARTNER_GAP_MIN_DAYS, withPartnerNext } from './partnerText';
@@ -98,7 +99,53 @@ describe('the first text comes a few minutes in', () => {
     expect(partnerScheduleFix({ 'park#wrote': 5 }, 'park', false, NOW, () => 0)).toBe(NOW + Math.round(0.5 * DAY));
     expect(partnerScheduleFix({ park: NOW + 3 * DAY, 'park#wrote': 5 }, 'park', false, NOW)).toBeNull();
     expect(partnerScheduleFix({}, 'cafe', true, NOW, () => 0)).toBe(NOW + 3 * DAY);
-    expect(partnerScheduleFix({ cafe: NOW + 6 * DAY }, 'cafe', true, NOW)).toBeNull();
+    expect(partnerScheduleFix({ cafe: NOW + 6 * DAY, 'cafe#ex': 1 }, 'cafe', true, NOW)).toBeNull();
+  });
+
+  it('a break-up or a reunion draws a new time: a time set by the other rule is not kept', async () => {
+    const { partnerScheduleFix } = await import('./partnerText');
+    expect(partnerScheduleFix({ park: NOW + 0.2 * DAY, 'park#wrote': 5 }, 'park', true, NOW, () => 0)).toBe(NOW + 3 * DAY);
+    expect(partnerScheduleFix({ park: NOW + 4 * DAY, 'park#wrote': 5, 'park#ex': 1 }, 'park', false, NOW, () => 0)).toBe(NOW + Math.round(0.5 * DAY));
+  });
+
+  it('the schedule keeps which rule set the time, through a save', async () => {
+    stubStorage();
+    try {
+      const { loadPartnerSchedule, partnerScheduleFix, setPartnerNext } = await import('./partnerText');
+      setPartnerNext('park', NOW + 4 * DAY, true);
+      expect(partnerScheduleFix(loadPartnerSchedule(), 'park', true, NOW)).toBeNull();
+      setPartnerNext('park', NOW + DAY);
+      expect(loadPartnerSchedule()).toEqual({ park: NOW + DAY });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('a due text is one request', () => {
+  it.each([500, 503, 429])('a provider that answers %i is not asked again by the same model', async (status) => {
+    stubStorage();
+    vi.useFakeTimers();
+    try {
+      vi.resetModules();
+      const config = await import('../ai/config');
+      const { writePartnerText } = await import('./partnerText');
+      config.saveAiConfig({ v: 1, providers: [config.createProviderConfig('gemini', { id: 'gemini', apiKey: GEMINI_KEY })], defaultTextProvider: 'gemini', defaultTtsProvider: 'gemini' });
+      const calls = mockFetch(() => json(status, { error: { code: status, message: 'busy' } }));
+      const done = writePartnerText(CTX, { now: NOW }).then(
+        () => 'sent',
+        () => 'failed',
+      );
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(await done).toBe('failed');
+      // (after a 5xx the AI layer asks its lighter model once, as for a "Gửi": core/ai busyFallback)
+      const models = calls.map((c) => c.url.split('/models/')[1]);
+      expect(models).toEqual([...new Set(models)]);
+      expect(calls.length).toBeLessThanOrEqual(status === 429 ? 1 : 2);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });
 

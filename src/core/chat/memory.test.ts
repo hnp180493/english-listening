@@ -29,6 +29,21 @@ describe('chat memory', () => {
     expect(memoryOf(m, 'park').summary?.text).toBe('Exam talk.');
   });
 
+  it('an update goes to the note the model was shown, whatever the list looks like when the answer lands; a note gone by then stays gone', () => {
+    let m = emptyMemory();
+    ['one apple', 'two dogs', 'three exams', 'four cousins'].forEach((text, i) => (m = withTurnMemory(m, 'park', [op(text)], '', T0 + i, ids(`n${i}`))));
+    const shown = memoryRefs(memoryOf(m, 'park'));
+    const { ops } = parseMemoryOps({ notes: [{ ref: '#3', text: 'passed everything happily' }] }, shown);
+    // the first note is deleted meanwhile: every number moves up by one
+    const moved = withTurnMemory(withNoteForgotten(m, 'park', shown.get('#1')!, T0 + 10), 'park', ops, '', T0 + 20, ids('b'));
+    const text = new Map(liveMemory(memoryOf(moved, 'park')).map((n) => [n.id, n.text]));
+    expect(text.get(shown.get('#3')!)).toBe('passed everything happily');
+    expect(text.get(shown.get('#4')!)).toBe('one apple');
+    // the very note is deleted meanwhile: it does not come back as a new one
+    const gone = withTurnMemory(withNoteForgotten(m, 'park', shown.get('#3')!, T0 + 10), 'park', ops, '', T0 + 20, ids('b'));
+    expect(liveMemory(memoryOf(gone, 'park')).map((n) => n.text).sort()).toEqual(['four cousins', 'one apple', 'three exams']);
+  });
+
   it(`keeps at most ${MEMORY_MAX} live notes: the least important and oldest go first`, () => {
     let m = emptyMemory();
     m = withTurnMemory(m, 'cafe', [op('very important', { weight: 3 })], '', T0, ids('big'));

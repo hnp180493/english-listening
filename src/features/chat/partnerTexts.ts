@@ -83,7 +83,7 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
       const t = threadState(who);
       const fix = partnerScheduleFix(s, who, ex, game, Math.random, t.texted);
       if (fix !== null) {
-        setPartnerNext(who, fix);
+        setPartnerNext(who, fix, ex);
         continue;
       }
       if (!dueByMood(s, who, game, now)) continue;
@@ -93,7 +93,7 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
       // their own last text is still unanswered: no second one on top (it stays due and comes after the learner writes)
       if (t.waits) continue;
       // moved on first: one due message, one request, even if the page asks again at once
-      setPartnerNext(who, nextPartnerTextAt(game, Math.random, ex));
+      setPartnerNext(who, nextPartnerTextAt(game, Math.random, ex), ex);
       const ctx = buildChatContext(who, progress, life, now);
       if (!ctx) continue;
       try {

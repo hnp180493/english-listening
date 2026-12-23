@@ -199,8 +199,9 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const mend = opts.upset ? mendOf(turn.forgive, opts.upset.strength, mine) : null;
   turns.keep(ctx.who, [me, ...parts]);
   countTurn(face ? 'face' : 'text', text, sentAt);
-  // the notes and summary of this answer (a missing or broken part: nothing changes)
-  if (tail && !task) {
+  // the notes and summary of this answer (a missing or broken part: nothing changes; "Quên hết" pressed since "Gửi": nothing
+  // either, they were written from what is now forgotten)
+  if (tail && !task && memoryOf(loadChatMemory(), ctx.who).cleared < sentAt) {
     const { ops, summary, story } = parseMemoryOps(tail.memory, refs);
     if (ops.length || summary || story) rememberTurn(ctx.who, ops, summary, at, (k) => newMsgId(at + k), story);
   }

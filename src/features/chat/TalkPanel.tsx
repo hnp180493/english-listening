@@ -444,7 +444,11 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
           placeholder={tr('Bằng tiếng Anh…')}
           aria-label={tl`Câu bạn nói với ${name}`}
           autoCapitalize="sentences"
-          onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}
+          onChange={(e) => {
+            // (the mic writes the whole box again with every word it hears: an edit by hand ends it, or would be undone)
+            mic.cancel();
+            setDraft(e.target.value.replace(/\n/g, ' '));
+          }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
             if (e.key === 'Enter' && !e.shiftKey) {
