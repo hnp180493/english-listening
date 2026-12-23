@@ -750,7 +750,7 @@ export const PAIR_SETS: PairSet[] = [
     title: 'do you, did you, would you',
     phenomenon: 'assimilation',
     description:
-      'Khi nói nhanh, d + you biến thành "dj" (như "gi" tiếng Việt): did you → "didja", would you → "wudja", could you → "cudja". "Do you" chỉ còn "dyə". Nghe phụ âm đầu (w, k, d) và số âm tiết.',
+      'Khi nói nhanh, d + you biến thành "dj" (như chữ j trong "jump"): did you → "didja", would you → "wudja", could you → "cudja". "Do you" chỉ còn "dyə". Nghe phụ âm đầu (w, k, d) và số âm tiết.',
     contrast: [
       { written: 'do you', spoken: 'dyə' },
       { written: 'did you', spoken: 'didja' },

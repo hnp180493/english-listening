@@ -308,7 +308,7 @@ export const AFFECTION_OWN: Readonly<Record<string, OwnAffection>> = {
       ["Ten seconds. Don't talk. Best thing on my tape all year.", 'Mười giây. Đừng nói gì. Điều hay nhất trên cuộn băng của anh cả năm.'],
     ],
     cheek: ['That goes in the archive. Box C. C for cheek.', 'Cái này vào kho lưu trữ. Hộp C. C là má.'],
-    kiss: ['Clean line. Nothing between us. Not even static.', 'Đường truyền sạch. Giữa mình không có gì cả. Kể cả tiếng nhiễu.'],
+    kiss: ['Clean line. Nothing between us. Not even static.', 'Đường truyền sạch. Không gì chen giữa hai mình. Kể cả tiếng nhiễu.'],
     hands: ['Your hand is warmer than the studio. And the kettle.', 'Tay em ấm hơn cả phòng thu. Và cả ấm nước.'],
     lean: ['Turn me down a bit. I\'m tired. Just stay on.', 'Vặn nhỏ anh xuống chút. Anh mệt. Cứ ở đây là được.'],
     lift: ["Whoa! Steady! I can't hold a signal like this.", 'Ối! Vững nào! Anh không giữ được sóng thế này đâu.'],
