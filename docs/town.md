@@ -582,21 +582,25 @@ cosy game:
   player goes that way continuously (no tile to tile, no tile asked for ahead): full pace in `PLAYER_ACCEL` 0.09 s,
   and letting go stops them where they are in `PLAYER_STOP` 0.07 s (no finishing the tile). Shift runs. Any key
   cancels a click walk at once.
-- **A finger held** (2026-11-25, owner: on a phone "phải click từng chút từng chút"): one finger held still `HOLD_MS`
-  220 ms, or dragged more than `DRAG_PX` 12 px, steers the player towards the ground under it every
-  frame, like the keys (`engine3d.holdAt / holdEnd`, `holdDirection` in `cameraRig.ts`: the ray through the finger met
-  with the level the player stands on); farther than `HOLD_RUN` 4 tiles they run, within `HOLD_DEAD` 0.35 they stand.
-  Lifting the finger stops them; a second finger ends it (a pinch); a quick tap still walks to what was tapped. In
-  full screen the canvas is `touch-action: none` (any drag walks); in the page a vertical drag still scrolls it.
-  The hold is asked for again every `HOLD_MS` as long as the finger is down (2026-12-23: a panel just closing, a dip to
-  dark, a lost focus), and fingers whose lift never came are forgotten when the next press is alone on the glass. The logic
-  is `three/stageTouch.ts` (plain, tested).
-  *A phone's own long press* (2026-12-23, owner, on foot in the village: "bấm im chỗ khác nó không di chuyển, tao phải
-  click từng cái"): a phone's browser may take a still finger for its menu and cancel the pointer, although `contextmenu`
-  is prevented. In full screen (and cinema) the stage prevents `touchstart`, so the browser starts no long press; no click
-  follows such a touch, so the tap is told by the finger's lift. In the page, where a finger must still scroll, the touch
-  stays the browser's. An emulated phone fired its long press (`contextmenu`) 0.7 s into a hold before, none after. **Not
-  checked on a real phone:** the emulated finger was never cancelled, so the fault itself was not seen.
+- **The walking stick** (2026-12-23, owner: "nhấn im thì nó hiện ra cho di chuyển hướng kéo max thì nhân vật chạy"; until
+  then a held finger walked the player towards the ground under it, 2026-11-25): one finger held still `HOLD_MS` 220 ms,
+  or dragged more than `DRAG_PX` 12 px, brings up a ring under it with a knob, anywhere on the stage. The way it is pulled
+  is the way on the screen, turned by the camera every frame as the keys are (`engine3d.stick / stickEnd`,
+  `stickDirection` in `cameraRig.ts`). Within `STICK_DEAD` 10 px of the middle they stand; pulled to the ring
+  (`STICK_RUN` 0.92 of `STICK_R` 52 px) they run, back to a walk under `STICK_WALK` 0.75. Lifting the finger stops them; a
+  quick tap still walks to what was tapped. The same for riding and driving. The logic is `three/stageTouch.ts` (plain,
+  tested), the ring `three/StageStick.tsx` (seen only, moved by hand).
+  - *Other fingers*: two together pinch. With the stick pulled, another finger changes nothing (a palm on the edge of the
+    glass used to end the walk); one that has only rested for `REST_MS` 400 ms gives way to the next.
+  - *The low buttons* (`.town-prompt`): a finger that comes down on one and is dragged is the stick, and presses nothing;
+    lifted where it came down, it presses the button.
+  - *Full screen* (and cinema): the stage takes the touch whole (`touchstart` prevented: no long press of the phone's, no
+    click, so the tap is told by the lift). *In the page* a quick drag up or down scrolls, if the page can; any other drag,
+    or a held finger, is the stick.
+  - The walk is asked for again every `HOLD_MS` while the finger is down (a panel just closing, a dip to dark), a lost
+    focus does not end it, and fingers whose lift never came are forgotten when the browser counts fewer.
+  - **Not checked on a real phone.** The owner's held finger worked "lúc được lúc không"; that was never seen on an
+    emulated one, so the palm and the low buttons are the likely causes found in the code, not proven ones.
 - **The body** turns toward where it will really go at `PLAYER_TURN` 16 rad/s (90° in about 0.1 s), and the walk goes
   the way the body faces (no crab walk): within 60° of the way, full pace; a sharper turn is an arc at a lower pace; a
   half turn turns on the spot first (about 0.1 s). The drawn body follows the sim's turn closely (its spring is 38 for
