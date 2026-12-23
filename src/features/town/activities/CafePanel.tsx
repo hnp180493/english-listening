@@ -694,33 +694,35 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
         </div>
 
         {verdict && !verdict.right ? (
-          <div className="town-cafe-said">
-            <p className="town-cafe-said-en" lang="en">
-              {verdict.order.text}
-              {verdict.order.then ? ` ${verdict.order.then.text}` : ''}
-            </p>
-            {meaningUnder(verdict.order.text, tr(verdict.order.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.vi}</p>}
-            {verdict.order.then && meaningUnder(verdict.order.then.text, tr(verdict.order.then.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.then.vi}</p>}
-            {verdict.served && basketSize(verdict.served) > 0 && (
-              <p className="town-cafe-said-vi">Bạn giao: {trayText(verdict.served)}</p>
-            )}
-            <p className="town-cafe-said-vi">Món đúng: {trayText(verdict.order.items)}</p>
-            <div className="town-cafe-missed-btns">
-              <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order)}>
-                <Icon icon={Volume2} size={15} />
-                Nghe lại
-              </button>
-              <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order, true)}>
-                <Icon icon={Turtle} size={15} />
-                {CAREFUL_LABEL}
-              </button>
+          <>
+            <div className="town-cafe-said">
+              <p className="town-cafe-said-en" lang="en">
+                {verdict.order.text}
+                {verdict.order.then ? ` ${verdict.order.then.text}` : ''}
+              </p>
+              {meaningUnder(verdict.order.text, tr(verdict.order.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.vi}</p>}
+              {verdict.order.then && meaningUnder(verdict.order.then.text, tr(verdict.order.then.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.then.vi}</p>}
+              {verdict.served && basketSize(verdict.served) > 0 && (
+                <p className="town-cafe-said-vi">Bạn giao: {trayText(verdict.served)}</p>
+              )}
+              <p className="town-cafe-said-vi">Món đúng: {trayText(verdict.order.items)}</p>
+              <div className="town-cafe-missed-btns">
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order)}>
+                  <Icon icon={Volume2} size={15} />
+                  Nghe lại
+                </button>
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order, true)}>
+                  <Icon icon={Turtle} size={15} />
+                  {CAREFUL_LABEL}
+                </button>
+              </div>
             </div>
             <div className="town-talk-foot">
               <button type="button" className="btn btn-primary" onClick={next} autoFocus aria-keyshortcuts="Enter">
                 <SwapLabel show={shiftOver(shift) ? 0 : 1} labels={['Xem kết quả', 'Khách tiếp theo']} />
               </button>
             </div>
-          </div>
+          </>
         ) : (
           <>
             {(() => {

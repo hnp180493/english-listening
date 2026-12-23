@@ -588,6 +588,8 @@ cosy game:
   with the level the player stands on); farther than `HOLD_RUN` 4 tiles they run, within `HOLD_DEAD` 0.35 they stand.
   Lifting the finger stops them; a second finger ends it (a pinch); a quick tap still walks to what was tapped. In
   full screen the canvas is `touch-action: none` (any drag walks); in the page a vertical drag still scrolls it.
+  A press while the town takes no walking (a panel just closing, a dip to dark) is asked again every `HOLD_MS` while the
+  finger is down (2026-12-23), and the first finger of a gesture forgets any whose lift never came.
 - **The body** turns toward where it will really go at `PLAYER_TURN` 16 rad/s (90° in about 0.1 s), and the walk goes
   the way the body faces (no crab walk): within 60° of the way, full pace; a sharper turn is an arc at a lower pace; a
   half turn turns on the spot first (about 0.1 s). The drawn body follows the sim's turn closely (its spring is 38 for
@@ -5990,6 +5992,12 @@ only when asked: the horse summoned, four sides close up, a canter, getting off 
     head and the muzzle keep out of walls and people too; where a move would put one into something it slides along
     it or stops, and a turn pivots a little along its new way to fit, or waits (unless the body did not fit the old way
     either: never held in a wall it was put into).
+  - 2026-12-23 (owner, on a phone: "nhấn giữ màn hình nhân vật không di chuyển nữa"): with its nose at a hedge that wait
+    never ended. The turn did not fit, so it did not turn, so it did not move, whatever way the finger or the keys said
+    (measured in Westbay from where a ride had stopped: 208 of the 434 ways open on foot). Now, after `RIDE_STUCK` 0.2 s
+    it takes the heading nearest to the one asked for (60° at most to a side) along which the whole horse fits a
+    little further on, and until it is there only the rider's circle is held to the walls (`TownSim.rideOut`). Ridden
+    straight at a wall it still stops with its muzzle at it.
   - Residents kept only a person's gap from the rider's middle, so they stood against the flanks and walked through the
     head and the rump (the legs seen under the belly). The parts are bodies the others keep clear of (`othersOf`, with
     a gap of their own: `Actor.gap`).
