@@ -198,8 +198,8 @@ export function lastContactDay(i: Pick<MoodInput, 'who' | 'now' | 'life' | 'thre
     if (talkedOn(i.life, day, affectionTalkId(i.who)) || (spouse && talkedOn(i.life, day, 'spouse')) || FRIEND_MARKS.some((k) => talkedOn(i.life, day, `${k}:${i.who}`.slice(0, 64)))) add(day);
   }
   for (const e of Object.values(i.life.events)) if (e.who === i.who && e.at <= i.now && e.kind !== 'filing-shown' && e.kind !== 'jealous') add(storyDay(e.at));
-  const mine = [...threadOf(i.threads, i.who).msgs].reverse().find((m) => m.from === 'me' && saidAt(m) <= i.now);
-  if (mine) add(storyDay(saidAt(mine)));
+  const mine = Math.max(0, ...threadOf(i.threads, i.who).msgs.filter((m) => m.from === 'me').map(saidAt).filter((t) => t <= i.now));
+  if (mine) add(storyDay(mine));
   for (const n of notesOf(i.notes, i.who, i.now)) if (n.kind !== 'set') add(storyDay(n.at));
   return last || null;
 }

@@ -4,7 +4,7 @@
 
 import { notesOf, type MoodNotes } from '../town/moodNotes';
 import { isFaceMood, type FaceMood } from '../town/faceMood';
-import { saidTimes, threadOf } from './threads';
+import { saidAt, threadOf } from './threads';
 import type { ChatMsg, ChatThreads } from './types';
 
 /** How long texts keep somebody angry (real time: a few days of the town's clock). An untuned guess. */
@@ -26,14 +26,13 @@ export const SAME_TURN_MS = 10;
 
 /** Their answers since `from`, oldest first: each answer's time and face. A message they answered with no text (`ended`) counts: its face is the answer. */
 export function theirTurns(msgs: readonly ChatMsg[], from: number, now: number): { at: number; mood: FaceMood }[] {
-  const when = saidTimes(msgs);
-  const theirs = msgs.map((m, i) => ({ m, at: when[i] })).filter(({ m, at }) => (m.from === 'them' || !!m.ended) && at > from && at <= now);
+  const theirs = msgs.filter((m) => (m.from === 'them' || !!m.ended) && saidAt(m) > from && saidAt(m) <= now);
   const out: { at: number; mood: FaceMood }[] = [];
-  theirs.forEach(({ m, at }, i) => {
-    if (m.ended) return void out.push({ at, mood: m.ended });
-    const next = theirs[i + 1]?.m;
+  theirs.forEach((m, i) => {
+    if (m.ended) return void out.push({ at: saidAt(m), mood: m.ended });
+    const next = theirs[i + 1];
     if (next && !next.ended && !m.mood && next.at - m.at <= SAME_TURN_MS) return;
-    out.push({ at, mood: m.mood ?? 'neutral' });
+    out.push({ at: saidAt(m), mood: m.mood ?? 'neutral' });
   });
   return out;
 }

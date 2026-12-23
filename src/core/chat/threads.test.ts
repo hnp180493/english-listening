@@ -51,12 +51,8 @@ describe('chat threads', () => {
     expect(m).toHaveLength(THREAD_MAX);
     expect(m[0].id).toBe('m11-x');
     expect(m[m.length - 1].id).toBe(`m${THREAD_MAX + 10}-x`);
-    const end = m[m.length - 1].at;
-    expect(lastAt(t, 'cafe', end)).toBe(end);
-    expect(lastAt(t, 'park', end)).toBe(0);
-    // (its place is still to come here, after a machine whose clock is ahead: when it was said)
-    const moved = { version: 1 as const, threads: { cafe: { cleared: 0, msgs: [...m, { ...m[0], id: 'moved', at: end + 9, said: end - 9 }] } } };
-    expect([lastAt(moved, 'cafe', end), lastAt(moved, 'cafe', end + 9)]).toEqual([end - 9, end + 9]);
+    expect(lastAt(t, 'cafe')).toBe(m[m.length - 1].at);
+    expect(lastAt(t, 'park')).toBe(0);
   });
 
   it('a clear drops every message up to its time, here and in a merge with a copy that still has them', () => {

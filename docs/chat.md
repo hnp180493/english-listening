@@ -178,10 +178,10 @@ copied as before.
 - **`chat-threads`** (`core/chat/threads.ts`): `{ version: 1, threads: { <who>: { msgs, cleared } } }`. The last
   `THREAD_MAX` (60) messages per person; the learner's message carries its review. Synced so a chat goes on from another
   machine and the person remembers it there. Merge: per person the later `cleared` ("Xóa đoạn chat": a time, so the
-  delete reaches every machine without per-message tombstones; messages at or before it are dropped; what is said now is
-  stamped after it and after every message there, so it comes last also where another machine's clock is ahead, and a turn
-  whose answer was still on its way lands after it, whole: `store.ts appendMessages`; where that moved it, `said` keeps when it
-  was really said, which is what a mood, an apology, a reaction or "how long ago" goes by: `threads.ts saidAt`, `saidHere`), messages a union
+  delete reaches every machine without per-message tombstones; messages at or before it are dropped; what is
+  said after a clear by a clock that is ahead, and a turn whose answer was still on its way, is placed after it, whole:
+  `store.ts appendMessages`; `said` then keeps when it was really said, which is what a mood, an apology, a reaction or "how long
+  ago" goes by: `threads.ts saidAt`), messages a union
   by id (the words never edited; a clash of two copies: the JSON that sorts last; the reaction on it by its own time, §14), the newest 60. Commutative, idempotent,
   associative.
 - **`writing-notes`** (`core/chat/notes.ts`): `{ version: 1, notes: [{ id, at, who, text, fixed, mistakes, gone? }] }`,

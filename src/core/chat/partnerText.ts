@@ -12,7 +12,7 @@ import { chatSystem, splitTurn, wornOut, type ChatContext } from './prompt';
 import { gameAgoAt } from './ago';
 import { contextWithMemory, quietLine } from './send';
 import { loadChatThreads } from './store';
-import { chatWindow, newMsgId, saidAt, saidHere, threadOf } from './threads';
+import { chatWindow, newMsgId, saidAt, threadOf } from './threads';
 
 export const PARTNER_GAP_MIN_DAYS = 0.5;
 export const PARTNER_GAP_MAX_DAYS = 1.5;
@@ -67,8 +67,8 @@ export function threadBusy(last: { me?: number; them?: number }, now: number): b
  * sign then (features/chat/pings), or the dot stayed on through a whole conversation with nothing new (owner 2026-12-16:
  * "không còn gì mới mà sao nó hiện dot miết vậy").
  */
-export function lastWrote(msgs: readonly { from: string; at: number; said?: number }[], now: number): { me?: number; them?: number } {
-  const lastOf = (from: 'me' | 'them') => msgs.filter((m) => m.from === from).map((m) => saidHere(m, now)).pop();
+export function lastWrote(msgs: readonly { from: string; at: number; said?: number }[]): { me?: number; them?: number } {
+  const lastOf = (from: 'me' | 'them') => msgs.filter((m) => m.from === from).map(saidAt).pop();
   return { me: lastOf('me'), them: lastOf('them') };
 }
 
@@ -148,7 +148,7 @@ export async function writePartnerText(ctx: ChatContext, opts: { signal?: AbortS
   const now = opts.now ?? Date.now();
   const msgs = chatWindow(threadOf(loadChatThreads(), ctx.who));
   const last = msgs[msgs.length - 1];
-  const lastAt = last && saidHere(last, now);
+  const lastAt = last && saidAt(last);
   const since = lastAt ? (gameAgoAt(lastAt, now) === 'today' ? 'earlier today' : gameAgoAt(lastAt, now)) : 'you met';
   const res = await aiText({
     system: chatSystem({ ...contextWithMemory(ctx, now), worn: wornOut(msgs, ctx.player.name), window: msgs, ...(quietLine(lastAt, now) ? { quiet: quietLine(lastAt, now)! } : {}) }, { since, recent: msgs }),

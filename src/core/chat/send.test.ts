@@ -151,24 +151,31 @@ describe('sendChatMessage', () => {
     }
   });
 
-  it('after messages of a clock that is ahead, cleared or not, what is said now comes last and in its order', async () => {
+  it('after a "Xóa đoạn chat" that is ahead of this clock, what is said now is kept and in its order', async () => {
     const T0 = Date.UTC(2026, 11, 20, 12);
-    for (const clear of [true, false]) {
-      stubStorage();
-      const { send, store } = await load();
-      store.appendMessages('park', [{ id: 'old-1', at: T0 + 300_000, from: 'them', text: 'How are you?' }]);
-      if (clear) store.clearChat('park', T0);
-      let n = 0;
-      mockChat(() => geminiStream(`Answer ${++n}\n@@REVIEW@@\n{"mood":"happy"}`));
-      for (const k of [1, 2, 3]) await send.sendChatMessage(ctx, `Message ${k}`, { now: () => T0 + k * 1000 });
-      // what they write first is kept as well (features/chat/partnerTexts.ts)
-      store.appendMessages('park', [{ id: 'own-1', at: T0 + 60_000, from: 'them', text: 'Still there?' }]);
-      const said = store.loadChatThreads().threads.park.msgs.map((m) => m.text);
-      expect(said, String(clear)).toEqual([...(clear ? [] : ['How are you?']), 'Message 1', 'Answer 1', 'Message 2', 'Answer 2', 'Message 3', 'Answer 3', 'Still there?']);
-    }
+    const { send, store } = await load();
+    store.appendMessages('park', [{ id: 'old-1', at: T0 + 300_000, from: 'them', text: 'How are you?' }]);
+    store.clearChat('park', T0);
+    let n = 0;
+    mockChat(() => geminiStream(`Answer ${++n}\n@@REVIEW@@\n{"mood":"happy"}`));
+    for (const k of [1, 2, 3]) await send.sendChatMessage(ctx, `Message ${k}`, { now: () => T0 + k * 1000 });
+    // what they write first is kept as well (features/chat/partnerTexts.ts)
+    store.appendMessages('park', [{ id: 'own-1', at: T0 + 60_000, from: 'them', text: 'Still there?' }]);
+    expect(store.loadChatThreads().threads.park.msgs.map((m) => m.text)).toEqual(['Message 1', 'Answer 1', 'Message 2', 'Answer 2', 'Message 3', 'Answer 3', 'Still there?']);
+    // once this clock is past it, every message has its own time again
+    await send.sendChatMessage(ctx, 'Message 4', { now: () => T0 + 400_000 });
+    expect(store.loadChatThreads().threads.park.msgs.slice(-2).map((m) => [m.at, m.said])).toEqual([[T0 + 400_000, undefined], [T0 + 400_001, undefined]]);
   });
 
-  it('after messages of a clock that is ahead, an insult is felt at once, an apology ends it for good, and a reaction is told', async () => {
+  it('no clear in the way: every message keeps its own time, whatever is there', async () => {
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    const { store } = await load();
+    const two = [{ id: 'old-1', at: T0 + 300_000, from: 'them' as const, text: 'How are you?' }, { id: 'new-1', at: T0, from: 'me' as const, text: 'Hi' }];
+    for (const m of two) store.appendMessages('park', [m]);
+    expect(store.loadChatThreads().threads.park.msgs).toEqual([two[1], two[0]]);
+  });
+
+  it('after a "Xóa đoạn chat" that is ahead of this clock, an insult is felt at once, an apology ends it for good, and a reaction is told', async () => {
     const { send, store } = await load();
     const mood = await import('../town/moodStore');
     const { waitsForReply, threadBusy } = await import('./partnerText');
@@ -176,7 +183,7 @@ describe('sendChatMessage', () => {
     const { saidAt } = await import('./threads');
     const T0 = Date.UTC(2026, 11, 20, 12);
     const MIN = 60_000;
-    store.appendMessages('park', [{ id: 'old-1', at: T0 + 5 * MIN, from: 'them', text: 'How are you?', mood: 'neutral' }]);
+    store.clearChat('park', T0 + 5 * MIN);
     const answer = (face: string) => mockChat(() => geminiStream(`Answer\n@@REVIEW@@\n{"mood":"${face}"}`));
     answer('angry');
     const r = await send.sendChatMessage(ctx, 'You are stupid', { now: () => T0 + MIN });
@@ -194,37 +201,6 @@ describe('sendChatMessage', () => {
     expect(msgs().at(-1)).toMatchObject({ id: 'own-1', said: T0 + 4.5 * MIN });
     expect(waitsForReply(msgs())).toBe(true);
     expect(threadBusy({ me: saidAt(msgs().find((m) => m.text === 'I am so sorry')!) }, T0 + 13 * MIN)).toBe(false);
-  });
-
-  it('made up on one machine, the texts of the other whose clock is ahead do not bring the quarrel back on either', async () => {
-    const { send } = await load();
-    const mood = await import('../town/moodStore');
-    const T0 = Date.UTC(2026, 11, 20, 12);
-    const MIN = 60_000;
-    const AHEAD = 10 * MIN;
-    const answer = (face: string) => mockChat(() => geminiStream(`Answer\n@@REVIEW@@\n{"mood":"${face}"}`));
-    answer('angry');
-    await send.sendChatMessage(ctx, 'You are stupid', { now: () => T0 + AHEAD });
-    expect(mood.moodNow('park', T0 + AHEAD + 1000).decline).toBe('texts');
-    // on the machine with the right clock: two warm answers
-    answer('happy');
-    for (const m of [2, 3]) await send.sendChatMessage(ctx, 'I love your new haircut', { now: () => T0 + m * MIN });
-    for (const m of [4, 9, 11, 30, 100]) expect(mood.moodNow('park', T0 + m * MIN).decline, String(m)).toBeNull();
-    expect(mood.moodNow('park', T0 + 5 * MIN + AHEAD).decline).toBeNull();
-  });
-
-  it('how long ago the last message was: right on the machine it was said on, and no "good while" on one that is ahead', async () => {
-    const T0 = Date.UTC(2026, 11, 20, 12);
-    const MIN = 60_000;
-    for (const [at, long] of [[T0 + 63 * MIN, false], [T0 + 41 * MIN, true]] as const) {
-      stubStorage();
-      const { send, store } = await load();
-      store.appendMessages('park', [{ id: 'old-1', at: T0 + 60 * MIN, from: 'them', text: 'How are you?' }]);
-      const { turns } = mockChat(() => geminiStream('Sure!\n@@REVIEW@@\n{"mood":"happy"}'));
-      await send.sendChatMessage(ctx, 'See you tonight at eight!', { now: () => T0 + MIN });
-      await send.sendChatMessage(ctx, 'What will you wear?', { now: () => at });
-      expect(JSON.stringify(turns[1].body).includes('is long past'), String(long)).toBe(long);
-    }
   });
 
   it('a note deleted soon after a "Quên hết" that is ahead of this clock stays deleted', async () => {

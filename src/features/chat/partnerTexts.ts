@@ -20,7 +20,7 @@ import { chatExes, chatPartners } from './access';
 /** The thread with `who` as it is now (synced from every machine): whether they ever texted, when each side last wrote. */
 function threadState(who: string): { texted: boolean; waits: boolean; last: { me?: number; them?: number } } {
   const msgs = threadOf(loadChatThreads(), who).msgs;
-  return { texted: msgs.some((m) => m.from === 'them'), waits: waitsForReply(msgs), last: lastWrote(msgs, Date.now()) };
+  return { texted: msgs.some((m) => m.from === 'them'), waits: waitsForReply(msgs), last: lastWrote(msgs) };
 }
 
 /** Who texts first: the partner(s), then the exes (far less often). */

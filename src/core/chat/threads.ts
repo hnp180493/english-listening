@@ -31,23 +31,8 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const stamp = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
-type Placed = { at: number; said?: number };
-
-/**
- * When a message was said by the clock of the machine it was said on, to compare with what that machine stored (moods,
- * notes, a break-up): `at` is only its place in the thread, which is later where another machine's clock is ahead.
- */
-export const saidAt = (m: Placed): number => m.said ?? m.at;
-
-/** The same to tell how long ago it was here: its place, unless that is still to come on this machine's clock. */
-export const saidHere = (m: Placed, now: number): number => (m.at <= now ? m.at : saidAt(m));
-
-/** When each message was said, in the thread's own order: never later than what was said after it. */
-export function saidTimes(msgs: readonly Placed[]): number[] {
-  const out = msgs.map(saidAt);
-  for (let i = out.length - 2; i >= 0; i--) out[i] = Math.min(out[i], out[i + 1]);
-  return out;
-}
+/** When a message was said, to compare with a clock or with other stored times: `at` is its place in the thread (./store appendMessages). */
+export const saidAt = (m: { at: number; said?: number }): number => m.said ?? m.at;
 
 export const emptyThreads = (): ChatThreads => ({ version: 1, threads: {} });
 
@@ -257,7 +242,7 @@ export function chatWindow(thread: ChatThread, max: number = WINDOW_MSGS): ChatM
 }
 
 /** The person whose thread changed last (for the contact list's order): time of the last message, 0 when none. */
-export function lastAt(t: ChatThreads, who: string, now: number): number {
+export function lastAt(t: ChatThreads, who: string): number {
   const m = threadOf(t, who).msgs;
-  return m.length ? saidHere(m[m.length - 1], now) : 0;
+  return m.length ? saidAt(m[m.length - 1]) : 0;
 }

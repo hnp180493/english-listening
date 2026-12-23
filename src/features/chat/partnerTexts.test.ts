@@ -56,19 +56,18 @@ describe('a due text and a busy thread', () => {
   });
 });
 
-describe('a thread whose newest messages are placed after those of a machine whose clock is ahead', () => {
+describe('messages placed after a "Xóa đoạn chat" by a clock that is ahead', () => {
   it('the text comes when it is due by when they were said, as the dot says', async () => {
     const { sendDuePartnerTexts } = await import('./partnerTexts');
     const { lastWrote, threadBusy } = await import('../../core/chat/partnerText');
     const ahead = state.now + 60 * MIN;
     state.msgs = [
-      { id: 'a', at: ahead, from: 'them', text: 'Hi' },
       { id: 'b', at: ahead + 1, said: state.now, from: 'me', text: 'bye' },
       { id: 'c', at: ahead + 2, said: state.now + 1, from: 'them', text: 'bye!' },
     ];
     for (const [m, n] of [[2, 0], [12, 1]] as const) {
       state.now = ahead - 60 * MIN + m * MIN;
-      expect(threadBusy(lastWrote(state.msgs, state.now), state.now), String(m)).toBe(!n);
+      expect(threadBusy(lastWrote(state.msgs), state.now), String(m)).toBe(!n);
       expect(await sendDuePartnerTexts({} as never, {} as never, state.now), String(m)).toHaveLength(n);
     }
   });
