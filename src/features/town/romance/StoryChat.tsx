@@ -245,7 +245,9 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
                 </p>
               ) : (
                 <>
-                  <span className="town-chat-who">{name(line)}</span>
+                  <span className="town-chat-who" data-vi={line.who === 'you' || (line.who === 'kid' && kid) ? '' : undefined}>
+                    {name(line)}
+                  </span>
                   {line.en && s.textHidden ? (
                     // a key line before its choice: only heard (▶, slow and still connected), its words on request
                     <p className="town-chat-en is-hidden">

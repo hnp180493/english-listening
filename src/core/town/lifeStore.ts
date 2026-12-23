@@ -318,8 +318,11 @@ export function finishBreakUp(step: RomanceStep, picks: readonly { key: string; 
 /**
  * A married-life step played through (docs/marriage-plan.md §8): its events into the book, the day's talk marked, and
  * friendship points when it was heard right. Refused (ok false) when the step is not ready any more.
+ * `begun`: when its scene started. One that ran past midnight counts for the day it started on (a meeting begun on its
+ * day was kept, not missed).
  */
-export function finishDrama(step: RomanceStep, result: DramaResult, now: number = Date.now()): RomanceDone {
+export function finishDrama(step: RomanceStep, result: DramaResult, ended: number = Date.now(), begun: number = ended): RomanceDone {
+  const now = storyDay(begun) === storyDay(ended) ? ended : begun;
   const fresh = step.kind === 'quarrel' && step.cause === 'home' ? homeQuarrelStep(loadTownLife(), step.placeId, now) : townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === step.kind && s.cause === step.cause);
   if (!fresh?.ready) return { ok: false, points: 0, celebrations: [] };
   const who = step.placeId;
@@ -413,7 +416,7 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
         progress = w.progress;
         points += w.points;
       }
-      const t = commitTown(progress, now);
+      const t = commitTown(progress, ended);
       return { ok: saved && t.saved, points, celebrations: t.celebrations };
     }
     default:
@@ -423,7 +426,7 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
   const saved = writeLife(life);
   if (points <= 0) return { ok: saved, points: 0, celebrations: [] };
   const w = addFriendPoints(loadTownProgress(), who, points, townDevice());
-  const t = commitTown(w.progress, now);
+  const t = commitTown(w.progress, ended);
   return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations };
 }
 

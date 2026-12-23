@@ -81,6 +81,19 @@ describe('led home by the hand while dating', { timeout: 60_000 }, () => {
     expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', n + DAY)).toMatchObject({ kind: 'quarrel', cause: 'home' });
   });
 
+  it('an apology that did not go well still ends it: dates again, and led in another day, the quarrel again', async () => {
+    const { store, romance } = await dating('park');
+    store.finishDrama(romance.homeQuarrelStep(store.loadTownLife(), 'park', D)!, left, D);
+    const n = D + DAY;
+    // never while the last one is unmended
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', n)).toBeNull();
+    store.finishDrama(store.townRomanceSteps('park', n)[0], stayed, n);
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', n + 500)).toBeNull();
+    store.finishDrama(store.townRomanceSteps('park', n + 1000)[0], { ok: false, hits: ['x'], notes: {} }, n + 1000);
+    expect(store.townRomanceSteps('park', n + 2000)[0]).toMatchObject({ kind: 'date', ready: true });
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', n + DAY)).toMatchObject({ kind: 'quarrel', cause: 'home' });
+  });
+
   it('everybody of the town has their own scene; nobody not dated, nobody of Westbay', async () => {
     const { store, romance } = await dating('cafe');
     expect(romance.homeQuarrelStep(store.loadTownLife(), 'cafe', D)).toMatchObject({ cause: 'home', drama: { id: 'cafe-quarrel-home' } });

@@ -11,6 +11,9 @@ import { markRadioNewsAired, pendingRadioNews } from './radioNews';
 import type { ListenScene } from './sceneTypes';
 import { townDay } from './progress';
 import { TOWN_EVENTS, weatherOf, weekdayOf } from './world';
+import { skyAt } from './sky';
+import { leanWeather, pinSky } from './studySky';
+import { studyLeanOn } from './studySkyStore';
 import { radioClueNews } from '../../data/city/clues';
 import { hasClue } from './jobProgress';
 import { grantClue, loadTownJobs } from './jobsStore';
@@ -24,9 +27,12 @@ const built = new Map<string, Bulletin>();
 /** The bulletin Marcus would read now. */
 export function liveBulletin(now: number = Date.now(), place: 'cafe' | 'car' = 'cafe'): Bulletin {
   queueLifeNews(now); // a wedding or a divorce of the learner's that touches Westbay (core/town/gossip.ts)
+  // the sky the town has (./skyNow): today's leans with the learner's study, another day's is its own
+  const weatherAt = (t: number) => leanWeather(weatherOf(townDay(t)), studyLeanOn(townDay(t), now));
   const b = bulletinAt({
     now,
-    weatherAt: (t) => weatherOf(townDay(t)),
+    weatherAt,
+    skyOf: (t) => pinSky(skyAt(t, weatherAt(t)), studyLeanOn(townDay(t), now)).sky,
     weekday: weekdayOf(now),
     month: new Date(now).getMonth() + 1,
     townEvents: TOWN_EVENTS,

@@ -363,7 +363,7 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
             )}
           </div>
           {!verdict && (
-            <button type="button" className="btn btn-sm btn-soft" onClick={again} aria-keyshortcuts="R" title="Nghe lại (R): mất điểm thưởng nghe một lần">
+            <button type="button" className="btn btn-sm btn-soft" onClick={again} title="Nghe lại: mất điểm thưởng nghe một lần">
               <Icon icon={Volume2} size={15} />
               Nghe lại
             </button>

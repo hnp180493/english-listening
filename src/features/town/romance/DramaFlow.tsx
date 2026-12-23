@@ -35,8 +35,6 @@ export interface DramaFlowProps {
   you: string;
   third?: string;
   playerGender: 'male' | 'female';
-  /** Say the lines (the page's sound setting); without it the words show at once. */
-  autoplay?: boolean;
   onDone: (result: DramaResult) => void;
   /**
    * The partner's face from the lines (docs/portrait-prompts.md "Vẻ mặt theo câu thoại"): the `mood` of their latest
@@ -58,7 +56,7 @@ type Phase = 'play' | 'ask' | 'end';
 
 const passes = (when: DramaWhen | undefined, hits: ReadonlySet<string>) => !when || ('hit' in when ? hits.has(when.hit) : !hits.has(when.not));
 
-export default function DramaFlow({ scene, partner, them, you, third = '', playerGender, autoplay = true, onDone, onFace, onOutfit, onPose, onSpeaker }: DramaFlowProps) {
+export default function DramaFlow({ scene, partner, them, you, third = '', playerGender, onDone, onFace, onOutfit, onPose, onSpeaker }: DramaFlowProps) {
   const byId = useMemo(() => new Map(scene.lines.map((l) => [l.id, l])), [scene]);
   const together = SPEECH_RULES[speechLevelNow()].together;
   const [at, setAt] = useState(0);
@@ -108,9 +106,10 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
     onPose?.(faced);
   }, [faced, onPose]);
 
+  // (always said, "Âm thanh trò chơi" off too: the checks are about what was heard, and the words come only after them)
   const say = (id: string): Promise<void> => {
     const l = byId.get(id);
-    if (!l || !autoplay) return Promise.resolve();
+    if (!l) return Promise.resolve();
     return sayJobLine(dramaJobLine(l, scene, partner), DRAMA_LEVEL, { gender: playerGender });
   };
   const sayAll = async (ids: readonly string[], token: number) => {
@@ -448,7 +447,9 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
       <ol className="town-chat-lines" aria-live="polite">
         {lines.map((l) => (
           <li key={l.id} className={'town-chat-line is-' + (l.who === 'you' ? 'you' : l.who === 'them' ? 'them' : 'kid')}>
-            <span className="town-chat-who">{nameOf(l)}</span>
+            <span className="town-chat-who" data-vi={l.who === 'you' ? '' : undefined}>
+              {nameOf(l)}
+            </span>
             <p className="town-chat-en" lang="en">
               {l.en}
               <button type="button" className="btn btn-ghost btn-sm btn-icon town-chat-play" onClick={() => void say(l.id)} aria-label="Nghe câu này" title="Nghe câu này">

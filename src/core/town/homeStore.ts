@@ -9,6 +9,7 @@ import { GUEST_MARK, guestToday, homeBuyCheck, ownsHome, VISIT_MARK, visitorToda
 import { TOWN_PLACES } from '../../data/town';
 import { friendGold } from './friendship';
 import type { TownLife } from './life';
+import { moodNow } from './moodStore';
 import { addEarned, addGiftCount, townDay, updateDaily, type TownProgress } from './progress';
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownBuyResult } from './store';
 
@@ -33,18 +34,20 @@ export function homeOwned(): boolean {
 
 /**
  * A resident is asked round today (one a day, on any browser): written in the day's set before the talk, so a second
- * guest is refused even if the talk is left halfway. False when somebody came already today.
+ * guest is refused even if the talk is left halfway. False when somebody came already today, or when they are cross
+ * with the learner (./moodStore: they would turn round at the door, and the day's guest would be spent for nothing).
  */
 export function inviteGuest(placeId: string, now: number = Date.now()): boolean {
   const p = loadTownProgress();
-  if (!ownsHome(p.bought) || guestToday(p, now)) return false;
+  if (!ownsHome(p.bought) || guestToday(p, now) || moodNow(placeId, now).decline) return false;
   const next = updateDaily(p, townDay(now), townDevice(), (d) => ({ ...d, heard: [...(d.heard ?? []), GUEST_MARK + placeId] }), false);
   return commitTown(next, now).saved;
 }
 
-/** The friend who drops in at the house today (./home visitorToday) with this progress and life. */
+/** The friend who drops in at the house today (./home visitorToday) with this progress and life; not one who is cross now. */
 export function dropIn(progress: TownProgress, life: TownLife, now: number): HomeVisit | null {
-  return visitorToday(progress, life, now, (id) => friendGold(progress, id, now), TOWN_PLACES.map((p) => p.id));
+  const visit = visitorToday(progress, life, now, (id) => friendGold(progress, id, now), TOWN_PLACES.map((p) => p.id));
+  return visit && !moodNow(visit.placeId, now).decline ? visit : null;
 }
 
 /**

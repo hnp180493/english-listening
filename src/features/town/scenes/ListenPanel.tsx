@@ -83,6 +83,10 @@ const speakerFace = (who: string, look: FaceLook) =>
 /** A silence where a stormy radio lost a word (the jobs' broken lines use the same), ms. */
 const HISS_MS = 700;
 let sayGen = 0;
+/** The voice was stopped: a line being said in pieces (below) says no more of them. */
+const hush = () => {
+  sayGen += 1;
+};
 
 /**
  * A line said, the sky's rules applied (core/town/skyRules.ts): in hard rain an overheard talk is quieter; in a storm
@@ -230,6 +234,7 @@ export default function ListenPanel({ onClose, onReward, sound, focus, onScene, 
       face={speakerFace}
       host={host}
       say={sayLine}
+      hush={hush}
       warm={warmLine}
       onDone={done}
       onSpeaking={onSpeaking}

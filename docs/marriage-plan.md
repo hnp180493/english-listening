@@ -238,7 +238,8 @@ Số là để bàn. "Ngày có vào" = ngày người chơi mở thị trấn h
 | Chơi với con | +2 | | Đã có |
 
 Ấm bắt đầu 70 sau cưới, kẹp 0–100, chỉ 14 ngày gần nhất tính vào. Tin bắt đầu 70, mỗi sự kiện mờ đi một nửa sau 30 ngày.
-Tuần trăng mật: 7 ngày đầu không có cãi nhau, không có ghen.
+Tuần trăng mật: 7 ngày đầu không có cãi nhau, không có ghen; những ngày ấy, và những ngày ở riêng hay chờ đơn, cũng không
+tính là bỏ bê. Chuyện ghen từ hồi còn hẹn hò không thành trận cãi nhau sau cưới.
 
 ## 5. Mọi thứ có context liên quan nhau
 

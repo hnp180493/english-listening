@@ -577,12 +577,12 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
  */
 export function homeQuarrelStep(life: TownLife, placeId: string, now: number): RomanceStep | null {
   const drama = dramaPackOf(placeId)?.home?.quarrel;
-  const rel = relationsOf(life, now);
-  if (!drama || !rel.active.some((u) => u.who === placeId && (u.stage === 'dating' || u.stage === 'engaged'))) return null;
-  const log = rel.unions.find((x) => x.who === placeId)?.log ?? [];
-  const last = [...log].reverse().find((e) => e.kind === 'quarrel' && e.o === 'home');
+  const u = relationsOf(life, now).active.find((x) => x.who === placeId && (x.stage === 'dating' || x.stage === 'engaged'));
+  if (!drama || !u) return null;
+  const last = [...u.log].reverse().find((e) => e.kind === 'quarrel' && e.o === 'home');
   if (last && storyDay(last.at) === storyDay(now)) return null;
-  if (last && !last.ok && !log.some((e) => e.kind === 'apology' && e.o === 'home' && e.ok && e.at > last.at)) return null;
+  // (mended as the dates see it: ./drama homeAngerOf)
+  if (homeAngerOf(u, now)) return null;
   return { kind: 'quarrel', placeId, scene: null, drama, cause: 'home', label: tl`${townPlace(placeId)?.resident ?? cityPerson(placeId)?.name ?? ''} có chuyện muốn nói`, ready: true, need: null };
 }
 

@@ -310,7 +310,7 @@ const city: Record<string, string> = {
   'Làm ca nữa': 'Another shift',
   'Khách {}/{}': 'Customer {0}/{1}',
   'Khách sốt ruột rồi': 'The customer is getting impatient',
-  'Nghe lại (R): mất điểm thưởng nghe một lần': 'Listen again (R): loses the listen-once bonus',
+  'Nghe lại: mất điểm thưởng nghe một lần': 'Listen again: loses the listen-once bonus',
   '(bạn chọn {})': '(you chose {0})',
   'Mỗi ca {} khách. Nghe một lần mà làm đúng thì được thêm điểm; sai {} lần là hết ca.': 'Each shift has {0} customers. Get one right after a single listen for bonus points; {1} mistakes end the shift.',
   'Hôm nay ca này còn trả tới {} xu.': 'This shift can still pay up to {0} coins today.',

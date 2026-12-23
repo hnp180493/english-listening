@@ -31,7 +31,8 @@ Quy tắc chung vẫn như docs/town.md: phần thưởng nào cũng đến từ
 
 - Xong mục tiêu ngày (core/goals todayProgress) thì thị trấn nắng tới hết ngày; hôm qua không học (mà trước đó có học)
   thì hôm nay mưa nhẹ, xong mục tiêu là tạnh (`studySkyOf`, core/town/studySky.ts). Không bao giờ giông bão vì lỡ học.
-- Chỉ đổi thời tiết của hôm nay (`studyLeanOn`): `townToday` (worldStore) và `skyNow` dùng nó.
+- Chỉ đổi thời tiết của hôm nay (`studyLeanOn`): `townToday` (worldStore), `skyNow` và bản tin Bay FM
+  (radioStore) dùng nó.
 - Ô thời tiết (SkyChip) hiện số ngày học liền (core/stats activeDays) và lý do trời nắng hay mưa.
 
 ## §4 Đúng sai có cảm giác

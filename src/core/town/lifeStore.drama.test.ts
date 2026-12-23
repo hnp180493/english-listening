@@ -90,6 +90,25 @@ describe('married life through the store', () => {
     expect(u.log.map((e) => e.kind)).toEqual(expect.arrayContaining(['promise', 'missed', 'quarrel']));
   });
 
+  it('a meeting begun on its day and ended after midnight is kept, not missed', async () => {
+    const { store, life } = await seed();
+    const d = T + 20 * DAY;
+    let book = store.loadTownLife();
+    book = life.withEvent(book, { kind: 'promise', who: 'cafe', at: d, o: 'pier', ok: true });
+    map.set(P + KEYS.townLife, JSON.stringify(book));
+    const begun = new Date(2026, 10, 23, 23, 59, 30).getTime();
+    store.markSeenToday(begun);
+    const meet = store.townRomanceSteps('cafe', begun).find((s) => s.kind === 'meet');
+    expect(meet?.meetOk).toBe(true);
+    const ended = begun + 60_000;
+    // without the time it began, the day is over: refused
+    expect(store.finishDrama(meet!, ok, ended).ok).toBe(false);
+    expect(store.finishDrama(meet!, ok, ended, begun).ok).toBe(true);
+    expect(store.townRomanceSteps('cafe', ended).some((s) => s.kind === 'quarrel' || s.kind === 'meet')).toBe(false);
+    // the same day: the time it ended, so a scene already written is still refused
+    expect(store.finishDrama(meet!, ok, begun + 10_000, begun).ok).toBe(false);
+  });
+
   it('a separation no talk mends ends in the divorce they file; the ex is capped, then the way back and a second wedding', async () => {
     const { store, life } = await seed();
     const d = T + 20 * DAY;

@@ -62,6 +62,8 @@ export interface SceneFlowProps {
   /** Whose drawn picture a speaker has, when it is not their own id ("partner"); null: no picture of theirs. */
   bustOf?: (who: string) => string | null;
   say: (line: SceneLine, careful: boolean) => Promise<void>;
+  /** Called whenever the voice is stopped: a `say` that speaks a line in pieces ends it there. A stable function. */
+  hush?: () => void;
   /** Loads the clip of a line about to be said (the next one, while this one plays): no wait between two speakers. */
   warm?: (line: SceneLine) => void;
   /** The last question is answered: write the result down, say what it gave. Called once. */
@@ -101,6 +103,8 @@ function bigFace(): number {
   }
 }
 const SMALL_FACE = 48;
+/** `data-vi` for a name the learner typed (their own, their child's), never for the word that stands in for it. */
+const typedName = (who: string, name: string) => ((who === YOU && name !== 'Bạn') || (who === 'kid' && name !== 'Bé') ? '' : undefined);
 
 /**
  * Who is talking, Stardew style: the one speaking now (else the last one who spoke) big, in a card with their name
@@ -118,7 +122,9 @@ function Speakers({ who, main, live, mood, outfit, pose, nameOf, picture, big }:
             <Icon icon={Radio} size={Math.round(big * 0.4)} />
           </span>
         )}
-        <figcaption className="town-ls-plate">{nameOf(main)}</figcaption>
+        <figcaption className="town-ls-plate" data-vi={typedName(main, nameOf(main))}>
+          {nameOf(main)}
+        </figcaption>
       </figure>
       {rest.length > 0 && (
         <div className="town-ls-faces">
@@ -153,18 +159,22 @@ function Standing({ who, main, live, mood, outfit, pose, nameOf, picture, bustOf
       </div>
       <div className="game-plate-row">
         <div className="game-plate">
-          <span className="game-plate-name">{nameOf(main)}</span>
+          <span className="game-plate-name" data-vi={typedName(main, nameOf(main))}>
+            {nameOf(main)}
+          </span>
         </div>
         {rest.length > 0 && (
           <div className="game-others">
             {rest.map((w) => (
-              <span key={w} className="game-other" title={nameOf(w)}>
+              <span key={w} className="game-other" title={nameOf(w)} data-vi={typedName(w, nameOf(w))}>
                 {picture?.(w, { size: 40, card: false, mood: 'neutral' }) ?? (
                   <span className="town-ls-radio" aria-hidden="true">
                     <Icon icon={Radio} size={20} />
                   </span>
                 )}
-                <span className="sr-only">{nameOf(w)}</span>
+                <span className="sr-only" data-vi={typedName(w, nameOf(w))}>
+                  {nameOf(w)}
+                </span>
               </span>
             ))}
           </div>
@@ -183,7 +193,9 @@ function Face({ who, name, live, picture }: { who: string; name: string; live: b
           <Icon icon={Radio} size={22} />
         </span>
       )}
-      <span className="town-ls-who">{name}</span>
+      <span className="town-ls-who" data-vi={typedName(who, name)}>
+        {name}
+      </span>
     </span>
   );
 }
@@ -193,7 +205,9 @@ function SaidLine({ line, name, say }: { line: SceneLine; name: string; say: (li
   const decoded = useMemo(() => safeDecode(line.text), [line.text]);
   return (
     <li className="town-ls-line">
-      <span className="town-ls-line-who">{name}</span>
+      <span className="town-ls-line-who" data-vi={typedName(line.who, name)}>
+        {name}
+      </span>
       {decoded.tokens.length > 0 ? (
         <SpokenSentence result={decoded} compact />
       ) : (
@@ -216,7 +230,7 @@ function SaidLine({ line, name, say }: { line: SceneLine; name: string; say: (li
   );
 }
 
-export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, warm, onDone, onSpeaking, onClose, sound, host, doneExtra, readyExtra, closeLabel }: SceneFlowProps) {
+export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, hush, warm, onDone, onSpeaking, onClose, sound, host, doneExtra, readyExtra, closeLabel }: SceneFlowProps) {
   const stand = useContext(TalkStandContext);
   const [step, setStep] = useState<'ready' | 'playing' | 'asking' | 'done'>('ready');
   const [speaking, setSpeaking] = useState<number | null>(null);
@@ -246,9 +260,10 @@ export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, war
   useEffect(
     () => () => {
       token.current += 1;
+      hush?.();
       stopSpeaking();
     },
-    [],
+    [hush],
   );
   // whoever speaks is shown speaking in the world too
   useEffect(() => {
@@ -297,6 +312,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, war
   const goOn = useCallback(() => said.current?.(), []);
   const stop = useCallback(() => {
     token.current += 1;
+    hush?.();
     stopSpeaking();
     said.current?.();
     setYourTurn(null);
@@ -304,7 +320,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, war
     setHeard(true);
     setSpeaking(null);
     setStep((s) => (s === 'playing' ? 'asking' : s));
-  }, []);
+  }, [hush]);
 
   const answered = picked.length > asking;
   const pick = useCallback(
@@ -319,13 +335,14 @@ export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, war
   const finish = useCallback(() => {
     if (!answered || picked.length < questions.length) return;
     token.current += 1;
+    hush?.();
     stopSpeaking();
     setSpeaking(null);
     const r: FlowResult = result.current ?? { right: picked.filter((p, k) => p === questions[k].answer).length, asked: questions.length, plays };
     result.current = r;
     setEnd({ ...onDone(r), right: r.right });
     setStep('done');
-  }, [answered, picked, questions, plays, onDone]);
+  }, [answered, picked, questions, plays, onDone, hush]);
 
   // Shared nghe lại / chậm; 1–3 answer; Enter goes on
   useShortcuts(
@@ -466,7 +483,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, war
           </div>
         </div>
         <div className="town-talk-foot">
-          <button type="button" className="btn btn-ghost" onClick={() => void play()} aria-keyshortcuts="R" title="Nghe lại (R)">
+          <button type="button" className="btn btn-ghost" onClick={() => void play()}>
             <Icon icon={speaking !== null ? Volume2 : RotateCcw} size={16} />
             Nghe lại
           </button>

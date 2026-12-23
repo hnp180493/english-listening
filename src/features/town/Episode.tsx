@@ -266,9 +266,9 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
     if (step !== 'again') return;
     const run = { live: true };
     void (async () => {
-      const end = await listenRef.current(false);
-      // left the panel in the middle: the episode is not finished
-      if (!run.live || (!end.finished && !end.heard)) return;
+      await listenRef.current(false);
+      // left the panel in the middle: the episode is not finished ("Dừng", even before any sound, goes on to the result)
+      if (!run.live) return;
       finishRef.current();
     })();
     return () => {
@@ -697,7 +697,7 @@ function EpisodeResult({ result, start, turns, place, pass, items, footRef, onLe
           )}
         </ul>
       )}
-      <p className="town-note">{nextListenText(place.resident, result.daysToNext)}</p>
+      <p className="town-note">{nextListenText(place.resident, result.daysToNext, !!start.episode.gold)}</p>
       {gifting && <GiftGive placeId={start.episode.placeId} onGiven={onGiven} onShop={onShop} />}
 
       <section className="town-ep-transcript" aria-label="Cả đoạn hội thoại">

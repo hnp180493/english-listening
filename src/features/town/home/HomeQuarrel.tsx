@@ -29,7 +29,6 @@ export default function HomeQuarrel({ step, sound, onDone }: { step: RomanceStep
       step={step}
       name={townPlace(step.placeId)?.resident ?? cityPerson(step.placeId)?.name ?? ''}
       profile={profile}
-      sound={sound}
       onDone={(result) => {
         if (!finishDrama(step, result).ok) {
           setFailed(true);

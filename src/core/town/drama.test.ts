@@ -243,3 +243,39 @@ describe('a meeting set in the day’s talk: when it falls, kept, missed, or lap
     expect(pend(promised(10), 10, () => 'tonight').meet).toEqual({ noted: 'pier', ok: true, due: day(10) });
   });
 });
+
+describe('what never brings a quarrel', () => {
+  const quarrel = (life: TownLife, at: number) => marriedNow(life, at, birthday, hasPack)!.pending.quarrel;
+  const gift = (life: TownLife, at: number) => withEvent(life, { kind: 'jealous', who: 'cafe', other: 'friend', o: 'gift', at });
+
+  it('a present given to somebody else while dating, engaged or in the honeymoon; one given after it does', () => {
+    expect(quarrel(gift(married(), T + DAY + 1000), dayAt(8))).toBeNull();
+    expect(quarrel(gift(married(), T + 4 * DAY + 1000), dayAt(8))).toBeNull();
+    expect(quarrel(gift(married(), dayAt(3)), dayAt(8))).toBeNull();
+    expect(quarrel(gift(married(), dayAt(8)), dayAt(8) + 1000)).toBe('gift');
+  });
+
+  it('days of the honeymoon without a word; three days after it do', () => {
+    let life = married();
+    for (const n of [4, 5, 6]) life = withSeen(life, townDay(dayAt(n)));
+    expect(quarrel(life, dayAt(7))).toBeNull();
+    for (const n of [7, 8]) life = withSeen(life, townDay(dayAt(n)));
+    expect(quarrel(life, dayAt(9))).toBeNull();
+    life = withSeen(life, townDay(dayAt(9)));
+    expect(quarrel(life, dayAt(10))).toBe('neglect');
+  });
+
+  it('days lived apart or under a filing, once together again; three days after it do', () => {
+    for (const how of ['apart', 'filed'] as const) {
+      let life = withTalked(married(), townDay(dayAt(20)), 'spouse');
+      life = withEvent(life, how === 'apart' ? { kind: 'separated', who: 'cafe', at: dayAt(20) } : { kind: 'filed', who: 'cafe', o: 'you', at: dayAt(20) });
+      for (const n of [21, 22, 23]) life = withSeen(life, townDay(dayAt(n)));
+      const back = how === 'apart' ? dayAt(24) : dayAt(22, 20);
+      life = withEvent(life, how === 'apart' ? { kind: 'mediation', who: 'cafe', at: back, ok: true } : { kind: 'withdrawn', who: 'cafe', at: back });
+      expect(relationsOf(life, dayAt(24, 12)).current?.stage).toBe('married');
+      expect(quarrel(life, dayAt(24, 12)), how).toBeNull();
+      for (const n of [24, 25, 26, 27]) life = withSeen(life, townDay(dayAt(n)));
+      expect(quarrel(life, dayAt(28)), how).toBe('neglect');
+    }
+  });
+});

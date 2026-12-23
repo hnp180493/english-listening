@@ -141,15 +141,24 @@ function sayPart(order: CafeOrder, part: 'first' | 'then', careful: boolean, ski
   return careful ? speak(a.careful, { mode: 'careful', rate: CAREFUL_RATE, voice, browserOnly: true }) : speak(a.connected, { mode: 'connected', voice, browserOnly: true, rate: paceRate(order, skill) });
 }
 
+/** Which sayOrder is the latest: a first line cut short ends its promise too, and its correction must not follow then. */
+let orderRun = 0;
+/** Nothing of an order being said again is heard any more, its correction included. */
+function hushOrder(): void {
+  orderRun += 1;
+  stopSpeaking();
+}
+
 /**
  * Say an order in its customer's voice: the shipped clip when there is one, else the browser voice (never paid).
  * `both`: the correction too, after a beat (a replay once it has been said, and the reveal). `skill`: the pace of the shift.
  */
 async function sayOrder(order: CafeOrder, careful = false, both = true, skill: number | null = null): Promise<void> {
+  const run = ++orderRun;
   await sayPart(order, 'first', careful, skill);
-  if (both && order.then) {
+  if (both && order.then && run === orderRun) {
     await new Promise<void>((r) => window.setTimeout(r, 450));
-    await sayPart(order, 'then', careful, skill);
+    if (run === orderRun) await sayPart(order, 'then', careful, skill);
   }
 }
 
@@ -264,7 +273,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       g.alive = false;
       g.timers.forEach((t) => window.clearTimeout(t));
       g.ptimers.forEach((t) => window.clearTimeout(t));
-      stopSpeaking();
+      hushOrder();
       if (g.staged) onSceneEnd?.({ placeId: 'cafe', celebrate: false });
     };
   }, [onSceneEnd]);
@@ -306,6 +315,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     (o: CafeOrder) => {
       const g = game.current;
       const gen = ++g.sayGen;
+      orderRun += 1;
       g.speaking = true;
       const done = () => {
         if (g.sayGen !== gen || g.order !== o) return;
@@ -410,7 +420,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       if (!s || !o || g.judged) return;
       g.judged = true;
       clearTimers();
-      stopSpeaking();
+      hushOrder();
       const now = Date.now();
       g.clock = holdPatience(g.clock, now);
       const left = patienceLeft(g.clock, now);
@@ -449,7 +459,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     const g = game.current;
     const sh = g.shift;
     if (!sh || !g.judged || g.timers.length > 0) return;
-    stopSpeaking();
+    hushOrder();
     if (shiftOver(sh) || !call(sh)) end(sh);
   }, [call, end]);
   useEffect(() => {
@@ -482,6 +492,11 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     if (g.thenPending) {
       // the customer is still on the correction: wait for it (a replay would cut it short)
       if (!g.thenStarted) sayNow(g.order);
+      return;
+    }
+    // still on their first saying, which this cuts short: said again as the first (the tray and the patience wait for it)
+    if (!g.said) {
+      sayNow(g.order);
       return;
     }
     // once the correction has been said, a replay plays both lines
@@ -686,7 +701,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
             {!verdict && feels && (isUpset(feels) || isGlad(feels)) && <span className="town-cafe-react-vi">{moodSeen(feels, order.placeId)}</span>}
           </div>
           {!verdict && (
-            <button type="button" className="btn btn-sm btn-soft" onClick={again} aria-keyshortcuts="R" title="Nghe lại (R)">
+            <button type="button" className="btn btn-sm btn-soft" onClick={again}>
               <Icon icon={Volume2} size={15} />
               Nghe lại
             </button>
