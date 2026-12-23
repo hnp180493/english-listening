@@ -101,12 +101,19 @@ export function mergeShortChunks(chunks: readonly string[]): string[] {
 
 /**
  * Sound-chunks for "Từng cụm" playback: each segment's speakable (connected) form, else its words, with one-short-
- * word chunks joined to a neighbour (mergeShortChunks).
+ * word chunks joined to a neighbour (mergeShortChunks). A free "&" or "%" is in no segment but in the answer: it is
+ * said with the word writtenWords prints it with ("& me", "50 %"). A token has no space, so a sign with a space
+ * between it and the word is one of these.
  */
 export function chunksOf(decoded: DecodeResult, words: readonly string[]): string[] {
+  const written = writtenWords(decoded);
   const segs = decoded.segments
     .filter((s) => s.written && /[\p{L}\p{N}]/u.test(s.written))
-    .map((s) => segmentSpeech(s))
+    .map((s) => {
+      const before = /^(?:[^\p{L}\p{N}\s]+\s+)+/u.exec(written[s.from] ?? '')?.[0] ?? '';
+      const after = /(?:\s+[^\p{L}\p{N}\s]+)+$/u.exec(written[s.to] ?? '')?.[0] ?? '';
+      return before + segmentSpeech(s) + after;
+    })
     .filter((w) => /[\p{L}\p{N}]/u.test(w));
   return mergeShortChunks(segs.length ? segs : fallbackChunks(words));
 }

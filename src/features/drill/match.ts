@@ -167,11 +167,17 @@ function wordsMatchWithTypo(a: string, b: string): boolean {
   return typos <= 1;
 }
 
-/** The same number of words, one of them with another ending. */
-function hasOtherEnding(a: string, b: string): boolean {
-  const wa = a.split(' ');
-  const wb = b.split(' ');
-  return wa.length === wb.length && wa.some((w, i) => w !== wb[i] && isOtherEnding(w, wb[i]));
+/**
+ * The phrase's own words, each as written or as it sounds (`said`), at least one of them with another ending:
+ * "las nights" for "last night". Only a word that sounds as it is written counts: "ai hat to" for "I had to" and
+ * "pud di don" for "put it on" are typed by ear, not another ending of "had" and "put". With the written phrase as
+ * `said`, every word counts: "needs to" for "need to".
+ */
+function hasOtherEnding(guess: string, written: string, said: string): boolean {
+  const [g, w, s] = [guess, written, said].map((v) => v.split(' '));
+  if (g.length !== w.length || s.length !== w.length) return false;
+  const right = (x: string, i: number) => x === w[i] || x === s[i];
+  return !g.every(right) && g.every((x, i) => right(x, i) || (w[i] === s[i] && isOtherEnding(x, w[i])));
 }
 
 const lettersOnly = (v: string) => v.replace(/[^a-z0-9]/g, '');
@@ -197,8 +203,13 @@ export function isGuessCorrect(guess: string, target: { written: string; spoken:
   // One typo in a real word of the written / expanded form.
   for (const a of g) for (const b of targets) if (wordsMatchWithTypo(a, b)) return true;
 
-  // One word of the phrase with another ending ("turn its off"): the respelling below must not let it in.
-  for (const a of g) for (const b of variants(target.written)) if (hasOtherEnding(a, b)) return false;
+  // One word of the phrase with another ending ("kinda likes"): the respelling below must not let it in.
+  // The respelling is held against the phrase with its contractions kept: "how's it" is "how-zit", not "how is it".
+  const asWritten = normalize(target.written).replace(/'/g, '');
+  for (const a of g) {
+    for (const b of variants(target.written)) if (hasOtherEnding(a, b, b)) return false;
+    for (const s of variants(target.spoken)) if (hasOtherEnding(a, asWritten, s)) return false;
+  }
 
   // One typo against the respelling (not real words, so compare letters only).
   const spokenC = new Set([...variants(target.spoken)].map(lettersOnly).filter(Boolean));

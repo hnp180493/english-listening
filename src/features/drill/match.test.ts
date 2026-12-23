@@ -113,6 +113,33 @@ describe('isGuessCorrect: an ending dropped, added or changed is a word heard wr
   ])('%s is not %s', (written, guess) => {
     expect(isGuessCorrect(guess, chunk(written))).toBe(false);
   });
+  it.each([
+    ["what's going on", 'whats go in on'],
+    ["what's going on", "what's go in on"],
+    ['I had to', 'ai hat to'],
+    ['as far as I know', 'as far a zai know'],
+    ['this year', 'thi cheer'],
+    ["wasn't it", 'wa za nid'],
+    ["what's up", 'what sub'],
+    ['put it on', 'pud di don'],
+    ['what is it', 'whad di zit'],
+    ["how's it going", 'hows zit goh in'],
+  ])('%s typed as it sounds, one letter off (%s), stays right though a piece of it looks like an ending', (written, guess) => {
+    expect(isGuessCorrect(guess, chunk(written))).toBe(true);
+  });
+  // Each of these is one letter from the respelling, so only the rule on endings refuses it.
+  it.each([
+    ['kind of like', 'kinda likes'],
+    ['sort of thing', 'sorta things'],
+    ['last night', 'las nights'],
+    ['first time', 'firs times'],
+    ['pretty good', 'priddy goods'],
+    ["I don't think so", 'ai dohn thinks so'],
+    ['of course', 'av courses'],
+    ['by the way', 'bai tha ways'],
+  ])('%s is not %s: the word that sounds as it is written has another ending', (written, guess) => {
+    expect(isGuessCorrect(guess, chunk(written))).toBe(false);
+  });
   it('for every word of every phrase, unless it is the respelling ("an then", "ged it")', () => {
     const passed: string[] = [];
     for (const c of CHUNKS) {
