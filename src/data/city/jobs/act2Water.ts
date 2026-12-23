@@ -7,7 +7,7 @@
 //   - Odile's call is the notebook (via the radio in Gus's hut); the launch is a real boat (step `boat`, the learner
 //     aboard, from the seafront jetty round to fifteen's water gate: features/town/city/warehouse.ts runBoat);
 //   - the boat noted wrong (berth five, "the kitty"): Odile rings to say the launch is watching the wrong berth;
-//   - the time noted wrong: the talk on the pier is heard from its third line (its start missed);
+//   - the time noted wrong, too early or too late: the talk on the pier is heard from its third line (its start missed);
 //   - who steers noted as Shona herself: Gus takes it the wrong way and one line goes to sorting it out;
 //   - the two on the pier are the Bayline driver and Shona (no new person: Shona's cousin is only talked about), heard
 //     by Gus's hut, where the pier is;
@@ -120,7 +120,7 @@ export const JOB_WATER: JobDoc = {
   ],
   consequences: {
     boat: { name: 'Ghi sai thuyền: canh nhầm bến, Odile phải gọi chỉ', rejoin: 'Bạn ra đúng mũi đất, theo kịp chiếc Kittiwake.' },
-    late: { name: 'Ghi sai giờ: tới cầu tàu muộn, chỉ nghe được nửa sau', rejoin: 'Bạn vẫn nghe được thùng nào, đêm nào.' },
+    late: { name: 'Ghi sai giờ: lỡ đoạn đầu câu chuyện ở cầu tàu', rejoin: 'Bạn vẫn nghe được thùng nào, đêm nào.' },
     cousin: { name: 'Ghi sai người lái', rejoin: 'Người lái là anh họ của Shona; kế hoạch vẫn đúng.' },
     engine: { name: 'Bấm "Đó!" sai lúc: không nhận ra máy thuyền Kittiwake', rejoin: 'Theo chỉ lại; thuyền vẫn trong tầm mắt.' },
     seen: { name: 'Shona thấy có người trên cầu tàu', rejoin: 'Họ thôi nói; bạn đã nghe được điều chính.' },
@@ -143,7 +143,7 @@ export const JOB_WATER: JobDoc = {
     { kind: 'radio', lines: [id('b02'), { line: id('w01'), if: { heard: 'cs-storm-2' } }, id('b04')] },
     { kind: 'boat', from: 'jetty', to: 'w15-water', aboard: true },
     { kind: 'radio', lines: [id('b05'), id('b03')] },
-    // beat 3: the pier by Gus's hut (late: the start is missed)
+    // beat 3: the pier by Gus's hut (the time noted wrong, early or late: the start is missed)
     {
       kind: 'overhear',
       at: 'gus',

@@ -243,8 +243,9 @@ Như Hồi I: mỗi phi vụ bốn nhịp; mỗi chi tiết ghi sai có MỘT h�
 | Ngày họp hội đồng ★ | the thirteenth | the thirtieth; the third | như trên, "-teen / -ty"; "third" là chỉ nghe được âm đầu |
 
   Đi cùng Max: cuộc gọi được ghi, nghe lại ở chỗ ẩn, tua được (mỗi lần tua đều đếm). Đi cùng Gus: có thêm đoạn né tuần tra.
-- **(d) Hệ quả:** sai giá sàn → Claire tính sai số tiền cần góp, phải gọi Mr Ashby hỏi lại (lộ ý); sai ngày → bà Delaney lên
-  lịch kiểm tra muộn, phải dời sớm hơn (Kho 15 bớt một nhịp chuẩn bị). Nhập lại: biết con số và ngày.
+- **(d) Hệ quả:** ghi giá sàn là mười bốn nghìn → Claire đã phải gọi Mr Ashby hỏi lại (lộ ý); ghi ngày họp (nay là ngày ba
+  mươi, xem "Sửa 2026-12-10") là mười ba → bà Delaney phải dời lịch kiểm tra. Ghi sai kiểu khác thì không ai gọi: màn xem
+  lại không kể cuộc gọi nào, chỉ nói lại con số đúng. Nhập lại: biết con số và ngày.
 - Người nói: Jun, Kemp, Mr Ashby (mới), Max [TT] (nếu đi), Gus (nếu đi), cảnh sát (bộ đàm), người chơi. Khoảng 60 câu.
   **Người thị trấn: Max 5 câu nếu đi cùng (0 nếu không).**
 
@@ -314,8 +315,8 @@ trên Quay Street), hoặc **Gus** (nghe kênh đêm của Bayline từ chòi, n
 - **(b)** Ra Pier Road lúc đêm; xe tuần tra; thời tiết.
 - **(c) Nghe lén** hai người ở cầu tàu (tay tài xế Bayline và người lái thuyền): theo khoảng cách, mưa át. Họ nói khi nào
   chuyển "the M boxes".
-- **(d) Hệ quả:** sai thuyền → canh nhầm bến, Odile gọi chỉ; sai giờ → tới muộn, chỉ nghe được nửa sau; sai người lái → Gus
-  hiểu nhầm, mất một câu giải thích. Nhập lại: biết băng sẽ ra bằng đường nước đêm trước khi hội đồng họp.
+- **(d) Hệ quả:** sai thuyền → canh nhầm bến, Odile gọi chỉ; sai giờ (sớm hay muộn) → lỡ đoạn đầu câu chuyện ở cầu tàu;
+  sai người lái → Gus hiểu nhầm, mất một câu giải thích. Nhập lại: biết băng sẽ ra bằng đường nước đêm trước khi hội đồng họp.
 - Người nói: Gus, Odile hoặc Theo, tay tài xế Bayline, người lái thuyền (mới? xem mục 8), người chơi. Khoảng 55 câu.
   **Người thị trấn: 0.**
 

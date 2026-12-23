@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { decode, speakableFor } from '../../../core/decoder';
 import { LONE_APOSTROPHE, SAPI_MISREAD } from '../../../core/decoder/sapiMisread';
 import { cityPerson } from '../../../core/town/cityPeople';
-import { fillLine, noteAnswer, timeSide, timeWords } from '../../../core/town/job';
+import { fillLine, noteAnswer, noteOptions, timeSide, timeWords } from '../../../core/town/job';
 import { evalCond, saidNow, wellFormed, type CondState, type JobDoc, type Step } from '../../../core/town/jobDoc';
 import { judgeTyped } from '../../../core/town/typing';
 import { SCENE_VOICES } from '../../../core/town/sceneTypes';
@@ -277,6 +277,30 @@ describe('job-crossed: the last call answers what was noted, whichever notebook 
     expect(lastCall(null, { floor: '4' })).toEqual(['d04']);
     expect(lastCall(null, { floor: '4', date: '3' })).toEqual([]);
     expect(lastCall('phone', { 'floor-t': '4', 'date-t': '3' })).toEqual([]);
+  });
+  it.each([
+    ['floor', '4', /bốn mươi nghìn/],
+    ['date', '3', /ngày ba mươi/],
+  ])('%s: the debrief tells no call that whoever noted %s never heard, only the right one', (key, pick, right) => {
+    // (the other entry noted right: the only line left is about that one)
+    expect(lastCall(null, { [key]: pick })).toHaveLength(1);
+    const { name, rejoin } = doc.consequences[key];
+    expect(`${name} ${rejoin}`).not.toMatch(/claire|ashby|delaney|gọi|dời|xếp lịch/i);
+    expect(rejoin).toMatch(right);
+  });
+});
+
+describe('job-water: a time noted wrong, early or late, misses the start of the talk on the pier', () => {
+  const doc = CITY_JOBS.find((j) => j.id === 'job-water')!;
+  const MINUTE = 22 * 60 + 30;
+  it('the debrief says that and not that the learner came late', () => {
+    const e = entriesOf(doc).find((x) => x.key === 'time')!;
+    const wrong = noteOptions(e, MINUTE, 0, doc.clock).map((o) => timeSide(Number(o.value), MINUTE)).filter((side) => side !== 'right');
+    expect(wrong).toEqual(['early', 'early']);
+    const pier = doc.steps.find((s) => s.kind === 'overhear')!;
+    for (const side of wrong) expect(evalCond(pier.kind === 'overhear' ? pier.from?.if : undefined, { note: () => ({ value: '', right: false, early: side === 'early', late: side === 'late' }), flags: new Set(), hits: new Set() })).toBe(true);
+    const { name, rejoin } = doc.consequences[doc.facts.find((f) => f.id === 'time')!.consequence];
+    expect(`${name} ${rejoin}`).not.toMatch(/muộn|trễ|sớm/);
   });
 });
 

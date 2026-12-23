@@ -346,6 +346,22 @@ export default function CityPage() {
     stage.current?.focus();
   }, [today.weekday, scenes]);
 
+  // a job under way (set where useCityJob runs, below): a ref, as a walk that ARRIVES reads it, and a job may have
+  // started or ended on the way. `sentTo`: the last place it sent the learner to; `elsewhere`: it now sends them to a
+  // spot of its own (a tile, no place); `asks`: it has them ask who is near
+  const jobOn = useRef<{ sentTo: string | null; elsewhere: boolean; asks: boolean } | null>(null);
+  /**
+   * Asked before a person's scene, an outing or a get-together opens: over a job the two would cut each other's lines
+   * short (true = refused). The strip's words for a click on somebody (../jobs/useCityJob.tsx talk), but none to whoever
+   * went to `id` because the job sent them there.
+   */
+  const jobHolds = useCallback((id?: string): boolean => {
+    const on = jobOn.current;
+    if (!on) return false;
+    if (!id || on.elsewhere || (on.sentTo !== id && !on.asks)) setToast(tr('Đang dở phi vụ: làm cho xong đã, hoặc bấm "Bỏ phi vụ".'));
+    return true;
+  }, []);
+
   const startScene = useCallback(
     (id: string) => {
       if (sheet) return;
@@ -364,6 +380,8 @@ export default function CityPage() {
         if (!staged) setArrived(key);
         return;
       }
+      // (after the hospital: a visit owed waits for no job)
+      if (jobHolds(id)) return;
       // a place shut by the game's clock (data/city/hours.ts): nobody is about; say when it opens
       const opens = ADMIN ? null : opensAt(id, skyNow().hour);
       if (opens !== null) {
@@ -392,7 +410,7 @@ export default function CityPage() {
       const staged = stage.current?.talkAt(id as PlaceId, cityPerson(id) ? { kind: 'outside', at: id as PlaceId } : { kind: 'here' }, {}, inPlace);
       if (!staged) setArrived(key);
     },
-    [sheet, here, scenes],
+    [sheet, here, scenes, jobHolds],
   );
   // "Tới nghe" (Hôm nay), the arrow of Người quen: the sheet closes first (startScene does nothing under one), then the
   // walk and the scene; no walk to be had (the no-3D list) = the scene at once
@@ -442,7 +460,7 @@ export default function CityPage() {
   }, [progress, today.day]);
   const startOuting = useCallback(
     (host: string, scene: CityScene) => {
-      if (sheet || !partner) return;
+      if (sheet || !partner || jobHolds()) return;
       const key = ++keys.current;
       setWelcome(false);
       setSheet({ kind: 'scene', key, at: host, scene, again: false, outing: true });
@@ -453,7 +471,7 @@ export default function CityPage() {
       const staged = stage.current?.talkAt(host as PlaceId, { kind: 'outside', at: host as PlaceId }, {}, inPlace);
       if (!staged) setArrived(key);
     },
-    [sheet, partner],
+    [sheet, partner, jobHolds],
   );
 
   const loveGroup = useRef(false);
@@ -553,6 +571,7 @@ export default function CityPage() {
   const eventsToday = useMemo(() => cityEventsOn(CITY_EVENTS, today.weekday, new Date(now).getMonth() + 1).map((event) => ({ event, done: eventToday(event, today.day, heardToday).done })), [today.weekday, today.day, now, heardToday]);
   const openEvent = useCallback(
     (event: CityEvent) => {
+      if (jobHolds()) return;
       const key = ++keys.current;
       setWelcome(false);
       setSheet({ kind: 'event', key, event });
@@ -564,7 +583,7 @@ export default function CityPage() {
       };
       if (!stage.current?.talkAt(host, { kind: 'outside', at: host }, {}, inPlace)) setArrived(key);
     },
-    [today.day],
+    [today.day, jobHolds],
   );
   // a shift at somebody's place, once they have been met
   const shiftAt = useCallback((id: string) => (ADMIN || Object.hasOwn(city.heard, `ct-${id}-1`) ? (CITY_SHIFTS.find((s) => s.at === id) ?? null) : null), [city]);
@@ -688,6 +707,9 @@ export default function CityPage() {
     playerGender: life.profile?.gender === 'female' ? 'female' : 'male',
     onReward,
   });
+  const jobTo = job.active ? job.quests[0]?.target : null;
+  // (the place is kept over a step that names none: the pier talk of job-water is heard at Gus's, after the jetty)
+  jobOn.current = job.active ? { sentTo: jobTo?.kind === 'place' ? jobTo.id : (jobOn.current?.sentTo ?? null), elsewhere: jobTo?.kind === 'tile', asks: !!job.prompt } : null;
   // (a job's own panel holds the learner too; while a job drives them, only the offences and the police wait: a crash on
   // the way still brings the ambulance)
   useStreetsLayer(stage, ready, flat, (!!sheet && !radioOnTheMove) || !!map || !!streetStop || (job.sheet && !job.carried), made, job.carried);

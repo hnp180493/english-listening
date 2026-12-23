@@ -4607,9 +4607,14 @@ Bayline's people on the job strip at their seconds (never on the scanner pill, a
 **A job at the wheel** (2026-12-23). In a job's `ride` step the vehicle drives itself: a red light or a bump on that way
 is no offence and the police wait (`StreetsWorld.driven`), but a crash hurts all the same (owner, 2026-12-12). There is no
 getting off by hand meanwhile; put off it by a crash, a wreck, the ambulance or the map, the learner is sent on from where
-they stand (`jobs/carry.ts`), and the strip has "Bỏ phi vụ" (the car then stands where it is: `stopWalk`). The police also wait behind a job's own panels (notebook,
-password, phone). A job's appointment, its grace, the passenger's patience and a missed call's deadline are kept in REAL
-minutes (`core/town/job.ts inGameMinutes`): a shorter game day did not make them shorter.
+they stand (`jobs/carry.ts`), and the strip has "Bỏ phi vụ" (the car then stands where it is: `stopWalk`). A person's
+scene, a chapter, an outing or a get-together does not open over a job under way (`CityPage.tsx jobHolds`, asked as the
+walk arrives: the arrow in Bạn bè, "Tới nghe", a pin on the map, a quest card); a visit owed to the hospital does. NOT
+asked, so these still open over one: Hẹn hò (Chơi → Hẹn hò: a date moves the learner and speaks), the benches and radios
+(`openThing`), and the panels of work (a shift, the taxi, the dispatch office, the assets, the hideout). The police also
+wait behind a job's own panels (notebook, password, phone). A job's appointment, its grace, the passenger's patience and
+a missed call's deadline are kept in REAL minutes (`core/town/job.ts inGameMinutes`): a shorter game day did not make
+them shorter.
 
 **Engine hooks** (a few lines): `engine3d.addExtra` (something driven each frame: `three/scene/stageExtra.ts`), the
 stage handle's `addExtra`, `rideLook()` (the vehicle ridden and its colour), `TownSim.extraBodies`.

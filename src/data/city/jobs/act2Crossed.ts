@@ -13,8 +13,9 @@
 //     heard back at the hideout (Jun's stall when the learner has none: notebook `via: 'tape'`), as often as wanted;
 //   - Mei's chain first (`past: 'job-second'`): Jun knows what to listen for (Kemp "keeps every word"), one line more;
 //     the last of the four chains (`count` of the other three b-jobs done is three): Shona has been round Jun's van;
-//   - the floor wrong: Claire has to ring Mr Ashby to ask (it shows their hand); the date wrong: Mrs Delaney books her
-//     inspection late and moves it. Kept as `hit:floor` / `hit:date` for "Kho 15".
+//   - the floor noted as fourteen thousand: Claire has had to ring Mr Ashby to ask; the day as the thirteenth: Mrs
+//     Delaney has to move her inspection. Another wrong figure gets no call, so the debrief tells of none and gives the
+//     right one. Kept as `hit:floor` / `hit:date` for "Kho 15".
 // Max is of the town ('phone'): his five lines are clips (connected only), the browser voice until the owner makes them.
 
 import { CREW_CUT } from '../../../core/town/crew';
@@ -143,8 +144,8 @@ export const JOB_CROSSED: JobDoc = {
     early: { name: 'Ghi giờ sớm: ngồi chờ lâu trong xe, dễ bị để ý', rejoin: 'Cuộc gọi tới đúng giờ; bạn vẫn ở đó.' },
     where: { name: 'Ngồi nhầm chỗ: Jun phải gọi chỉ lại', rejoin: 'Bạn tới sau kho, kịp cuộc gọi.' },
     seen: { name: 'Xe gác của Bayline để ý chiếc xe đỗ', rejoin: 'Họ đi tiếp; bạn ngồi im hơn.' },
-    floor: { name: 'Ghi sai giá sàn: Claire phải gọi ông Ashby hỏi lại, lộ ý', rejoin: 'Claire có đúng con số, muộn một ngày.' },
-    date: { name: 'Ghi sai ngày họp: bà Delaney xếp lịch nhầm ngày rồi phải dời', rejoin: 'Buổi kiểm tra vẫn kịp trước ngày họp.' },
+    floor: { name: 'Ghi sai giá sàn', rejoin: 'Giá sàn là bốn mươi nghìn.' },
+    date: { name: 'Ghi sai ngày họp', rejoin: 'Hội đồng họp ngày ba mươi.' },
   },
   crew: {
     roles: [
