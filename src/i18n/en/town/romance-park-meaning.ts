@@ -76,6 +76,7 @@ const romanceParkMeaning: Record<string, string> = {
   'Anh còn nhớ chiếc ghế này không?': 'Do you recall this seat?',
   'Chỗ em ngồi buồn thiu hôm nào.': 'Where you sat looking so glum that day.',
   'Thế mà giờ nhìn em xem. Nhìn hai đứa mình xem.': 'And now look at you. Look at the two of us.',
+  'Hoa ly': 'Lilies',
 };
 
 export default romanceParkMeaning;

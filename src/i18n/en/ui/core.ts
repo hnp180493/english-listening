@@ -96,6 +96,7 @@ const core: Record<string, string> = {
   'Từ đầu đến nay': 'Since the start',
   'Từ {}': 'Since {0}',
   'Chưa có dữ liệu. Hãy ghi giờ nghe hoặc luyện một bài để báo cáo bắt đầu có số liệu.': 'No data yet. Log some listening time or do an exercise, and the report will start to show numbers.',
+  'Bạn không luyện bài nào trong kỳ này. Chọn kỳ dài hơn để xem số liệu trước đó.': 'You did no practice in this period. Pick a longer one to see your earlier numbers.',
   'Chưa có giờ nghe trong kỳ này. Ghi giờ nghe ở trang Nhật ký nghe để thấy biểu đồ.': 'No listening in this period yet. Log listening time on the Listening log page to see the chart.',
   'Giờ nghe theo {}, {}: ': 'Listening time ({0}), {1}: ',
   '. Mục tiêu {} phút mỗi ngày.': '. Goal: {0} min a day.',

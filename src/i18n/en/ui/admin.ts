@@ -446,6 +446,11 @@ const admin: Record<string, string> = {
   'dài bất thường': 'unusually long',
   'Clip hỏng': 'Bad clip',
   'Không tải được clip này.': 'This clip could not be loaded.',
+  'Ghen': 'Jealousy',
+  'Tim': 'Hearts',
+  '{} tim, {}': '{0} {0|heart|hearts}, {1}',
+  'Hai nam': 'Two men',
+  'Phi 4,4': 'Gallop 4.4',
 };
 
 export default admin;

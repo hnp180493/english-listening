@@ -1550,6 +1550,9 @@ const seasons: Record<string, string> = {
   'Anh sợ bị cảnh sát hỏi tội': 'He is afraid the police will question him',
   'Anh mệt sau một đêm lái xe': 'He is worn out after a night of driving',
   'Gus gợi ý chỗ cho giấc mơ của anh': 'Gus suggests a home for his dream',
+  'Anh Tom': 'Tom',
+  'Anh Hal': 'Hal',
+  'Anh Rico': 'Rico',
 };
 
 export default seasons;

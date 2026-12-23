@@ -186,6 +186,7 @@ const dataGame: Record<string, string> = {
   'Tháp đồng hồ': 'Clock tower',
   'Hiểu 150 câu ngay lần nghe đầu.': 'Understand 150 lines on the first listen.',
   'Người giữ nhịp': 'Timekeeper',
+  'Tai nhanh': 'Quick ear',
 };
 
 export default dataGame;

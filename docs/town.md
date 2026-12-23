@@ -2040,7 +2040,8 @@ whatever the schedule says.
   the lower half of "New: Deliveries for Emma" and hid its buttons. The rules now: a card at the bottom (Leo's welcome,
   a tour card, how a delivery ended: TownPage `bottomCard`) makes the ride's buttons, the vehicle's radio and a keeper's
   shout wait; on a stage ≤ 720 px the ride row stands level with the minimap above the main button (two lines of a
-  phone's main button fit under it), never wider than the room beside the minimap: a long label ends in "…" and the
+  phone's main button fit under it; a job's strip in Westbay stands above the main button and the ride row waits, or,
+  with no main button, above the ride row, a vehicle in reach or not: `skin.css`, 2026-12-23, not seen), never wider than the room beside the minimap: a long label ends in "…" and the
   pair "Lấy luôn" / "Thuê" wraps upward. At the top, the quest followed and the order carried share one column
   (`.town-topleft`: the chip under the quest; it sat on the quest card before), the passing toast sits above both (on
   a phone it was drawn under the quest card) and waits while a celebration's card is up. Seen at 375 × 812 (EN light,
@@ -4913,7 +4914,7 @@ guess until somebody plays it.
      hideout's rest of the hour (real time: the jump back could otherwise lock it for hours). Tested.
    - Admin: `debugSky(hour, sky, wet)` still holds any hour for a picture, on top of all this.
    - **Talks and being away** (`gameClock.ts holdGameClock / releaseGameClock`): away from the town (or with the app
-     shut) the game's time stands still; while a conversation or an episode is open it runs at HALF speed (`TALK_HELD`;
+     shut, or the machine asleep: no beat for `SEEN_GAP_MS`) the game's time stands still; while a conversation or an episode is open it runs at HALF speed (`TALK_HELD`;
      owner 2026-12-14: "lúc nghe thì thời gian trôi chậm lại một nửa"; it stood still from 2026-12-13). Tested in
      `gameClockHold.test.ts`. A sleep's moved clock lasts as much longer as the clock stood still since (`Shift.held`,
      read with `liveShift`), so leaving the town does not undo it. Two tabs share one hold: each save counts up to its

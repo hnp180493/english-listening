@@ -218,6 +218,7 @@ const romanceMaxDrama: Record<string, string> = {
   'Chườm đá đi. ...Em vẫn còn giận.': 'Ice it. ...I\'m still angry.',
   'Ba ngày. Chấm dứt với {other}, hoặc chấm dứt với em.': 'Three days. End it with {other}, or end it with me.',
   'Khi nào nhìn mặt anh được em sẽ gọi.': 'I\'ll call when I can look at you.',
+  'Ngay.': 'Right away.',
 };
 
 export default romanceMaxDrama;

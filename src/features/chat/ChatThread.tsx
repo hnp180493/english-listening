@@ -251,7 +251,8 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   };
 
   const clear = () => {
-    if (!msgs.length) return;
+    // (a first message that failed: nothing is stored yet, it only leaves the screen)
+    if (!msgs.length) return setPending((p) => (p?.error ? null : p));
     if (!window.confirm(tl`Xóa đoạn chat này? Những gì ${name} nhớ về bạn, lỗi viết đã ghi và câu đã lưu để luyện vẫn giữ.`)) return;
     clearChat(who);
     // (a message that failed is part of what is cleared; one on its way still lands: core/chat/turns)
@@ -287,7 +288,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
         >
           <Icon icon={BookHeart} size={16} />
         </button>
-        {msgs.length > 0 && (
+        {(msgs.length > 0 || !!pending?.error) && (
           <button type="button" className="btn btn-ghost btn-sm btn-icon chat-head-clear" onClick={clear} aria-label="Xóa đoạn chat" title="Xóa đoạn chat">
             <Icon icon={Trash2} size={16} />
           </button>

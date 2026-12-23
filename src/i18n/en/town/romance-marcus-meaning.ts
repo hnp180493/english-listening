@@ -636,6 +636,7 @@ const romanceMarcusMeaning: Record<string, string> = {
   'Hai mươi hai bước qua góc phố. Hai mươi hai! Anh đang gọi từ sát mép biển đây.': 'Twenty-two steps past the corner. Twenty-two! I\'m calling from right beside the sea.',
   'Đừng ngã xuống nước. Em sẽ nhớ giọng anh.': 'Don\'t fall in. I\'d miss your voice.',
   'Giọng nào? Giọng to hay giọng nhỏ?': 'Which one? The big one or the small one?',
+  'Ra ga': 'To the train station',
 };
 
 export default romanceMarcusMeaning;

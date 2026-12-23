@@ -189,6 +189,7 @@ const romanceCinemaMeaning: Record<string, string> = {
   'Không nói gì, tua lại đúng cảnh cuối, xem thêm một lần.': 'Say nothing, rewind to the last shot, and watch it once more.',
   'Đoạn đó. Anh tua thẳng tới nó.': 'That moment. You rewound right to it.',
   'Zoe nói lại, chậm hơn. Bạn nói gì?': 'Zoe says it again, more slowly. What do you say?',
+  'Sao?': 'What do you say?',
 };
 
 export default romanceCinemaMeaning;

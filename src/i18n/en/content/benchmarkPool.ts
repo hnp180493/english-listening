@@ -153,6 +153,7 @@ const benchmarkPool: Record<string, string> = {
   'Vì đã hẹn ở đó từ đầu': 'Because they planned to meet there all along',
   'Vì không ai mở cửa': 'Because nobody opened the door',
   'Bấm chuông ba lần (\'I\'ve buzzed three times\') mà \'nobody\'s answering\': không vào được nên sang quán cà phê ở góc đường chờ.': 'The caller \'buzzed three times\' but \'nobody\'s answering\': they couldn\'t get in, so they\'re waiting at the cafe on the corner.',
+  'Trong xe': 'In the car',
 };
 
 export default benchmarkPool;

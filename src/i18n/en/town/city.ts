@@ -3456,6 +3456,17 @@ const city: Record<string, string> = {
   'Nói bạn muốn Jun làm gì': 'Say what you want Jun to do',
   'Nói tự do': 'Talk freely',
   'Có tin nhắn mới': 'New messages',
+  'Kho 15': 'Warehouse 15',
+  'Kho 50': 'Warehouse 50',
+  'Kho 14': 'Warehouse 14',
+  'Khoa 11': 'Ward 11',
+  'Khoa 6': 'Ward 6',
+  'Khoa 8': 'Ward 8',
+  'Khoa 18': 'Ward 18',
+  'Khoa 80': 'Ward 80',
+  'Ghi sai khoa': 'Wrote down the wrong ward',
+  'Giao ca': 'Shift handover',
+  'Hoa': 'Flower',
 };
 
 export default city;

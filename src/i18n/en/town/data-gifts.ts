@@ -22,6 +22,7 @@ const dataGifts: Record<string, string> = {
   'Mì cay': 'Spicy noodles',
   'Bó hoa tỏ tình': 'Bouquet',
   'Nhẫn cầu hôn': 'Engagement ring',
+  'Tai nghe': 'Headphones',
 };
 
 export default dataGifts;

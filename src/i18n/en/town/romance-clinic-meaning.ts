@@ -253,6 +253,7 @@ const romanceClinicMeaning: Record<string, string> = {
   'Còn cháu nữa, chàng trai. Cấm mách lẻo.': 'As for you, my boy, keep your mouth shut this time.',
   'Sáng nay em tự đi gặp bà Walsh rồi. Bà biết từ đầu tới cuối. Em khóc, mà em vẫn là bác sĩ.': 'I went to the orchard by myself today. It was never a secret to her. There were tears, and my job is still mine.',
   'Chuyện chìa khóa, anh đã không hỏi. Em để ý đấy. Giờ hỏi em câu kia đi.': 'You let Grace\'s excuse go, and it meant something to me. There\'s another question I\'m waiting for.',
+  'Xe ngay kia.': 'The bus is just over there.',
 };
 
 export default romanceClinicMeaning;

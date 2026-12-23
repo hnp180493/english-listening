@@ -116,6 +116,7 @@ const arcSchoolMeaning: Record<string, string> = {
   'Chào em. Hôm nay đã học đủ mười phút chưa?': 'Hello. Have you done your ten minutes of study today?',
   'Thứ Năm gặp ở câu lạc bộ nhé? Thầy mang bánh mì.': 'See you at the club on Thursday? I\'ll bring the bread.',
   'Sao? Đừng nể thầy. Chương một có hay không?': 'So? Don\'t be gentle with me. Was the first chapter any good?',
+  'Tham gia ngay': 'Join right away',
 };
 
 export default arcSchoolMeaning;
