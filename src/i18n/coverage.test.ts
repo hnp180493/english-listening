@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allTranslatable, isVietnamese, jsxText, missingByArea, readAllDictionaries, slotsUsed, visibleBundles, type FoundString } from '../../scripts/i18n-scan.mjs';
+import { allTranslatable, isVietnamese, jsxText, missingByArea, readAllDictionaries, slotsUsed, visibleBundles, visibleEntries, type FoundString } from '../../scripts/i18n-scan.mjs';
 
 // Scans every source file for Vietnamese strings and checks them against the English dictionaries (docs/i18n.md).
 // A new Vietnamese string in the code needs an entry (node scripts/i18n-scan.mjs --todo <area> …).
@@ -39,6 +39,13 @@ describe('English coverage', () => {
   it('every Vietnamese string has an English entry: the interface, the explanations and the meanings of the English lines (docs/i18n.md §4)', () => {
     const gaps = [...missing].flatMap(([, list]) => list.filter((s) => s.kind !== 'untagged'));
     expect(`${gaps.length} missing\n${show(gaps)}`).toBe('0 missing\n');
+  });
+
+  it('the graphics texts Cài đặt shares with the town have English without the town dictionary', () => {
+    const ui = visibleEntries(dicts, 'ui');
+    const shared = all.filter((s) => s.file === 'src/features/town/graphicsUi.tsx');
+    expect(shared.length).toBeGreaterThan(5);
+    expect(show(shared.filter((s) => !ui.has(s.key)))).toBe('');
   });
 
   it('every Vietnamese template with values is tagged with tl (run: node scripts/i18n-scan.mjs --tag)', () => {

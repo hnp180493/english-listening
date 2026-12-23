@@ -317,6 +317,7 @@ const rules: Record<string, string> = {
   'Tháp truyền hình và hai hòn đảo': 'TV tower and two islands',
   'Cầu vượt vịnh và tua-bin gió': 'Bay bridge and wind turbines',
   'Tháp Mũi Kim': 'The Needle tower',
+  'Thanh tra Hale': 'Inspector Hale',
 };
 
 export default rules;

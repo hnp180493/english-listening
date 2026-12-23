@@ -250,7 +250,16 @@ export default function VoicePreview() {
                           {' · '}
                           <span className={st === 'none' ? 'adm-noclip' : undefined}>{st === 'gemini' ? 'Gemini' : st === 'kokoro' ? 'Kokoro' : 'chưa có clip'}</span>
                         </span>
-                        <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label="Nghe" onClick={() => void say(c)}>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm btn-icon"
+                          aria-label="Nghe"
+                          onClick={() => {
+                            // (a run of "Nghe hết" ends here: it would go on over this line)
+                            stop();
+                            void say(c);
+                          }}
+                        >
                           <Icon icon={Volume2} size={15} />
                         </button>
                       </div>

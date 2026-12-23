@@ -21,6 +21,7 @@ import type { PlaceId } from '../../../data/townWorld';
 import { dictationAudio, safeDecode } from '../../dictation/decodeCache';
 import { Coin, Portrait, SoundBars } from '../art';
 import { playSfx } from '../sfx';
+import { ignoredKeyTarget } from '../talkKeys';
 import type { ActivityPanelProps } from './types';
 import './cases.css';
 
@@ -68,6 +69,7 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
     async (i: number, t: Testimony) => {
       const mine = ++token.current;
       stopSpeaking();
+      setReplaying(null);
       if (speaking === i) {
         setSpeaking(null);
         return;
@@ -106,12 +108,29 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
     [at, chapter, result, wrong, plays, sound, onReward],
   );
 
+  // the number shown on an answer picks it, once the question is there (all three heard)
+  const heardAll = plays.every((n) => n > 0);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!heardAll || !chapter || result) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || ignoredKeyTarget(e.target, boxRef.current)) return;
+      const i = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
+      if (i < 0 || i >= chapter.options.length || wrong.includes(i)) return;
+      e.preventDefault();
+      pick(i);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [heardAll, chapter, result, wrong, pick]);
+
   /** Hear a solved earlier chapter again, every witness's lines in order (a second press stops it). Nothing is scored. */
   const replayChapter = useCallback(
     async (k: number) => {
       if (at.kind === 'finished') return;
       const mine = ++token.current;
       stopSpeaking();
+      setSpeaking(null);
       if (replaying === k) {
         setReplaying(null);
         return;
@@ -234,10 +253,9 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
   }
 
   // ── listening and answering ──
-  const heardAll = plays.every((n) => n > 0);
   const hinted = wrong.length > 0 ? nameOf(chapter.testimonies[chapter.hint].placeId) : '';
   return (
-    <div className="town-case">
+    <div className="town-case" ref={boxRef}>
       {head}
       <p className="town-ep-scene">{chapter.scene}</p>
       <ul className="town-case-witnesses" aria-label="Nhân chứng">
@@ -263,7 +281,7 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
           {hinted && <p className="town-note">Chưa đúng. Nghe lại lời của {hinted}.</p>}
           <div className="town-reply-list">
             {chapter.options.map((o, i) => (
-              <button key={i} type="button" className={'town-reply' + (wrong.includes(i) ? ' is-wrong' : '')} onClick={() => pick(i)} disabled={wrong.includes(i)}>
+              <button key={i} type="button" className={'town-reply' + (wrong.includes(i) ? ' is-wrong' : '')} onClick={() => pick(i)} disabled={wrong.includes(i)} aria-keyshortcuts={String(i + 1)}>
                 <span className="town-reply-key" aria-hidden="true">
                   {i + 1}
                 </span>

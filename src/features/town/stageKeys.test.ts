@@ -1,8 +1,8 @@
 // The keys the panels and the stage take (owner, 2026-11-29): Enter goes on after an answer wherever the keyboard is
 // (talkKeys.ts), and walking works whenever no sheet is open and the keyboard is not in a field (stageKeys.ts).
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BLOCKING, SIDE_PANEL, stageTakesKey, type StageKey } from './stageKeys';
-import { enterGoesOnFor } from './talkKeys';
+import { enterGoesOnFor, ignoredKeyTarget } from './talkKeys';
 
 describe('Enter after an answer (talkKeys enterGoesOnFor)', () => {
   it('goes on from a listen button that kept the focus, the page, a link; not from a field being typed in', () => {
@@ -13,6 +13,32 @@ describe('Enter after an answer (talkKeys enterGoesOnFor)', () => {
     expect(enterGoesOnFor({ tag: 'TEXTAREA', editable: false, inPopover: false })).toBe(false);
     expect(enterGoesOnFor({ tag: 'DIV', editable: true, inPopover: false })).toBe(false);
     expect(enterGoesOnFor({ tag: 'BUTTON', editable: false, inPopover: true })).toBe(false);
+  });
+});
+
+describe('a key that is not the panel’s (talkKeys ignoredKeyTarget)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('is one in a dialog, except the sheet the panel itself sits in', () => {
+    class El {
+      tagName = 'BUTTON';
+      isContentEditable = false;
+      over: Record<string, unknown>;
+      constructor(over: Record<string, unknown>) {
+        this.over = over;
+      }
+      closest(sel: string) {
+        return this.over[sel] ?? null;
+      }
+    }
+    vi.stubGlobal('HTMLElement', El);
+    const panel = {} as Element;
+    const sheet = { contains: (x: unknown) => x === panel };
+    const inSheet = new El({ '[role="dialog"]': sheet }) as unknown as EventTarget;
+    const inMap = new El({ '[role="dialog"]': { contains: () => false } }) as unknown as EventTarget;
+    const inPopover = new El({ '[data-popover]': {}, '[role="dialog"]': sheet }) as unknown as EventTarget;
+    expect([inSheet, inMap, inPopover].map((t) => ignoredKeyTarget(t))).toEqual([true, true, true]);
+    expect([inSheet, inMap, inPopover].map((t) => ignoredKeyTarget(t, panel))).toEqual([false, true, true]);
+    expect(ignoredKeyTarget(new El({}) as unknown as EventTarget, panel)).toBe(false);
   });
 });
 

@@ -176,6 +176,7 @@ const people: Record<string, string> = {
   '{} cất món quà đi mà không nhìn bạn. Quà không thay được lời xin lỗi.': '{0} puts the present away without looking at you. A present is no apology.',
   'Làm lành với {} trước': 'Make up with {0} first',
   '{} cần thời gian, mai gặp lại': '{0} needs some time, meet again tomorrow',
+  'Ghi xong': 'Done',
 };
 
 export default people;

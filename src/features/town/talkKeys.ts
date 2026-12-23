@@ -3,13 +3,15 @@
 /** The camera needs a moment to reach the resident before they speak. */
 export const SPEAK_DELAY_MS = 700;
 
-/** A key pressed in a field, a popover or a dialog is not the panel's. */
-export function ignoredKeyTarget(t: EventTarget | null): boolean {
+/** A key pressed in a field, a popover or a dialog is not the panel's; `own`: a panel that sits in a dialog itself (an activity's sheet). */
+export function ignoredKeyTarget(t: EventTarget | null, own: Element | null = null): boolean {
   if (!(t instanceof HTMLElement)) return false;
   if (t.isContentEditable) return true;
   const tag = t.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  return !!t.closest('[data-popover], [role="dialog"]');
+  if (t.closest('[data-popover]')) return true;
+  const dialog = t.closest('[role="dialog"]');
+  return !!dialog && !(own && dialog.contains(own));
 }
 
 /** What Enter needs to know of where the keyboard is (a field being typed in, a popover). */

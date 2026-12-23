@@ -59,6 +59,7 @@ const listening: Record<string, string> = {
   'Mở link: {}': 'Open link: {0}',
   'Link chưa đúng. Dán cả đường link, ví dụ https://www.youtube.com/watch?v=…': 'That link doesn\'t look right. Paste the full link, e.g. https://www.youtube.com/watch?v=…',
   'Khoảng 2 tuần một lần, làm bài kiểm tra định kỳ (khoảng 12 phút) để xem tai nghe của bạn tiến bộ ra sao.': 'About every 2 weeks, take the checkup (about 12 minutes) to see how your listening is progressing.',
+  'Video trong app': 'Videos in the app',
 };
 
 export default listening;
