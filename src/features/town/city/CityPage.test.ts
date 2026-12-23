@@ -130,7 +130,7 @@ function open() {
     scene: () => (draw().find((e) => 'scene' in e.props && 'again' in e.props)?.props.scene as { id: string } | undefined)?.id ?? null,
     event: () => (drawn('event', 'onSpeaking')?.event as { id?: string } | undefined)?.id ?? null,
     /** Picks something in the "Chơi" menu. */
-    play: (id: string) => (drawn('children', 'hotkey') as unknown as { children: (close: () => void) => El }).children(() => undefined).props.onPick(id as never),
+    play: (id: string) => ((drawn('children', 'hotkey') as unknown as { children: (close: () => void) => El }).children(() => undefined).props.onPick as (id: string) => void)(id),
     /** The title of the side sheet that is open. */
     sheet: () => (draw().find((e) => typeof e.type === 'function' && 'title' in e.props && 'onClose' in e.props)?.props.title as string | undefined) ?? null,
     toast: () => (draw().find((e) => 'text' in e.props && 'onDone' in e.props)?.props.text as string | undefined) ?? null,

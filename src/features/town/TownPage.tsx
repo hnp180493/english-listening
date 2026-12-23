@@ -1348,6 +1348,11 @@ export default function TownPage() {
     },
     [openActivity],
   );
+  /** "Nhờ việc": to the resident, then their request opens. */
+  const goRequest = (id: PlaceId) => {
+    setRequestFor(id);
+    if (!stage.current?.walkTo(id, () => openActivity('request', 'hud'))) openActivity('request', 'hud');
+  };
   /** Open the Sổ tay at a resident: from a conversation, the talk ends first (its answered lines are saved). */
   const journalFromTalk = useCallback(
     (placeId: string) => {
@@ -1900,10 +1905,7 @@ export default function TownPage() {
                   return;
                 }
                 if (q.id.startsWith('request:') && q.target?.kind === 'resident') {
-                  // "Nhờ việc": to the resident, then their request opens
-                  const id = q.target.id;
-                  setRequestFor(id);
-                  if (!stage.current?.walkTo(id, () => openActivity('request', 'hud'))) openActivity('request', 'hud');
+                  goRequest(q.target.id);
                   return;
                 }
                 if (q.id.startsWith('relisten:') && q.target?.kind === 'resident') {
@@ -1952,6 +1954,14 @@ export default function TownPage() {
             if (townReady && !talk) openEvent(id);
           }}
           story={townStory && townReady && !talk ? { text: townStory.text, onGo: () => openStory(townStory.id) } : undefined}
+          requests={
+            flat && !talk
+              ? quests.flatMap((q) => {
+                  const at = q.id.startsWith('request:') && q.target?.kind === 'resident' ? q.target.id : null;
+                  return at ? [{ id: q.id, text: q.title, onGo: () => goRequest(at) }] : [];
+                })
+              : undefined
+          }
           onBus={
             overview.places.some((p) => p.place.id === 'station' && p.built)
               ? () => {

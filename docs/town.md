@@ -929,7 +929,7 @@ draws) the page starts as the list and offers "Vẫn thử vẽ 3D" (§40); some
 at all, and there the list is all there is. There the page keeps everything that does not need the world instead of a
 second, flat renderer: a calm note in the stage ("Máy này chưa vẽ được thị trấn 3D" and why, and that talking,
 episodes, building and the games all work) and the residents as a list (portrait, name, where they live, the episode
-waiting; the suggested one first). A row opens the conversation or episode at once (nothing walks: `walkTo` says there
+waiting; the suggested one first). The day's "Nhờ việc", elsewhere a quest card, is a row of "Việc hôm nay". A row opens the conversation or episode at once (nothing walks: `walkTo` says there
 is no way, so the page goes straight on); the HUD's "Chơi" opens every activity, "Xây" the build panel; the main
 button still offers "Tới gặp Leo · Tập 1". Leo's welcome bubble (about walking up to people) is not shown. Portraits,
 thumbnails and loot pictures still draw where WebGL exists at all (they are small, one offscreen renderer); with no
@@ -4632,9 +4632,11 @@ is no offence and the police wait (`StreetsWorld.driven`), but a crash hurts all
 getting off by hand meanwhile; put off it by a crash, a wreck, the ambulance or the map, the learner is sent on from where
 they stand (`jobs/carry.ts`), and the strip has "Bỏ phi vụ" (the car then stands where it is: `stopWalk`). A person's
 scene, a chapter, an outing or a get-together does not open over a job under way (`CityPage.tsx jobHolds`, asked as the
-walk arrives: the arrow in Bạn bè, "Tới nghe", a pin on the map, a quest card); a visit owed to the hospital does. NOT
-asked, so these still open over one: Hẹn hò (Chơi → Hẹn hò: a date moves the learner and speaks), the benches and radios
-(`openThing`), and the panels of work (a shift, the taxi, the dispatch office, the assets, the hideout). The police also
+walk arrives: the arrow in Bạn bè, "Tới nghe", a pin on the map, a quest card); a visit owed to the hospital does. Nor does
+anything else that speaks as it opens or is work of its own (`overJob`, all through `openSheet`): Hẹn hò, the benches, the
+radio of the square, the bus, a shift, the taxi (the next passenger too), the dispatch office, the assets; the toast says why.
+Still open over one: what is only read or bought, the garage, the hideout, and the vehicle's radio, which goes off by itself as
+the job speaks. The police also
 wait behind a job's own panels (notebook, password, phone). A job's appointment, its grace, the passenger's patience and
 a missed call's deadline are kept in REAL minutes (`core/town/job.ts inGameMinutes`): a shorter game day did not make
 them shorter.

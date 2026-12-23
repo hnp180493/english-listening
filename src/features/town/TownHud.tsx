@@ -76,6 +76,8 @@ export interface TownHudProps {
   onBus?: () => void;
   /** Today's chapter of a long story of Westbay that is played here in the town (docs/town.md §21): its line and "Tới nghe". */
   story?: { text: string; onGo: () => void };
+  /** The day's "Nhờ việc", where no quest card stands over the town to open them from (the page without 3D). */
+  requests?: readonly { id: string; text: string; onGo: () => void }[];
 }
 
 /** What the day's list says of today besides the tasks. */
@@ -90,7 +92,7 @@ export interface TownDay {
 }
 
 /** What floats over the town: the title with its bar on the left; xu, streak, tasks, build and sound on the right. */
-export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, pinged, waiting = 0, playKey = null }: TownHudProps) {
+export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, xuRef, buildRef, today, onEvent, onBus, story, requests, hidden, fresh, pinged, waiting = 0, playKey = null }: TownHudProps) {
   const { level, balance, streak, tasks } = overview;
   const shown = useCountTo(balance);
   const moving = shown !== balance;
@@ -226,6 +228,14 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
               </button>
             </div>
           )}
+          {requests?.map((r) => (
+            <div key={r.id} className="town-day town-day-bus">
+              <p className="town-day-blurb">{r.text}</p>
+              <button type="button" className="btn btn-soft btn-sm" onClick={r.onGo}>
+                Tới nghe
+              </button>
+            </div>
+          ))}
           {onBus && (
             <div className="town-day town-day-bus">
               <p className="town-day-blurb">Xe số 9 đi Westbay đang chờ ở bến xe.</p>
