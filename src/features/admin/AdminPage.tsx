@@ -428,7 +428,8 @@ export default function AdminPage() {
       <PreviewDetails title="Xem thử: mặt nhân vật mới">
         <LookPreview />
       </PreviewDetails>
-      <PreviewDetails title="Chuyện riêng (13 người)" auto={/[?&]gold/.test(window.location.hash)}><GoldPreview /></PreviewDetails>
+      {/* (the town plays these links in admin mode only) */}
+      {ADMIN && <PreviewDetails title="Chuyện riêng (13 người)" auto={/[?&]gold/.test(window.location.hash)}><GoldPreview /></PreviewDetails>}
       <PreviewDetails title="Rà trạng thái một người (quan hệ, tâm trạng, trí nhớ chat)" auto={/[?&]state=/.test(window.location.hash)}><StateInspector /></PreviewDetails>
       <PreviewDetails title="Giọng từng nhân vật" auto={/[?&]who=/.test(window.location.hash)}><VoicePreview /></PreviewDetails>
       <PreviewDetails title="42 clip nghi bị cắt" auto={/[?&]nghi/.test(window.location.hash)}><SuspectClips /></PreviewDetails>
