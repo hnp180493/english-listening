@@ -27,7 +27,9 @@ describe('scanner clips', () => {
     expect(scannerClipVoice('dispatch')?.voice).toBe('Leda');
     expect(scannerClipVoice('unit')?.voice).toBe('Puck');
     expect(scannerClipVoice('officer')?.voice).toBe('Fenrir');
-  });
+    // the first test here to read every scanner line: thousands of lines decoded once, about 1.5 s on an idle machine, over 5 s
+    // seen on a busy one. It measures the content, not the speed.
+  }, 60_000);
 
   it("the count on the city's settings decodes nothing: it runs on the page's thread when the panel opens", () => {
     expect(westbayLineCount()).toBeGreaterThan(5000);

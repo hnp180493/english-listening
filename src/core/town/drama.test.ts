@@ -191,7 +191,7 @@ describe('a meeting set in the day’s talk: when it falls, kept, missed, or lap
 
   it('the due day seen and kept: the meeting on its day, nothing after (unchanged)', () => {
     let life = withSeen(promised(10), day(11));
-    expect(pend(life, 11).meet).toMatchObject({ noted: 'pier', ok: true, due: day(11) });
+    expect(pend(life, 11).meet).toEqual({ noted: 'pier', ok: true, due: day(11), set: dayAt(10) });
     life = withEvent(life, { kind: 'kept', who: 'cafe', at: dayAt(11) + 1000 });
     expect(pend(withSeen(life, day(12)), 12)).toMatchObject({ meet: null, quarrel: null });
   });
@@ -211,7 +211,7 @@ describe('a meeting set in the day’s talk: when it falls, kept, missed, or lap
     expect(pend(life, 30).promiseToday).toBe(true);
     // the next one is set and runs as usual: due the day after
     const next = withEvent(withTalked(withSeen(life, day(14)), day(14), 'spouse'), { kind: 'promise', who: 'cafe', at: dayAt(14), o: 'pier', ok: true });
-    expect(pend(withSeen(next, day(15)), 15).meet).toMatchObject({ noted: 'pier', ok: true, due: day(15) });
+    expect(pend(withSeen(next, day(15)), 15).meet).toEqual({ noted: 'pier', ok: true, due: day(15), set: dayAt(14) });
   });
 
   it('a weekday named: the next such day after the one heard; tonight is the same day', () => {
@@ -233,14 +233,14 @@ describe('a meeting set in the day’s talk: when it falls, kept, missed, or lap
       expect(pend(life, n, sat)).toMatchObject({ meet: null, quarrel: null, promiseToday: false });
     }
     const onSat = withSeen(life, day(14));
-    expect(pend(onSat, 14, sat).meet).toMatchObject({ noted: 'pier', ok: true, due: day(14) });
+    expect(pend(onSat, 14, sat).meet).toEqual({ noted: 'pier', ok: true, due: day(14), set: dayAt(10) });
     // Saturday seen, not gone: the quarrel on Sunday; Saturday not seen: it lapses
     expect(pend(withSeen(onSat, day(15)), 15, sat).quarrel).toBe('missed');
     expect(pend(withSeen(life, day(15)), 15, sat)).toMatchObject({ meet: null, quarrel: null });
   });
 
   it('"tonight": the meeting is today', () => {
-    expect(pend(promised(10), 10, () => 'tonight').meet).toMatchObject({ noted: 'pier', ok: true, due: day(10) });
+    expect(pend(promised(10), 10, () => 'tonight').meet).toEqual({ noted: 'pier', ok: true, due: day(10), set: dayAt(10) });
   });
 });
 
