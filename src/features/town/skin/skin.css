@@ -649,19 +649,39 @@
   bottom: 26px;
   z-index: 2;
 }
-/* beside the family it holds up to four things: they keep clear of the minimap and the dock, in rows from the foot up (they
-   lay over "Chơi", "Việc hôm nay" and "Xây", which took no click); on a narrower stage, over both */
-@container town (min-width: 860px) and (max-width: 1500px) {
-  .town-page .town-prompt:has(> :nth-child(3)) {
-    flex-wrap: wrap-reverse;
-    padding: 0 345px 0 170px;
+/* Up to four things stand there (a talk, a gift, the family), and they lay over "Chơi", "Việc hôm nay" and "Xây", which
+   took no click. Where they do not fit in the middle they keep between the minimap and the dock, in rows from the foot
+   up; on a narrower stage they stand over both. (A phone's own places are further down.) */
+@media (min-width: 721px) {
+  @container town (min-width: 860px) and (max-width: 1130px) {
+    .town-page .town-prompt {
+      flex-wrap: wrap-reverse;
+      padding: 0 345px 0 170px;
+    }
+  }
+  @container town (min-width: 860px) and (max-width: 1320px) {
+    .town-page .town-prompt:has(> :nth-child(2)) {
+      flex-wrap: wrap-reverse;
+      padding: 0 345px 0 170px;
+    }
+  }
+  @container town (min-width: 860px) and (max-width: 1760px) {
+    .town-page .town-prompt:has(> :nth-child(3)) {
+      flex-wrap: wrap-reverse;
+      padding: 0 345px 0 170px;
+    }
+  }
+  @container town (max-width: 859px) {
+    .town-page .town-prompt {
+      flex-wrap: wrap-reverse;
+      bottom: calc(var(--town-hud-pad) + var(--game-foot) + 62px);
+    }
   }
 }
-@container town (min-width: 600px) and (max-width: 859px) {
-  .town-page .town-prompt:has(> :nth-child(3)) {
-    flex-wrap: wrap-reverse;
-    bottom: calc(var(--town-hud-pad) + var(--game-foot) + 62px);
-  }
+/* (while the phone rings or a job speaks the main button is the job's: the others wait, their second row would lie under
+   its card) */
+.town-page .town-stage:has(.job-strip) .town-prompt > :not(.btn-primary) {
+  display: none;
 }
 .town-page .town-prompt > .btn {
   min-height: 58px;
@@ -693,6 +713,32 @@
 .town-page .town-welcome {
   bottom: 104px;
   z-index: 3;
+}
+/* (over the row of buttons, and over its second and third row) */
+@media (min-width: 721px) {
+  @container town (min-width: 860px) and (max-width: 1320px) {
+    .town-page .town-stage:has(.town-prompt > :nth-child(2)) .town-welcome:not(.job-strip) {
+      bottom: 175px;
+    }
+  }
+  @container town (min-width: 860px) and (max-width: 1760px) {
+    .town-page .town-stage:has(.town-prompt > :nth-child(3)) .town-welcome:not(.job-strip) {
+      bottom: 175px;
+    }
+  }
+  @container town (min-width: 860px) and (max-width: 1130px) {
+    .town-page .town-stage:has(.town-prompt > :nth-child(3)) .town-welcome:not(.job-strip) {
+      bottom: 242px;
+    }
+  }
+  @container town (max-width: 859px) {
+    .town-page .town-stage:has(.town-prompt) .town-welcome {
+      bottom: calc(var(--town-hud-pad) + var(--game-foot) + 130px);
+    }
+    .town-page .town-stage:has(.town-prompt > :nth-child(2)) .town-welcome:not(.job-strip) {
+      bottom: calc(var(--town-hud-pad) + var(--game-foot) + 196px);
+    }
+  }
 }
 /* the ride's own buttons, the car radio, a keeper's shout: over the dock, each a row higher */
 .town-page .town-ride {

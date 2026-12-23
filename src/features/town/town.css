@@ -1855,6 +1855,7 @@
 }
 @media (min-width: 721px) {
   .town-stage[data-sized]:not(.is-full) {
+    --stage-h: var(--town-h);
     width: var(--town-w);
     height: var(--town-h);
     left: calc((100% - var(--town-w)) / 2);

@@ -20,6 +20,9 @@ const H = vi.hoisted(() => ({
   dirty: false,
   /** What the page lets come by itself now, or a key do. */
   free: {} as Record<string, boolean>,
+  /** 'list': the page without the 3D stage; a window as narrow as a phone. */
+  mode: 'stage',
+  narrow: false,
 }));
 
 vi.mock('react', async (orig) => {
@@ -67,7 +70,7 @@ vi.mock('./friends/useGreeting', async (orig) => ({ ...(await orig<object>()), u
 vi.mock('./growUi', async (orig) => ({ ...(await orig<object>()), useTownGrow: (_world: unknown, _earned: unknown, free: boolean) => ((H.free.grow = free), { grown: 0, risen: 0 }) }));
 // (the partner stands beside the player)
 vi.mock('./affection/affectionModel', () => ({ usePartnerNear: () => null, affectionPeople: () => [{}], useAffectionKey: (on: boolean) => void (H.free.wheel = on) }));
-vi.mock('./softMode', async (orig) => ({ ...(await orig<object>()), useStageMode: () => 'stage' }));
+vi.mock('./softMode', async (orig) => ({ ...(await orig<object>()), useStageMode: () => H.mode }));
 vi.mock('./three/TownStage3D', () => ({ default: () => null }));
 
 type El = ReactElement<Record<string, unknown>>;
@@ -89,9 +92,9 @@ function open() {
     return elements(out);
   };
   const drawn = (...props: string[]) => draw().find((e) => props.every((p) => p in e.props))?.props as Record<string, (...a: unknown[]) => void> | undefined;
-  drawn('onReady')!.onReady();
+  drawn('onReady')?.onReady();
   draw();
-  return { drawn, rides: () => draw().some((e) => e.type === RideButton), items: () => (drawn('help') as unknown as { help: El }).help.props.items as { keys: string[]; text: string }[] };
+  return { drawn, all: draw, rides: () => draw().some((e) => e.type === RideButton), items: () => (drawn('help') as unknown as { help: El }).help.props.items as { keys: string[]; text: string }[] };
 }
 
 beforeEach(() => {
@@ -104,17 +107,28 @@ beforeEach(() => {
   const quiet = { addEventListener: () => undefined, removeEventListener: () => undefined };
   const localStorage = { getItem: (k: string) => stored[k] ?? null, setItem: (k: string, v: string) => void (stored[k] = v), removeItem: (k: string) => void delete stored[k] };
   vi.stubGlobal('localStorage', localStorage);
-  vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval, localStorage, location: { hash: '#/town' }, matchMedia: () => ({ matches: false, ...quiet }), innerWidth: 1280, innerHeight: 800, ...quiet, dispatchEvent: () => true });
-  vi.stubGlobal('document', { hidden: false, documentElement: { dataset: {} }, body: { dataset: {} }, fullscreenElement: null, querySelector: () => null, ...quiet });
+  vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval, localStorage, location: { hash: '#/town' }, matchMedia: () => ({ matches: H.narrow, ...quiet }), innerWidth: 1280, innerHeight: 800, ...quiet, dispatchEvent: () => true });
+  vi.stubGlobal('document', { hidden: false, documentElement: { dataset: {}, classList: { add: () => undefined, remove: () => undefined } }, body: { dataset: {} }, fullscreenElement: null, querySelector: () => null, ...quiet });
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('cancelAnimationFrame', () => undefined);
-  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, free: {} });
+  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, free: {}, mode: 'stage', narrow: false });
 });
 afterEach(async () => {
   // (the page's own late imports come in before its test is over)
   await vi.dynamicImportSettled();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+it('on a narrow window the way to somebody says E only where E does something: not without the 3D stage', () => {
+  H.narrow = true;
+  const says = () => {
+    const main = open().all().find((e) => e.props.className === 'btn btn-primary btn-lg' && 'aria-keyshortcuts' in e.props)!;
+    return [main.props['aria-keyshortcuts'], elements(main).some((e) => e.type === 'kbd')];
+  };
+  expect(says()).toEqual(['E', true]);
+  Object.assign(H, { slots: [], i: 0, effects: [], mode: 'list' });
+  expect(says()).toEqual([undefined, false]);
 });
 
 describe('Thị trấn: under Cinema', () => {

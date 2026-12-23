@@ -2000,10 +2000,10 @@ export default function TownPage() {
         {((showPrompt && prompt) || canAffect || giftNearOk || giftHintOk) && !wheelOpen && !shownTour && (
           <div className="town-prompt">
             {showPrompt && prompt && (
-              <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts="E">
+              <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts={flat ? undefined : 'E'}>
                 {prompt.person && hasFace(prompt.id) ? <Portrait placeId={prompt.id as PlaceId} size={42} shape="card" /> : <Icon icon={prompt.icon} size={20} />}
                 <span className="town-prompt-text">{prompt.text}</span>
-                <kbd className="game-key" aria-hidden="true">E</kbd>
+                {!flat && <kbd className="game-key" aria-hidden="true">E</kbd>}
               </button>
             )}
             {showPrompt && prompt && nearResident && canLoveNear && nearResident !== visitor && near?.kind === 'resident' && prompt.id === nearResident && (

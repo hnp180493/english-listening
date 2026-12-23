@@ -41,7 +41,7 @@ export default function JobNotebook({ entries, options, picks, onPick, heard, pl
         <h2 className="town-build-title">
           <Icon icon={NotebookPen} size={18} /> Sổ tay
         </h2>
-        <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Bỏ phi vụ" title="Bỏ phi vụ (Esc)">
+        <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Bỏ phi vụ" title="Bỏ phi vụ">
           <Icon icon={X} size={18} />
         </button>
       </header>
