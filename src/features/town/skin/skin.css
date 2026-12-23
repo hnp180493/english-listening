@@ -1810,7 +1810,7 @@
   }
   .town-page .town-stage:has(.job-heat) .str-scanner {
     right: calc(var(--town-hud-pad) + 72px);
-    max-width: calc(100% - 2 * var(--town-hud-pad) - 72px);
+    max-width: min(360px, calc(100% - 2 * var(--town-hud-pad) - 72px));
   }
   .town-page.is-bay :is(.town-topleft, .town-stage > .town-quest) {
     max-width: calc(100% - 2 * var(--town-hud-pad) - 52px);

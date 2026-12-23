@@ -246,7 +246,7 @@ export default function TownStage3D({
         let swallowTimer = 0;
         // this touch is ours whole (onTouch): no click follows it, its tap is told by its lift
         let ours = false;
-        // a pen sends touches too, but walks and picks by its click, as the mouse does
+        // a pen sends touches too, but walks and picks by its click, as the mouse does (cinema has nothing to pick)
         let pen = false;
         // the click after a walk or a pinch, where the browser still makes one, is not a tap (nor a press of a button)
         let notTap = false;
@@ -392,7 +392,7 @@ export default function TownStage3D({
         // press (a menu, a selection) never cancels a finger held still. In the page it stays the browser's, or the page
         // could not be scrolled past the town.
         const onTouch = (ev: TouchEvent) => {
-          ours = !pen && ev.cancelable && (latest.current.full || latest.current.cinema);
+          ours = ev.cancelable && (latest.current.cinema || (latest.current.full && !pen));
           if (ours) ev.preventDefault();
           if (!latest.current.cinema) fingers.count(ev.touches.length, ev.timeStamp);
         };

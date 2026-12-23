@@ -2981,9 +2981,12 @@ export class TownEngine3D {
 
   /** A talk is asked for: a key or the stick held as it was steers no more, or its next frame would drop the walk there. */
   private dropSteering(): void {
-    if (this.pull) this.pull.off = true;
-    this.releaseKeys();
-    this.sim.setRun(false);
+    this.keys.up = this.keys.down = this.keys.left = this.keys.right = false;
+    if (this.pull) {
+      // (its run ends with it; Shift still held goes on: the browser does not tell it again)
+      this.pull.off = true;
+      this.sim.setRun(false);
+    }
     this.sim.steer(null);
   }
 

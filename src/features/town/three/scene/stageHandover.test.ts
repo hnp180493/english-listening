@@ -162,6 +162,17 @@ describe('a talk asked for on the way', () => {
     }
   });
 
+  it('Shift still held runs there, and runs on when a key gives the talk up; the run of the stick ends with it', () => {
+    for (const how of ['shift', 'stick']) {
+      const { e, run } = town();
+      if (how === 'shift') e.key('ShiftLeft', true);
+      else e.stick({ x: 0, y: -1 }, true);
+      run(0.3);
+      e.talkAt('cafe', { kind: 'here' }, {}, () => {});
+      expect(e.sim.running, how).toBe(how === 'shift');
+    }
+  });
+
   it('is given up by a key pressed anew, and by the stick let go and pulled again', () => {
     for (const how of ['key', 'stick']) {
       const { e, run, given } = town();

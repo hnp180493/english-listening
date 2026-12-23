@@ -168,6 +168,8 @@ describe('the foot of the stage: nothing to press lies under something else', ()
     // (pills of 44px)
     expect(top('.town-page .job-heat')).toBeGreaterThanOrEqual(button + 44);
     expect(at(phone, '.town-page .town-stage:has(.job-heat) .str-scanner', small, 'right')).toBeGreaterThanOrEqual(at(phone, '.town-page .job-heat', small, 'right') + 60);
+    // (opened, it is no wider than anywhere else)
+    expect(said(phone, '.town-page .town-stage:has(.job-heat) .str-scanner', 'max-width')).toContain('min(360px,');
   });
 
   it('full screen under a notch: whatever hangs from the top moves down with the HUD', () => {
@@ -175,5 +177,6 @@ describe('the foot of the stage: nothing to press lies under something else', ()
     const rule = page.slice(0, page.indexOf('margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);'));
     const moved = rule.slice(rule.lastIndexOf('}') + 1);
     for (const c of ['town-hud', 'town-quest', 'phone-button', 'job-heat', 'str-scanner']) expect(moved, c).toContain(`.town-stage.is-full .${c},`);
+    expect(said(page, '.town-stage.is-full .str-fight', 'margin-top')).toBe('var(--town-safe-t)');
   });
 });

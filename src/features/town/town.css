@@ -2155,6 +2155,10 @@
      Westbay's phone button lay under the way out of full screen */
   margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);
 }
+/* (centred by its left edge: only down) */
+.town-stage.is-full .str-fight {
+  margin-top: var(--town-safe-t);
+}
 .town-stage.is-full .town-flat {
   margin-top: var(--town-safe-t);
   margin-left: var(--town-safe-l);
