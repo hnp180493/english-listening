@@ -1,4 +1,4 @@
-// The counter's and the case's panels pressed for real, by a tiny stand-in for React's hooks (no DOM here) over a voice
+// The counter's and the case's panels, the scenes of love and the listening scenes pressed for real, by a tiny stand-in for React's hooks (no DOM here) over a voice
 // that, like the real one (core/tts.ts), also settles the promise of a playback that is cut short.
 import { isValidElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,10 @@ import { CAFE_ALL_ORDERS } from '../../../data/townCafe';
 import { dictationAudio } from '../../dictation/decodeCache';
 import CafePanel from './CafePanel';
 import CasePanel from './CasePanel';
+import DramaFlow from '../romance/DramaFlow';
+import StoryChat from '../romance/StoryChat';
+import SceneFlow from '../scenes/SceneFlow';
+import { useGiftState } from '../friends/useCanGift';
 
 interface Slot {
   v?: unknown;
@@ -22,6 +26,8 @@ const H = vi.hoisted(() => ({
   said: [] as string[],
   end: null as null | (() => void),
   orders: [] as unknown[],
+  level: 1,
+  giftedUntil: 0,
 }));
 
 vi.mock('react', async (orig) => {
@@ -37,6 +43,7 @@ vi.mock('react', async (orig) => {
     useMemo: memo,
     useCallback: (fn: unknown, deps?: unknown[]) => memo(() => fn, deps),
     useRef: (v: unknown) => memo(() => ({ current: v }), []),
+    useContext: () => null,
     useSyncExternalStore: (_sub: unknown, get: () => unknown) => get(),
     useState: (init: unknown) => {
       const s = slot();
@@ -80,6 +87,8 @@ vi.mock('../../../core/tts', async (orig) => {
   };
 });
 vi.mock('../../../components/useShortcuts', () => ({ useShortcuts: () => undefined }));
+vi.mock('../../../core/town/jobsStore', async (orig) => ({ ...(await orig<object>()), speechLevelNow: () => H.level }));
+vi.mock('../../../core/town/friendship', async (orig) => ({ ...(await orig<object>()), giftedToday: (_p: unknown, _id: string, now: number) => now < H.giftedUntil }));
 vi.mock('../sfx', () => ({ playSfx: () => undefined }));
 vi.mock('../../../core/town/cafe', async (orig) => ({ ...(await orig<object>()), nextOrder: () => H.orders.shift() ?? null }));
 vi.mock('../../../core/town/casesStore', () => ({
@@ -103,8 +112,8 @@ const text = (n: unknown): string => {
 let keys = new Set<(e: unknown) => void>();
 
 /** A panel on the screen: its buttons are pressed by what they say. */
-function open(Panel: (p: never) => unknown) {
-  const props = { onReward: () => undefined, sound: false, onClose: () => undefined };
+function open(Panel: (p: never) => unknown, more: object = {}) {
+  const props = { onReward: () => undefined, sound: false, onClose: () => undefined, ...more };
   let tree: unknown;
   const now = () => {
     do {
@@ -124,6 +133,8 @@ function open(Panel: (p: never) => unknown) {
     now();
   };
   return {
+    all: now,
+    shown: () => (now(), text(tree)),
     buttons,
     press,
     tap: (label: string, nth = 0) => press(buttons().filter((b) => text(b) === label)[nth]),
@@ -140,9 +151,12 @@ function open(Panel: (p: never) => unknown) {
       await vi.advanceTimersByTimeAsync(ms);
       now();
     },
+    /** A key pressed; whether something took it. */
     key: (k: string) => {
-      keys.forEach((f) => f({ key: k, target: null, preventDefault: () => undefined }));
+      let took = false;
+      keys.forEach((f) => f({ key: k, target: null, preventDefault: () => (took = true) }));
       now();
+      return took;
     },
     close: () => H.slots.forEach((s) => s.effect && (s.v as (() => void) | undefined)?.()),
   };
@@ -151,7 +165,7 @@ function open(Panel: (p: never) => unknown) {
 beforeEach(() => {
   vi.useFakeTimers();
   keys = new Set();
-  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, said: [], end: null, orders: [] });
+  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, said: [], end: null, orders: [], level: 1, giftedUntil: 0 });
   vi.stubGlobal('window', {
     setTimeout,
     clearTimeout,
@@ -175,6 +189,7 @@ describe('Phụ quầy cà phê: hearing an order again', () => {
   const next = CAFE_ALL_ORDERS.find((o) => !o.then && o !== plain)!;
   const changed = CAFE_ALL_ORDERS.find((o) => o.then)!;
   const sound = (o: CafeOrder) => dictationAudio(o).connected;
+  const correction = dictationAudio({ text: changed.then!.text, level: changed.level }).connected;
 
   it('while it is still being said for the first time lets it be served when the replay ends', async () => {
     H.orders = [plain];
@@ -182,6 +197,21 @@ describe('Phụ quầy cà phê: hearing an order again', () => {
     p.press(p.main());
     p.tap('Nghe lại');
     expect(H.said).toEqual([sound(plain), sound(plain)]);
+    await p.voiceEnds();
+    p.press(p.buttons().find((b) => String(b.props.className).startsWith('town-cafe-tile')));
+    expect(text(p.main())).toBe('Giao');
+    expect(p.main()!.props.disabled).toBe(false);
+  });
+
+  it('for so long that the patience starts by itself still brings the correction, and the order can be served', async () => {
+    H.orders = [changed];
+    const p = open(CafePanel as never);
+    p.press(p.main());
+    for (let k = 0; k < 40 && !H.said.includes(correction); k++) {
+      if (H.said[H.said.length - 1] !== correction) p.tap('Nghe lại'); // before the line has ended
+      await p.wait(1000);
+    }
+    expect(H.said.filter((s) => s === correction)).toHaveLength(1);
     await p.voiceEnds();
     p.press(p.buttons().find((b) => String(b.props.className).startsWith('town-cafe-tile')));
     expect(text(p.main())).toBe('Giao');
@@ -276,5 +306,126 @@ describe('Vụ án: the number shown on an answer', () => {
     q.key(String(chapter.answer + 1));
     expect(replies(q)).toHaveLength(0);
     expect(text(q.main())).toBe('Xong hôm nay');
+  });
+});
+
+describe('a scene of married life', () => {
+  const line = (id: string, en: string) => ({ id, who: 'them', en, vi: 'nghĩa ' + id });
+  const lines = [line('a', 'You forgot.'), line('b', 'I waited.'), line('c', 'It rained.'), line('d', 'I left.')];
+  const ask = { kind: 'question', about: 'a', q: 'Vì sao?', options: [{ id: 'x', vi: 'Một' }, { id: 'y', vi: 'Hai' }], answer: 'y', hit: 'h' };
+  const drama = (blocks: unknown[], onDone: (r: unknown) => void = () => undefined) =>
+    open(DramaFlow as never, { scene: { id: 's', title: 't', scene: 's', lines, blocks }, partner: 'cafe', them: 'Emma', you: 'Nam', playerGender: 'male', onDone });
+  const plays = (p: ReturnType<typeof open>) => p.buttons().filter((b) => b.props['aria-label'] === 'Nghe câu này');
+  const replies = (p: ReturnType<typeof open>) => p.buttons().filter((b) => String(b.props.className).startsWith('town-reply'));
+
+  it('never lets ▶ on a line already read cut the line being said', async () => {
+    const p = drama([{ kind: 'say', lines: ['a'] }, ask, { kind: 'say', lines: ['b', 'c'] }]);
+    await p.voiceEnds();
+    p.press(replies(p)[1]);
+    expect(H.said).toHaveLength(2);
+    expect(plays(p).map((b) => b.props.disabled)).toEqual([true]);
+    await p.voiceEnds();
+    await p.voiceEnds();
+    expect(H.said).toHaveLength(3);
+    expect(plays(p).map((b) => !!b.props.disabled)).toEqual([false, false, false]);
+  });
+
+  it('gives ▶ back when a check is answered over its own replay', async () => {
+    const typed = { kind: 'typed', line: 'a', chunk: 'forgot', hit: 'h' };
+    const p = drama([{ kind: 'say', lines: ['a'] }, typed, ask]);
+    await p.voiceEnds();
+    // the digits belong to the field
+    expect(p.key('1')).toBe(false);
+    p.tap('Nghe lại');
+    (p.all().find((e) => e.type === 'input')!.props.onChange as (e: unknown) => void)({ target: { value: 'forgot' } });
+    (p.all().find((e) => e.type === 'form')!.props.onSubmit as (e: unknown) => void)({ preventDefault: () => undefined });
+    p.all();
+    expect(plays(p).map((b) => !!b.props.disabled)).toEqual([false]);
+  });
+
+  it('answers a question and an intent by the number shown', async () => {
+    const done = vi.fn();
+    const intent = { kind: 'intent', ask: ['b'], options: [{ label: 'Một', say: 'c', reply: [], right: true }, { label: 'Hai', say: 'd', reply: [], right: false }], hit: 'i' };
+    const p = drama([{ kind: 'say', lines: ['a'] }, ask, intent], done);
+    expect(p.key('1')).toBe(false); // the line is still being said: no choice yet
+    await p.voiceEnds();
+    expect(p.key('3')).toBe(false);
+    expect(p.key('2')).toBe(true);
+    expect(H.said).toHaveLength(2);
+    await p.voiceEnds();
+    expect(p.key('2')).toBe(true);
+    await p.voiceEnds();
+    p.tap('Xong');
+    expect(done).toHaveBeenCalledWith({ ok: false, hits: ['i'], notes: {} });
+  });
+
+  const threads = { kind: 'threads', tracks: [{ label: 'Chuyện khách', lines: ['a', 'b'] }, { label: 'Chuyện mình', lines: ['c', 'd'] }], hit: 'h' };
+  it('offers no switch between talks said one after another, only the name of the one heard', async () => {
+    const p = drama([threads]);
+    expect(replies(p)).toHaveLength(0);
+    expect(p.key('2')).toBe(false);
+    expect(p.shown()).toContain('Chuyện khách');
+    await p.voiceEnds();
+    await p.voiceEnds();
+    expect(p.shown()).toContain('Chuyện mình');
+    expect(p.shown()).not.toContain('Chuyện khách');
+  });
+
+  it('switches between talks at once by the number shown', () => {
+    H.level = 3;
+    const p = drama([threads]);
+    expect(replies(p).map((b) => b.props['aria-pressed'])).toEqual([true, false]);
+    p.key('2');
+    expect(replies(p).map((b) => b.props['aria-pressed'])).toEqual([false, true]);
+  });
+});
+
+describe('a scene of a courtship', () => {
+  it('takes the number shown on an answer, once the choice is there', () => {
+    const option = (id: string) => ({ id, en: 'Sure.', vi: 'Ừ', points: 0, reply: [] });
+    const onPick = vi.fn();
+    const scene = { id: 'x', title: 'x', scene: 'x', lines: [{ who: 'them', en: 'Hi there.', vi: 'Chào' }, { who: 'them', en: 'Stay?', vi: 'Ở lại nhé?' }], choice: { after: 1, q: 'Đáp sao?', options: [option('o1'), option('o2')] } };
+    const p = open(StoryChat as never, { scene, them: 'Emma', you: 'Nam', cast: { placeId: 'cafe' }, autoplay: false, onDone: () => undefined, onPick });
+    expect(p.key('2')).toBe(false);
+    p.tap('Tiếp');
+    expect(p.key('3')).toBe(false);
+    expect(p.key('2')).toBe(true);
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onPick.mock.calls[0][0].id).toBe('o2');
+    expect(p.key('1')).toBe(false);
+  });
+});
+
+describe('the words of a listening scene', () => {
+  it('a line heard again stops the replay of the whole scene instead of being cut by it', async () => {
+    const lines = ['One.', 'Two.', 'Three.'].map((t) => ({ who: 'cafe', text: t, vi: 'x' }));
+    const { speak } = await import('../../../core/tts');
+    const p = open(SceneFlow as never, {
+      scene: { title: 't', lines, questions: [{ q: 'q', options: ['a', 'b', 'c'], answer: 0 }] },
+      intro: 'i',
+      nameOf: () => 'Emma',
+      say: (l: { text: string }) => speak(l.text),
+      onDone: () => ({ xu: 0, notes: [] }),
+    });
+    p.tap('Nghe');
+    for (let k = 0; k < 3; k++) await p.voiceEnds();
+    p.key('1');
+    p.key('Enter');
+    H.said.length = 0;
+    p.tap('Nghe lại cả đoạn');
+    const third = p.all().filter((e) => (e.props.line as { text?: string } | undefined)?.text === 'Three.')[0];
+    void (third.props.say as (l: unknown, careful: boolean) => Promise<void>)(third.props.line, false);
+    await p.wait(0);
+    expect(H.said).toEqual(['One.', 'Three.']);
+  });
+});
+
+describe('a gift for the one beside the learner', () => {
+  it('may be given again on the next game day, with the town left open', async () => {
+    H.giftedUntil = Date.now() + 1000;
+    const p = open((() => useGiftState('cafe')) as never);
+    expect(p.shown()).toBe('given');
+    await p.wait(1000);
+    expect(p.shown()).not.toBe('given');
   });
 });

@@ -109,6 +109,36 @@ describe('married life through the store', () => {
     expect(store.finishDrama(meet!, ok, begun + 10_000, begun).ok).toBe(false);
   });
 
+  it('a scene open in two tabs over midnight is written once, whichever of the two began first', async () => {
+    const { store, life } = await seed();
+    let book = store.loadTownLife();
+    book = life.withEvent(book, { kind: 'promise', who: 'cafe', at: T + 20 * DAY, o: 'pier', ok: true });
+    const begun = new Date(2026, 10, 23, 23, 59, 30).getTime();
+    for (const [first, second] of [[begun + 5000, begun], [begun, begun + 5000], [begun, begun]]) {
+      map.set(P + KEYS.townLife, JSON.stringify(book));
+      store.markSeenToday(begun);
+      const meet = store.townRomanceSteps('cafe', begun).find((s) => s.kind === 'meet')!;
+      expect(store.finishDrama(meet, ok, begun + 60_000, first).ok).toBe(true);
+      expect(store.finishDrama(meet, ok, begun + 70_000, second)).toEqual({ ok: false, points: 0, celebrations: [] });
+      expect(Object.values(store.loadTownLife().events).filter((e) => e.kind === 'kept')).toHaveLength(1);
+    }
+  });
+
+  it('a meeting kept in one tab is refused once another tab, after midnight, had the quarrel over missing it', async () => {
+    const { store, life } = await seed();
+    const book = life.withEvent(store.loadTownLife(), { kind: 'promise', who: 'cafe', at: T + 20 * DAY, o: 'pier', ok: true });
+    map.set(P + KEYS.townLife, JSON.stringify(book));
+    const begun = new Date(2026, 10, 23, 23, 59, 30).getTime();
+    store.markSeenToday(begun);
+    const meet = store.townRomanceSteps('cafe', begun).find((s) => s.kind === 'meet')!;
+    expect(meet.meetOk).toBe(true);
+    const quarrel = store.townRomanceSteps('cafe', begun + 60_000).find((s) => s.kind === 'quarrel')!;
+    expect(quarrel.cause).toBe('missed');
+    expect(store.finishDrama(quarrel, ok, begun + 90_000, begun + 60_000).ok).toBe(true);
+    expect(store.finishDrama(meet, ok, begun + 120_000, begun)).toEqual({ ok: false, points: 0, celebrations: [] });
+    expect(Object.values(store.loadTownLife().events).filter((e) => e.kind === 'kept' || e.kind === 'missed').map((e) => e.kind)).toEqual(['missed']);
+  });
+
   it('a separation no talk mends ends in the divorce they file; the ex is capped, then the way back and a second wedding', async () => {
     const { store, life } = await seed();
     const d = T + 20 * DAY;

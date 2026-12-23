@@ -328,9 +328,15 @@ export function finishDrama(step: RomanceStep, result: DramaResult, ended: numbe
   const who = step.placeId;
   let life = loadTownLife();
   const day = storyDay(now);
-  const add = (e: Omit<LifeEvent, 'who' | 'at'> & { at?: number }) => {
-    life = withEvent(life, { ...e, who, at: e.at ?? now });
+  // counted at the time it began, the step may have been played meanwhile in another tab whose scene began a little later
+  // (one meeting is settled by either kind: kept here, the quarrel over missing it there)
+  const settles = (k: LifeEvent['kind']) => (k === 'missed' ? 'kept' : k);
+  let twice = false;
+  const write = (e: LifeEvent) => {
+    twice ||= now !== ended && Object.values(life.events).some((x) => settles(x.kind) === settles(e.kind) && x.who === e.who && x.at > e.at && x.at <= ended);
+    life = withEvent(life, e);
   };
+  const add = (e: Omit<LifeEvent, 'who' | 'at'> & { at?: number }) => write({ ...e, who, at: e.at ?? now });
   const u = relationsOf(life, now).current;
   switch (step.kind) {
     case 'promise': {
@@ -406,7 +412,8 @@ export function finishDrama(step: RomanceStep, result: DramaResult, ended: numbe
     case 'confront': {
       // one event for each of them (M5); each gets the step's points when it was heard right
       const group = step.group ?? [who];
-      for (const g of group) life = withEvent(life, { kind: 'confronted', who: g, at: now, ok: result.ok });
+      for (const g of group) write({ kind: 'confronted', who: g, at: now, ok: result.ok });
+      if (twice) return { ok: false, points: 0, celebrations: [] };
       const saved = writeLife(life);
       if (!result.ok) return { ok: saved, points: 0, celebrations: [] };
       let progress = loadTownProgress();
@@ -422,6 +429,7 @@ export function finishDrama(step: RomanceStep, result: DramaResult, ended: numbe
     default:
       return { ok: false, points: 0, celebrations: [] };
   }
+  if (twice) return { ok: false, points: 0, celebrations: [] };
   const points = result.ok || (step.kind === 'meet' && step.meetOk) ? STEP_POINTS[step.kind] : 0;
   const saved = writeLife(life);
   if (points <= 0) return { ok: saved, points: 0, celebrations: [] };

@@ -412,6 +412,13 @@ export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, hus
   // ── the words ──
   if (step === 'done' && end) {
     const right = end.right;
+    // a line heard again stops the replay of the whole scene (one voice: its next line would cut this one)
+    const sayOne = (line: SceneLine, careful: boolean) => {
+      token.current += 1;
+      hush?.();
+      setSpeaking(null);
+      return say(line, careful);
+    };
     return (
       <div className="town-ls">
         {stand && faces}
@@ -433,7 +440,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, hus
         <h4 className="town-ls-sub">Họ đã nói gì</h4>
         <ol className="town-ls-lines">
           {scene.lines.map((l, i) => (
-            <SaidLine key={i} line={l} name={nameOf(l.who)} say={say} />
+            <SaidLine key={i} line={l} name={nameOf(l.who)} say={sayOne} />
           ))}
         </ol>
         <div className="town-talk-foot">

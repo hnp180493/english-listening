@@ -9,6 +9,7 @@ import { rel, sourceFiles } from '../../scripts/i18n-scan.mjs';
 const NAMES = [
   'src/components/AccountBox.tsx',
   'src/features/town/Conversation.tsx',
+  'src/features/town/cg/MemoriesPanel.tsx',
   'src/features/town/romance/DramaFlow.tsx',
   'src/features/town/romance/LovePanel.tsx',
   'src/features/town/romance/StoryChat.tsx',

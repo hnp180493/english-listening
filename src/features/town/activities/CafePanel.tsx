@@ -227,6 +227,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     alive: boolean;
     /** The correction is not said yet. */
     thenPending: boolean;
+    /** The correction is on its way (once an order). */
+    thenQueued: boolean;
     /** The customer has started on the correction (a replay then waits). */
     thenStarted: boolean;
     /** The correction has been said (a replay then plays both lines). */
@@ -248,6 +250,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     staged: false,
     alive: true,
     thenPending: false,
+    thenQueued: false,
     thenStarted: false,
     thenSaid: false,
     timers: [],
@@ -310,6 +313,29 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     g.ptimers.push(window.setTimeout(() => judgeRef.current(null), Math.max(0, g.clock.ms - used)));
   }, []);
 
+  /** A customer who changes their mind says so a beat after their line, while the patience runs. */
+  const correct = useCallback((o: CafeOrder) => {
+    const g = game.current;
+    if (!o.then || g.thenQueued) return;
+    g.thenQueued = true;
+    g.timers.push(
+      window.setTimeout(() => {
+        if (g.order !== o || g.judged) return;
+        g.thenStarted = true;
+        const sgen = ++g.sayGen;
+        g.speaking = true;
+        const said = () => {
+          if (g.sayGen !== sgen || g.order !== o) return;
+          g.speaking = false;
+          g.thenPending = false;
+          g.thenSaid = true;
+          setMore(false);
+        };
+        void sayPart(o, 'then', false, g.shift?.skill ?? null).then(said, said);
+      }, THEN_AFTER_MS),
+    );
+  }, []);
+
   /** Say the order (again): the first saying lets the patience start; a replay does not pause it. */
   const sayNow = useCallback(
     (o: CafeOrder) => {
@@ -326,31 +352,13 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
           setLineSaid(true);
           if (!o.then) setMore(false);
           pace();
-          // a customer who changes their mind says so a beat later, while the patience runs
-          if (o.then) {
-            g.timers.push(
-              window.setTimeout(() => {
-                if (g.order !== o || g.judged) return;
-                g.thenStarted = true;
-                const sgen = ++g.sayGen;
-                g.speaking = true;
-                const said = () => {
-                  if (g.sayGen !== sgen || g.order !== o) return;
-                  g.speaking = false;
-                  g.thenPending = false;
-                  g.thenSaid = true;
-                  setMore(false);
-                };
-                void sayPart(o, 'then', false, g.shift?.skill ?? null).then(said, said);
-              }, THEN_AFTER_MS),
-            );
-          }
+          correct(o);
         }
       };
       // the first line only: the correction is said by its own timer, and a replay plays both once it has been said
       void sayPart(o, 'first', false, g.shift?.skill ?? null).then(done, done);
     },
-    [pace],
+    [pace, correct],
   );
 
   /** The next customer walks up and says their order; the patience starts once they have said it. */
@@ -369,6 +377,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       g.said = false;
       g.plays = 1;
       g.thenPending = !!next.then;
+      g.thenQueued = false;
       g.thenStarted = false;
       g.thenSaid = false;
       // (the tray is held back until the customer has said their line, and the correction after it)
@@ -390,13 +399,15 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
             setLineSaid(true);
             if (!next.then) setMore(false);
             pace();
+            // (else nobody would say it: the line's own end finds the order said already)
+            correct(next);
           },
           patienceStartMaxMs(dictationAudio(next).connected, getSettings().rate * orderPace(orderTier(next), s.skill)),
         ),
       );
       return true;
     },
-    [pace, sayNow],
+    [pace, correct, sayNow],
   );
 
   const end = useCallback(

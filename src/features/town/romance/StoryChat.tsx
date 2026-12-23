@@ -30,6 +30,7 @@ import { meaningUnder } from '../../../i18n/meaning';
 import { cgOfLine } from '../../../core/town/cg';
 import CgInScene from '../cg/CgInScene';
 import CgCinema from '../cg/CgCinema';
+import { usePickNumber } from './usePickNumber';
 
 /** What a scene came to: every pick (each under its branch point's key) and whether an option ended it early. */
 export interface SceneDone {
@@ -216,6 +217,9 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
     setCount(all.length + 1 + (branching ? 0 : o.reply.length));
     onPick?.(o);
   };
+  const boxRef = useRef<HTMLDivElement>(null);
+  const options = asking && path.ask ? path.ask.choice.options : [];
+  usePickNumber(options.length, (i) => pick(options[i]), boxRef);
   const name = (line: ChatLine) => (line.who === 'them' ? them : line.who === 'you' ? you : line.who === 'kid' ? kid || 'Bé' : line.who === 'other' ? otherName(line.as) : '');
   const otherNm = cast.other ? otherName(cast.other) : '';
   const fill = (t: string) => fillLine(t, you, kid, otherNm);
@@ -226,7 +230,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
   const voice = romanceVoice('them', cast);
   const actIcon = (o: ChatOption) => (o.act ? <Icon icon={ACT_ICON[o.act]} size={15} /> : null);
   return (
-    <div className={'town-chat' + (branching ? ' is-branching' : '')}>
+    <div ref={boxRef} className={'town-chat' + (branching ? ' is-branching' : '')}>
       <p className="town-ep-scene">{fillVi(scene.scene)}</p>
       <ol ref={linesRef} className="town-chat-lines" aria-live="polite">
         {shown.map((s, i) => {
@@ -322,7 +326,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
           </div>
           <div className="town-reply-list">
             {path.ask.choice.options.map((o, i) => (
-              <button key={o.id} type="button" className={'town-reply' + (o.en ? '' : ' is-act') + (seen?.has(o.id) ? ' is-seen' : '')} onClick={() => pick(o)}>
+              <button key={o.id} type="button" className={'town-reply' + (o.en ? '' : ' is-act') + (seen?.has(o.id) ? ' is-seen' : '')} onClick={() => pick(o)} aria-keyshortcuts={String(i + 1)}>
                 <span className="town-reply-key" aria-hidden="true">
                   {i + 1}
                 </span>
