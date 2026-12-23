@@ -38,7 +38,7 @@ import { createCharacter, createPet, passerLook, type Character3DPlus } from '..
 import { setDressPace } from '../chars/dressPace';
 import { disposeHats } from '../chars/hats';
 import { whileDrawing } from '../chars/lean';
-import { letGoSharedMaterials } from '../chars/materials';
+import { keepLookupOf, letGoSharedMaterials } from '../chars/materials';
 import { disposeProps } from '../chars/props';
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
 import { lighterMotion, motionFor, OFF_EVERY, type PeopleLod } from '../detail';
@@ -1095,6 +1095,7 @@ export class TownEngine3D {
 
   destroy(): void {
     this.stop();
+    keepLookupOf(this.renderer, this.town.scene);
     for (const x of this.extras) x.dispose();
     this.extras.clear();
     for (const r of this.rides) {

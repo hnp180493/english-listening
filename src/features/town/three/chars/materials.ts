@@ -1,7 +1,7 @@
 // The few materials every character shares (one program for all of them): soft toon shading with a lifted shadow
 // side (no harsh terminator, no specular), vertex colours, a faint rim light so figures read against the ground.
 
-import { Color, DataTexture, LinearFilter, MeshToonMaterial, RedFormat, type Material, type Texture } from 'three';
+import { Color, DataTexture, LinearFilter, MeshToonMaterial, RedFormat, type Material, type Mesh, type Object3D, type Texture } from 'three';
 import { faceAtlas } from './face';
 
 let ramp: DataTexture | null = null;
@@ -100,6 +100,21 @@ const kept = new Set<{ dispose: () => void }>();
 export function keepForStages<T extends { dispose: () => void }>(x: T): T {
   kept.add(x);
   return x;
+}
+
+/** three's texture for its standard materials (DFG_LUT): one for the page and out of reach in the library. */
+let lookup: Texture | null = null;
+
+/**
+ * Finds that texture through a material of `scene` that `renderer` drew, before the scene is disposed. It holds on to every
+ * renderer that drew it as ours did, and with each to its page's canvases: let go of with the shared materials.
+ */
+export function keepLookupOf(renderer: { properties: { get: (m: object) => unknown } }, scene: Object3D): void {
+  if (lookup) return;
+  scene.traverse((o) => {
+    for (const m of [(o as Mesh).material ?? []].flat()) lookup ??= (renderer.properties.get(m) as { uniforms?: { dfgLUT?: { value: Texture | null } } } | undefined)?.uniforms?.dfgLUT?.value ?? null;
+  });
+  if (lookup) keepForStages(lookup);
 }
 
 /**

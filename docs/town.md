@@ -1523,7 +1523,8 @@ the web build (`three-*.js`, 580 kB, 146 kB gzipped; `vite.config.ts` groups it,
 unchanged, so a learner who never opens the town never downloads it, and the town needs one online visit before it
 works offline. The portable HTML has it inlined (about 3.0 MB in all) and needs no folder for the town. Leaving the
 page frees the stage's context, the offscreen renderer, the shared character materials, hats and props (what else is drawn by one stage after
-another goes through `keepForStages` in `chars/materials.ts`, or it holds the dead renderer in memory); the town and
+another goes through `keepForStages` in `chars/materials.ts`, or it holds the dead renderer in memory; three's own lookup
+texture is found by `keepLookupOf` for the same reason); the town and
 Westbay count as one page here (`townGraphics.ts`), so the bus between them frees only the stage.
 
 What the stage offers the shell (`engine/stage.ts`, `TownStageHandle` / props): `talkAt`, `endTalk`, `emote`, `act(target, 'yes'
