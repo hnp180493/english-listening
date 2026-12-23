@@ -30,6 +30,8 @@ const H = vi.hoisted(() => ({
   grow: false,
   /** A visit to the hospital owed after a tumble. */
   owed: null as string | null,
+  /** 'list': the page without the 3D stage. */
+  mode: 'stage',
   /** Where the learner stands (a tile), when it matters. */
   at: null as { x: number; y: number } | null,
 }));
@@ -81,7 +83,7 @@ vi.mock('../townUi', async (orig) => {
   const real = await orig<typeof import('../townUi')>();
   return { ...real, useTownUi: () => ({ ...real.getTownUi(), menu: { ...real.getTownUi().menu, known: ['love', 'wardrobe'] } }) };
 });
-vi.mock('../softMode', async (orig) => ({ ...(await orig<object>()), useStageMode: () => 'stage' }));
+vi.mock('../softMode', async (orig) => ({ ...(await orig<object>()), useStageMode: () => H.mode }));
 vi.mock('../three/TownStage3D', () => ({ default: () => null }));
 vi.mock('../../../core/town/skyNow', async (orig) => ({ ...(await orig<object>()), skyNow: () => ({ hour: 12, mix: { rain: 0, storm: 0 } }) }));
 vi.mock('../../../core/town/accidentStore', async (orig) => ({ ...(await orig<object>()), visitOwed: () => H.owed }));
@@ -134,6 +136,7 @@ function open() {
     /** Whether the button with this name takes no press now. */
     shut: (name: string) => !!draw().find((e) => e.type === 'button' && text(e) === name)!.props.disabled,
     drawn: (...props: string[]) => drawn(...props)!,
+    all: draw,
     arrive: () => {
       draw();
       then?.();
@@ -165,7 +168,7 @@ beforeEach(() => {
   vi.stubGlobal('document', { hidden: false, documentElement: { dataset: {} }, body: { dataset: {} }, fullscreenElement: null, querySelector: () => null, ...quiet });
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('cancelAnimationFrame', () => undefined);
-  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, job: NO_JOB, owed: null, at: null });
+  Object.assign(H, { slots: [], i: 0, effects: [], dirty: false, job: NO_JOB, owed: null, at: null, mode: 'stage' });
   dropTaxi();
 });
 afterEach(() => {
@@ -412,6 +415,48 @@ describe('Westbay: the keys and what is on the screen', () => {
     p.press('Thoát cinema');
     p.drawn('onOpen', 'world').onOpen();
     expect(p.drawn('onTravel', 'places')).toBeDefined();
+  });
+
+  it("a job's panel ends Cinema: it is seen, and Esc is its own", () => {
+    H.job = jobAt('odile');
+    const p = open();
+    p.press('Cinema: xem toàn cảnh');
+    p.drawn('onOpen', 'world').onOpen();
+    expect(p.drawn('onTravel', 'places')).toBeUndefined();
+    H.job = { ...jobAt('odile'), sheet: true };
+    p.drawn('stage');
+    H.job = jobAt('odile');
+    p.drawn('onOpen', 'world').onOpen();
+    expect(p.drawn('onTravel', 'places')).toBeDefined();
+  });
+
+  it('while the phone rings the button shows the phone, not the face of who stands near', () => {
+    const p = open();
+    p.drawn('onNear').onNear({ kind: 'resident', placeId: 'odile' });
+    const row = () => p.all().find((e) => e.props.className === 'town-prompt')!;
+    const face = () => elements(row()).some((e) => e.props.placeId === 'odile' && e.props.shape === 'card');
+    expect(face()).toBe(true);
+    H.job = { ...jobAt(null), active: false, prompt: { icon: () => null, text: 'Nghe máy: Rico đang gọi', run: () => undefined, call: true } };
+    expect(face()).toBe(false);
+  });
+
+  it('without the 3D stage nothing says E or an arrow does something, and F still opens Chơi', () => {
+    const keys = (p: ReturnType<typeof open>) => ((p.drawn('help') as unknown as { help: El }).help.props.items as { keys: string[] }[]).map((i) => i.keys[0]);
+    const main = (p: ReturnType<typeof open>) => p.all().find((e) => e.props.className === 'btn btn-primary btn-lg' && 'aria-keyshortcuts' in e.props)!;
+    const says = (p: ReturnType<typeof open>) => {
+      H.job = { ...jobAt(null), prompt: { icon: () => null, text: 'Tới gặp Rico', run: () => undefined } };
+      return [main(p).props['aria-keyshortcuts'], elements(main(p)).some((e) => e.type === 'kbd')];
+    };
+    const staged = open();
+    expect(keys(staged)).toEqual(expect.arrayContaining(['← ↑ ↓ →', 'Shift', 'E', 'F']));
+    expect(says(staged)).toEqual(['E', true]);
+    H.job = NO_JOB;
+    H.mode = 'list';
+    const flat = open();
+    expect(menu(flat).hotkey).toBe('f');
+    expect(keys(flat)).toContain('F');
+    for (const k of ['← ↑ ↓ →', 'Shift', 'E']) expect(keys(flat)).not.toContain(k);
+    expect(says(flat)).toEqual([undefined, false]);
   });
 
   it('the list of keys names the one of the Chơi menu', () => {

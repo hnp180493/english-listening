@@ -30,7 +30,11 @@ export default function ActivityHost({ id, onClose, onReward, sound, onFish, flo
   const titleId = useId();
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    boxRef.current?.focus({ preventScroll: true });
+    const box = boxRef.current;
+    const at = document.activeElement;
+    // (a panel loaded before has put the cursor in its answer box already: its effects run first)
+    if (at?.hasAttribute('data-esc-leaves') && box?.contains(at)) return;
+    box?.focus({ preventScroll: true });
   }, [id]);
   usePanelKeys(boxRef, onClose);
   // the fishing panel closed (or another opened): the player walks back off the pier

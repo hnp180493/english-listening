@@ -1808,16 +1808,24 @@ export default function TownPage() {
             labels={SKIP_AFTER_ANSWER}
             aliases={false}
             items={[
-              { keys: ['← ↑ ↓ →'], text: 'Đi quanh thị trấn (W A S D cũng được)' },
-              { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
-              { keys: ['E'], text: 'Bắt chuyện, hoặc mở trò chơi ở chỗ đang đứng (Enter cũng được)' },
+              ...(flat
+                ? []
+                : [
+                    { keys: ['← ↑ ↓ →'], text: 'Đi quanh thị trấn (W A S D cũng được)' },
+                    { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
+                    { keys: ['E'], text: 'Bắt chuyện, hoặc mở trò chơi ở chỗ đang đứng (Enter cũng được)' },
+                  ]),
               { keys: ['1–3'], text: 'Chọn nghĩa của câu, hoặc ý chính của cả đoạn' },
               { keys: ['Enter'], text: 'Câu tiếp (sau khi trả lời; Enter ở ô gõ vẫn gửi)' },
-              { keys: ['M'], text: 'Mở / đóng bản đồ cả thị trấn' },
+              ...(flat ? [] : [{ keys: ['M'], text: 'Mở / đóng bản đồ cả thị trấn' }]),
               ...(playKeyName ? [{ keys: [playKeyName], text: 'Mở menu Chơi' }] : []),
-              { keys: ['Q'], text: 'Thân mật: ôm, hôn, nắm tay người thương hoặc con (khi đứng cạnh)' },
-              { keys: ['Ctrl', 'Lăn chuột'], text: 'Phóng to, thu nhỏ (đã bấm vào thị trấn thì chỉ cần lăn chuột)' },
-              { keys: ['Chuột trái', 'Kéo'], text: 'Xoay góc nhìn (nút giữa / phải cũng được; click một cái vẫn đi)' },
+              ...(flat
+                ? []
+                : [
+                    { keys: ['Q'], text: 'Thân mật: ôm, hôn, nắm tay người thương hoặc con (khi đứng cạnh)' },
+                    { keys: ['Ctrl', 'Lăn chuột'], text: 'Phóng to, thu nhỏ (đã bấm vào thị trấn thì chỉ cần lăn chuột)' },
+                    { keys: ['Chuột trái', 'Kéo'], text: 'Xoay góc nhìn (nút giữa / phải cũng được; click một cái vẫn đi)' },
+                  ]),
               { keys: ['Esc'], text: 'Rời cuộc trò chuyện, đóng bảng xây, bảng trò chơi, bản đồ' },
             ]}
           />

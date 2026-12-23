@@ -1,9 +1,15 @@
 // The keys the panels and the stage take (owner, 2026-11-29): Enter goes on after an answer wherever the keyboard is
 // (talkKeys.ts), and walking works whenever no sheet is open and the keyboard is not in a field (stageKeys.ts).
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import JobNotebook from './jobs/JobNotebook';
 import { escClosesPanel } from './panelKeys';
 import { BLOCKING, SIDE_PANEL, stageTakesKey, type StageKey } from './stageKeys';
 import { enterGoesOnFor, ignoredKeyTarget } from './talkKeys';
+
+const drawnNotebook = () =>
+  renderToStaticMarkup(createElement(JobNotebook, { entries: [], options: () => [], picks: {}, onPick: () => undefined, heard: {}, playing: false, onReplay: () => undefined, onFact: () => undefined, onGo: () => undefined, onClose: () => undefined } as unknown as Parameters<typeof JobNotebook>[0]));
 
 describe('Enter after an answer (talkKeys enterGoesOnFor)', () => {
   it('goes on from a listen button that kept the focus, the page, a link; not from a field being typed in', () => {
@@ -130,6 +136,13 @@ describe('the stage’s keys (stageKeys stageTakesKey)', () => {
   });
   it('a floating bubble, card or HUD popover (data-floating) is never counted as a sheet', () => {
     expect(BLOCKING).toContain(':not([data-floating])');
+  });
+  it("a job's notebook, a region that holds the city still, counts as a sheet (M, G and the place keys wait)", () => {
+    const page = drawnNotebook();
+    expect(page).toContain('role="region"');
+    const mark = /data-[\w-]*holds[\w-]*/.exec(page)?.[0];
+    expect(mark).toBeTruthy();
+    expect(BLOCKING).toContain(`[${mark}]`);
   });
   it('the vehicle radio beside the moving town (a side panel): the town keeps the driving keys, the panel Enter / Space', () => {
     // (the radio's frame is floating: no sheet, no typing; scenes/rideRadio.ts)

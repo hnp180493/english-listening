@@ -65,6 +65,7 @@ export default function RequestPanel({ onClose, onReward, focus }: ActivityPanel
           sentence={sentence}
           autoPlay
           focusOnMount
+          escLeaves
           voice={voice}
           nextLabel="Xong"
           onChecked={onChecked}

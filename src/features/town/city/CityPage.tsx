@@ -912,8 +912,10 @@ export default function CityPage() {
   // a panel that is not the page's own holds the learner: the job's (the phone, the notebook, the debrief; not the car
   // taking its passenger: a sheet makes it wait), the police stop's, the tumble's
   const held = (job.sheet && !job.carried) || !!streetStop || !!tumble;
+  // it came up under Cinema, where no panel is drawn: Cinema ends (Esc there also gave the job up, unseen)
+  if (cinema && held) setCinema(false);
   // the "Chơi" menu's key (F unless changed in Cài đặt → Phím tắt), only while walking (a fight's F punches first)
-  const cityPlayKey = ready && !sheet && !held && !map && !welcome ? townPlayKeyOf(keyPrefs) : null;
+  const cityPlayKey = (ready || flat) && !sheet && !held && !map && !welcome ? townPlayKeyOf(keyPrefs) : null;
   // off the vehicle at once (it stays where it fell), the radio off with it
   useEffect(() => {
     if (!tumble) return;
@@ -1062,9 +1064,13 @@ export default function CityPage() {
             labels={SKIP_AFTER_ANSWER}
             aliases={false}
             items={[
-              { keys: ['← ↑ ↓ →'], text: 'Đi quanh thành phố (W A S D cũng được)' },
-              { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
-              { keys: ['E'], text: 'Bắt chuyện, hoặc dùng thứ ở chỗ đang đứng (Enter cũng được)' },
+              ...(flat
+                ? []
+                : [
+                    { keys: ['← ↑ ↓ →'], text: 'Đi quanh thành phố (W A S D cũng được)' },
+                    { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
+                    { keys: ['E'], text: 'Bắt chuyện, hoặc dùng thứ ở chỗ đang đứng (Enter cũng được)' },
+                  ]),
               ...(playKeyName ? [{ keys: [playKeyName], text: 'Mở menu Chơi' }] : []),
               { keys: ['1–3'], text: 'Chọn câu trả lời' },
               { keys: ['Enter'], text: 'Câu tiếp (sau khi trả lời)' },
@@ -1215,7 +1221,7 @@ export default function CityPage() {
             <div className="town-hud-btns">
               <TownSettingsButton city />
               {!flat && (
-                <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={() => setCinema(true)} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
+                <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={() => setCinema(true)} disabled={held} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
                   <Icon icon={Video} size={17} />
                 </button>
               )}
@@ -1317,10 +1323,10 @@ export default function CityPage() {
 
         {showPrompt && prompt && (
           <div className="town-prompt">
-            <button type="button" className="btn btn-primary btn-lg" onClick={prompt.run} aria-keyshortcuts="E">
-              {nearId && hasFace(nearId) && !job.active ? <Portrait placeId={nearId as PlaceId} size={42} shape="card" /> : <Icon icon={prompt.icon} size={20} />}
+            <button type="button" className="btn btn-primary btn-lg" onClick={prompt.run} aria-keyshortcuts={flat ? undefined : 'E'}>
+              {nearId && hasFace(nearId) && !job.active && !job.prompt ? <Portrait placeId={nearId as PlaceId} size={42} shape="card" /> : <Icon icon={prompt.icon} size={20} />}
               <span className="town-prompt-text">{prompt.text}</span>
-              <kbd className="game-key" aria-hidden="true">E</kbd>
+              {!flat && <kbd className="game-key" aria-hidden="true">E</kbd>}
             </button>
             {nearId && !job.active && canTalkWith(nearId, city.heard, aiReady) && (
               <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => startTalk(nearId)} aria-label={tl`Bắt chuyện với ${nameOf(nearId)}`} title={tl`Bắt chuyện với ${nameOf(nearId)}`}>

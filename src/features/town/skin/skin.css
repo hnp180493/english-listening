@@ -649,6 +649,20 @@
   bottom: 26px;
   z-index: 2;
 }
+/* beside the family it holds up to four things: they keep clear of the minimap and the dock, in rows from the foot up (they
+   lay over "Chơi", "Việc hôm nay" and "Xây", which took no click); on a narrower stage, over both */
+@container town (min-width: 860px) and (max-width: 1500px) {
+  .town-page .town-prompt:has(> :nth-child(3)) {
+    flex-wrap: wrap-reverse;
+    padding: 0 345px 0 170px;
+  }
+}
+@container town (min-width: 600px) and (max-width: 859px) {
+  .town-page .town-prompt:has(> :nth-child(3)) {
+    flex-wrap: wrap-reverse;
+    bottom: calc(var(--town-hud-pad) + var(--game-foot) + 62px);
+  }
+}
 .town-page .town-prompt > .btn {
   min-height: 58px;
   border-radius: 18px;
@@ -723,7 +737,8 @@
   .town-dock .popover-panel {
     top: auto;
     bottom: calc(100% + 18px);
-    max-height: min(560px, calc(100dvh - 260px));
+    /* (by the stage, which cuts what goes past its top: the title and ✕ were gone on a low window) */
+    max-height: min(560px, calc(var(--stage-h) - var(--game-foot) - 28px));
     overflow-y: auto;
   }
 }

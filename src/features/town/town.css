@@ -15,7 +15,9 @@
   container: town / inline-size;
   position: relative;
   width: 100%;
-  height: clamp(480px, calc(100dvh - 228px), 880px);
+  /* (its height by name, for what opens inside it: skin.css, the dock's list) */
+  --stage-h: clamp(480px, calc(100dvh - 228px), 880px);
+  height: var(--stage-h);
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--surface-2);
@@ -49,6 +51,7 @@
 
 /* full screen: the Fullscreen API when the browser has it, and always this overlay (an iPhone only gets this) */
 .town-stage.is-full {
+  --stage-h: 100dvh;
   position: fixed;
   inset: 0;
   z-index: 200;
@@ -1902,6 +1905,7 @@
    * for a browser without it. The tab bar grows by the bottom safe area, so the stage gives that much up too.) */
   .town-stage {
     height: clamp(400px, calc(100vh - 238px), 720px);
+    --stage-h: clamp(400px, calc(100svh - 238px - env(safe-area-inset-bottom, 0px)), 720px);
     height: clamp(400px, calc(100svh - 238px - env(safe-area-inset-bottom, 0px)), 720px);
     border-radius: var(--radius-md);
   }

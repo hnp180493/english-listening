@@ -18,13 +18,15 @@ export interface AnswerFieldProps {
   invalid?: boolean;
   describedBy?: string;
   maxLength?: number;
+  /** Esc leaves it for the sheet around it, whose ✕ says "(Esc)" (features/town/panelKeys.ts escInField). */
+  escLeaves?: boolean;
 }
 
 /**
  * Where the learner types what they heard: big letters on ruled lines, no box. A <textarea>, so a long sentence wraps
  * and grows line by line; Enter submits. No spelling help from the phone (it would give the answer away).
  */
-export default function AnswerField({ value, onChange, onSubmit, rows = 2, placeholder, ariaLabel, id, inputRef, onKeyDown, readOnly, invalid, describedBy, maxLength = 400 }: AnswerFieldProps) {
+export default function AnswerField({ value, onChange, onSubmit, rows = 2, placeholder, ariaLabel, id, inputRef, onKeyDown, readOnly, invalid, describedBy, maxLength = 400, escLeaves }: AnswerFieldProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = inputRef ?? own;
   // grows with what is typed (field-sizing: content where the browser has it; this elsewhere)
@@ -54,6 +56,7 @@ export default function AnswerField({ value, onChange, onSubmit, rows = 2, place
       autoCapitalize="none"
       spellCheck={false}
       enterKeyHint="done"
+      data-esc-leaves={escLeaves ? '' : undefined}
       onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, ' '))}
       onKeyDown={(e) => {
         onKeyDown?.(e);
