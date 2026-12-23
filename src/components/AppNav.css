@@ -136,6 +136,32 @@
     margin-top: auto;
     padding-top: 20px;
   }
+  .nav-streak {
+    display: block;
+    margin-bottom: 14px;
+    color: var(--text);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+  }
+  .nav-streak-days {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-base);
+    font-weight: 600;
+  }
+  .nav-streak-days .icon {
+    color: var(--warn);
+  }
+  .nav-streak-goal {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+  .nav-streak-bar {
+    margin-top: 8px;
+  }
   /* where you are: a bar at the sidebar's edge */
   .nav-sidebar .nav-link[aria-current]::before {
     content: '';

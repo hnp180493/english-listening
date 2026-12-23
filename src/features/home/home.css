@@ -29,6 +29,13 @@
   .home-acct {
     display: none;
   }
+  /* the sidebar has the streak and today's goal (AppNav Streak) */
+  .home-day.has-today > .home-date::after {
+    content: none;
+  }
+  .home-day.has-today > .home-date + span {
+    display: none;
+  }
 }
 
 /* ───────── The job ───────── */

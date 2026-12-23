@@ -180,7 +180,7 @@ import { Icon, IconTile } from '../../components/Icon';
 
 ### Shell
 
-Desktop: a 236px sidebar of words (`AppNav`): what is opened every day first and bigger, the other ways to practise under it, settings and the account at the foot. Phone and tablet: no bar on top; the page's title row carries the menu button (`MenuButton`, rendered by `PageHeader`; a page with its own header renders it itself), which opens the whole menu; five tabs at the foot. The game (`#/town`) keeps a top bar of its own.
+Desktop: a 236px sidebar of words (`AppNav`): what is opened every day first and bigger, the other ways to practise under it, the streak with today's goal, settings and the account at the foot. Phone and tablet: no bar on top; the page's title row carries the menu button (`MenuButton`, rendered by `PageHeader`; a page with its own header renders it itself), which opens the whole menu; five tabs at the foot. The game (`#/town`) keeps a top bar of its own.
 
 **During a session there is no menu at all** (`SessionScreen` sets it, `useInSession` reads it). The navigation stays mounted, only hidden.
 

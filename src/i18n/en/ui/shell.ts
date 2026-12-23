@@ -8,6 +8,8 @@ const shell: Record<string, string> = {
   '{}, về trang Hôm nay': '{0}, go to Today',
   'Đổi sang tiếng Việt': 'Switch to Vietnamese',
   ' Chuỗi {} ngày.': ' {0}-day streak.',
+  'Mục tiêu hôm nay: {} trên {} lượt.': 'Today’s goal: {0} of {1} attempts.',
+  'Mục tiêu hôm nay: {} lượt.': 'Today’s goal: {0} {0|attempt|attempts}.',
   'Mục tiêu {} lượt': 'Goal: {0} {0|attempt|attempts}',
   'Điều hướng chính': 'Main navigation',
   'Đóng menu': 'Close menu',

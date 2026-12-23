@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { ArrowUpRight, Languages, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Flame, Languages, Menu, X } from 'lucide-react';
 import { hrefFor, NAV_ROUTES, type RouteId } from '../core/nav';
 import { updateSettings, useSettings } from '../core/settings';
 import { useReview } from '../core/review';
+import { currentStreak } from '../core/stats';
+import { todayProgress } from '../core/goals';
+import { useLiveStats, useNow } from '../features/home/hooks';
 import { Icon } from './Icon';
 import AccountBox from './AccountBox';
 import ListeningTimerPill from './ListeningTimerPill';
@@ -131,6 +134,39 @@ function LinkList({ ids, className, ...rest }: { ids: readonly RouteId[]; classN
   );
 }
 
+/**
+ * The streak and today's goal, on every page (sidebar only; phones have them under Hôm nay's title). The owner missed them
+ * when the redesign of 2026-12-23 left one grey line on Hôm nay. Nothing before the first practice, no "0 ngày".
+ */
+function Streak() {
+  const stats = useLiveStats();
+  const now = useNow();
+  const { dailyGoal } = useSettings();
+  const days = Array.isArray(stats.activeDays) ? stats.activeDays : [];
+  if (days.length === 0) return null;
+  const p = todayProgress(stats, now, dailyGoal);
+  const streak = currentStreak(days, now);
+  const label =
+    (p.attempts > 0 ? tl`Mục tiêu hôm nay: ${p.attempts} trên ${p.goal} lượt.` : tl`Mục tiêu hôm nay: ${p.goal} lượt.`) +
+    (streak > 0 ? tl` Chuỗi ${streak} ngày.` : '');
+  return (
+    <a className="nav-streak" href={hrefFor('stats')} aria-label={label}>
+      {streak > 0 && (
+        <span className="nav-streak-days">
+          <Icon icon={Flame} size={20} />
+          <span>{streak} ngày liên tiếp</span>
+        </span>
+      )}
+      <span className="nav-streak-goal tabular">{p.attempts > 0 ? tl`${p.attempts}/${p.goal} lượt hôm nay` : tl`Mục tiêu ${p.goal} lượt`}</span>
+      {p.attempts > 0 && (
+        <span className={'progress nav-streak-bar' + (p.done ? ' is-done' : '')} aria-hidden="true">
+          <span style={{ width: `${p.pct}%` }} />
+        </span>
+      )}
+    </a>
+  );
+}
+
 /** Settings, language, the way back to Daily English, the account: the quiet end of the menu. */
 function Foot({ current, onNavigate, first }: { current: RouteId; onNavigate?: () => void; first?: ReactNode }) {
   return (
@@ -237,7 +273,12 @@ export default function AppNav({ current }: AppNavProps) {
           <LinkList ids={MAIN_ROUTES} className="nav-list--main" current={current} counts={counts} />
           <LinkList ids={MORE_ROUTES} className="nav-list--more" current={current} counts={counts} />
         </nav>
-        <Foot current={current} first={<ListeningTimerPill current={current} placement="sidebar" />} />
+        <Foot current={current} first={
+            <>
+              <ListeningTimerPill current={current} placement="sidebar" />
+              <Streak />
+            </>
+          } />
       </aside>
 
       {BAR_ROUTES.includes(current) && (
