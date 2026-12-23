@@ -28,7 +28,7 @@ function useWidth<T extends HTMLElement>(fallback = 560): [RefObject<T | null>, 
     const el = ref.current;
     if (!el) return;
     const read = () => {
-      const next = Math.round(el.getBoundingClientRect().width);
+      const next = el.clientWidth; // not the rect: a wide window zooms the page (src/index.css), the drawing is inside it
       if (next > 0) setW((cur) => (cur === next ? cur : next));
     };
     read();

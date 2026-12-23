@@ -31,7 +31,7 @@ Mở "Phím tắt" ở từng trang, bấm **mọi** phím nó ghi: trước khi
 
 ## 3. Nhìn
 
-390 px và 375 px, 320 px, 768, 1000, 1280, 1600; sáng và tối; tiếng Việt và tiếng Anh.
+390 px và 375 px, 320 px, 768, 1000, 1280, 1600, 1920, 2540 (màn của chủ app); sáng và tối; tiếng Việt và tiếng Anh.
 
 - [ ] Không trang nào cuộn ngang, không nút nào bị thanh đáy che, câu rất dài vẫn đọc được.
 - [ ] Tiếng Anh: không sót chữ Việt, không câu nào gãy vì con số. Chữ mới do model viết, chưa ai đọc.

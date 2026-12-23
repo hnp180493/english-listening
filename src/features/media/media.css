@@ -688,7 +688,7 @@ details.how > .media-how {
     margin-top: -9px;
   }
   .is-watch .media-lines {
-    max-height: calc(100vh - 262px);
+    max-height: calc(100vh / var(--wide, 1) - 262px);
     min-height: 200px;
     margin-inline: -12px;
     padding-inline: 12px;

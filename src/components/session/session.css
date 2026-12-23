@@ -467,7 +467,7 @@
     padding: 40px 0 32px;
   }
   .sess-body.is-mid:where(:not(.sess-embed *)) {
-    padding-top: max(56px, 16vh);
+    padding-top: max(56px, 16vh / var(--wide, 1));
   }
   .sess-ask:where(:not(.sess-embed *)) {
     font-size: 28px;
