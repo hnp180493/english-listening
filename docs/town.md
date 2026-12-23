@@ -3050,7 +3050,7 @@ content `data/cases/`, contract `core/town/caseTypes.ts`):
   the fountain's coins (level 1), Emma's recipe notebook (level 2), the unsigned notes on the notice board (level 3,
   where the detail is easy to mishear: thirteen / thirty, can / can't, a correction mid-sentence).
 - A chapter: three residents each say 2–3 lines in their own voices, with nothing to read. Once all three were heard,
-  a Vietnamese question appears whose answer is a detail said by exactly one of them; a wrong pick names whom to
+  a Vietnamese question appears whose answer is a detail said by exactly one of them (a click or its number key); a wrong pick names whom to
   hear again. The fifth chapter asks who did it.
 - Solved: 3 stars for the first pick with every witness heard once, 2 with a replay, 1 after a wrong pick; 4 xu + 2 a
   star, once. Then the lines show with their connected-speech reveal, "Nghe" and "Rõ từng từ", the clue goes into
@@ -4602,6 +4602,13 @@ may be `by: 'bayline'`: Bayline's guard car, the same car with no lamps (`traffi
 Bayline's people on the job strip at their seconds (never on the scanner pill, and never in the scanner's voices:
 `wellFormed` checks). Act II's three patrols use it.
 
+**A job at the wheel** (2026-12-23). In a job's `ride` step the vehicle drives itself: a red light or a bump on that way
+is no offence and the police wait (`StreetsWorld.driven`), but a crash hurts all the same (owner, 2026-12-12). There is no
+getting off by hand meanwhile; put off it by a crash, a wreck, the ambulance or the map, the learner is sent on from where
+they stand (`jobs/carry.ts`), and the strip has "Bỏ phi vụ" (the car then stands where it is: `stopWalk`). The police also wait behind a job's own panels (notebook,
+password, phone). A job's appointment, its grace, the passenger's patience and a missed call's deadline are kept in REAL
+minutes (`core/town/job.ts inGameMinutes`): a shorter game day did not make them shorter.
+
 **Engine hooks** (a few lines): `engine3d.addExtra` (something driven each frame: `three/scene/stageExtra.ts`), the
 stage handle's `addExtra`, `rideLook()` (the vehicle ridden and its colour), `TownSim.extraBodies`.
 
@@ -4908,7 +4915,10 @@ guess until somebody plays it.
    - **Talks and being away** (`gameClock.ts holdGameClock / releaseGameClock`): away from the town (or with the app
      shut) the game's time stands still; while a conversation or an episode is open it runs at HALF speed (`TALK_HELD`;
      owner 2026-12-14: "lúc nghe thì thời gian trôi chậm lại một nửa"; it stood still from 2026-12-13). Tested in
-     `gameClockHold.test.ts`.
+     `gameClockHold.test.ts`. A sleep's moved clock lasts as much longer as the clock stood still since (`Shift.held`,
+     read with `liveShift`), so leaving the town does not undo it. Two tabs share one hold: each save counts up to its
+     own time and the other tab goes on from it, and a tab outside the town writes nothing while one in the town beats,
+     so the time played in one is never taken back by the other (`gameClockPages.test.ts`).
 6. **The HUD** (`SkyChip.tsx`): after the hour, the rules in force in a word or two ("Đường trơn", "Mưa át tiếng",
    "Radio rè"; `rulesNow`), what each does in the pill's title. No new pill. The pill is hidden under 560 px, so a phone
    does not show the words.
@@ -5258,7 +5268,8 @@ Owner: "10 tim là max à", then "làm tiếp sau 10 tim".
   disliked gift, a quarrel) still does. `heartsOf` stays 0..10, so every rule that asks for hearts is as it was. Points
   already counted above 1000 (episodes, re-listens) show as gold at once, with no celebration.
 - **3 golden hearts, they drop in** (`GOLD_VISIT`, `home.visitorToday`): town residents only, one a day in turns, nobody
-  two days running; never the one who lives in the house nor somebody still upset. A toast says so once a day on a
+  two days running; never the one who lives in the house nor somebody still upset or cross for any reason (`moodNow().decline`; the
+  same person asked round says no, and the day's guest is not spent). A toast says so once a day on a
   browser (`townUi.visitTold`); in the house they walk in a moment after the learner, bring a present (never one that
   gives their own tastes away; its price is covered, so the xu do not move) and sit down to one of their street talks.
   Apart from the day's guest asked round: both may come. Without the house nobody comes.
@@ -5280,7 +5291,8 @@ Owner: "clear data game … để tao chơi lại, nhớ clear game chứ đừn
   `mergeData` `dropPreReset`): town-progress, town-cases, town-cafe, town-city, town-shifts, town-jobs, town-home,
   town-hideout, town-life, town-cg, chat-threads, chat-memory. Fish, farm, eggs, wardrobe, garage, achievements,
   friendship and the episodes all live inside town-progress; courtship and marriage inside town-life.
-- **Cleared on this browser** (device-local): game-clock, town-spot, town-heat, town-phone, and in town-ui only the
+- **Cleared on this browser** (device-local): game-clock, game-hold (the day starts at 1 again; `forgetGameClock` drops
+  the copy in memory, or the reload would write it back), town-spot, town-heat, town-phone, and in town-ui only the
   game's memory (Play-menu unlocks and tour, welcome, greetings said, ride, house hint): sound, greetings on/off,
   avatars and voices stay. Another machine clears its own once at its next start after it has the marker
   (`applyGameResetHere` in `main.tsx`, device-local `game-reset-seen`).
@@ -5852,6 +5864,8 @@ so a clock set back by any other cause (an admin speed lost at a reload) cannot 
 Waits shown to the learner count down in the HUD's days (`coldShoulderDaysToGo`, `maxDaysToGo`): angry on day 7 for
 seven days is "7 more days" on day 7, "3" on day 11, "1 more day" on day 13 and "the rest of today" on day 14; the rule
 itself still ends at the exact time. A wait already recorded while the clock was frozen counts from when it thaws.
+The ledger is read again after the boot sync (`reloadStoryDays` in `main.tsx`), and a new day is merged into what is
+stored: the copy read at import had written the other machine's new days away.
 
 Not seen or played by a person; the two-machine case is tested only by unit tests (no live sync).
 

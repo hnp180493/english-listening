@@ -27,7 +27,7 @@ import { clockMinutes, GAME_DAY_MS, GAME_HOUR_MS, GAME_MINUTE_MS, glowOf, nightO
 export interface Shift {
   /** Real ms added to the real time (a part of a game day: 0 … GAME_DAY_MS). */
   offset: number;
-  /** The real time the clock comes back to the shared one. */
+  /** The real time the clock comes back to the shared one (later by the time held since the sleep: `heldShift`). */
   until: number;
   /** The real time of the last sleep. */
   slept: number;
@@ -43,6 +43,8 @@ export interface Shift {
    * the next morning is a new day on the HUD and in the story. Missing in older saves: 0.
    */
   skip?: number;
+  /** Real ms the clock had stood still in all at the sleep (the hold's total). Missing in older saves: `until` as it is. */
+  held?: number;
 }
 /** After a sleep the clock stays moved on at least this long (real ms: two hours of the game), then rejoins. */
 export const MIN_SHIFT_MS = 2 * GAME_HOUR_MS;
@@ -64,6 +66,15 @@ export function offsetAt(real: number, shift: Shift | null): number {
 /** The game's time (ms on the game's clock) at a real time, by a shift. */
 export function shownAt(real: number, shift: Shift | null): number {
   return real + offsetAt(real, shift);
+}
+
+/**
+ * A shift once the clock has stood still for `held` ms in all: it lasts as much later as the clock stood still since the
+ * sleep (away from the town, the app shut, a talk), so the evening slept for is still there on the way back.
+ */
+export function heldShift(shift: Shift | null, held: number): Shift | null {
+  if (shift?.held === undefined || held <= shift.held) return shift;
+  return { ...shift, until: shift.until + held - shift.held };
 }
 
 /** Which sleep fits an hour of the game: by day, to the evening; in the evening and the night, to the morning. */
@@ -136,7 +147,8 @@ export function parseShift(raw: unknown): Shift | null {
   // stored before whole days were skipped for good: none
   const skip = r.skip === undefined ? 0 : r.skip;
   if (!ok(skip) || skip < 0 || skip % GAME_DAY_MS !== 0) return null;
-  return { offset: r.offset, until: r.until, slept: r.slept, days, skip };
+  if (r.held !== undefined && (!ok(r.held) || r.held < 0)) return null;
+  return { offset: r.offset, until: r.until, slept: r.slept, days, skip, ...(r.held === undefined ? {} : { held: r.held }) };
 }
 
 // ───────────────────────── this browser's shift ─────────────────────────
@@ -145,31 +157,51 @@ let cached: Shift | null | undefined;
 let hooked = false;
 const listeners = new Set<() => void>();
 
+/** Hear what is written to the clock elsewhere: a sleep, the game started over, the hold as another tab counted it. */
+function hookUp(): void {
+  if (hooked || typeof window === 'undefined') return;
+  hooked = true;
+  onAppWrite((key) => {
+    if (key === KEYS.gameClock) cached = undefined;
+    else if (key === '*') forgetGameClock();
+  });
+  try {
+    window.addEventListener('storage', (e) => {
+      if (e.key === null || e.key === STORAGE_PREFIX + KEYS.gameHold) catchUp(Date.now());
+      if (e.key === null || e.key === STORAGE_PREFIX + KEYS.gameClock) {
+        cached = undefined;
+        listeners.forEach((fn) => fn());
+      }
+    });
+  } catch {
+    // no DOM
+  }
+}
+
 function current(): Shift | null {
   if (cached === undefined) {
     cached = typeof window === 'undefined' ? null : parseShift(loadJSON<unknown>(KEYS.gameClock, null));
-    if (!hooked && typeof window !== 'undefined') {
-      hooked = true;
-      onAppWrite((key) => {
-        if (key === KEYS.gameClock || key === '*') cached = undefined;
-      });
-      try {
-        window.addEventListener('storage', (e) => {
-          if (e.key === null || e.key === STORAGE_PREFIX + KEYS.gameClock) {
-            cached = undefined;
-            listeners.forEach((fn) => fn());
-          }
-        });
-      } catch {
-        // no DOM
-      }
-    }
+    hookUp();
   }
   return cached;
 }
 
-/** This browser's shift (null: the shared clock). */
+/**
+ * The stored clock was changed or removed behind this page ("Chơi lại thị trấn từ đầu", "Xóa dữ liệu", a reset that came
+ * from another machine at the start): forget the one in memory, or the next save writes the old day back.
+ */
+export function forgetGameClock(): void {
+  cached = undefined;
+  catchUp(Date.now());
+}
+
+/** This browser's shift as stored (null: the shared clock). Against a time, read `liveShift`. */
 export const currentShift = (): Shift | null => current();
+
+/** This browser's shift at a real time, its end moved on by the time the clock stood still since the sleep. */
+export function liveShift(real: number = Date.now()): Shift | null {
+  return heldShift(current(), heldAt(real));
+}
 
 // ───────────────────────── admin: the clock's speed ─────────────────────────
 // Admin mode only (owner, 2026-12-11: a slider to speed the game's time up to watch the day and night look). One
@@ -230,9 +262,14 @@ export function resetTimeScaleForTests(): void {
 // holds back half of its real time (TALK_HELD), being away from the town still all of it. `holdGameClock` starts a
 // reason, `releaseGameClock` ends it; the held real time is kept (total) so the clock never skips. Device-local
 // (KEYS.gameHold).
+//
+// Two tabs share one hold. Every save counts the open stretch up to its own time (`at`), and a page that finds another
+// page's save goes on from it (`catchUp`): its total, and its own stretch only from there. So time is held once however
+// many tabs are open, and a tab left on another page never takes back what was played in the town in this one: while a
+// page in the town goes on beating, a page outside it writes nothing.
 
 interface Hold {
-  /** Real ms held by talks that have ended. */
+  /** Real ms held up to `at` (the open stretch's on top of it: `since`). */
   total: number;
   /** The game's day index (game days since the epoch) that is day 1 on this machine (null: not yet set). */
   dayBase: number | null;
@@ -244,21 +281,59 @@ interface Hold {
   awayFrom: number | null;
   /** The last real time the page beat while open and in front (a crash, a sleeping laptop or a killed tab leave no close). */
   seen: number | null;
+  /** The real time `total` is counted up to: the last save (null: none, or saved before it was kept). */
+  at: number | null;
+  /** The page of that save was in the town, its clock running. */
+  town: boolean;
 }
 let hold: Hold | null = null;
+/** The stored hold (JSON) as this page last read or wrote it. */
+let known = 'null';
+/** The last save was another page's. */
+let theirs = false;
+
+/** A stored hold, cleaned. */
+function parseHold(raw: unknown): Hold {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const time = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const total = Math.max(0, time(r.total) ?? 0);
+  // a talk still open when the page went away is ended there (the stored start is not trusted: see pagehide)
+  const dayBase = typeof r.dayBase === 'number' && Number.isInteger(r.dayBase) ? r.dayBase : null;
+  return { total, dayBase, since: null, frac: 0, awayFrom: time(r.awayFrom), seen: time(r.seen), at: time(r.at), town: r.town === true };
+}
 
 function currentHold(): Hold {
   if (hold === null) {
     const raw = typeof window === 'undefined' ? null : loadJSON<unknown>(KEYS.gameHold, null);
-    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-    const total = typeof r.total === 'number' && Number.isFinite(r.total) && r.total >= 0 ? r.total : 0;
-    // a talk still open when the page went away is ended there (the stored start is not trusted: see pagehide)
-    const dayBase = typeof r.dayBase === 'number' && Number.isInteger(r.dayBase) ? r.dayBase : null;
-    const awayFrom = typeof r.awayFrom === 'number' && Number.isFinite(r.awayFrom) ? r.awayFrom : null;
-    const seen = typeof r.seen === 'number' && Number.isFinite(r.seen) ? r.seen : null;
-    hold = { total, dayBase, since: null, frac: 0, awayFrom, seen };
+    hold = parseHold(raw);
+    known = JSON.stringify(raw);
+    theirs = raw !== null;
+    hookUp();
   }
   return hold;
+}
+
+/**
+ * The stored hold is not the one this page last knew: another page counted the time up to its save, so this page takes
+ * its total and holds its own open stretch from there; removed (the game started over), it starts anew at `real`.
+ */
+function catchUp(real: number): void {
+  if (hold === null || typeof window === 'undefined') return;
+  const raw = loadJSON<unknown>(KEYS.gameHold, null);
+  const text = JSON.stringify(raw);
+  if (text === known) return;
+  known = text;
+  theirs = raw !== null;
+  const next = parseHold(raw);
+  const share = heldShare();
+  // (that page closed; this one is open)
+  if (resumed) next.awayFrom = null;
+  Object.assign(hold, next, { since: share > 0 ? Math.max(hold.since ?? 0, next.at ?? real) : null, frac: share });
+}
+
+/** Another page of this browser is in the town, beating: the clock runs there. */
+function townElsewhere(h: Hold, real: number): boolean {
+  return theirs && h.town && h.at !== null && Math.abs(real - h.at) <= SEEN_GAP_MS;
 }
 
 /** The share of real time a talk holds back: the game's time runs at half speed while one is open. */
@@ -273,9 +348,16 @@ export const TALK_HELD = 0.5;
  */
 let resumed = false;
 
-/** When the app was shut, as the stored hold tells it: a close says when; without one, a silence since the last beat. */
+/**
+ * When the app was shut, as the stored hold tells it: a close says when; without one, the last save of a page outside
+ * the town (the clock stood still from there anyway), or a silence since the last beat.
+ */
 function shutFrom(h: Hold, real: number): number | null {
-  return h.awayFrom ?? (h.seen !== null && real - h.seen > SEEN_GAP_MS ? h.seen : null);
+  if (h.awayFrom !== null) return h.awayFrom;
+  if (h.since !== null) return null;
+  if (h.at !== null && !h.town) return h.at;
+  const last = h.at ?? h.seen;
+  return last !== null && real - last > SEEN_GAP_MS ? last : null;
 }
 
 /** The shut time not held yet (before this page resumed): real ms from when the app was shut. */
@@ -291,8 +373,37 @@ function heldAt(real: number): number {
   return h.total + (h.since !== null ? Math.round(Math.max(0, real - h.since) * h.frac) : 0) + pendingShut(real);
 }
 
-function saveHold(): void {
-  if (typeof window !== 'undefined') saveJSON(KEYS.gameHold, currentHold());
+function writeHold(h: Hold): void {
+  if (typeof window !== 'undefined' && saveJSON(KEYS.gameHold, h)) known = JSON.stringify(h);
+}
+
+/** Count the time held up to `real` into the total, on top of what another page counted: before every change and save. */
+function count(real: number): Hold {
+  const h = currentHold();
+  catchUp(real);
+  const from = !resumed || h.awayFrom !== null ? shutFrom(h, real) : null;
+  if (from !== null) {
+    h.total += Math.max(0, real - from);
+    h.awayFrom = null;
+    h.seen = null;
+    h.at = real;
+    if (h.since !== null) h.since = real;
+  }
+  if (h.since !== null && !(openHolds.has('away') && townElsewhere(h, real))) {
+    h.total += Math.round(Math.max(0, real - h.since) * h.frac);
+    h.since = real;
+  }
+  return h;
+}
+
+/** Save what `count` just counted (a page outside the town leaves it to the page in the town, if there is one). */
+function saveHold(h: Hold, real: number): void {
+  const away = openHolds.has('away');
+  if (away && townElsewhere(h, real)) return;
+  h.at = real;
+  h.town = !away;
+  theirs = false;
+  writeHold(h);
 }
 
 /** Why the clock stands still: a conversation, or the player is outside the town (the time is not theirs there). */
@@ -308,13 +419,12 @@ function heldShare(): number {
 
 /** The reasons changed at `real`: the time held so far is counted at the old share, and a new stretch begins. */
 function restretch(real: number, change: () => void): void {
-  const h = currentHold();
-  if (h.since !== null) h.total += Math.round(Math.max(0, real - h.since) * h.frac);
+  const h = count(real);
   change();
   const share = heldShare();
   h.since = share > 0 ? real : null;
   h.frac = share;
-  saveHold();
+  saveHold(h, real);
 }
 
 /** A conversation opened (the time runs at half speed), or the player went away from the town (it stands still). */
@@ -343,11 +453,19 @@ export function setTownHold(inTown: boolean, real: number = Date.now()): void {
  * the page opens again is remembered, so the game's clock does not run while the app is shut.
  */
 export function leaveAwayHold(real: number, away: boolean): void {
-  if (away) releaseGameClock(real, 'away');
-  const h = currentHold();
+  const h = count(real);
+  const elsewhere = away && townElsewhere(h, real);
+  if (away) openHolds.delete('away');
+  const share = heldShare();
+  h.since = share > 0 ? real : null;
+  h.frac = share;
+  if (elsewhere) return;
   h.awayFrom = real;
   h.seen = null;
-  saveHold();
+  h.at = real;
+  h.town = false;
+  theirs = false;
+  writeHold(h);
 }
 
 /** A page that stops beating for longer than this (real ms) without closing was shut or asleep: its silence is held. */
@@ -355,9 +473,9 @@ export const SEEN_GAP_MS = 90 * 1000;
 
 /** The page is open and in front: it was seen now (a few times a minute). */
 export function beatGameClock(real: number = Date.now()): void {
-  const h = currentHold();
+  const h = count(real);
   h.seen = real;
-  saveHold();
+  saveHold(h, real);
 }
 
 /**
@@ -365,21 +483,20 @@ export function beatGameClock(real: number = Date.now()): void {
  * died, or the laptop slept: the silence since its last beat); then the away hold starts again if still away.
  */
 export function resumeAwayHold(real: number, away: boolean): void {
-  const h = currentHold();
-  const from = shutFrom(h, real);
-  if (from !== null) h.total += Math.max(0, real - from);
+  const h = count(real);
   resumed = true;
-  h.awayFrom = null;
   h.seen = null;
-  saveHold();
   setTownHold(!away, real);
+  saveHold(h, real);
 }
 
 /** Tests only: no hold, nothing stored. */
 export function resetHoldForTests(): void {
   openHolds.clear();
   resumed = false;
-  hold = { total: 0, dayBase: null, since: null, frac: 0, awayFrom: null, seen: null };
+  hold = parseHold(null);
+  known = 'null';
+  theirs = false;
 }
 
 /**
@@ -389,23 +506,24 @@ export function resetHoldForTests(): void {
  */
 export function gameDay(real: number = Date.now()): number {
   const h = currentHold();
+  if (h.dayBase === null) catchUp(real);
   const now = gameNow(real);
   if (h.dayBase === null) {
     h.dayBase = Math.floor(now / GAME_DAY_MS) - gameDayNumber(current() ?? null) + 1;
-    saveHold();
+    writeHold(h);
   }
   return 1 + Math.floor(now / GAME_DAY_MS) - h.dayBase;
 }
 
 /** THE game's time now (or at a real time), as this machine's clock shows it. */
 export function gameNow(real: number = Date.now()): number {
-  return shownAt(real, current()) + extraAt(real, scale) - heldAt(real);
+  return shownAt(real, liveShift(real)) + extraAt(real, scale) - heldAt(real);
 }
 
 /** Sleep now until the evening or the morning (`nextDay`: the morning of the next game day). Always allowed. */
 export function sleepUntil(to: SleepTo, real: number = Date.now(), nextDay = false): Shift {
-  const prev = current();
-  const next = sleepShift(real, to, prev, nextDay, gameNow(real) - shownAt(real, prev));
+  const prev = liveShift(real);
+  const next = { ...sleepShift(real, to, prev, nextDay, gameNow(real) - shownAt(real, prev)), held: heldAt(real) };
   cached = next;
   saveJSON(KEYS.gameClock, next);
   listeners.forEach((fn) => fn());

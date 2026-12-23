@@ -4,7 +4,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { prefersReducedMotion } from '../../../core/motion';
-import { aheadAt, currentShift, onShift, sleepFor, sleepUntil } from '../../../core/town/gameClock';
+import { aheadAt, currentShift, liveShift, onShift, sleepFor, sleepUntil } from '../../../core/town/gameClock';
 import { clockLabel, gameHour } from '../../../core/town/sky';
 
 export interface GameSleep {
@@ -23,7 +23,8 @@ export interface GameSleep {
 export function useGameSleep(onSlept: (to: 'evening' | 'morning') => void): GameSleep {
   const [now, setNow] = useState(() => Date.now());
   // the game's clock of this machine: moved on by a sleep (re-read every ten seconds and on a sleep)
-  const shift = useSyncExternalStore(onShift, currentShift, currentShift);
+  useSyncExternalStore(onShift, currentShift, currentShift);
+  const shift = liveShift(now);
   const [dip, setDip] = useState<'in' | 'out' | null>(null);
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 10_000);
