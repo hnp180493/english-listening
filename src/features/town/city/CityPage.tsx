@@ -184,6 +184,14 @@ type Sheet =
   | { kind: 'assets'; key: number; focus: AssetId | null }
   | { kind: 'event'; key: number; event: CityEvent };
 
+/**
+ * What a job under way keeps shut: people who speak as it opens (the two would cut each other's lines short), or work of its
+ * own. Not what is only read or bought, the garage and the hideout (the job's car, its heat), the hospital, or the vehicle's
+ * radio, which gives way to the job by itself.
+ */
+const overJob = (s: Sheet): boolean =>
+  s.kind === 'scene' ? !s.hospital : s.kind === 'thing' ? !listensOnTheMove(s.id) : ['event', 'talk', 'love', 'taxi', 'shift', 'dispatch', 'assets'].includes(s.kind);
+
 /** The town's panels that work in the city (Chơi here): none needs a place in the town. */
 const CITY_PLAY = ['journal', 'chat', 'love', 'memories', 'gifts', 'wardrobe', 'album', 'character'] as const satisfies readonly ActivityId[];
 type CityPlayId = (typeof CITY_PLAY)[number];
@@ -351,8 +359,8 @@ export default function CityPage() {
   // spot of its own (a tile, no place); `asks`: it has them ask who is near
   const jobOn = useRef<{ sentTo: string | null; elsewhere: boolean; asks: boolean } | null>(null);
   /**
-   * Asked before a person's scene, an outing or a get-together opens: over a job the two would cut each other's lines
-   * short (true = refused). The strip's words for a click on somebody (../jobs/useCityJob.tsx talk), but none to whoever
+   * Asked before a sheet of `overJob` opens (true = refused): a person's scene, an outing, a get-together and a talk ask it
+   * themselves (they walk there first), everything else goes through `openSheet`. The strip's words for a click on somebody (../jobs/useCityJob.tsx talk), but none to whoever
    * went to `id` because the job sent them there.
    */
   const jobHolds = useCallback((id?: string): boolean => {
@@ -361,6 +369,18 @@ export default function CityPage() {
     if (!id || on.elsewhere || (on.sentTo !== id && !on.asks)) setToast(tr('Đang dở phi vụ: làm cho xong đã, hoặc bấm "Bỏ phi vụ".'));
     return true;
   }, []);
+  /** Opens a sheet, unless a job under way keeps it shut. `over`: also in place of the one that is open. */
+  const openSheet = useCallback(
+    (next: Sheet, over = false) => {
+      if (overJob(next) && jobHolds()) {
+        // (the words are behind a sheet: a link in one of the panels)
+        if (over) closeSheet();
+        return;
+      }
+      setSheet((s) => (over ? next : (s ?? next)));
+    },
+    [jobHolds, closeSheet],
+  );
 
   const startScene = useCallback(
     (id: string) => {
@@ -430,7 +450,7 @@ export default function CityPage() {
   const talkPanel = useRef<TalkPanelHandle>(null);
   const startTalk = useCallback(
     (id: string) => {
-      if (sheet || !canTalkWith(id, loadTownCity().heard, aiReady)) return;
+      if (sheet || !canTalkWith(id, loadTownCity().heard, aiReady) || jobHolds(id)) return;
       const opens = ADMIN ? null : opensAt(id, skyNow().hour);
       if (opens !== null) {
         setToast(tl`${nameOf(id)} đang đóng cửa. Mở lúc ${hourLabel(opens)}.`);
@@ -442,7 +462,7 @@ export default function CityPage() {
       const staged = stage.current?.talkAt(id as PlaceId, { kind: 'outside', at: id as PlaceId }, {}, () => setArrived(key));
       if (!staged) setArrived(key);
     },
-    [sheet, aiReady],
+    [sheet, aiReady, jobHolds],
   );
   // nobody texts by themselves meanwhile
   const talkingTo = sheet?.kind === 'talk' ? sheet.id : null;
@@ -528,10 +548,10 @@ export default function CityPage() {
   // the love panel's links: the gift shop here (a bouquet, a ring), the character in the town
   const openFromLove = useCallback((id: ActivityId, focus?: string) => {
     if (id === 'gifts') setSheet((s) => ({ kind: 'shop', key: ++keys.current, back: s?.kind === 'love' ? s.focus : null }));
-    else if (id === 'love') setSheet({ kind: 'love', key: ++keys.current, focus: focus ?? null });
+    else if (id === 'love') openSheet({ kind: 'love', key: ++keys.current, focus: focus ?? null }, true);
     else if (isCityPlay(id)) setSheet({ kind: 'act', key: ++keys.current, id, focus: focus ?? null });
     else navigate('town', { activity: id });
-  }, []);
+  }, [openSheet]);
   // ?meet=<id> (the town's love panel, "Lên Westbay"): walk to them, then their panel
   const meetAsked = useRef(params.meet && cityPerson(params.meet) ? params.meet : null);
   useEffect(() => {
@@ -539,9 +559,9 @@ export default function CityPage() {
     if (!ready || !id) return;
     meetAsked.current = null;
     setWelcome(false);
-    const open = () => setSheet((s) => s ?? { kind: 'love', key: ++keys.current, focus: id });
+    const open = () => openSheet({ kind: 'love', key: ++keys.current, focus: id });
     if (!stage.current?.walkTo(id as PlaceId, open)) open();
-  }, [ready]);
+  }, [ready, openSheet]);
 
   const openThing = useCallback(
     (id: ActivitySpotId) => {
@@ -558,9 +578,9 @@ export default function CityPage() {
       }
       if (!thingKind(id) && (id as string) !== CAR_RADIO && (id as string) !== PIRATE_RADIO) return;
       setWelcome(false);
-      setSheet({ kind: 'thing', key: ++keys.current, id });
+      openSheet({ kind: 'thing', key: ++keys.current, id });
     },
-    [sheet],
+    [sheet, openSheet],
   );
   // the pirate station on the vehicle's radio (Act III: scenes/CarRadio, core/town/pirate.ts)
   const openPirate = useCallback(() => openThing(PIRATE_RADIO as ActivitySpotId), [openThing]);
@@ -709,7 +729,8 @@ export default function CityPage() {
   });
   const jobTo = job.active ? job.quests[0]?.target : null;
   // (the place is kept over a step that names none: the pier talk of job-water is heard at Gus's, after the jetty)
-  jobOn.current = job.active ? { sentTo: jobTo?.kind === 'place' ? jobTo.id : (jobOn.current?.sentTo ?? null), elsewhere: jobTo?.kind === 'tile', asks: !!job.prompt } : null;
+  // (the list without 3D has no job: its strip, with "Bỏ phi vụ", is not there, so one the stage failed under holds nothing)
+  jobOn.current = job.active && !flat ? { sentTo: jobTo?.kind === 'place' ? jobTo.id : (jobOn.current?.sentTo ?? null), elsewhere: jobTo?.kind === 'tile', asks: !!job.prompt } : null;
   // (a job's own panel holds the learner too; while a job drives them, only the offences and the police wait: a crash on
   // the way still brings the ambulance)
   useStreetsLayer(stage, ready, flat, (!!sheet && !radioOnTheMove) || !!map || !!streetStop || (job.sheet && !job.carried), made, job.carried);
@@ -780,15 +801,15 @@ export default function CityPage() {
     }
     if (q.id.startsWith(ASSETS_QUEST_PREFIX)) {
       const a = ASSETS.find((x) => x.id === q.id.slice(ASSETS_QUEST_PREFIX.length));
-      if (a) void stage.current?.walkTo(a.manager as PlaceId, () => setSheet((sh) => sh ?? { kind: 'assets', key: ++keys.current, focus: a.id }));
+      if (a) void stage.current?.walkTo(a.manager as PlaceId, () => openSheet({ kind: 'assets', key: ++keys.current, focus: a.id }));
       return;
     }
     if (q.id === DISPATCH_QUEST_ID) {
-      void stage.current?.walkTo(OFFICE_AT as PlaceId, () => setSheet((sh) => sh ?? { kind: 'dispatch', key: ++keys.current }));
+      void stage.current?.walkTo(OFFICE_AT as PlaceId, () => openSheet({ kind: 'dispatch', key: ++keys.current }));
       return;
     }
     if (q.id === 'taxi:fare') {
-      if (!sheet) setSheet({ kind: 'taxi', key: ++keys.current });
+      openSheet({ kind: 'taxi', key: ++keys.current });
       return;
     }
     if (q.id === 'taxi:ride' && q.target?.kind === 'resident') {
@@ -797,7 +818,7 @@ export default function CityPage() {
     }
     if (kind === 'shift') {
       const sh = CITY_SHIFTS.find((x) => x.id === key);
-      if (sh) void stage.current?.walkTo(sh.at as PlaceId, () => setSheet({ kind: 'shift', key: ++keys.current, id: sh.id }));
+      if (sh) void stage.current?.walkTo(sh.at as PlaceId, () => openSheet({ kind: 'shift', key: ++keys.current, id: sh.id }, true));
       return;
     }
     if (q.target?.kind === 'resident') {
@@ -1284,13 +1305,13 @@ export default function CityPage() {
               </button>
             )}
             {nearShift && (
-              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'shift', key: ++keys.current, id: nearShift.id })} aria-label={tl`Vào ca: ${nearShift.name}`}>
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => openSheet({ kind: 'shift', key: ++keys.current, id: nearShift.id })} aria-label={tl`Vào ca: ${nearShift.name}`}>
                 <Icon icon={Briefcase} size={18} />
                 <span className="town-prompt-gift-label">Vào ca</span>
               </button>
             )}
             {courtable && nearId && (
-              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'love', key: ++keys.current, focus: nearId })} aria-label={tl`Hẹn hò với ${nameOf(nearId)}`}>
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => openSheet({ kind: 'love', key: ++keys.current, focus: nearId })} aria-label={tl`Hẹn hò với ${nameOf(nearId)}`}>
                 <Icon icon={Heart} size={18} />
                 <span className="town-prompt-gift-label">Hẹn hò</span>
               </button>
@@ -1308,7 +1329,7 @@ export default function CityPage() {
               </button>
             )}
             {(nearId as string) === OFFICE_AT && officeOpen && (
-              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'dispatch', key: ++keys.current })} aria-label="Văn phòng điều xe">
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => openSheet({ kind: 'dispatch', key: ++keys.current })} aria-label="Văn phòng điều xe">
                 <Icon icon={PhoneCall} size={18} />
                 <span className="town-prompt-gift-label">Văn phòng</span>
               </button>
@@ -1317,7 +1338,7 @@ export default function CityPage() {
               <button
                 type="button"
                 className="btn btn-lg town-prompt-gift"
-                onClick={() => !sheet && setSheet({ kind: 'assets', key: ++keys.current, focus: ASSETS.find((a) => a.manager === (nearId as string))?.id ?? null })}
+                onClick={() => openSheet({ kind: 'assets', key: ++keys.current, focus: ASSETS.find((a) => a.manager === (nearId as string))?.id ?? null })}
                 aria-label="Tài sản"
               >
                 <Icon icon={Store} size={18} />
@@ -1409,7 +1430,7 @@ export default function CityPage() {
         {shownSheet?.kind === 'taxi' && (
           <CitySheet title="Chạy taxi cho Rico" onClose={closeTaxiSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-              <TaxiPanel key={shownSheet.key} sound={ui.sound} distanceTo={doorDistance} onReward={onReward} onClose={closeTaxiSheet} />
+              <TaxiPanel key={shownSheet.key} sound={ui.sound} distanceTo={doorDistance} onReward={onReward} onClose={closeTaxiSheet} held={() => jobHolds() && (closeTaxiSheet(), true)} />
             </Suspense>
           </CitySheet>
         )}

@@ -4,6 +4,9 @@ import { isValidElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEYS, STORAGE_PREFIX } from '../../../core/storage';
 import { CITY_EVENTS, CITY_SCENES } from '../../../data/city';
+import { CITY_SHIFTS } from '../../../data/city/shifts';
+import { ASSETS } from '../../../core/town/assets';
+import { ASSETS_QUEST_PREFIX } from '../assets/assetsQuest';
 import CityPage from './CityPage';
 
 interface Slot {
@@ -62,6 +65,11 @@ vi.mock('react', async (orig) => {
   };
 });
 vi.mock('../jobs/useCityJob', () => ({ useCityJob: () => H.job }));
+// (what the "Chơi" menu shows)
+vi.mock('../townUi', async (orig) => {
+  const real = await orig<typeof import('../townUi')>();
+  return { ...real, useTownUi: () => ({ ...real.getTownUi(), menu: { ...real.getTownUi().menu, known: ['love', 'wardrobe'] } }) };
+});
 vi.mock('../softMode', async (orig) => ({ ...(await orig<object>()), useStageMode: () => 'stage' }));
 vi.mock('../three/TownStage3D', () => ({ default: () => null }));
 vi.mock('../../../core/town/skyNow', async (orig) => ({ ...(await orig<object>()), skyNow: () => ({ hour: 12, mix: { rain: 0, storm: 0 } }) }));
@@ -121,6 +129,10 @@ function open() {
     /** The scene or the get-together that is open (its id), and what the toast says. */
     scene: () => (draw().find((e) => 'scene' in e.props && 'again' in e.props)?.props.scene as { id: string } | undefined)?.id ?? null,
     event: () => (drawn('event', 'onSpeaking')?.event as { id?: string } | undefined)?.id ?? null,
+    /** Picks something in the "Chơi" menu. */
+    play: (id: string) => (drawn('children', 'hotkey') as unknown as { children: (close: () => void) => El }).children(() => undefined).props.onPick(id as never),
+    /** The title of the side sheet that is open. */
+    sheet: () => (draw().find((e) => typeof e.type === 'function' && 'title' in e.props && 'onClose' in e.props)?.props.title as string | undefined) ?? null,
     toast: () => (draw().find((e) => 'text' in e.props && 'onDone' in e.props)?.props.text as string | undefined) ?? null,
   };
 }
@@ -242,6 +254,63 @@ describe('Westbay: a scene does not open over a job under way', () => {
     p.drawn('onEvent').onEvent(WEDNESDAY);
     expect(p.event()).toBeNull();
     expect(p.toast()).toContain(BUSY);
+  });
+
+  /** What else has people who speak, or work of its own, and how it is opened. */
+  const BOARDS: Readonly<Record<string, (p: ReturnType<typeof open>) => void>> = {
+    'Ngồi nghe': (p) => {
+      p.drawn('onOpen', 'world').onOpen();
+      p.drawn('onTravel', 'places').onTravel({ kind: 'activity', id: 'thing:bench-0' }, 'walk');
+      p.arrive();
+    },
+    'Radio Bay FM': (p) => {
+      p.drawn('onOpen', 'world').onOpen();
+      p.drawn('onTravel', 'places').onTravel({ kind: 'activity', id: 'thing:radio' }, 'walk');
+      p.arrive();
+    },
+    'Hẹn hò & gia đình': (p) => p.play('love'),
+    'Chạy taxi cho Rico': (p) => p.drawn('onPick', 'quests').onPick({ id: 'taxi:fare' }),
+    [CITY_SHIFTS[2].name]: (p) => {
+      p.drawn('onPick', 'quests').onPick({ id: `shift:${CITY_SHIFTS[2].id}` });
+      p.arrive();
+    },
+    'Tài sản': (p) => {
+      p.drawn('onPick', 'quests').onPick({ id: `${ASSETS_QUEST_PREFIX}${ASSETS[0].id}` });
+      p.arrive();
+    },
+  };
+  for (const [title, go] of Object.entries(BOARDS)) {
+    it(`"${title}" waits for the job too`, () => {
+      const free = open();
+      go(free);
+      expect(free.sheet()).toBe(title);
+
+      // (even at the very place the job sent them to: it was asked for)
+      H.job = jobAt('odile');
+      const p = open();
+      go(p);
+      expect(p.sheet()).toBeNull();
+      expect(p.toast()).toContain(BUSY);
+    });
+  }
+
+  it('what is only read or bought still opens', () => {
+    H.job = jobAt('odile');
+    const p = open();
+    p.press('Bạn bè');
+    expect(p.sheet()).toBe('Người quen ở Westbay');
+    p.press('Bạn bè');
+    p.play('wardrobe');
+    expect((p.drawn('sheet', 'onOpen') as unknown as { sheet: { id: string } }).sheet.id).toBe('wardrobe');
+    expect(p.toast()).toBeNull();
+  });
+
+  it('a job the stage failed under holds nothing: the list has no strip to give it up from', () => {
+    H.job = jobAt('odile');
+    const p = open();
+    p.drawn('onReady', 'onFail').onFail();
+    p.press('Nói chuyện với Gus');
+    expect(p.scene()).toBe('ct-gus-1');
   });
 
   it('the hospital sees the hurt in the middle of a job', () => {
