@@ -96,4 +96,26 @@ describe('the public scene through the store', { timeout: 60_000 }, () => {
     expect(events.find((e) => e.o === 'max-a2')?.other).toBe('cafe');
     expect(events.some((e) => e.kind === 'broke-up' && e.who === 'cinema')).toBe(false);
   });
+
+  it('ten o\'clock at the door: a scene begun in time counts however slowly it is read; one begun too late does not', async () => {
+    const { store, rom } = await seed();
+    const { gameNow } = await import('./gameClock');
+    const { a2Pending } = await import('./maxDrama');
+    const { liveMaxClock } = await import('./maxClock');
+    const now = T + 3 * DAY;
+    const s8 = rom.maxStep(store.loadTownLife(), 's8', now, 'cafe');
+    const promise = [
+      { key: S8, id: 'cinema-max-8-a', points: 10 },
+      { key: `${S8}:a`, id: 'cinema-max-8-a2', points: 5 },
+    ];
+    expect(store.finishMaxScene(s8, promise, now).ok).toBe(true);
+    const due = a2Pending(store.loadTownLife(), liveMaxClock(now))!.due;
+    const ten = Math.ceil(now + due - gameNow(now)); // the real time it is ten in the game
+    const door = rom.maxStep(store.loadTownLife(), 'door', ten, 'cafe');
+    const end = ten + 5 * 60_000; // five real minutes later: long past the window
+    expect(store.finishMaxScene(door, [], end).ok).toBe(false);
+    expect(store.finishMaxScene(door, [], end, gameNow(ten + 60_000)).ok).toBe(false);
+    expect(store.finishMaxScene(door, [], end, gameNow(ten)).ok).toBe(true);
+    expect(store.finishMaxScene(door, [], end + 1000, gameNow(ten)).ok).toBe(false); // once
+  });
 });

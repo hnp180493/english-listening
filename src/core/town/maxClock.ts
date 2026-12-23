@@ -37,10 +37,9 @@ export function stampSeen(life: TownLife, real: number = Date.now()): boolean {
   return added && saveJSON(KEYS.maxStamps, stamps);
 }
 
-/** The live clock: unstamped events count as seen just now (never early). */
-export function liveMaxClock(real: number = Date.now(), atDoor = false): MaxClock {
+/** The live clock: unstamped events count as seen just now (never early). `game`: read at another moment of the game. */
+export function liveMaxClock(real: number = Date.now(), atDoor = false, game: number = gameNow(real)): MaxClock {
   const stamps = load();
-  const game = gameNow(real);
   const seenAt = (e: LifeEvent): number => {
     return stamps[eventId(e.kind, e.who, e.at)] ?? game;
   };

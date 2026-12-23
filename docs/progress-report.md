@@ -150,7 +150,7 @@ the dictation cards of Ôn tập / Câu trong game) one module turns "what happe
 Numbers recorded before 2026-12-22 are not rewritten. Until then (1) a right answer checked with "Chịu, xem đáp án"
 counted as correct in Chép chính tả and Video thật, and (2) dictating a video line again on a later visit entered the
 archive. So Video thật's accuracy, and the headline with it, can move around that date from the rules, not the ear.
-Since 2026-12-23 one ending for another ("likes" for "liked") is a wrong word, no longer a spelling slip, and two words
+Since 2026-12-23 one ending for another ("likes" for "liked", "send" for "sent"; a t for a d that makes no word, "frient", is still a slip) is a wrong word, no longer a spelling slip, and two words
 typed as one ("everyday" for "every day") are a slip, no longer wrong; the checkup keeps the old rule for both
 (`AlignOptions.plainTies`). More spellings of the same words are right everywhere, the checkup included ("Mom is here" for
 "Mom's here", "shoulda", "wheres": `core/dictation/normalize.ts`, `reconcile.ts`).

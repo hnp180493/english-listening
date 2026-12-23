@@ -120,4 +120,8 @@ describe('typos', () => {
     expect(isTypo('liked', 'like')).toBe(false);
     expect(isTypo('works', 'work')).toBe(false);
   });
+  it('a final t for a d is another word only when it is one', () => {
+    for (const [t, a] of [['sent', 'send'], ['built', 'build'], ['heart', 'heard'], ['want', 'wand'], ['liked', 'likes'], ['wants', 'wantd']]) expect(isTypo(t, a), `${t} / ${a}`).toBe(false);
+    for (const [t, a] of [['friend', 'frient'], ['thousand', 'thousant'], ['about', 'aboud'], ['wanted', 'wantet']]) expect(isTypo(t, a), `${t} / ${a}`).toBe(true);
+  });
 });

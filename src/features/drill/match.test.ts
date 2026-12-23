@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isEndingSwap } from '../../core/dictation/normalize';
 import { CHUNKS } from '../../data/chunks';
 import { citationText, compact, isGuessCorrect, splitHighlight } from './match';
 
@@ -140,20 +141,42 @@ describe('isGuessCorrect: an ending dropped, added or changed is a word heard wr
   ])('%s is not %s: the word that sounds as it is written has another ending', (written, guess) => {
     expect(isGuessCorrect(guess, chunk(written))).toBe(false);
   });
-  it('for every word of every phrase, unless it is the respelling ("an then", "ged it")', () => {
+  it.each([
+    ['last night', 'lass night'],
+    ['first time', 'firss time'],
+    ['just because', 'juss because'],
+    ['what is it', 'whad is it'],
+    ['pick it up', 'pick id up'],
+    ['about to', 'aboud to'],
+    ['wait a second', 'wait a secon'],
+  ])('%s typed word by word as it sounds (%s) is right: no other word was heard', (written, guess) => {
+    expect(isGuessCorrect(guess, chunk(written))).toBe(true);
+  });
+  it.each([
+    ['want to', 'wand to'],
+    ['at least', 'at leass'],
+    ['need to', 'nee to'],
+    ['last night', 'lasts night'],
+  ])('%s is not %s', (written, guess) => {
+    expect(isGuessCorrect(guess, chunk(written))).toBe(false);
+  });
+  it('for every word of every phrase, unless it is the respelling ("an then", "ged it") or a t for a d that makes no word', () => {
     const passed: string[] = [];
+    const slip = (w: string, f: string) => f.length === w.length && /[td]$/.test(w) && /[td]$/.test(f) && !isEndingSwap(w, f);
     for (const c of CHUNKS) {
       const words = c.written.split(' ');
       words.forEach((w, i) => {
         const bare = w.replace(/[.,!?]+$/, '');
         const forms = [`${bare}s`, `${bare}d`, `${bare}ed`, ...(/[sd]$/.test(bare) ? [bare.slice(0, -1)] : []), ...(/[sdt]$/.test(bare) ? [...'sdt'].filter((e) => e !== bare.slice(-1)).map((e) => bare.slice(0, -1) + e) : [])];
         for (const f of forms) {
+          if (slip(bare.toLowerCase(), f.toLowerCase())) continue;
           const guess = words.map((x, k) => (k === i ? f : x)).join(' ');
           if (compact(guess) !== compact(c.spoken) && isGuessCorrect(guess, c)) passed.push(`${c.written} / ${guess}`);
         }
       });
     }
-    expect(passed).toEqual([]);
+    // the t of "st" or the last d, not said in the phrase
+    expect(passed.sort()).toEqual(['first time / firss time', 'just because / juss because', 'last night / lass night', 'last year / lass year', 'wait a second / wait a secon']);
   });
   it('the phrase as written and as it sounds stay right', () => {
     for (const c of CHUNKS) for (const g of [c.written, c.spoken, c.written.replace(/ /g, '')]) expect(isGuessCorrect(g, c), `${c.written} / ${g}`).toBe(true);

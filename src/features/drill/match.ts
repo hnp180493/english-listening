@@ -145,6 +145,26 @@ function levenshtein(a: string, b: string): number {
 /** "suppose" for "supposed", "needs" for "need": a word heard wrong, never a slip (core/dictation has the same rule). */
 const isOtherEnding = (a: string, b: string) => isInflectionPair(a, b) || isEndingSwap(a, b);
 
+/**
+ * The phrase's words typed as they are heard where the last sound is not said (`spoken` shows it is gone): "lass night" for
+ * "last night" (las-night), "wait a secon" for "wait a second" (…se-kən). The learner heard it right: each becomes the word.
+ */
+function byEar(guess: string, target: { written: string; spoken: string }): string {
+  const w = normalize(target.written).split(' ');
+  const g = guess.split(' ');
+  if (g.length !== w.length) return guess;
+  const count = (s: string) => compact(s).split('t').length;
+  const noT = count(target.spoken) < count(target.written);
+  const noLastD = /n$/.test(compact(target.spoken));
+  return g
+    .map((x, i) => {
+      const cut = w[i].slice(0, -1);
+      if (noT && w[i].endsWith('st') && x === cut + 's') return w[i];
+      return noLastD && i === w.length - 1 && w[i].endsWith('nd') && x === cut ? w[i] : x;
+    })
+    .join(' ');
+}
+
 /** One typo inside a real word: same first letter, both words 4+ letters, not a negation flip (can/cant), not an ending. */
 function isWordTypo(a: string, b: string): boolean {
   if (a === b) return true;
@@ -189,7 +209,7 @@ const lettersOnly = (v: string) => v.replace(/[^a-z0-9]/g, '');
  * nor add or drop a whole word (I would have ↔ would have).
  */
 export function isGuessCorrect(guess: string, target: { written: string; spoken: string }): boolean {
-  const g = variants(guess);
+  const g = variants(byEar(normalize(guess), target));
   if (g.size === 0) return false;
   const targets = new Set<string>([...variants(target.written), ...variants(target.spoken)]);
 

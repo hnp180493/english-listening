@@ -39,6 +39,7 @@ import { useKeepInView } from '../keepInView';
 import { maxOf } from './useMaxDrama';
 import { maxAdminVariants, maxHostOfScene } from '../../../core/town/maxDrama';
 import { GLAD_DATE_POINTS, gateSteps, isGlad, restFace } from '../../../core/town/moodEffects';
+import { gameNow } from '../../../core/town/gameClock';
 import { moodNow, payGlad } from '../../../core/town/moodStore';
 import { MoodNote } from '../MakeUp';
 import './romance.css';
@@ -68,6 +69,8 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
   const [playing, setPlaying] = useState<RomanceStep | null>(null);
   // when the scene playing began: it counts for that day even if it ends after midnight (core/town/lifeStore finishDrama, finishRomanceStep)
   const begunAt = useRef(0);
+  // the same moment on the game's clock: Max's scenes are due by it (finishMaxScene)
+  const begunGame = useRef(0);
   const [baby, setBaby] = useState<{ name: string; gender: Kid['gender'] } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // the face of the one in the scene playing (null = as the scene begins)
@@ -156,6 +159,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
     }
     setPlaying(s);
     begunAt.current = Date.now();
+    begunGame.current = gameNow(begunAt.current);
     setSceneMood(null);
     setLineMood(null);
     setLineWear(null);
@@ -306,7 +310,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
     const branching = isBranching(playing.scene);
     const done = (choice: ChatOption | null, d: SceneDone) => {
       const glad = playing.kind === 'date' && isGlad(moodNow(playing.placeId));
-      const r = playing.kind === 'break-up' ? finishBreakUp(playing, d.picks) : playing.kind === 'max' ? finishMaxScene(playing, d.picks) : finishRomanceStep(playing, d.picks.length ? d.picks : choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined, Date.now(), begunAt.current);
+      const r = playing.kind === 'break-up' ? finishBreakUp(playing, d.picks) : playing.kind === 'max' ? finishMaxScene(playing, d.picks, Date.now(), begunGame.current) : finishRomanceStep(playing, d.picks.length ? d.picks : choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined, Date.now(), begunAt.current);
       setPlaying(null);
       setBaby(null);
       setPulse(null);

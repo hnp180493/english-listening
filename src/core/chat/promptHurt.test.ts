@@ -46,6 +46,20 @@ describe('the review fix of a message', () => {
   });
 });
 
+describe('a short message put right with a contraction', () => {
+  it.each([
+    ['I am go home', "I'm going home.", 'go', 'going'],
+    ['She is cook rice', "She's cooking rice.", 'cook', 'cooking'],
+    ['We are wait you', "We're waiting for you.", 'wait', 'waiting for'],
+    ['I have went there', "I've been there.", 'went', 'been'],
+  ])('%s → %s keeps its mistake', async (text, fixed, wrong, right) => {
+    const { sanitizeReview } = await import('./reviewPrompt');
+    const r = sanitizeReview({ mistakes: [{ wrong, right, cat: 'tense', kind: 'error', why: 'Sai dạng động từ.' }], fixed }, text, 'Where are you?');
+    expect(r?.fixed).toBe(fixed);
+    expect(r?.mistakes.map((m) => m.right)).toEqual([right]);
+  });
+});
+
 describe('a JSON answer streamed', () => {
   it('shows only the reply as it comes, escapes read, half an escape held back', async () => {
     const { streamedReply, splitTurn } = await import('./prompt');

@@ -234,15 +234,17 @@ export function maxSceneDue(key: MaxPlayKey, life: TownLife, now: number, clock:
  * A scene of Max's drama played to its end: the picks into the book (each branch under its key, the first time paying their
  * points), the scene heard, and what the picks make happen (./maxDrama maxWrites: a quiet settling or Zoe leaving). Nothing is
  * written before the end. Refused (ok false) when it is not due any more.
+ * `begunGame`: the game's time when its scene started. One begun while it was due counts however long it was read: the
+ * window at the cinema door is about 36 real seconds after ten, and the clock runs on while the scene plays.
  */
-export function finishMaxScene(step: RomanceStep, picks: readonly Omit<PickMade, 'heard'>[], now: number = Date.now()): RomanceDone {
+export function finishMaxScene(step: RomanceStep, picks: readonly Omit<PickMade, 'heard'>[], now: number = Date.now(), begunGame?: number): RomanceDone {
   const none: RomanceDone = { ok: false, points: 0, celebrations: [] };
   const key = step.maxKey;
   if (step.kind !== 'max' || !key || !step.heard) return none;
   let life = loadTownLife();
   stampSeen(life, now);
-  const clock = liveMaxClock(now);
-  if (!maxSceneDue(key, life, now, clock)) return none;
+  const due = maxSceneDue(key, life, now, liveMaxClock(now)) || (begunGame !== undefined && maxSceneDue(key, life, now, liveMaxClock(now, false, begunGame)));
+  if (!due) return none;
   let points = 0;
   for (const p of picks) {
     const c = withChoice(life, p.key, p.id, now);

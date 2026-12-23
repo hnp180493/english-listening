@@ -128,16 +128,17 @@ function reviewRules(you: string, en: boolean, rejected: readonly RejectedFix[],
  * Whether `fixed` can be the learner's message put right: not something the other person said (even without its emoji), and, for a message
  * of three words or more, sharing at least 40 % of its words (a model that writes its own answer there is not fixing) and
  * the WHOLE message, not a piece of it: at least 60 % as many words (owner 2026-12-20: "process what, what wrong" came back
- * as "what wrong", half the message cut and its mistake kept).
+ * as "what wrong", half the message cut and its mistake kept). Contractions are written out on both sides: "I'm going home"
+ * is "I am go home" put right, not another message.
  */
 export function isFixOf(fixed: string, text: string, reply: string): boolean {
   const f = plain(fixed);
   if (!f || f === plain(reply)) return false;
-  const words = (x: string) => plain(x).split(' ').filter(Boolean);
+  const words = (x: string) => unContracted(x).split(' ').filter(Boolean);
   const t = words(text);
   if (t.length < 3) return true;
   const have = new Set(words(fixed));
-  if (words(fixed).length < t.length * 0.6) return false;
+  if (plain(fixed).split(' ').length < plain(text).split(' ').length * 0.6) return false;
   return t.filter((w) => have.has(w)).length / t.length >= 0.4;
 }
 

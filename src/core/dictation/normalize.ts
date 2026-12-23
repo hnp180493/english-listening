@@ -368,9 +368,26 @@ export function isInflectionPair(a: string, b: string): boolean {
   return tail === 's' || tail === 'd' || tail === 'es' || tail === 'ed';
 }
 
-/** "liked" vs "likes", "sent" vs "send": one ending for another, the same kind of listening error. */
+/** What stands before a final t / d that makes a word either way ("send" / "sent", "heard" / "heart"): one heard for the other. */
+const T_D_WORDS = new Set(
+  (
+    'ben len ren sen spen ten wen exten inten conten descen ascen porten ' +
+    'wan min gran moun foun buil rebuil guil gil wil wel bol col ' +
+    'har hear car war bea hea trea threa plea fee foo hoo moo roo goa lou ' +
+    'sli ski gri qui plo tro clo cha ' +
+    'ha ba ma sa pa be le we go no ro co po hi ki bi li bu cu'
+  ).split(' '),
+);
+
+/**
+ * "liked" vs "likes", "sent" vs "send": one ending for another, the same kind of listening error. A t for a d (or the other
+ * way round) that makes no word is a slip of spelling: "frient", "thousant".
+ */
 export function isEndingSwap(a: string, b: string): boolean {
-  return a.length === b.length && a.slice(0, -1) === b.slice(0, -1) && /[sdt]$/.test(a) && /[sdt]$/.test(b);
+  if (a === b || a.length !== b.length || !/[sdt]$/.test(a) || !/[sdt]$/.test(b)) return false;
+  const stem = a.slice(0, -1);
+  if (stem !== b.slice(0, -1)) return false;
+  return a.endsWith('s') || b.endsWith('s') || T_D_WORDS.has(stem);
 }
 
 /**
