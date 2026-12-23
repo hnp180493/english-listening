@@ -340,10 +340,13 @@
 }
 .town-stage .input,
 .town-stage .select {
-  background: var(--game-paper);
+  /* (the colour alone: a list's arrow is a background picture; the hint and the arrow in the ink of the paper) */
+  background-color: var(--game-paper);
   border-color: var(--game-paper-edge);
   color: var(--game-ink);
   color-scheme: light;
+  --text-muted: var(--game-ink-2);
+  --text-subtle: var(--game-ink-2);
 }
 .game-sq {
   display: grid;
@@ -682,9 +685,17 @@
   right: var(--town-hud-pad);
   bottom: calc(var(--town-hud-pad) + var(--game-foot));
 }
+.town-page .town-carradio {
+  right: var(--town-hud-pad);
+  bottom: calc(var(--town-hud-pad) + var(--game-foot) + 54px);
+}
 .town-page .town-ride-shout {
   right: var(--town-hud-pad);
   bottom: calc(var(--town-hud-pad) + var(--game-foot) + 108px);
+}
+/* (full screen on a phone: the dock and the main button are lifted over the home bar, these with them) */
+.town-page .town-stage.is-full :is(.town-ride, .town-carradio, .town-ride-shout, .job-mine) {
+  margin-bottom: var(--town-safe-b);
 }
 .town-page .town-toast-box {
   padding: 9px 16px 10px;
@@ -1350,7 +1361,7 @@
   font-size: 16px;
   font-weight: 800;
 }
-.town-page .town-reply:not(.is-done):hover:not(:disabled) {
+.town-page .town-reply:not(.is-done):where(:not([aria-pressed='true'])):hover:not(:disabled) {
   background: var(--surface-3);
   box-shadow: 0 3px 0 var(--game-edge);
 }
@@ -1825,8 +1836,52 @@
   .town-page .town-ride {
     bottom: calc(var(--game-foot) + 96px);
   }
+  .town-page .town-carradio {
+    bottom: calc(var(--game-foot) + 148px);
+  }
   .town-page .town-ride-shout {
     bottom: calc(var(--game-foot) + 200px);
+  }
+  .town-page .job-mine {
+    bottom: calc(var(--game-foot) + 176px);
+    z-index: 3;
+  }
+  /* A card at the foot (the welcome, a job's strip) never lies on a button. With a main button it stands over it, and the
+     ride's row waits; without one the ride and the radio come down beside the minimap and it stands over them. A card
+     with an answer to pick keeps the foot: the ride's row waits for it too. */
+  .town-page .town-stage:has(.town-prompt) .town-welcome {
+    bottom: calc(var(--game-foot) + 96px);
+  }
+  .town-page .town-stage:has(.town-welcome) .town-ride {
+    bottom: calc(var(--game-foot) + 14px);
+  }
+  .town-page .town-stage:has(.town-welcome) .town-carradio {
+    bottom: calc(var(--game-foot) + 66px);
+  }
+  /* (a job's strip keeps the row over the ride with no vehicle in reach too, so that walking past one does not move it;
+     a short stage has no room to spare under the quest: there it keeps the foot) */
+  .town-page .town-stage:not(:has(.town-prompt)) .job-strip:not(.job-junction) {
+    bottom: clamp(calc(var(--game-foot) + 26px), calc(100% - 290px), calc(var(--game-foot) + 66px));
+  }
+  .town-page .town-stage:not(:has(.town-prompt)):has(.town-ride) .town-welcome:not(.job-junction) {
+    bottom: calc(var(--game-foot) + 66px);
+  }
+  .town-page .town-stage:not(:has(.town-prompt)):has(.town-ride):has(.town-ride-pair, .town-carradio) .town-welcome:not(.job-junction) {
+    bottom: calc(var(--game-foot) + 118px);
+  }
+  .town-page .town-stage:has(.job-junction) :is(.town-ride, .town-carradio),
+  .town-page .town-stage:has(.town-welcome):has(.town-prompt) :is(.town-ride, .town-carradio) {
+    display: none;
+  }
+  /* what is said over the card: above it where the stage is tall enough, else on it for the moment it lasts */
+  .town-page .town-stage:has(.town-ride) .job-mine {
+    bottom: calc(var(--game-foot) + 252px);
+  }
+  .town-page .town-stage:has(.town-welcome) .town-ride-shout {
+    bottom: clamp(calc(var(--game-foot) + 200px), calc(100% - 200px), calc(var(--game-foot) + 312px));
+  }
+  .town-page .town-stage:has(.town-ride-shout) .town-welcome {
+    z-index: 2;
   }
   .town-page .town-flat {
     padding-right: 12px;

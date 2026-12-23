@@ -117,7 +117,7 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
         <div className="town-hud-counts">
           <SkyChip sound={sound} />
           {streak >= 2 && (
-            <span className="town-pill" title="Số ngày liên tiếp bạn ghé thị trấn">
+            <span className="town-pill town-streak" title="Số ngày liên tiếp bạn ghé thị trấn">
               <Icon icon={Flame} size={16} />
               {streak}
               <span className="sr-only"> ngày liên tiếp</span>
