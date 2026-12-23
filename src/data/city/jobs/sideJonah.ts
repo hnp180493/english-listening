@@ -253,11 +253,12 @@ export const JOB_JONAH_2: JobDoc = {
       ask: [b('q01')],
       options: [
         { label: 'Phòng lớn, bảy giờ, Mia muốn song ca Paper Boats', say: b('q02a'), reply: [b('q03a')] },
-        { label: 'Phòng nhỏ, bảy giờ, Mia hát một mình', say: b('q02b'), reply: [b('q03b')], flag: 'solo' },
+        { label: 'Phòng nhỏ, bảy giờ, Mia hát một mình', say: b('q02b'), reply: [b('q03b')] },
         { label: 'Phòng lớn, mười một giờ', say: b('q02c'), reply: [b('q03b')], flag: 'eleven' },
       ],
       check: { right: 0, consequence: 'plan', fact: 'plan' },
     },
+    // (told the small room, he found the big one by himself: nothing Bo says fits that, the ending tells it)
     {
       kind: 'scene',
       at: 'bo',
@@ -265,8 +266,10 @@ export const JOB_JONAH_2: JobDoc = {
       lines: [
         { line: b('k01'), if: { not: { hit: 'plan' } } },
         { line: b('k02'), if: { flag: 'eleven' } },
-        { line: b('k03'), if: { flag: 'solo' } },
+        // (with everything else wrong too, they do not sing that night: the ending `broken`)
+        { line: b('k03'), if: { all: [{ flag: 'eleven' }, { count: [{ hit: 'door' }, { hit: 'ask' }, { hit: 'noticed' }], max: 1 }] } },
       ],
+      if: { any: [{ not: { hit: 'plan' } }, { flag: 'eleven' }] },
     },
   ],
   ending: { clean: [b('z1')], messy: [b('z2')], broken: [b('z3')] },

@@ -448,8 +448,9 @@ export const SUITOR: Suitor = {
             id: 'cinema-date-7-f',
             en: "Then don't say no this time. I'll be right next to you.",
             vi: 'Vậy lần này đừng từ chối. Anh sẽ ở ngay cạnh em.',
-            points: -5,
-            heard: false,
+            // it follows from what she said: clumsy, not misheard
+            points: 0,
+            heard: true,
             reply: [
               { who: 'them', en: "Who's saying no? Not me. Not this time.", vi: 'Ai từ chối đâu? Không phải em. Lần này thì không.', mood: 'pout' },
               { who: 'them', en: "A year ago, I'd have said no. Not now.", vi: 'Một năm trước thì em đã từ chối. Giờ thì không.', mood: 'gentle', careful: true },

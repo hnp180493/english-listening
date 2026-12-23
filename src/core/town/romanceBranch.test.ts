@@ -272,22 +272,29 @@ describe('scenePath (Zoe, date 7)', () => {
     // read first: the same points, no heard
     expect(scenePath(DATE7, right, undefined, read).picks).toEqual([{ key: 'cinema-date-7', id: 'cinema-date-7-e', points: 20, read: true }]);
     // a wrong pick stays wrong (and still has its "what did she say?")
-    const wrong = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-f' }, undefined, read);
+    const wrong = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-d' }, undefined, read);
     expect(wrong.picks[0]).toMatchObject({ heard: false, read: true, points: -5 });
     expect(wrong.items.find((it) => it.kind === 'pick')?.missed?.length).toBe(1);
   });
 
   it('misheard: she says it again clearly, a second chance inside, then back to the lines', () => {
-    const missed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-f' });
-    expect(missed.ask?.key).toBe('cinema-date-7:again');
+    const missed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-d' });
+    expect(missed.ask?.key).toBe('cinema-date-7:back');
     expect(missed.ask?.depth).toBe(1);
     expect(missed.items.find((it) => it.kind === 'pick')?.missed?.[0]?.en).toContain("I'd have said no");
     expect(missed.items.at(-1)?.line.careful).toBe(true);
-    const fixed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-f', 'cinema-date-7:again': 'cinema-date-7-b1' });
+    const fixed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-d', 'cinema-date-7:back': 'cinema-date-7-d1' });
     expect(fixed.ask).toBeNull();
     expect(fixed.ended).toBe(false);
     expect(fixed.picks.map((p) => p.points)).toEqual([-5, 10]);
     expect(fixed.items.at(-1)?.line.en).toContain("Thank you for not saying it's gonna be okay");
+  });
+
+  it('"Then don\'t say no this time" answers what she said: clumsy, not misheard, and it costs nothing', () => {
+    const pushy = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-f' });
+    expect(pushy.picks).toEqual([{ key: 'cinema-date-7', id: 'cinema-date-7-f', points: 0, heard: true }]);
+    expect(pushy.items.find((it) => it.kind === 'pick')?.missed).toBeUndefined();
+    expect(pushy.ask?.key).toBe('cinema-date-7:again');
     // pushed again (f2): she asks him to stay anyway, without the thank-you
     const pushed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-f', 'cinema-date-7:again': 'cinema-date-7-f2' });
     expect(pushed.items.at(-1)?.line.en).toBe('Stay anyway. Till the lights go out.');
@@ -376,7 +383,7 @@ const proposal = (life: TownLife, at: number) => romanceSteps(life, 'cinema', fa
 
 describe('the route bond and the proposal (Zoe)', () => {
   it('counts only the branch points met, over the best each could give', () => {
-    const one = { 'cinema-date-7': { o: 'cinema-date-7-f' }, 'cinema-date-7:again': { o: 'cinema-date-7-b1' } };
+    const one = { 'cinema-date-7': { o: 'cinema-date-7-d' }, 'cinema-date-7:back': { o: 'cinema-date-7-d1' } };
     expect(routeBond(one, ZOE)).toEqual({ bond: 5, max: 30, share: 5 / 30 });
     expect(routeBond({}, ZOE).share).toBe(1);
     expect(proposalEnding(0.7)).toBe('good');

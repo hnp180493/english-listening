@@ -1468,6 +1468,8 @@ const city: Record<string, string> = {
   'Cuộc gọi "kho năm mươi"': 'The "warehouse fifty" call',
   'Ghi sai số kho: đi nhầm về cuối dãy (hoặc kho bên cạnh), mất mười phút của một giờ': 'Warehouse number noted wrong: off to the end of the row (or next door), ten minutes of the hour gone',
   'Gus gọi chỉ; bạn tới cửa đen kho mười lăm.': 'Gus rings to correct you; you reach warehouse fifteen\'s black door.',
+  'Ghi giờ sớm: đứng chờ lâu ngoài cửa kho mười lăm': 'Early time noted: a long wait outside warehouse fifteen',
+  'Bà Delaney tới đúng giờ; bạn vào cùng bà.': 'Mrs Delaney comes on time; you go in with her.',
   'Ghi giờ muộn: bà Delaney vào trước một mình, bạn lỡ đoạn đầu': 'Late time noted: Mrs Delaney goes in alone and you miss the start',
   'Bạn vào sau, nhẹ nhàng.': 'You go in after her, quietly.',
   'Ghi sai thời hạn: không ai canh đồng hồ, mất cuộn thứ hai': 'Time limit noted wrong: nobody watches the clock, the second reel is lost',

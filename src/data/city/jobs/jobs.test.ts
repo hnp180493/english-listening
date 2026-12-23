@@ -415,6 +415,34 @@ describe('a reaction that quotes one wrong note is said only to who noted that',
   });
 });
 
+describe('job-jonah2: what Bo says of the evening', () => {
+  const doc = CITY_JOBS.find((j) => j.id === 'job-jonah2')!;
+  const report = doc.steps.find((s) => s.kind === 'intent')!;
+  const bo = (pick: number, more: string[] = []): string[] => {
+    const o = report.kind === 'intent' ? report.options[pick] : null;
+    const s: CondState = { note: () => ({ value: '', right: true, early: false, late: false }), flags: new Set(o?.flag ? [o.flag] : []), hits: new Set([...(pick ? ['plan'] : []), ...more]) };
+    const last = doc.steps.at(-1)!;
+    return last.kind === 'scene' && evalCond(last.if, s) ? saidNow(last.lines, s).map((l) => l.replace('job-jonah2-', '')) : [];
+  };
+  it('he never says Jonah had the room right when the learner named the small one', () => {
+    expect(report.kind === 'intent' && report.options.map((o) => jobLine(o.say)!.line.text.split(' ').slice(0, 3).join(' '))).toEqual(['The big room', 'The small room', 'The big room']);
+    expect([0, 1, 2].map((i) => bo(i))).toEqual([['k01'], [], ['k02', 'k03']]);
+  });
+  it('nor that Mia asked him in the end when the story may end with "next Thursday"', () => {
+    expect(bo(2, ['door', 'ask'])).toEqual(['k02']);
+  });
+});
+
+describe('job-warehouse: a start noted too early', () => {
+  it('is explained as that, not as coming in late', () => {
+    const doc = CITY_JOBS.find((j) => j.id === 'job-warehouse')!;
+    const time = doc.facts.find((f) => f.id === 'time')!;
+    const { name, rejoin } = doc.consequences[time.early!];
+    expect(name).toMatch(/^Ghi giờ sớm/);
+    expect(`${name} ${rejoin}`).not.toMatch(/muộn|lỡ|vào sau/);
+  });
+});
+
 describe('job-jonah3', () => {
   it('asked again where he will be, Jonah says the place', () => {
     const [nb] = notebooksOf(CITY_JOBS.find((j) => j.id === 'job-jonah3')!);
