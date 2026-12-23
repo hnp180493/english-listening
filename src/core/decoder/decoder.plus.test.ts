@@ -345,3 +345,69 @@ describe('review fixes: silent-e past tenses, un-/a- prefixes, eat, titles, "is 
     expect(per).toBeLessThan(5);
   });
 });
+
+describe('numbers and letters read one by one', () => {
+  it('a number, a price or a time is one token', () => {
+    const raws = (s: string) => decode(s).tokens.map((t) => t.raw);
+    expect(raws('It costs $1,000.')).toEqual(['It', 'costs', '$1,000.']);
+    expect(raws('$2.50, not 1,000,000!')).toEqual(['$2.50,', 'not', '1,000,000!']);
+    expect(raws('We left at 7:30.')).toEqual(['We', 'left', 'at', '7:30.']);
+    expect(raws('Count 1,2,3.')).toEqual(['Count', '1,', '2,', '3.']); // a list, not a number
+  });
+  it('dotted initials are one token, and the end of the phrase after them stays', () => {
+    const r = decode('We meet at 9 a.m. on Monday.');
+    expect(r.tokens.map((t) => t.raw)).toEqual(['We', 'meet', 'at', '9', 'a.m.', 'on', 'Monday.']);
+    expect(r.annotations.some((a) => a.from <= 4 && a.to >= 4)).toBe(false);
+    expect(r.spokenText).toContain('9 a.m om monday');
+    expect(decode('I live in the U.S. now.').tokens.map((t) => t.raw)).toEqual(['I', 'live', 'in', 'the', 'U.S.', 'now.']);
+    expect(decode('It was plan B. I left.').tokens.map((t) => t.raw)).toContain('B.');
+  });
+  it('a word with a digit keeps it and makes no link of its own', () => {
+    expect(spoken('On the 5th of June.')).toContain('5th');
+    expect(spoken("It's on the 2nd of May.")).toContain('2nd');
+    const r = decode('I get up at 7am every day.');
+    expect(r.spokenText).toContain('7am');
+    expect(r.annotations.some((a) => a.original.includes('7am'))).toBe(false);
+  });
+  it('"the US" and "IT" are letters, not the pronouns', () => {
+    const us = decode('The US is big.');
+    expect(weakOn(us, 1)).toBeUndefined();
+    expect(weakOn(us, 0)?.spoken).toBe('thə'); // /juː/ starts with a consonant
+    expect(weakOn(decode('I moved to the US in 2010.'), 4)).toBeUndefined();
+    expect(decode('He works in IT at a bank.').annotations.filter((a) => a.type === 'flap-t').map((a) => a.original)).toEqual(['at a']);
+    expect(us.speakText).toBe('The US is big.');
+  });
+  it('the pronouns stay pronouns, in capitals too', () => {
+    expect(weakOn(decode('Give us a call.'), 1)?.spoken).toBe('əs');
+    expect(weakOn(decode('GIVE US A CALL.'), 1)?.spoken).toBe('əs');
+    expect(spoken('PICK IT UP.')).toContain('pi-ki-dup');
+  });
+});
+
+describe('the grammar behind a reduced form', () => {
+  it('"have" before a thing is the main verb: strong, and never lost after a modal', () => {
+    for (const s of ['We could have chicken tonight.', 'You should have seven of them.']) expect(decode(s).speakText, s).toBe(s);
+    for (const s of ['They have children.', 'I have seven days left.', 'She has golden hair.', 'I had eleven cats.', 'They have green eyes.', 'I had sixteen dollars.']) {
+      expect(decode(s).annotations.some((a) => /\bha(ve|s|d)\b/i.test(a.original) && ['weak-form', 'h-dropping'].includes(a.type)), s).toBe(false);
+    }
+  });
+  it('before a participle, or an adverb and a participle, it stays weak', () => {
+    expect(decode('You should have called.').speakText).toBe('You shoulda called.');
+    expect(decode('He could have frozen.').speakText).toBe('He coulda frozen.');
+    for (const s of ['They have hidden it.', 'They have often been here.', 'They have even tried it.', 'They have seen it.']) expect(weakOn(decode(s), 1)?.spoken, s).toBe('həv');
+  });
+  it('"is used to cut" (what it is for) is no "yoosta"; the habit and "be used to" are', () => {
+    const yoosta = (s: string) => decode(s).annotations.some((a) => a.spoken === 'yoosta');
+    for (const s of ['The knife is used to cut bread.', 'It was used to make bread.', "It's often used to treat colds."]) expect(yoosta(s), s).toBe(false);
+    for (const s of ['I used to cut my own hair.', "I'm used to it.", "He's used to waiting.", 'She is used to hard work.', 'He used to make bread.', 'Get used to it.']) expect(yoosta(s), s).toBe(true);
+    // a person is accustomed to a thing, whatever verb the word could also be
+    for (const s of ["I'm used to open spaces.", "She's used to help.", 'We are used to help.', "He's really used to pay cuts."]) expect(yoosta(s), s).toBe(true);
+    for (const s of ['The key is used to open the door.', "It's used to help people.", 'They are used to cover the floor.']) expect(yoosta(s), s).toBe(false);
+  });
+  it('"that can" + verb is the weak modal; "this can is" is the tin', () => {
+    const can = (s: string) => decode(s).annotations.find((a) => a.original.toLowerCase() === 'can' && a.type === 'weak-form')?.spoken;
+    for (const s of ['That can be hard.', 'This can wait.', 'I know a dog that can swim.', 'That can at times be hard.']) expect(can(s), s).toBe('kən');
+    for (const s of ['This can is made of aluminum.', 'That can was empty.', 'This can has a hole.', 'The can fell.', 'Open that can for me.', 'Throw that can away.', 'Put this can over there.', 'Kick that can down the road.', 'Is that can yours?', 'Open that can.', 'Open that can, please.']) expect(can(s), s).toBeUndefined();
+    expect(decode('This can is made of aluminum.').speakText).toBe('This can is made of aluminum.');
+  });
+});

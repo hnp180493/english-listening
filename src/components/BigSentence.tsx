@@ -10,9 +10,9 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Annotation, DecodeResult } from '../core/types';
 import { PHENOMENON_INFO } from '../core/phenomena';
-import { segmentPlayback, segmentTapPlayback, snippetBrowserText } from '../core/playback';
+import { naturalRate, segmentPlayback, segmentTapPlayback, snippetBrowserText } from '../core/playback';
 import { speak, stopSpeakingIfOwner } from '../core/tts';
-import { LONG_PART, partsOf, type WordMark } from './bigSentenceParts';
+import { LONG_PART, partsOf, spaceAfter, type WordMark } from './bigSentenceParts';
 import './BigSentence.css';
 import { tl, tr } from '../i18n';
 
@@ -35,15 +35,17 @@ export interface BigSentenceProps {
   onPick?: (annotationId: string) => void;
   /** Off where a group said alone would sound unlike the line. */
   tapToHear?: boolean;
+  /** Called when a tap is about to speak (the page stops its own playback first). */
+  onPlay?: () => void;
   className?: string;
 }
 
-/** A group said on its own: a little slower than normal (a short chunk heard alone), still the connected form. */
+/** A group said on its own: a little slower than the learner's rate (a short chunk heard alone), still the connected form. */
 const GROUP_RATE = 0.9;
 
 type PartStyle = CSSProperties & { '--c'?: string; '--sn'?: number; '--tn'?: number };
 
-export default function BigSentence({ result, size = 'say', marks, markLabel = 'bạn gõ', extras, heard, activeId = null, onPick, tapToHear = true, className }: BigSentenceProps) {
+export default function BigSentence({ result, size = 'say', marks, markLabel = 'bạn gõ', extras, heard, activeId = null, onPick, tapToHear = true, onPlay, className }: BigSentenceProps) {
   const [owner] = useState<object>(() => ({}));
   const [saying, setSaying] = useState(-1);
   const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set());
@@ -54,8 +56,9 @@ export default function BigSentence({ result, size = 'say', marks, markLabel = '
   const byId = new Map<string, Annotation>(result.annotations.map((a) => [a.id, a]));
 
   const hear = (part: number, seg: number, text: string) => {
+    onPlay?.();
     setSaying(part);
-    void speak(text, { rate: GROUP_RATE, owner, mode: 'connected', browserOnly: true, browserText: snippetBrowserText(text, segments[seg]?.spoken ?? '') }).then(() => setSaying((s) => (s === part ? -1 : s)));
+    void speak(text, { rate: GROUP_RATE * naturalRate(), owner, mode: 'connected', browserOnly: true, browserText: snippetBrowserText(text, segments[seg]?.spoken ?? '') }).then(() => setSaying((s) => (s === part ? -1 : s)));
   };
 
   const word = (raw: string, token: number): ReactNode => {
@@ -97,7 +100,7 @@ export default function BigSentence({ result, size = 'say', marks, markLabel = '
         const said = tapToHear && segments[p.seg] ? (segmentPlayback(segments[p.seg]) ?? (changed ? segmentTapPlayback(segments, p.seg) : null)) : null;
         const text = p.words.map((w, k) => (
           <span key={k}>
-            {k > 0 && ' '}
+            {k > 0 && spaceAfter(result, p.from + k - 1) && ' '}
             {word(w, p.from + k)}
           </span>
         ));
@@ -154,7 +157,7 @@ export default function BigSentence({ result, size = 'say', marks, markLabel = '
                 {tail && <span className="sr-only">{tail}</span>}
               </span>
             )}
-            {i < parts.length - 1 && ' '}
+            {i < parts.length - 1 && (spaceAfter(result, p.to) || extras?.has(p.to)) && ' '}
             {extras && Array.from({ length: p.to - p.from + 1 }, (_, k) => extra(p.from + k))}
           </span>
         );

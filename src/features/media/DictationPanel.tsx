@@ -19,6 +19,7 @@ import { CONNECTED_SLOW_TITLE } from '../../core/playback';
 import type { DecodeResult } from '../../core/types';
 import CheckedSentence from '../dictation/CheckedSentence';
 import { clickTooSoon, tooSoonAfterCheck } from '../dictation/constants';
+import { targetTokens } from '../dictation/decodeCache';
 import '../dictation/dictation.css';
 import { enterBlocked, ownsEnter } from '../dictation/useDictationKeys';
 import { DONE_SCORE, LONG_LINE } from './library';
@@ -77,7 +78,8 @@ export default function DictationPanel({ text, decoded, bestScore, player, onChe
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const targetRaw = useMemo(() => splitWords(text), [text]);
+  // the decoder's own tokens: its annotations and the marks of the big sentence count words this way
+  const targetRaw = useMemo(() => targetTokens(decoded, text), [decoded, text]);
   // Time of the check (0 = not checked). A ref, not just state: two checks in the same tick must not record twice.
   const checkedAtRef = useRef(0);
   // same semantics as the main dictation: a retry is not a new attempt, a hinted answer is not "correct"
@@ -220,7 +222,7 @@ export default function DictationPanel({ text, decoded, bestScore, player, onChe
           />
           {hint && (
             <p className="dict-hint" aria-live="polite">
-              <span className="muted">Gợi ý:</span> <span className="respell">{makeHint(targetRaw)}</span>
+              <span className="muted">Gợi ý:</span> <span className="respell">{makeHint(splitWords(text))}</span>
             </p>
           )}
           {nudge && (

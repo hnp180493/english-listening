@@ -604,9 +604,9 @@ before going on.
 
 - `PlayButton`: `variant="key" | "key-go"` (a session's dock), `"bare"` (a lone ▶ in a row), `"soft" | "ghost" | "primary"` elsewhere (or legacy `primary`), `size="sm" | "md"`, `mode` (`'connected' | 'careful'`, picks the AI voice style), `icon` (rest icon, default filled Play), `ariaLabel`. Use `soft` for the usual "Nghe", `primary` only when listening IS the main action of the view. For a sentence the app shows decoded, use `ListenPair` (below) instead of a PlayButton + turtle.
 - `ListenPair` + `RealVoiceLink` (`src/components/ListenPair.tsx`): see **Playback pattern**. In a list of examples use `RealVoiceLink iconOnly` in the row of the listen buttons, not a text link under every example.
-- `BigSentence`: the sentence of a practice screen or of an example (`size="say" | "lg" | "sm"`, `marks`, `extras`, `heard`, `activeId` + `onPick`). One per screen, except examples in a lesson.
+- `BigSentence`: the sentence of a practice screen or of an example (`size="say" | "lg" | "sm"`, `marks`, `extras`, `heard`, `activeId` + `onPick`, `onPlay` = a tap is about to speak: stop the page's own playback). One per screen, except examples in a lesson.
 - `SoundNotes`: see "The result of a checked answer".
-- `SpokenSentence`: the small version, for dense places (the game, cards in a list). Already styled as inline annotations. Each block is a button that says itself (`tapToHear`, on by default: the segment's speakable form, connected style, 0.9×) and, when coloured, opens its rule (`onAnnotationClick` + `onAnnotationClose`). There is no ▶ per block any more (2026-12-22: on a phone the dots covered the written words). Put it inside a `.panel` or directly in a card; don't wrap it in a bordered box.
+- `SpokenSentence`: the small version, for dense places (the game, cards in a list). Already styled as inline annotations. Each block is a button that says itself (`tapToHear`, on by default: the segment's speakable form, connected style, 0.9× the learner's rate) and, when coloured, opens its rule (`onAnnotationClick` + `onAnnotationClose`). There is no ▶ per block any more (2026-12-22: on a phone the dots covered the written words). Put it inside a `.panel` or directly in a card; don't wrap it in a bordered box.
 - `Icon` / `IconTile`.
 
 ---
@@ -642,7 +642,8 @@ back.", 2/2 on "Tellim I'll callim back."). Every sentence shown with annotation
   (`speak(…, { browserOnly: true })`: one AI request per chunk would spend a free key's minute budget in one press).
   The checkup plays the connected version only (`audioMode: 'connected'`).
 - Per-annotation ▶ (decoder "Chi tiết", dictation "Vì sao bạn nghe sai?", shadowing feedback) speak the annotation's
-  own words in connected form (`Annotation.speak` via `annotationSpeech`: "I'll" alone, "Tell him" → "Tellim").
+  own words in connected form (`Annotation.speak` via `annotationSpeech`: "I'll" alone, "Tell him" → "Tellim"), at
+  0.85× the learner's rate.
 - Drill: the chunk plays its `ttsText`, the example sentence `speakableFor(example)` (connected), "Rõ từng từ" the
   written chunk. Shadowing: the model (1.0×, 0.8×, A-B, "Nghe mẫu", phrase steps) is the connected version; a
   ghost "Rõ từng từ" is the only careful playback. Home's "Câu của ngày" plays the connected version.

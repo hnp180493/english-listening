@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Annotation, DecodeResult, SpokenSegment } from '../core/types';
 import { PHENOMENON_INFO } from '../core/phenomena';
-import { segmentPlayback, segmentTapPlayback, snippetBrowserText } from '../core/playback';
+import { naturalRate, segmentPlayback, segmentTapPlayback, snippetBrowserText } from '../core/playback';
 import { useSettings } from '../core/settings';
 import { speak, stopSpeakingIfOwner } from '../core/tts';
 import { X } from 'lucide-react';
 import { Icon } from './Icon';
+import { spaceAfter } from './bigSentenceParts';
 import './SpokenSentence.css';
 import { tl, tr } from '../i18n';
 
@@ -29,7 +30,7 @@ export interface SpokenSentenceProps {
   tapToHear?: boolean;
 }
 
-/** A block said on its own: a little slower than normal (a short chunk heard alone), still the connected form. */
+/** A block said on its own: a little slower than the learner's rate (a short chunk heard alone), still the connected form. */
 const SEGMENT_RATE = 0.9;
 
 type ColorStyle = CSSProperties & { '--ss-color'?: string };
@@ -45,6 +46,12 @@ function getSegments(result: DecodeResult): SpokenSegment[] {
     annotationIds: [],
   }));
 }
+
+/** The block's words as written: no space inside "well-known", which is two tokens. */
+const writtenOf = (r: DecodeResult, seg: SpokenSegment): string => {
+  const words = r.tokens.slice(seg.from, seg.to + 1);
+  return words.length < 2 ? seg.written : words.map((t, k) => t.raw + (k < words.length - 1 && spaceAfter(r, seg.from + k) ? ' ' : '')).join('');
+};
 
 /** Two aligned rows per segment: written words on top, spoken respelling below, colored by phenomenon. */
 export default function SpokenSentence({
@@ -64,7 +71,7 @@ export default function SpokenSentence({
   // (2026-11-29, "fə-rə" for "for a"); another chunk or any other playback stops it
   const hear = (i: number, text: string) => {
     setSaying(i);
-    void speak(text, { rate: SEGMENT_RATE, owner, mode: 'connected', browserOnly: true, browserText: snippetBrowserText(text, segments[i]?.spoken ?? '') }).then(() => setSaying((s) => (s === i ? -1 : s)));
+    void speak(text, { rate: SEGMENT_RATE * naturalRate(), owner, mode: 'connected', browserOnly: true, browserText: snippetBrowserText(text, segments[i]?.spoken ?? '') }).then(() => setSaying((s) => (s === i ? -1 : s)));
   };
   useEffect(
     () => () => {
@@ -124,7 +131,7 @@ export default function SpokenSentence({
 
         const inner = (
           <>
-            <span className="ss-written">{seg.written}</span>
+            <span className="ss-written">{writtenOf(result, seg)}</span>
             <span className="ss-spoken">{seg.spoken}</span>
             {ipaAnn && <span className="ss-ipa">{ipaAnn.ipa}</span>}
             {anns.length > 1 && (

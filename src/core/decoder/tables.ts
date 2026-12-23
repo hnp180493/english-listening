@@ -94,6 +94,8 @@ export interface ReductionEntry {
   needsVerbAfter?: boolean;
   /** Not before a vowel sound in the same phrase: "out of it" keeps /v/ (au-də-vit), no "outta". */
   notBeforeVowel?: boolean;
+  /** Not after "be" and before a verb that says what a thing is for: "is used to cut" is no "yoosta". */
+  notPurpose?: boolean;
 }
 
 export const REDUCTIONS: ReductionEntry[] = [
@@ -126,7 +128,7 @@ export const REDUCTIONS: ReductionEntry[] = [
   { words: ['ought', 'to'], spoken: 'oughta', speak: 'oughta', ipa: '/ˈɔɾə/',
     rule: "'Ought to' nói nhanh thành 'oughta', hai âm /t/ gộp lại và bật nhẹ." },
   // /juː/ is "yoo" and /oʊ/ is "oh" here too: "useta" / "sposta" would read u, o
-  { words: ['used', 'to'], spoken: 'yoosta', speak: null, ipa: '/ˈjustə/',
+  { words: ['used', 'to'], spoken: 'yoosta', speak: null, ipa: '/ˈjustə/', notPurpose: true,
     rule: "'Used to' đọc là 'yoosta' /ˈjustə/: /d/ mất hẳn, /z/ thành /s/." },
   // speak "sposta": SAPI reads the written words in full (s ax p ow z d t uh), "sposta" as s p ow s t ax (measured)
   { words: ['supposed', 'to'], spoken: 'spohsta', speak: 'sposta', ipa: '/ˈspoʊstə/',
@@ -171,6 +173,18 @@ export const NON_VERB_AFTER_TO = new Set([
   'bank', 'library', 'cinema', 'movies', 'concert', 'lunch', 'dinner', 'breakfast', 'it', 'him', 'them', 'me', 'us',
   'you', 'there', 'here', 'mass', 'court', 'sea', 'war', 'heaven', 'hell', 'one', 'two', 'three', 'many', 'all', 'both',
 ]);
+
+/** "is used to" + one of these says what a thing is for. Common things to be accustomed to (work, change, heat) are left out. */
+export const PURPOSE_VERBS = new Set([
+  'make', 'cut', 'keep', 'open', 'treat', 'describe', 'build', 'create', 'clean', 'cook', 'measure', 'store', 'hold', 'carry',
+  'cover', 'produce', 'pay', 'fix', 'remove', 'protect', 'prevent', 'find', 'get', 'give', 'help', 'show', 'teach', 'tell',
+  'send', 'catch', 'write', 'refer', 'explain', 'express', 'connect', 'add', 'check', 'identify', 'determine', 'calculate',
+]);
+/** Subjects that are "used to" (accustomed to) a thing, never used for one; "it" and "they" may be. */
+export const PERSON_PRONOUNS = new Set(['i', 'you', 'he', 'she', 'we']);
+export const BE_FORMS = new Set(['is', 'are', 'was', 'were', 'be', 'been', 'being', 'am']);
+/** Adverbs that stand between "be" and "used", besides those in -ly. */
+export const BE_ADVERBS = new Set(['often', 'also', 'still', 'sometimes', 'now']);
 
 export interface ContractionEntry {
   spoken: string;
@@ -245,10 +259,14 @@ export const PARTICIPLE_LIKE = new Set(['been', 'done', 'gone', 'seen', 'made', 
   'hit', 'hurt', 'cost', 'quit', 'shut', 'never', 'already', 'just', 'ever', 'always', 'not', 'also', 'really', 'finally',
   'recently', 'still', 'probably', 'definitely', 'missed', 'forgot']);
 
+/** Things and qualities in -en / -ed: "have chicken" is the main verb. ("often", "even" stay out: "have often been".) */
+const NOT_PARTICIPLE = new Set(['children', 'women', 'chicken', 'kitchen', 'garden', 'seven', 'eleven', 'dozen', 'hundred',
+  'golden', 'wooden', 'sudden', 'open', 'oxygen', 'when']);
+
 export function looksLikeParticiple(w: string | undefined): boolean {
   if (!w) return false;
   if (PARTICIPLE_LIKE.has(w)) return true;
-  if (/eed$/.test(w)) return false;
+  if (/ee[dn]$/.test(w) || NOT_PARTICIPLE.has(w)) return false; // need, green, sixteen (been, seen are listed)
   return w.length > 3 && /(ed|en)$/.test(w);
 }
 

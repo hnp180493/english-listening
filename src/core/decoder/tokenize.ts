@@ -10,7 +10,8 @@ export interface Tokenized {
   spans: { start: number; end: number }[];
 }
 
-const CORE_RE = /[\p{L}\p{N}'’]+/gu;
+/** A number is one word ("1,000", "2.50", "7:30"), so are initials ("a.m", "U.S"; their last dot stays outside, as punctuation). */
+const CORE_RE = /\p{N}+(?:[.:]\p{N}+|,\p{N}{3}(?!\p{N}))+[\p{L}\p{N}'’]*|\p{L}(?:\.\p{L})+(?![\p{L}\p{N}'’])|[\p{L}\p{N}'’]+/gu;
 const HAS_ALNUM = /[\p{L}\p{N}]/u;
 
 /** Split text into word tokens with char offsets and phrase boundaries. Never throws. */
@@ -44,7 +45,8 @@ export function tokenize(input: string): Tokenized {
     let re = c.end;
     while (re < nextStart && !/\s/.test(text[re])) re++;
     prevEnd = re;
-    const word = c.text
+    // "5th", "7am": no word, like a number alone (its letters by themselves are read as something else)
+    const word = (/\p{N}/u.test(c.text) ? '' : c.text)
       .toLowerCase()
       .replace(/’/g, "'")
       .replace(/[^\p{L}']/gu, '')

@@ -23,6 +23,12 @@ function segmentsOf(r: DecodeResult): SpokenSegment[] {
   return r.tokens.map((t) => ({ from: t.index, to: t.index, written: t.raw, spoken: t.raw, annotationIds: [] }));
 }
 
+/** Does a space follow token `i` as written? None inside "well-known", which is two tokens. */
+export function spaceAfter(r: DecodeResult, i: number): boolean {
+  const end = r.tokens[i]?.end;
+  return end === undefined || r.tokens[i + 1]?.start !== end;
+}
+
 /**
  * One part per word that stays as written, one per group that changes. In a group whose words still stand apart
  * ("last night" → "las night"), only the words that change keep a line under them.

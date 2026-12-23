@@ -43,7 +43,7 @@ export default function FeedbackView({ fb, result, vi, onPlay }: { fb: ShadowFee
           </>
         }
       />
-      <BigSentence result={result} marks={marks} markLabel="máy nghe thành" extras={extras} heard={all ? 'all' : heard} activeId={openId} onPick={pick} />
+      <BigSentence result={result} marks={marks} markLabel="máy nghe thành" extras={extras} heard={all ? 'all' : heard} activeId={openId} onPick={pick} onPlay={onPlay} />
       {vi && <p className="sess-gloss">{vi}</p>}
       <p className="shadow-line">{verdict.detail}</p>
       <p className="shadow-line is-muted">

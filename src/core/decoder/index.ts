@@ -17,11 +17,15 @@ import {
   type FinalSound,
 } from './lexicon';
 import {
+  BE_ADVERBS,
+  BE_FORMS,
   CONTRACTIONS,
   H_FORMS,
   H_OF,
   looksLikeParticiple,
   NON_VERB_AFTER_TO,
+  PERSON_PRONOUNS,
+  PURPOSE_VERBS,
   REDUCTIONS,
   SUBJECT_PRONOUNS,
   weakRule,
@@ -78,6 +82,12 @@ const ELLIPSIS_PRONOUNS = new Set(['i', 'you', 'we', 'they', 'he', 'she', 'it'])
 /** Question words: in "Where are you?" / "How was it?" the auxiliary after them stays weak. */
 const WH_WORDS = new Set(['what', 'where', 'how', 'who', 'why', 'when', 'which', 'whose']);
 const NOUN_DETERMINERS = new Set(['a', 'the', 'this', 'that', 'every', 'each', 'my', 'your', 'his', 'her', 'our', 'their']);
+/**
+ * After "this can" / "that can" these make it the noun ("This can is empty", "Open that can for me"); before a verb it is
+ * the modal ("That can be hard", "That can at times be hard").
+ */
+const CAN_NOUN_NEXT = new Set(['is', 'was', 'has', 'had', 'in', 'on', 'with', 'and', 'or', 'but', 'for', 'to', 'into', 'near',
+  'away', 'over', 'up', 'down', 'out', 'off', 'here', 'there', 'yours', 'mine']);
 /** Words before "can" that make it a noun (trash can, a can of soda). */
 const CAN_NOUN_PREV = new Set(['trash', 'garbage', 'tin', 'soda', 'beer', 'paint', 'watering', 'oil', 'empty', 'old',
   'aluminum', 'coke', 'an', 'one', 'two', 'three']);
@@ -167,10 +177,21 @@ const TITLE_SPOKEN: Record<string, string> = { mr: 'mistər', mrs: 'misiz', ms: 
 function baseDisplay(word: string, core: string): string {
   if (!word || /\d/.test(core)) return core;
   if (TITLE_SPOKEN[word]) return TITLE_SPOKEN[word];
+  if (word.includes('.')) return core; // initials: "a.m", "US"
   if (isAbbreviation(word)) return core.replace(/['’]/g, '').toUpperCase();
   if (word === 'i') return 'I';
   if (word.startsWith("i'")) return 'I' + word.slice(1);
   return word;
+}
+
+/**
+ * Initials as isAbbreviation reads them, "u.s": written with dots, or "US" / "IT" in capitals, which are not the pronouns
+ * (unless the whole sentence is in capitals). null for any other word.
+ */
+function initials(core: string, allCaps: boolean): string | null {
+  if (/^\p{L}(\.\p{L})+$/u.test(core)) return core.toLowerCase();
+  if (allCaps) return null;
+  return core === 'US' ? 'u.s' : core === 'IT' ? 'i.t' : null;
 }
 
 function finalOfDisplay(s: string): FinalSound {
@@ -182,8 +203,9 @@ function analyse(text: string): DecodeResult {
   const { tokens, cores, brk, spans } = tokenize(text);
   const n = tokens.length;
   if (n === 0) return emptyResult(text);
-  const words = tokens.map((t) => t.word);
-  const base = tokens.map((t, i) => baseDisplay(t.word, cores[i]));
+  const allCaps = text === text.toUpperCase();
+  const words = tokens.map((t, i) => initials(cores[i], allCaps) ?? t.word);
+  const base = words.map((w, i) => baseDisplay(w, cores[i]));
   const display = [...base];
   const red = new Array<number>(n).fill(-1);
   const contr = new Array<boolean>(n).fill(false);
@@ -193,6 +215,17 @@ function analyse(text: string): DecodeResult {
   const elided = new Array<boolean>(n).fill(false);
   const cands: Cand[] = [];
   const orig = (from: number, to: number): string => cores.slice(from, to + 1).join(' ');
+
+  // "The knife is used to cut bread" says what a thing is for: "used" keeps its /juːzd/. Verbs of a purpose only:
+  // "He's used to hard work" and "I'm used to it" are reduced like the habit. Nobody says what a person is for:
+  // "I'm used to open spaces", "She's used to help".
+  const usedForPurpose = (i: number): boolean => {
+    if (brk[i] || brk[i + 1] || !PURPOSE_VERBS.has(words[i + 2] ?? '')) return false;
+    const p = i > 0 && (/ly$/.test(words[i - 1]) || BE_ADVERBS.has(words[i - 1])) ? i - 2 : i - 1;
+    if (p < 0 || brk[p] || brk[i - 1]) return false;
+    if (BE_FORMS.has(words[p])) return !PERSON_PRONOUNS.has(words[p - 1] ?? '');
+    return /'(s|re|m)$/.test(words[p]) && !PERSON_PRONOUNS.has(words[p].split("'")[0]);
+  };
 
   // ── 1. Multi-word reductions (highest priority) ──────────────────────────
   const reds: { from: number; to: number; entry: ReductionEntry }[] = [];
@@ -209,6 +242,7 @@ function analyse(text: string): DecodeResult {
         }
       }
       if (!ok) continue;
+      if (e.notPurpose && usedForPurpose(i)) continue;
       if (e.needsVerbAfter) {
         const j = i + len;
         if (j >= n || brk[j - 1]) continue;
@@ -317,7 +351,8 @@ function analyse(text: string): DecodeResult {
         return mk('ər', '/ər/');
       case 'can':
         // a noun (the can, trash can, a can of soda) or emphatic "can not" is strong
-        if (NOUN_DETERMINERS.has(pv) || CAN_NOUN_PREV.has(pv) || nx === 'not' || nx === 'of' || nx === 'opener') return null;
+        if (pv === 'this' || pv === 'that' ? CAN_NOUN_NEXT.has(nx) : NOUN_DETERMINERS.has(pv)) return null;
+        if (CAN_NOUN_PREV.has(pv) || nx === 'not' || nx === 'of' || nx === 'opener') return null;
         return mk('kən', '/kən/', "còn 'can't' luôn đọc mạnh /kæn(t)/");
       case 'at':
         return mk('ət', '/ət/');
