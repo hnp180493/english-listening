@@ -255,8 +255,10 @@ tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last mes
     what is said, or deleted, afterwards is stamped after it (so is "Xóa đoạn chat" in the threads). A machine that has not seen it
     yet and talks on still holds the old story, and extends it with a later time: so a person's `cleared` is also the last "Quên hết"
     that copy knows of, and a merge takes the summary and the story only from the copies that know the last one, and drops every note
-    first written before it, however late it was updated. A new note of that talk stays. Not covered: a build from before 2026-12-23
-    that merges first joins the old story to the "Quên hết" by its time alone, and nothing says so any more.
+    first written before it, however late it was updated. A new note of that talk stays. The price: a machine that never knew that
+    person's old story, or pressed "Quên hết" itself a little earlier, loses its summary and story too (the next answer writes them
+    again; its notes stay). Not covered: a build from before 2026-12-23 that merges first joins the old story to the "Quên hết" by
+    its time alone, and nothing says so any more.
   Merge: notes a union by id, the later `up` wins, a deleted note keeps its tombstone (the later `gone`); the later
   summary; the later `cleared` drops everything from before it. No cap inside the merge (it would break its laws); every local
   write keeps at most `MEMORY_MAX` (30) live notes, the least important then the oldest dropped first, and the newest
