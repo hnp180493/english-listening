@@ -93,11 +93,30 @@ export function setNightTint(amount: number): void {
   rimUniform.value = RIM_DAY * (1 - 0.8 * k);
 }
 
-/** Free the shared materials and textures (only when no character is left, e.g. leaving the town page). */
-export function disposeSharedMaterials(): void {
+/** What else a stage draws and leaves for the next one (cloth painted once, a worn car's panels, a horse's parts). */
+const kept = new Set<{ dispose: () => void }>();
+
+/** `x` is made once and drawn by one stage after another: let go of with the shared materials (letGoSharedMaterials). */
+export function keepForStages<T extends { dispose: () => void }>(x: T): T {
+  kept.add(x);
+  return x;
+}
+
+/**
+ * A renderer is done with (the stage closed): each one that drew these listens on them for as long as they live, and that
+ * keeps the dead renderer in memory. They stay as they are: the next to draw them sends them to the GPU again.
+ */
+export function letGoSharedMaterials(): void {
+  ramp?.dispose();
+  for (const x of kept) x.dispose();
   if (!shared) return;
   for (const m of shared.all) m.dispose();
+  faceAtlas().dispose();
+}
+
+/** Free the shared materials and textures (only when no character is left, e.g. leaving the town page). */
+export function disposeSharedMaterials(): void {
+  letGoSharedMaterials();
   shared = null;
-  ramp?.dispose();
   ramp = null;
 }

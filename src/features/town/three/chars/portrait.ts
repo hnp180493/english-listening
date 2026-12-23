@@ -277,6 +277,8 @@ export async function dressAvatar(id: CharacterId, opts: PortraitOptions, gone: 
   // the avatar's own setOutfit is put on as it is worn: a colour set before that stayed on the hidden code body
   if (opts.hat) person.setHat(opts.hat);
   if (opts.outfit) person.setOutfit(opts.outfit);
+  // (an avatar put on takes the town's hour: the studio has no night)
+  person.setNight(0);
   // (a Quaternius body's head is a smaller share of it, and an old one's is bowed: framed with more room above)
   person.root.userData.quatPortrait = !!quat;
   // its shaders compiled in the background before the first picture (out of every picture meanwhile)

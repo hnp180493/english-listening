@@ -11,6 +11,7 @@
 // a Mesh (an empty geometry of its own) so the engine places and disposes it as it does any vehicle.
 
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Mesh, Vector3, type Material, type Object3D } from 'three';
+import { keepForStages } from '../chars/materials';
 import { Merge, shapes } from './merge';
 
 /** The coats (by the vehicle's `v`, as vehicles3d.ts BODY.horse) and the colour of the mane, tail and hooves with each. */
@@ -88,7 +89,7 @@ function partsOf(v: number): Parts {
   const build = (fn: (m: Merge) => void): BufferGeometry => {
     const m = new Merge();
     fn(m);
-    return m.build() ?? new BufferGeometry();
+    return keepForStages(m.build() ?? new BufferGeometry());
   };
   const parts: Parts = {
     // the barrel, the chest a little lower and rounder in front, the rump higher behind; the saddle cloth draped over

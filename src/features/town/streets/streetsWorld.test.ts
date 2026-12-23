@@ -20,7 +20,7 @@ vi.mock('../three/scene/traffic', () => ({
   },
 }));
 
-const { StreetsWorld } = await import('./streetsWorld');
+const { StreetsWorld, TRAFFIC_CARS } = await import('./streetsWorld');
 const { streets, resetStreets } = await import('./streetsStore');
 const { blockShoutNow, clearBlockShout } = await import('./laneHold');
 const door = (id: string) => CITY_PLACES.find((p) => (p.id as string) === id)!.door;
@@ -104,4 +104,41 @@ it('a job given up on the way leaves the car standing where it is: nobody drives
     expect(ride(true, s), `given up after ${s} s`).toBe(0);
     resetStreets();
   }
+});
+
+it('two cars taken in the same street both come back to the traffic once the learner is far from them', () => {
+  let look: { kind: string; v: number } | null = null;
+  const sim = new TownSim(CITY_WORLD, () => 0.5, door('whitlock'));
+  const ctx = { sim, rideLook: () => look, rideWear: () => null, inRoom: () => false, takeCar: (kind: string, v: number) => ((look = { kind, v }), true) } as unknown as StageExtraCtx;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const w = new StreetsWorld(ctx) as any;
+  const run = (s: number) => {
+    for (let i = 0; i < s * 30; i++) {
+      vi.advanceTimersByTime(1000 / 30);
+      w.update(1 / 30);
+      w.jackReport = null; // (no police in this one)
+    }
+  };
+  /** Taken, driven a moment and left there; its driver walks off, and the pause before the next one goes by. */
+  const take = (c: { x: number; y: number }) => {
+    sim.placePlayer({ x: c.x + 0.9, y: c.y + 0.9 }, 0);
+    expect(w.use()).toBe(true);
+    run(1);
+    look = null;
+    sim.placePlayer({ x: c.x + 2, y: c.y + 2 }, 0);
+    for (let i = 0; i < 60 && w.fight; i++) run(1);
+    run(11);
+  };
+  const at = { x: w.cars[0].x, y: w.cars[0].y };
+  take(w.cars[0]);
+  // (the next one drives past the same spot)
+  Object.assign(w.cars[0], { x: at.x + 3, y: at.y });
+  take(w.cars[0]);
+  // (not in front of the learner: they wait till the learner is far)
+  expect(w.cars.length).toBe(TRAFFIC_CARS - 2);
+  for (const far of [{ x: 3, y: 3 }, { x: CITY_WORLD.rows[0].length - 4, y: CITY_WORLD.rows.length - 4 }]) {
+    sim.placePlayer(far, 0);
+    run(1);
+  }
+  expect(new Set(w.cars.map((c: { id: number }) => c.id)).size).toBe(TRAFFIC_CARS);
 });

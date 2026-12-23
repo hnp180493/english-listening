@@ -124,8 +124,8 @@ export class StreetsWorld implements StageExtra {
   private jackReport: { at: number; seen: Seen } | null = null;
   /** A car taken in a carjack won, out of the traffic, while its driver walks off (drawn without its car). */
   private taken: TrafficCar | null = null;
-  /** A taken car's place in the traffic, given back once the learner is far from it (a fresh car, the same look). */
-  private giveBack: TrafficCar | null = null;
+  /** Taken cars' places in the traffic, each given back once the learner is far from it (a fresh car, the same look). */
+  private giveBack: TrafficCar[] = [];
   /** The learner landed a punch in this fight (the police hear of it). */
   private landed = false;
   /** When the last fight line was said, and which comes next. */
@@ -375,9 +375,10 @@ export class StreetsWorld implements StageExtra {
     this.clearTheLane(dt);
     this.stepBrawl(dt, p);
     // (never while the learner still drives it: the same car twice)
-    if (this.giveBack && Math.hypot(this.giveBack.x - p.x, this.giveBack.y - p.y) > 18 && !this.drivesTaken(this.giveBack)) {
-      this.cars = [...this.cars, this.giveBack];
-      this.giveBack = null;
+    const back = this.giveBack.filter((c) => Math.hypot(c.x - p.x, c.y - p.y) > 18 && !this.drivesTaken(c));
+    if (back.length > 0) {
+      this.cars = [...this.cars, ...back];
+      this.giveBack = this.giveBack.filter((c) => !back.includes(c));
     }
     if (this.fight) {
       const held = this.cars.find((c) => c.id === this.fight!.carId);
@@ -788,7 +789,7 @@ export class StreetsWorld implements StageExtra {
     if (f.phase === 'done') {
       this.fight = null;
       this.fightCool = 10;
-      if (this.taken) this.giveBack = { ...this.taken, speed: 0 };
+      if (this.taken) this.giveBack.push({ ...this.taken, speed: 0 });
       this.taken = null;
       setFightView(null);
       return;

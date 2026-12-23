@@ -5,6 +5,7 @@
 // car that has any wear; `dispose()` frees those.
 
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry } from 'three';
+import { keepForStages } from '../chars/materials';
 import type { VehicleKind } from '../../../../data/townWorld';
 import { BLACK_SMOKE_BELOW, SCRATCH_MAX, DENT_BELOW, WHITE_SMOKE_BELOW, smokeOf } from '../../../../core/town/carWear';
 
@@ -48,6 +49,7 @@ export interface CarWearFx {
 export function makeCarWear(kind: VehicleKind, v = 0): CarWearFx | null {
   const at = bonnetOf(kind, v);
   if (!at) return null;
+  for (const g of [panel, puff]) keepForStages(g);
   const group = new Group();
   const dark = new MeshBasicMaterial({ color: '#23252b' });
   const scuff = new MeshBasicMaterial({ color: '#8b8e96' });

@@ -60,6 +60,7 @@ export default function TownStage3D({
   onTalk,
   onLot,
   onNear,
+  onActFirst,
   onIdleAct,
   onActivity,
   onTalkCancel,
@@ -98,7 +99,7 @@ export default function TownStage3D({
   const getEngine = useCallback(() => engineRef.current, []);
   /** Made again after a lost graphics context came back. */
   const [generation, setGeneration] = useState(0);
-  const cbRef = useRef({ onTalk, onLot, onNear, onIdleAct, onActivity, onTalkCancel, onFarWalk, onReady, onFail });
+  const cbRef = useRef({ onTalk, onLot, onNear, onActFirst, onIdleAct, onActivity, onTalkCancel, onFarWalk, onReady, onFail });
   const insetRight = inset?.right ?? 0;
   const insetBottom = inset?.bottom ?? 0;
   const safeTop = safe?.top ?? 0;
@@ -126,8 +127,8 @@ export default function TownStage3D({
   });
 
   useEffect(() => {
-    cbRef.current = { onTalk, onLot, onNear, onIdleAct, onActivity, onTalkCancel, onFarWalk, onReady, onFail };
-  }, [onTalk, onLot, onNear, onIdleAct, onActivity, onTalkCancel, onFarWalk, onReady, onFail]);
+    cbRef.current = { onTalk, onLot, onNear, onActFirst, onIdleAct, onActivity, onTalkCancel, onFarWalk, onReady, onFail };
+  }, [onTalk, onLot, onNear, onActFirst, onIdleAct, onActivity, onTalkCancel, onFarWalk, onReady, onFail]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -150,6 +151,7 @@ export default function TownStage3D({
             onTalk: (id, inPerson) => cbRef.current.onTalk?.(id, inPerson),
             onLot: (id) => cbRef.current.onLot?.(id),
             onNear: (n) => cbRef.current.onNear?.(n),
+            onActFirst: () => cbRef.current.onActFirst?.() ?? false,
             onIdleAct: () => cbRef.current.onIdleAct?.(),
             onActivity: (id) => cbRef.current.onActivity?.(id),
             onTalkCancel: () => {
@@ -177,6 +179,8 @@ export default function TownStage3D({
         // wins, and a remade engine (a lost context) starts where it was this session instead
         if (l.startSpot && !l.talk) e.restoreSpot(l.startSpot);
         l.startSpot = null;
+        // (so is the place the page starts at: the first engine took it)
+        l.startAt = undefined;
         e.setPaused(l.paused);
         e.setOverview(l.overview);
         e.setCinema(l.cinema);

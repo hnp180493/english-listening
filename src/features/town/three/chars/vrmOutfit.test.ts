@@ -6,10 +6,11 @@
 const nodeModule = (name: string): Promise<any> => import(/* @vite-ignore */ name);
 const { readFileSync } = await nodeModule('node:fs');
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Color, type Material, type Mesh } from 'three';
+import { Color, type Material, type Mesh, type Texture } from 'three';
 import { castLook } from './looks';
-import { nightTint } from './materials';
+import { letGoSharedMaterials, nightTint, setNightTint } from './materials';
 import { createPerson, type Character3DPlus } from './person';
+import { dressAvatar } from './portrait';
 import { wearVrm } from './vrmBody';
 import { vrmFor } from '../../../../data/townVrm';
 
@@ -88,4 +89,81 @@ describe("the wardrobe's colour on the learner's avatar", () => {
     ch.setNight(0);
     ch.dispose();
   }, 30_000);
+});
+
+describe('a picture made off the stage while it is night in the town (the wardrobe, the portraits)', () => {
+  const colours = (ch: Character3DPlus): string => {
+    const out: string[] = [];
+    ch.root.getObjectByName('vrm')?.traverse((o) => {
+      for (const m of [(o as Mesh).material ?? []].flat() as (Material & { color?: Color })[]) if (m.color) out.push(m.name + m.color.getHexString());
+    });
+    return out.join();
+  };
+
+  it('has the colours of the day, and the town keeps its night', async () => {
+    const make = async () => (await dressAvatar('player', { outfit: BLUE }, () => false, 'happy'))!;
+    setNightTint(0);
+    const day = await make();
+    setNightTint(1);
+    const night = await make();
+    expect(colours(day).length).toBeGreaterThan(0);
+    expect(colours(night)).toBe(colours(day));
+    expect(nightTint()).toBe(1);
+    // the next tile's outfit put on it, then a portrait's own "no night here" (./portrait.ts drawAvatar)
+    for (const ch of [day, night]) ch.setOutfit(RED);
+    night.setNight(0);
+    expect(colours(night)).toBe(colours(day));
+    expect(nightTint()).toBe(1);
+    setNightTint(0);
+    day.dispose();
+    night.dispose();
+  }, 60_000);
+});
+
+describe('the date, home and wedding clothes of an avatar', () => {
+  /** Lily as the town draws her, in her own avatar. */
+  const lily = async (): Promise<Character3DPlus> => {
+    const ch = createPerson('park');
+    const who = vrmFor('park', castLook('park'), '/');
+    expect(await wearVrm(ch, who.url, who)).not.toBeNull();
+    return ch;
+  };
+  const meshes = (ch: Character3DPlus): Mesh[] => {
+    const out: Mesh[] = [];
+    ch.root.traverse((o) => void ((o as Mesh).isMesh && out.push(o as Mesh)));
+    return out;
+  };
+
+  // (first: a pattern asked for where there is no canvas is not painted later)
+  it('their painted cloth, kept for the next stage, is let go of when a stage ends', async () => {
+    const ch = await lily();
+    // (a canvas that takes every stroke and shows nothing)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const any: any = new Proxy(() => 0, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) : any), set: () => true, apply: () => any });
+    vi.stubGlobal('document', { createElement: () => ({ width: 1, height: 1, getContext: () => any }) });
+    const maps = (): Set<Texture> => new Set(meshes(ch).flatMap((m) => [m.material].flat().flatMap((x) => (x as Material & { map?: Texture | null }).map ?? [])));
+    const own = maps();
+    for (const put of [() => ch.setSceneOutfit('home'), () => ch.setSceneOutfit('date'), () => ch.setWedding('bride')]) {
+      put();
+      const painted = [...maps()].filter((t) => !own.has(t));
+      const gone = vi.fn();
+      for (const t of painted) t.addEventListener('dispose', gone);
+      letGoSharedMaterials();
+      expect(painted.length).toBeGreaterThan(0);
+      expect(gone).toHaveBeenCalledTimes(painted.length);
+    }
+    vi.stubGlobal('document', undefined);
+    ch.dispose();
+  }, 60_000);
+
+  it('the outfit worn already is not sewn again', async () => {
+    const ch = await lily();
+    const own = meshes(ch).length;
+    ch.setSceneOutfit('home');
+    const worn = meshes(ch);
+    expect(worn.length).toBeGreaterThan(own);
+    ch.setSceneOutfit('home');
+    expect(meshes(ch).every((m, i) => m === worn[i])).toBe(true);
+    ch.dispose();
+  }, 60_000);
 });

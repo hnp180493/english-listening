@@ -39,7 +39,7 @@ export interface StageExtraCtx {
 }
 
 export interface StageExtra {
-  /** Each frame of the open world: seconds gone by, and how dark it is (0 day … 1 night). */
+  /** Each frame, a room on screen too (`StageExtraCtx.inRoom`): seconds gone by, and how dark it is (0 day … 1 night). */
   update: (dt: number, night: number) => void;
   /** The people it draws (drivers): each one's root, so that those off the picture are left out of the frame. */
   bodies?: (each: (root: Object3D) => void) => void;
