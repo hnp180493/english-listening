@@ -219,6 +219,47 @@ describe('newer account data and the page in use', () => {
     expect(c.getCloudState().status).toBe('remote-newer');
   });
 
+  it('data taken in, then a second try that cannot take the rest: the page still reloads, its stores hold the old copies', async () => {
+    const b = await boot();
+    acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2']), base: acc.rows.get('lessons-progress')!.rev }]);
+    // the last page took data in and could not send: this one goes on to its write
+    const meta = JSON.parse(page.storage.getItem('nghe-noi-am-device:cloud-sync')!) as object;
+    page.storage.setItem('nghe-noi-am-device:cloud-sync', JSON.stringify({ ...meta, held: true, dirty: true }));
+    page.storage.setItem(P + 'lessons-progress', lessons(['l1', 'l3']));
+    let open = () => {};
+    acc.writeGate = new Promise<void>((r) => (open = r));
+    page.fire('online');
+    await settle();
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l3', 'l2']));
+    acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2', 'l4']), base: acc.rows.get('lessons-progress')!.rev }]);
+    page.fire('pointerdown'); // the learner is back
+    open();
+    await settle();
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+    expect(b.c.getCloudState().status).toBe('remote-newer');
+  });
+
+  it('the same before the first render: nothing to reload, the banner says there is more', async () => {
+    await boot();
+    acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2']), base: acc.rows.get('lessons-progress')!.rev }]);
+    page.storage.setItem(P + 'lessons-progress', lessons(['l1', 'l3']));
+    page.storage.removeItem('nghe-noi-am-sync-applied');
+    let open = () => {};
+    acc.writeGate = new Promise<void>((r) => (open = r));
+    vi.resetModules();
+    (await import('./config'))._setCloudConfig({ url: 'https://p.supabase.co', key: 'k', webAppUrl: 'https://x/' });
+    const c = await import('./cloudController');
+    await c.initCloudSync(20); // the write takes longer than the start may wait
+    acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2', 'l4']), base: acc.rows.get('lessons-progress')!.rev }]);
+    page.document.activeElement = Object.assign(new Input(), { value: 'i want to go' });
+    open();
+    await settle();
+    expect(page.location.reload).not.toHaveBeenCalled();
+    expect(c.getCloudState().status).toBe('remote-newer');
+    expect(page.storage.getItem('nghe-noi-am-sync-applied')).not.toBeNull(); // the other tabs hold old copies
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l3', 'l2']));
+  });
+
   it('a hidden tab waits while a line is spoken or a recording plays, though the document holds no <audio>', async () => {
     const { quiet } = await remoteNewer();
     page.document.visibilityState = 'hidden';

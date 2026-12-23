@@ -429,9 +429,10 @@ function settle(res: CloudResult, startedIn: number): boolean {
     case 'pushed':
     case 'applied':
       setState({
-        status: res.kind === 'applied' && res.writeError ? 'error' : meta.dirty ? 'pending' : 'synced',
+        status: res.kind === 'applied' && res.newer ? 'remote-newer' : res.kind === 'applied' && res.writeError ? 'error' : meta.dirty ? 'pending' : 'synced',
         error: res.kind === 'applied' && res.writeError ? res.writeError : null,
         lastSyncAt: meta.lastSyncAt,
+        ...(res.kind === 'applied' && res.newer ? { bannerDismissed: false } : {}),
       });
       return changed;
     case 'remote-newer':
@@ -730,7 +731,6 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
   // this browser does not (runCloudCycle asks `canApply` only when the merge would change something), so a slow pull
   // with nothing new still ends quietly as 'synced'.
   let leftBoot = false;
-  let appliedInBoot = false;
   let appliedLate = false;
   const work = run(() => {
     if (leftBoot) {
@@ -738,13 +738,10 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
       appliedLate = quietToApply('now', pageNow());
       return appliedLate;
     }
-    appliedInBoot = true; // asked only right before it applies
     return true;
   }, () => leftBoot && inView()).then((r) => {
     const changed = settle(r, e);
     if (changed && appliedLate) autoReload();
-    // applied before the first render, then a retry stopped at the late gate: other tabs must still hear of it
-    if (appliedInBoot && r.kind === 'remote-newer') announceApplied();
     return changed;
   });
   await Promise.race([

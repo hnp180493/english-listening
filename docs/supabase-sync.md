@@ -56,15 +56,18 @@ This browser keeps, per key, the `rev` and a hash of the value it last synced (i
 
 1. lists the rows' `key, rev` (one small request); fetches values only for rows whose rev differs from the base
    (every row once when the reset marker was changed elsewhere, see 3). An answer that cannot be read is an error,
-   never an empty account;
+   never an empty account, and so is a reset marker that is listed but cannot be read, on a first connection too: nothing
+   is decided without it. (The app never writes such a row; one that stayed broken would hold sync back until it is fixed
+   in the table.);
 2. per key: remote rev = base rev → nobody else wrote it, this browser's value (or its delete) stands; remote changed
    and local unchanged → take theirs; both changed → both sides go to the merge; row gone and local unchanged →
    deleted here too. Taking theirs has one addition (2026-12-23): a machine still on an older build writes a value back
    without the fields it does not know, so in the keys whose merger is a union or a maximum (`RESTORES` in
    `core/syncMerge.ts`: town-life, town-progress, town-jobs, town-cafe, town-ear, chat-memory, chat-threads, writing-notes) this
    browser's own copy is merged in as well and the result is written back, but only when it adds something as a merged
-   value (else the account's text is taken as it is and nothing is written). What a machine drops on purpose at a cap (a
-   memory note, an old daily row) is not brought back;
+   value (else the account's text is taken as it is and nothing is written). Only what their value has NO version of comes
+   back: that machine had read this copy, so a story, a look, a level it holds is newer even when its clock is behind and
+   its stamp says otherwise. What a machine drops on purpose at a cap (a memory note, an old daily row) is not brought back;
 3. merges with **`mergeData` from `core/syncMerge.ts`**: the same mergers, reset markers and tombstones as the
    backup and the old folder sync. The reset marker always keeps this browser's own value in the local side, so "Xóa dữ liệu", a restore or
    "Xóa lịch sử" or "Chơi lại thị trấn từ đầu" made elsewhere drops this browser's older data instead of merging it back (tested). A row still in the account after such a reset is what it kept (a restore writes only the values that differ), so it is taken as the account's even when its rev is unchanged; a value kept by a reset made here stands the same way, and a key it cleared goes from the account even when only the other machine had written it. The marker both sides already share counts for both, so work done after it on two machines is merged as usual (2026-12-23). Remote values are sanitised like a backup import (settings through `sanitizeSettingsJSON`, broken
@@ -75,7 +78,8 @@ This browser keeps, per key, the `rev` and a hash of the value it last synced (i
    over the merge while the request runs); never twice in a row (`held` in the base), so a write is not put off for long. A hidden page writes first, then reloads
    (or reloads at once when it is shown again before that). If the base is dropped while a cycle runs (the rescue card), the
    cycle starts over as a first connection and never writes the old base back. On a
-   conflict it starts over (3 tries). On a network error nothing is lost: unwritten keys still differ from their base
+   conflict it starts over (3 tries); once a try has applied something, the cycle ends as 'applied' whatever stops the
+   next one, so the page is loaded again. On a network error nothing is lost: unwritten keys still differ from their base
    and go out next time.
 
 A first connection (first sign-in on this browser, or another account) merges both sides without honouring resets,

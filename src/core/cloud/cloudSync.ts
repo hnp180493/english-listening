@@ -111,6 +111,8 @@ export type CloudResult =
       /** this browser's synced data before the cycle changed it */
       previous: DataMap;
       pushedKeys: number;
+      /** applied here, then another machine wrote again: the account holds more, which waits for the next quiet moment */
+      newer?: true;
       /** applied here, but writing to the account failed (the rest goes out next time) */
       writeError?: string;
     }
@@ -310,7 +312,9 @@ export function planCycle(
   return { merged, changes, skipped };
 }
 
-function errorOf(e: unknown): Extract<CloudResult, { kind: 'error' }> {
+type Failed = Extract<CloudResult, { kind: 'error' }>;
+
+function errorOf(e: unknown): Failed {
   if (e instanceof CloudError) return { kind: 'error', error: e.kind, message: e.message };
   return { kind: 'error', error: 'server', message: 'Đồng bộ tài khoản gặp lỗi không mong muốn. Sẽ thử lại sau.' };
 }
@@ -322,8 +326,12 @@ function errorOf(e: unknown): Extract<CloudResult, { kind: 'error' }> {
  * (`rendered`), once in a row: a page that could not reload, or data that keeps changing, never holds a write back twice.
  */
 export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions): Promise<CloudResult> {
-  let lastError: Extract<CloudResult, { kind: 'error' }> | null = null;
+  let lastError: Failed | null = null;
   let applied: DataMap | null = null;
+  // The end of a cycle that goes no further. What an earlier attempt has put into this browser comes first: a page not told
+  // so keeps its old copy and saves it over the merge.
+  const stopped = (r: Failed | Extract<CloudResult, { kind: 'remote-newer' }>): CloudResult =>
+    applied ? { kind: 'applied', previous: applied, pushedKeys: 0, ...(r.kind === 'error' ? { writeError: r.message } : { newer: true as const }) } : r;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const meta = ctx.meta.load();
     const gen = ctx.changeCount();
@@ -339,8 +347,12 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
       const newMarker = marker !== null && valueHash(marker) !== seen?.hash; // a reset made here: compared with the account's
       const need = rows.filter((r) => all || meta.base[r.key]?.rev !== r.rev || (newMarker && r.key === RESET_SHORT)).map((r) => r.key);
       values = new Map((need.length ? await ctx.store.fetch(need) : []).map((r) => [r.key, r]));
+      // The account's reset marker says whose data is older. Listed but unreadable, this browser's own old marker would look
+      // like news and its copies would go over rows changed elsewhere; joined for the first time without it, what is practised
+      // next would count as older than that reset. Nothing is decided without it.
+      if (need.includes(RESET_SHORT) && cleanRemoteValue(RESET_SHORT, values.get(RESET_SHORT)?.value ?? '') === null) return stopped(errorOf(null));
     } catch (e) {
-      return errorOf(e);
+      return stopped(errorOf(e));
     }
     if (ctx.storage.getItem(full(RESET_SHORT)) !== marker) continue; // reset here meanwhile: other rows may be needed
     // The base was dropped meanwhile (the rescue card, a sign-out): against the old one an emptied browser would read as
@@ -351,12 +363,12 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
     const local = localShortMap(ctx.storage, ctx.now());
     const plan = planCycle(local, rows, values, meta, ctx.userId);
     const localChanged = !sameMap(before, plan.merged);
-    if (localChanged && !opts.canApply()) return { kind: 'remote-newer' };
+    if (localChanged && !opts.canApply()) return stopped({ kind: 'remote-newer' });
     if (localChanged) {
       try {
         applyLocal(ctx.storage, before, plan.merged);
       } catch {
-        return { kind: 'error', error: 'apply', message: 'Bộ nhớ trình duyệt đã đầy, không gộp được dữ liệu từ tài khoản.' };
+        return stopped({ kind: 'error', error: 'apply', message: 'Bộ nhớ trình duyệt đã đầy, không gộp được dữ liệu từ tài khoản.' });
       }
       if (!applied) applied = before;
       if (plan.changes.length && !meta.held && opts.rendered?.()) {
@@ -374,13 +386,11 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
         const err = errorOf(e);
         // what was applied here stays; the unwritten keys differ from their base and go out next time
         saveBase(ctx, meta, rows, plan, {}, gen, false);
-        return applied ? { kind: 'applied', previous: applied, pushedKeys: 0, writeError: err.message } : err;
+        return stopped(err);
       }
       if (!res.ok && res.error === 'quota') {
         saveBase(ctx, meta, rows, plan, {}, gen, false);
-        const message = 'Dữ liệu trên tài khoản đã quá giới hạn cho phép (25 MB), chưa ghi được.';
-        if (applied) return { kind: 'applied', previous: applied, pushedKeys: 0, writeError: message };
-        return { kind: 'error', error: 'quota', message };
+        return stopped({ kind: 'error', error: 'quota', message: 'Dữ liệu trên tài khoản đã quá giới hạn cho phép (25 MB), chưa ghi được.' });
       }
       if (!res.ok) {
         // another device wrote in between: read again and merge again
@@ -394,9 +404,7 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
     if (applied) return { kind: 'applied', previous: applied, pushedKeys: plan.changes.length };
     return plan.changes.length ? { kind: 'pushed', keys: plan.changes.length } : { kind: 'noop' };
   }
-  const busy = lastError ?? { kind: 'error', error: 'busy', message: 'Một máy khác đang ghi dữ liệu cùng lúc. Sẽ thử lại sau.' };
-  if (applied) return { kind: 'applied', previous: applied, pushedKeys: 0, writeError: busy.message };
-  return busy;
+  return stopped(lastError ?? { kind: 'error', error: 'busy', message: 'Một máy khác đang ghi dữ liệu cùng lúc. Sẽ thử lại sau.' });
 }
 
 /** Nothing is left of the data the cycle worked on, not even a reset marker: the rescue card cleared this browser. */

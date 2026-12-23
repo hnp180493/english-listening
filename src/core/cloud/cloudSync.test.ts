@@ -6,9 +6,12 @@ import { updateCustom, type CustomSentence } from '../dictation/custom';
 import { parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory } from '../chat/memory';
 import { STORAGE_PREFIX } from '../storage';
 import { recordKeyReset, recordTombstone } from '../syncMarkers';
+import { emptyTownCafe, parseTownCafe } from '../town/cafe';
+import { emptySpeech, pinSpeech, speechAfter } from '../town/difficulty';
 import { applyGameResetHere, resetGame } from '../town/gameReset';
-import { emptyTownLife, withEvent } from '../town/life';
-import { addEarned, emptyTownProgress, updateDaily } from '../town/progress';
+import { recordJob, emptyTownJobs, type TownJobs } from '../town/jobProgress';
+import { emptyTownLife, withEvent, withProfile, type TownLife } from '../town/life';
+import { addEarned, emptyTownProgress, setLook, TOWN_VERSION, updateDaily, type TownProgress } from '../town/progress';
 import { emptyCloudMeta, parseCloudMeta, planCycle, runCloudCycle, valueHash, type CloudContext, type CloudMeta } from './cloudSync';
 import { CloudError, type Change, type CloudStore, type Row, type WriteResult } from './remote';
 
@@ -913,6 +916,234 @@ describe('a machine on an older build writes a value back without the fields it 
         expect(m.get('chat-memory'), how).toBeNull();
       }
     }
+  });
+});
+
+describe('the other machine has a slow clock: an idle machine still takes what it wrote', () => {
+  const T = 1_800_000_000_000;
+  const SLOW = 5 * 60_000; // the laptop's clock is five minutes behind the PC's
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type Any = Record<string, any>;
+  const say = (m: unknown, story: string, summary: string, note: string, now: number) =>
+    withTurnMemory(parseMemory(m), 'park', [{ ...(parseMemory(m).people.park ? { id: 'n1-aa' } : {}), kind: 'fact', text: note, weight: 2 }], summary, now, () => 'n1-aa', story);
+  const cafe = (over: object) => parseTownCafe({ ...emptyTownCafe(), ...over });
+  const jobs = (speech: TownJobs['speech']) => ({ ...recordJob(emptyTownJobs(), 'job-m2', 'clean', [], T - 9000), speech });
+  const me = { gender: 'female', name: 'Na', skin: '#f6d3b8', hair: 'bun', hairColor: '#3b2a22' } as const;
+  const looks = (p: TownProgress, hat: string, now: number) => setLook(p, { hat, outfit: null, pet: null, title: null }, now);
+
+  /** The PC writes, the laptop reads, writes a minute later by its own slow clock, and the PC, idle since, syncs. */
+  async function turns(key: string, first: unknown, then: (seen: unknown) => unknown) {
+    const { A: pc, B: laptop, table, tick } = setup();
+    pc.write(key, first);
+    await pc.sync();
+    await laptop.sync();
+    tick();
+    laptop.write(key, then(laptop.get(key)));
+    await laptop.sync();
+    const newest = table.get(key);
+    const writes = table.writes;
+    tick();
+    await pc.sync();
+    for (const m of [laptop, pc, laptop]) await m.sync();
+    expect(table.writes).toBe(writes); // nobody wrote anything back
+    expect(table.get(key)).toEqual(newest);
+    for (const m of [pc, laptop]) expect(m.get(key)).toEqual(newest);
+    return newest as Any;
+  }
+  const LATER = T + 60_000 - SLOW;
+
+  it('chat: the story, the summary and a note from the talk on the laptop stay', async () => {
+    const m = await turns('chat-memory', say({}, 'You met Lily at the park. You talked about rain.', 'You talked about rain.', 'Likes rain', T), (seen) =>
+      say(seen, 'You met Lily at the park. You talked about rain. Then she told you about her sister.', 'She told you about her sister.', 'Likes rain and snow', LATER),
+    );
+    expect(m.people.park).toMatchObject({ story: { text: expect.stringContaining('her sister'), at: LATER }, summary: { text: 'She told you about her sister.' }, notes: [{ text: 'Likes rain and snow' }] });
+  });
+
+  it("the café's skill, the jobs' speech level and its pin, the look, the character: the laptop's stay", async () => {
+    expect((await turns('town-cafe', cafe({ skill: { v: 2, at: T } }), () => cafe({ skill: { v: 4, at: LATER } }))).skill.v).toBe(4);
+    const heard = speechAfter(emptySpeech(), [true, true], T);
+    expect((await turns('town-jobs', jobs(heard), () => jobs(speechAfter(heard, [false], LATER)))).speech.auto.at).toBe(LATER);
+    expect((await turns('town-jobs', jobs(pinSpeech(heard, 2, T)), () => jobs(pinSpeech(heard, null, LATER)))).speech.pin).toEqual({ level: null, changedAt: LATER });
+    expect((await turns('town-progress', looks(emptyTownProgress(), 'hat-a', T), (p) => ({ ...looks(p as TownProgress, 'hat-b', LATER), look: { hat: 'hat-b', outfit: null, pet: null, title: null, at: LATER } }))).look.hat).toBe('hat-b');
+    expect((await turns('town-life', withProfile(emptyTownLife(), me, T), (l) => withProfile(l as TownLife, { ...me, name: 'Mai' }, LATER))).profile.name).toBe('Mai');
+  });
+
+  it('what has no time of its own is theirs too: a review made again, a field of a newer build', async () => {
+    const msg = (fixed: string) => ({ version: 1, threads: { park: { cleared: 0, msgs: [{ id: 'm1-aa', at: 10, from: 'me', text: 'I go', review: { fixed, mistakes: [] } }] } } });
+    expect((await turns('chat-threads', msg('I went.'), () => msg('I am going.'))).threads.park.msgs[0].review.fixed).toBe('I am going.');
+    const note = (fixed: string) => ({ version: 1, notes: [{ id: 'w1-aa', at: 10, who: 'park', text: 'I go', fixed, mistakes: [] }] });
+    expect((await turns('writing-notes', note('I went.'), () => note('I am going.'))).notes[0].fixed).toBe('I am going.');
+    const newer = (n: number) => ({ ...emptyTownProgress(), version: TOWN_VERSION + 1, ofNewer: { n } });
+    expect((await turns('town-progress', newer(9), () => newer(10))).ofNewer).toEqual({ n: 10 });
+  });
+
+  it('and what an older build on it dropped in the same write still comes back', async () => {
+    const { A: pc, B: laptop, table, tick } = setup();
+    pc.write('town-cafe', cafe({ skill: { v: 2, at: T }, visits: { shop: 3 } }));
+    pc.write('chat-memory', say({}, 'You met Lily at the park.', 'You talked about rain.', 'Likes rain', T));
+    await pc.sync();
+    await laptop.sync();
+    tick();
+    const { visits: _, ...c } = cafe({ skill: { v: 4, at: LATER } });
+    laptop.write('town-cafe', c);
+    const m = say(laptop.get('chat-memory'), '', 'She told you about her sister.', 'Likes snow', LATER) as Any;
+    delete m.people.park.story;
+    laptop.write('chat-memory', m);
+    await laptop.sync();
+    tick();
+    await pc.sync();
+    await laptop.sync();
+    const writes = table.writes;
+    for (const x of [pc, laptop]) await x.sync();
+    expect(table.writes).toBe(writes);
+    for (const x of [pc, laptop]) {
+      expect(x.get('town-cafe')).toMatchObject({ skill: { v: 4 }, visits: { shop: 3 } });
+      expect((x.get('chat-memory') as Any).people.park).toMatchObject({ story: { text: 'You met Lily at the park.' }, summary: { text: 'She told you about her sister.' }, notes: [{ text: 'Likes snow' }] });
+    }
+  });
+});
+
+describe('an older build merges, then writes back less than this machine wrote', () => {
+  const T = 1_800_000_000_000;
+
+  it('the café skill it capped comes back (its own write, under the same time); a bad shift there does not', async () => {
+    const cafe = (v: number, at: number) => parseTownCafe({ ...emptyTownCafe(), skill: { v, at } });
+    const { A: pc, B: laptop, table, tick } = setup();
+    pc.write('town-cafe', cafe(29.2, T));
+    await pc.sync();
+    await laptop.sync();
+    tick();
+    laptop.write('town-cafe', cafe(10, T)); // builds before 2026-12-15 read no skill over 10
+    await laptop.sync();
+    await pc.sync();
+    expect(pc.get('town-cafe')).toMatchObject({ skill: { v: 29.2, at: T } });
+    expect(table.get('town-cafe')).toMatchObject({ skill: { v: 29.2, at: T } });
+    await laptop.sync();
+    for (const at of [T + 60_000, T - 60_000]) {
+      tick();
+      const v = at > T ? 22.5 : 16.5;
+      laptop.write('town-cafe', cafe(v, at)); // by this clock or a slow one
+      await laptop.sync();
+      const writes = table.writes;
+      await pc.sync();
+      expect(pc.get('town-cafe')).toMatchObject({ skill: { v, at } });
+      expect(table.writes).toBe(writes);
+    }
+  });
+
+  it('a story written after a "Quên hết" comes back, one from before it does not', async () => {
+    for (const [cleared, back] of [[T - 60_000, true], [T, false], [T + 60_000, false]] as const) {
+      const { A: pc, B: laptop, table, tick } = setup();
+      const wrote = withTurnMemory(parseMemory({}), 'park', [], 'You talked about rain.', T, () => 'n1-aa', 'You met Lily at the park.');
+      pc.write('chat-memory', wrote);
+      await pc.sync();
+      await laptop.sync();
+      tick();
+      // the laptop, on a build that knows no story, joined its own earlier "Quên hết" to what the PC wrote
+      const { story: _, ...p } = parseMemory({ version: 1, people: { park: { ...wrote.people.park, cleared } } }).people.park;
+      laptop.write('chat-memory', { version: 1, people: { park: p } });
+      await laptop.sync();
+      await pc.sync();
+      await laptop.sync();
+      for (const m of [table.get('chat-memory'), pc.get('chat-memory')]) {
+        const { park } = parseMemory(m).people;
+        expect([!!park.story, !!park.summary, park.cleared]).toEqual([back, back, cleared]);
+      }
+    }
+  });
+});
+
+describe("a cycle that took the account's data and then could not finish", () => {
+  /** B holds l3 of its own, the account l2; another machine writes l4 between B's read and its write. */
+  async function halfDone(then: (table: Table) => void) {
+    const { A, B, table, tick } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    await A.sync();
+    await B.sync();
+    tick();
+    A.write('lessons-progress', lessons(['l1', 'l2']));
+    await A.sync();
+    B.write('lessons-progress', lessons(['l1', 'l3']));
+    table.beforeWrite = () => {
+      table.put('lessons-progress', lessons(['l1', 'l2', 'l4']));
+      then(table);
+    };
+    return { A, B, table };
+  }
+  const ids = (v: unknown) => Object.keys(v as object).sort();
+
+  it('says so, for the page to be loaded again: the account out of reach at the second try', async () => {
+    const { B, table } = await halfDone((t) => (t.offline = true));
+    expect(await B.sync()).toMatchObject({ kind: 'applied', pushedKeys: 0, writeError: 'offline' });
+    expect(ids(B.get('lessons-progress'))).toEqual(['l1', 'l2', 'l3']);
+    table.offline = false;
+    await B.sync();
+    for (const v of [table.get('lessons-progress'), B.get('lessons-progress')]) expect(ids(v)).toEqual(['l1', 'l2', 'l3', 'l4']);
+  });
+
+  it('and when the learner is at work again by then: the rest waits', async () => {
+    const { B, table } = await halfDone(() => {});
+    let asked = 0;
+    const r = await runCloudCycle(B.ctx, { canApply: () => ++asked === 1 });
+    expect(asked).toBe(2);
+    expect(r).toMatchObject({ kind: 'applied', pushedKeys: 0, newer: true });
+    expect(r).not.toHaveProperty('writeError');
+    expect(B.meta().dirty).toBe(true);
+    await B.sync();
+    for (const v of [table.get('lessons-progress'), B.get('lessons-progress')]) expect(ids(v)).toEqual(['l1', 'l2', 'l3', 'l4']);
+  });
+});
+
+describe("the account's reset marker is listed but cannot be read", () => {
+  const broken = {
+    'its value is not JSON': (table: Table) => void table.rows.set('reset', { ...table.rows.get('reset')!, value: '{"version":1,"al' }),
+    'it is missing from the answer': (table: Table) => {
+      const fetch = table.fetch.bind(table);
+      table.fetch = async (keys) => (await fetch(keys)).filter((r) => r.key !== 'reset');
+    },
+  };
+  it.each(Object.entries(broken))('%s: nothing is decided without it, here or there', async (_, spoil) => {
+    const { A, B, table, tick, clock } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    // a reset both have long seen, then one row written on B and a reset of another key: the marker is new to A
+    A.act(() => recordKeyReset(['lessons-progress'], clock.t));
+    await A.sync();
+    await B.sync();
+    tick();
+    B.write('lessons-progress', lessons(['l1', 'l2']));
+    B.act(() => recordKeyReset(['stats'], clock.t));
+    await B.sync();
+    const good = { row: { ...table.rows.get('reset')! }, fetch: table.fetch };
+    spoil(table);
+    tick();
+    A.write('pairs-progress', { items: {}, sets: {} });
+    const [writes, here] = [table.writes, new Map(A.storage.map)];
+    expect(await A.sync()).toMatchObject({ kind: 'error', error: 'server' });
+    expect(table.writes).toBe(writes);
+    expect(A.storage.map).toEqual(here);
+    // readable again: the usual cycle
+    table.rows.set('reset', good.row);
+    table.fetch = good.fetch;
+    expect((await A.sync()).kind).toBe('applied');
+    expect(Object.keys(A.get('lessons-progress') as object)).toEqual(['l1', 'l2']);
+    expect(table.keys()).toContain('pairs-progress');
+  });
+
+  it('a first connection waits for it too, so what is practised meanwhile is not taken for older than the reset', async () => {
+    const { A, B, table, clock } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    A.act(() => recordKeyReset(['lessons-progress'], clock.t));
+    await A.sync();
+    const good = { ...table.rows.get('reset')! };
+    broken['its value is not JSON'](table);
+    expect(await B.sync()).toMatchObject({ kind: 'error', error: 'server' });
+    expect(B.meta().userId).toBeNull();
+    B.write('lessons-progress', lessons(['l2']));
+    expect((await B.sync()).kind).toBe('error');
+    table.rows.set('reset', good);
+    expect((await B.sync()).kind).toBe('applied');
+    await A.sync();
+    for (const m of [A, B]) expect(Object.keys(m.get('lessons-progress') as object).sort()).toEqual(['l1', 'l2']);
   });
 });
 

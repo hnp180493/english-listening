@@ -4,9 +4,10 @@
 // record, lists are unioned, and only plain preferences take the newer side as a whole.
 
 import { mergeTownHome, parseTownHome } from './town/homeLook';
-import { mergeChatThreads, parseThreads } from './chat/threads';
+import { mergeChatThreads, parseThreads, threadOf } from './chat/threads';
 import { mergeWritingNotes, parseNotes } from './chat/notes';
-import { mergeChatMemory, parseMemory } from './chat/memory';
+import { memoryOf, mergeChatMemory, parseMemory, type ChatMemory } from './chat/memory';
+import type { ChatThreads, WritingNotes } from './chat/types';
 import { mergeProduced, parseProduced } from './chat/produced';
 import { mergeSituations, parseSituations } from './chat/situations';
 import { mergeGameEar, parseGameEar } from './town/gameEar';
@@ -24,13 +25,13 @@ import {
   type TombKind,
   type Tombstones,
 } from './syncMarkers';
-import { DAILY_KEEP_DAYS, daysBefore, mergeTownProgress, parseTownProgress } from './town/progress';
-import { mergeTownLife, parseTownLife } from './town/life';
-import { mergeTownCafe, parseTownCafe } from './town/cafe';
+import { DAILY_KEEP_DAYS, daysBefore, mergeTownProgress, parseTownProgress, townExtras, type TownProgress } from './town/progress';
+import { mergeTownLife, parseTownLife, type TownLife } from './town/life';
+import { mergeTownCafe, parseTownCafe, type TownCafe } from './town/cafe';
 import { mergeTownCases, parseTownCases } from './town/cases';
 import { mergeTownCity, parseTownCity } from './town/city';
 import { mergeTownShifts, parseTownShifts } from './town/shift';
-import { mergeTownJobs, parseTownJobs } from './town/jobProgress';
+import { mergeTownJobs, parseTownJobs, type TownJobs } from './town/jobProgress';
 import { mergeTownHideout, parseTownHideout } from './town/hideout';
 import { mergeTownCg, parseTownCg } from './town/cgSeen';
 import { mergeWeeklyStores, parseWeekly } from './weekly';
@@ -825,46 +826,66 @@ function sameJson(a: unknown, b: unknown): boolean {
   return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && sameJson(a[k], b[k]));
 }
 
-/** chat-memory: a note a machine let go at its cap (core/chat/memory MEMORY_MAX) has no tombstone and must stay gone. */
-function memoryStillThere(mine: unknown, theirs: unknown): unknown {
-  if (!isObj(mine) || !isObj(mine.people)) return mine;
-  const there = isObj(theirs) && isObj(theirs.people) ? theirs.people : {};
-  const people: Obj = {};
-  for (const [who, p] of Object.entries(mine.people)) {
-    const t = Object.hasOwn(there, who) ? there[who] : null;
-    const ids = new Set((isObj(t) && Array.isArray(t.notes) ? t.notes : []).map((n) => (isObj(n) ? n.id : undefined)));
-    people[who] = isObj(p) && Array.isArray(p.notes) ? { ...p, notes: p.notes.filter((n) => isObj(n) && ids.has(n.id)) } : p;
-  }
-  return { ...mine, people };
-}
+/** Same ids: `own` with what the other list says of each laid over it. */
+const over = <T extends { id: string }>(own: readonly T[], held: readonly T[], lay: (x: T, y: T) => T): T[] => {
+  const by = new Map(held.map((y) => [y.id, y]));
+  return own.map((x) => {
+    const y = by.get(x.id);
+    return y ? lay(x, y) : x;
+  });
+};
+
+/**
+ * chat-memory: never a note (one a machine let go at its cap, MEMORY_MAX, has no tombstone). A "Quên hết" made there is the
+ * merger's to honour: a story of after it, dropped by a build that knows no story, does come back.
+ */
+const memoryLost = (m: ChatMemory, t: ChatMemory): ChatMemory => ({
+  ...m,
+  people: Object.fromEntries(
+    Object.entries(m.people).map(([who, p]) => {
+      const o = memoryOf(t, who);
+      return [who, { ...p, notes: [], summary: o.summary ?? p.summary, story: o.story ?? p.story }];
+    }),
+  ),
+});
 
 /** town-progress: the daily rows a write drops, days outside its window (core/town/progress updateDaily), stay dropped. */
-function townStillKept(mine: unknown, theirs: unknown): unknown {
-  if (!isObj(mine) || !isObj(mine.daily)) return mine;
-  const days = (isObj(theirs) && isObj(theirs.daily) ? Object.keys(theirs.daily) : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
-  if (!days.length) return mine;
-  const newest = days[days.length - 1];
-  const from = daysBefore(newest, DAILY_KEEP_DAYS - 1);
-  const until = daysBefore(newest, -1);
-  return { ...mine, daily: Object.fromEntries(Object.entries(mine.daily).filter(([d]) => d >= from && d <= until)) };
+function townLost(m: TownProgress, t: TownProgress): TownProgress {
+  const held = townExtras(t);
+  const own = Object.fromEntries(Object.entries(m).filter(([k]) => !Object.hasOwn(held, k))) as unknown as TownProgress;
+  const newest = Object.keys(t.daily).sort().pop();
+  const from = newest ? daysBefore(newest, DAILY_KEEP_DAYS - 1) : '';
+  const until = newest ? daysBefore(newest, -1) : '9999';
+  return { ...own, look: t.look.at ? t.look : m.look, daily: Object.fromEntries(Object.entries(m.daily).filter(([d]) => d >= from && d <= until)) };
 }
 
-const whole = (mine: unknown): unknown => mine;
+const restores = <T>(lost: (mine: T, theirs: T) => T) => lost as (mine: unknown, theirs: unknown) => unknown;
 
 /**
  * Keys a machine on an older build writes back without the fields it does not know (its parser drops them), and what of
- * this browser's own, unchanged copy may bring them back. Only keys whose merger is a union or a maximum and whose
- * removals leave a stamp the merger honours; what is dropped without one (a cap, old days) is taken out first.
+ * this browser's own, unchanged copy may bring them back (both as their merger reads them). That machine had read this
+ * copy, so whatever its value HOLDS is newer than what is here, whatever its clock says: only what it has no version of
+ * comes back. Unions and maxima see to that by themselves; a part the merger keeps ONE version of (the one stamped later,
+ * the one whose text sorts last) is theirs as soon as they have one. What is dropped without a stamp the merger honours (a
+ * cap, old days) is taken out as well. Parts nobody writes again once they are there (a child, a choice, an event) are left
+ * to the merger.
  */
 const RESTORES: Record<string, (mine: unknown, theirs: unknown) => unknown> = {
-  'town-life': whole,
-  'town-progress': townStillKept,
-  'town-jobs': whole,
-  'town-cafe': whole,
-  'town-ear': whole,
-  'chat-memory': memoryStillThere,
-  'chat-threads': whole,
-  'writing-notes': whole,
+  'town-life': restores<TownLife>((m, t) => ({ ...m, profile: t.profile ?? m.profile })),
+  'town-progress': restores<TownProgress>(townLost),
+  'town-jobs': restores<TownJobs>((m, t) =>
+    m.speech && t.speech ? { ...m, speech: { auto: t.speech.auto.at ? t.speech.auto : m.speech.auto, pin: t.speech.pin.changedAt ? t.speech.pin : m.speech.pin } } : m,
+  ),
+  // (the same time: this copy's own write, which a build from before 2026-12-15 capped at 10)
+  'town-cafe': restores<TownCafe>((m, t) => ({ ...m, skill: t.skill && t.skill.at !== m.skill?.at ? t.skill : m.skill })),
+  'town-ear': (m) => m,
+  'chat-memory': restores<ChatMemory>(memoryLost),
+  'chat-threads': restores<ChatThreads>((m, t) => ({
+    ...m,
+    threads: Object.fromEntries(Object.entries(m.threads).map(([who, th]) => [who, { ...th, msgs: over(th.msgs, threadOf(t, who).msgs, (x, y) => ({ ...x, ...y })) }])),
+  })),
+  // (`back` is a union of marks, each with its own flags)
+  'writing-notes': restores<WritingNotes>((m, t) => ({ ...m, notes: over(m.notes, t.notes, (x, y) => ({ ...x, ...y, back: x.back })) })),
 };
 
 /**
@@ -879,8 +900,9 @@ export function restoreLost(shortKey: string, mine: string, theirs: string): str
   if (!keep || !m.ok || !t.ok) return null;
   try {
     const merge = MERGERS[shortKey];
-    const kept = keep(m.value, t.value);
-    return sameJson(merge(kept, t.value), merge(t.value, t.value)) ? null : JSON.stringify(kept);
+    const said = merge(t.value, t.value);
+    const kept = keep(merge(m.value, m.value), said);
+    return sameJson(merge(kept, said), said) ? null : JSON.stringify(kept);
   } catch {
     return null;
   }
@@ -951,7 +973,8 @@ function applyTombstones(out: DataMap): DataMap {
 
 /**
  * Dictation scores of a custom sentence from before its words last changed (textAt) are for other words: dropped from
- * each side before the merge, so a machine that had not seen the edit does not bring them back.
+ * each side before the merge, so a machine that had not seen the edit does not bring them back. A score of the new words
+ * is never stamped before them (core/practice/outcome scoreTime), whatever the clock of the machine it was made on.
  */
 function dropOldWordScores(local: DataMap, remote: DataMap, remoteNewer: boolean): [DataMap, DataMap] {
   const ck = STORAGE_PREFIX + KEYS.customSentences;
