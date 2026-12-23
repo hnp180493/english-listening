@@ -63,7 +63,7 @@ export function ReactionPicker({ current, below, onPick, onClose }: { current: R
       return;
     }
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
+    if (!step || e.altKey || e.ctrlKey || e.metaKey) return; // Alt + ← goes back
     e.preventDefault();
     const all = [...e.currentTarget.querySelectorAll('button')];
     all[(all.indexOf(e.target as HTMLButtonElement) + step + all.length) % all.length]?.focus();

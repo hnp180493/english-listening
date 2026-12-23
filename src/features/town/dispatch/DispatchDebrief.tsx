@@ -68,7 +68,7 @@ function outcome(r: CallResult, picked: { from: string | null; to: string | null
   if (r.fromWrong && picked.from) parts.push(tl`Đón nhầm ở ${tr(placeVi(picked.from))} (khách ở ${tr(placeVi(call.from))})`);
   if (r.toWrong && picked.to) parts.push(tl`Chở nhầm tới ${tr(placeVi(picked.to))} (khách muốn đi ${tr(placeVi(call.to))})`);
   if (parts.length > 0) return { ok: false, text: parts.join('. ') + '.' };
-  const extra = [r.once ? 'Nghe 1 lần là đúng.' : tl`Đúng, sau ${r.asks} lần nhắc lại.`, r.near === false ? 'Xe gửi đi ở xa, khách chờ lâu.' : ''].filter(Boolean);
+  const extra = [r.once ? tr('Nghe 1 lần là đúng.') : tl`Đúng, sau ${r.asks} lần nhắc lại.`, r.near === false ? tr('Xe gửi đi ở xa, khách chờ lâu.') : ''].filter(Boolean);
   return { ok: true, text: extra.join(' ') };
 }
 

@@ -14,7 +14,7 @@ import { naturalRate, segmentPlayback, segmentTapPlayback, snippetBrowserText } 
 import { speak, stopSpeakingIfOwner } from '../core/tts';
 import { LONG_PART, partsOf, spaceAfter, type WordMark } from './bigSentenceParts';
 import './BigSentence.css';
-import { tl, tr } from '../i18n';
+import { asIs, tl, tr } from '../i18n';
 
 export type { WordMark } from './bigSentenceParts';
 
@@ -66,10 +66,10 @@ export default function BigSentence({ result, size = 'say', marks, markLabel = '
     if (!m) return raw;
     const typed = m.kind === 'missing' ? tr('thiếu') : m.answer;
     return (
-      <span className={'say-tok is-' + m.kind} style={{ '--tn': typed.length } as PartStyle}>
+      <span className={'say-tok is-' + m.kind} lang="en" style={{ '--tn': typed.length } as PartStyle}>
         <span className="say-typed" lang={m.kind === 'missing' ? undefined : 'en'}>
           <span className="sr-only">{m.kind === 'missing' ? '' : `${tr(markLabel)} `}</span>
-          {m.kind === 'wrong' ? <s>{typed}</s> : typed}
+          {m.kind === 'wrong' ? <s lang="en">{typed}</s> : typed}
         </span>
         {raw}
       </span>
@@ -99,7 +99,7 @@ export default function BigSentence({ result, size = 'say', marks, markLabel = '
         const hidden = wasHeard && heard !== 'all' && !active && !shown.has(i);
         const said = tapToHear && segments[p.seg] ? (segmentPlayback(segments[p.seg]) ?? (changed ? segmentTapPlayback(segments, p.seg) : null)) : null;
         const text = p.words.map((w, k) => (
-          <span key={k}>
+          <span key={k} lang="en">
             {k > 0 && spaceAfter(result, p.from + k - 1) && ' '}
             {word(w, p.from + k)}
           </span>
@@ -121,14 +121,14 @@ export default function BigSentence({ result, size = 'say', marks, markLabel = '
           <>
             <span className="say-g">{text}</span>
             {changed && !hidden && (
-              <span className="say-s" aria-hidden="true">
+              <span className="say-s" lang="en" aria-hidden="true">
                 {p.spoken}
               </span>
             )}
           </>
         );
         const canTap = said !== null || (changed && !!onPick);
-        const tail = changed ? tl`, đọc là ${p.spoken!}, ${[...new Set(anns.map((a) => a.type))].map((t) => tr(PHENOMENON_INFO[t]?.label ?? t)).join(', ')}` : '';
+        const tail = changed ? tl`, đọc là ${asIs(p.spoken!)}, ${[...new Set(anns.map((a) => a.type))].map((t) => tr(PHENOMENON_INFO[t]?.label ?? t)).join(', ')}` : '';
         return (
           <span key={`${p.from}-${p.to}`}>
             {canTap ? (

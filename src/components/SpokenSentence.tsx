@@ -8,7 +8,7 @@ import { X } from 'lucide-react';
 import { Icon } from './Icon';
 import { spaceAfter, writtenWords } from './bigSentenceParts';
 import './SpokenSentence.css';
-import { tl, tr } from '../i18n';
+import { asIs, tl, tr } from '../i18n';
 
 export interface SpokenSentenceProps {
   result: DecodeResult;
@@ -120,7 +120,7 @@ export default function SpokenSentence({
         const written = writtenOf(result, words, seg);
         const ariaLabel = [
           written,
-          sameSound ? null : tl`đọc là ${seg.spoken}`,
+          sameSound ? null : tl`đọc là ${asIs(seg.spoken)}`,
           labels.length ? labels.join(', ') : null,
         ]
           .filter(Boolean)
@@ -134,8 +134,12 @@ export default function SpokenSentence({
 
         const inner = (
           <>
-            <span className="ss-written">{written}</span>
-            <span className="ss-spoken">{seg.spoken}</span>
+            <span className="ss-written" lang="en">
+              {written}
+            </span>
+            <span className="ss-spoken" lang="en">
+              {seg.spoken}
+            </span>
             {ipaAnn && <span className="ss-ipa">{ipaAnn.ipa}</span>}
             {anns.length > 1 && (
               <span className="ss-dots" aria-hidden="true">
@@ -187,7 +191,7 @@ export default function SpokenSentence({
                 type="button"
                 className={blockCls + ' is-tap' + (saying === i ? ' is-playing' : '')}
                 onClick={() => hear(i, said)}
-                aria-label={tl`Nghe cụm ${ariaLabel}`}
+                aria-label={tl`Nghe cụm ${asIs(ariaLabel)}`}
                 aria-pressed={saying === i}
                 title={labels.join(' · ') || undefined}
               >
@@ -195,7 +199,10 @@ export default function SpokenSentence({
               </button>
             ) : (
               <span className={blockCls} title={labels.join(' · ') || undefined}>
-                <span className="ss-sr">{ariaLabel}</span>
+                {/* the words alone are English; with labels after them they are no key anyway */}
+                <span className="ss-sr" lang={ariaLabel === written ? 'en' : undefined}>
+                  {ariaLabel}
+                </span>
                 <span className="ss-inner" aria-hidden="true">
                   {inner}
                 </span>

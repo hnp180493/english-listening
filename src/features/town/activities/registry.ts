@@ -1,5 +1,6 @@
 // One lazy panel per activity: the page renders PANELS[id] inside the stage. Each file is owned by its activity.
 import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { tr } from '../../../i18n';
 import type { ActivityId, ActivityPanelProps } from './types';
 
 /** How long a panel chunk may take before the sheet shows a retry (Vite hang left "Đang mở…" forever). */
@@ -21,15 +22,16 @@ function lazyPanel(load: () => Promise<{ default: ComponentType<ActivityPanelPro
         console.error('activity panel failed to load', err);
         return {
           default: function PanelLoadFail({ onClose }: ActivityPanelProps) {
+            // (React's own createElement: no element translates its text here, so tr)
             return createElement(
               'p',
               { className: 'town-build-hint' },
-              'Không mở được panel (mạng hoặc HMR kẹt). Đóng rồi mở lại, hoặc hard reload. ',
+              tr('Không mở được panel (mạng hoặc HMR kẹt). Đóng rồi mở lại, hoặc hard reload. '),
               onClose
                 ? createElement(
                     'button',
                     { type: 'button', className: 'btn btn-ghost btn-sm', onClick: onClose },
-                    'Đóng',
+                    tr('Đóng'),
                   )
                 : null,
             );

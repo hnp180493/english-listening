@@ -98,7 +98,7 @@ describe('the sentence of the decoder page', () => {
     ['Only 50 % of them came.', 'Only 50 % of them came.'],
   ])('%s: every sign that is said is printed', (text, printed) => {
     const html = renderToString(createElement(SpokenSentence, { result: decode(text) }));
-    const rows = [...html.matchAll(/class="ss-written">([^<]*)</g)].map((m) => m[1].replace(/&amp;/g, '&'));
+    const rows = [...html.matchAll(/class="ss-written"[^>]*>([^<]*)</g)].map((m) => m[1].replace(/&amp;/g, '&'));
     expect(rows.join(' ')).toBe(printed);
   });
 });

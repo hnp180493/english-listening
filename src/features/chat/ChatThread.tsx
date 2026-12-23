@@ -624,7 +624,8 @@ function TypedText({ text, cps: pace, onTick, onDone }: { text: string; /** Char
   useEffect(() => {
     if (caughtUp && onDone) done.current?.();
   }, [caughtUp, onDone]);
-  return <>{text.slice(0, length)}</>;
+  // the bare text, not a fragment: a fragment's text is looked up as a label in English mode
+  return text.slice(0, length);
 }
 
 /**

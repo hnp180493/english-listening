@@ -1,6 +1,7 @@
 // Where the practice text comes from: built-in sentences, chunk examples, or the learner's own text.
 
 import type { Chunk, Level, Phenomenon, Sentence } from '../../core/types';
+import { tr } from '../../i18n';
 import { customItemId, type ShadowState } from './store';
 
 export type SourceKind = 'sentence' | 'chunk' | 'custom';
@@ -113,19 +114,20 @@ function matchesAll(haystack: string, query: string): boolean {
   return terms.every((t) => h.includes(t));
 }
 
+/** The meaning and the topic as shown: English mode searches the English ones (as Cụm từ does, drill/ChunkList). */
 export function filterSentences(
   sentences: readonly Sentence[],
   opts: { level: Level | 0; query: string },
 ): Sentence[] {
   return sentences.filter(
-    (s) => (opts.level === 0 || s.level === opts.level) && matchesAll(`${s.text} ${s.vi} ${s.topic}`, opts.query),
+    (s) => (opts.level === 0 || s.level === opts.level) && matchesAll(`${s.text} ${tr(s.vi)} ${tr(s.topic)}`, opts.query),
   );
 }
 
 export function filterChunks(chunks: readonly Chunk[], query: string): Chunk[] {
   return [...chunks]
     .sort((a, b) => a.rank - b.rank)
-    .filter((c) => matchesAll(`${c.written} ${c.spoken} ${c.example} ${c.exampleVi} ${c.meaning}`, query));
+    .filter((c) => matchesAll(`${c.written} ${c.spoken} ${c.example} ${tr(c.exampleVi)} ${tr(c.meaning)}`, query));
 }
 
 /** Id of the item after `itemId` in its list (wraps around); null for custom text. */

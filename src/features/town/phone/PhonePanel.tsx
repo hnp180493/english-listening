@@ -11,7 +11,7 @@ import { canCallBack, waiting as waitingCount, type PhoneEntry } from '../../../
 import { clockOf } from '../../../core/town/job';
 import { clueById } from '../../../data/city/clues';
 import { SPEECH_LEVELS, type SpeechLevel, type SpeechState } from '../../../core/town/difficulty';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
 import type { Contact } from '../jobs/crewWorld';
 import type { Fame } from '../../../core/town/fame';
 import type { WaitingJob } from '../jobs/jobNeeds';
@@ -152,7 +152,7 @@ export default function PhonePanel({ log, now, nameOf, contacts, clues, busy, ta
               <li key={c.who} className={'phone-row' + (c.open ? '' : ' is-late')}>
                 <span className="phone-who">{nameOf(c.who)}</span>
                 <span className="phone-what">
-                  {c.roles.join(' · ')}
+                  {c.roles.map((r) => tr(r)).join(' · ')}
                   {!c.open && (c.hearts ? ` · ${tl`cần ${c.hearts} tim`}` : ` · ${tl`cần nghe thêm ${c.talks ?? 1} chuyện`}`)}
                 </span>
               </li>

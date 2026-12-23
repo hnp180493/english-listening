@@ -123,6 +123,7 @@ const romanceMaxDrama: Record<string, string> = {
   'Bạn nằm trên mặt đường, không đáp. Zoe không cần bạn đáp.': 'You lie on the road and do not answer. Zoe does not need you to.',
   'Giữa phố, ngay chỗ bạn đứng. Vài người đứng lại xem.': 'In the street, right where you stand. A few people stop to watch.',
   'Này. Cậu.': 'Hey. You.',
+  'Hai.': 'Two.',
   'Max sải tới giữa phố, đủ to để cả con đường nghe. Vài người đứng lại ở bậc thềm và cửa tiệm.': 'Max strides into the middle of the street, loud enough for the whole road to hear. A few people stop on the steps and in shop doors.',
   'Zoe. Và {other}. Hai người.': 'Zoe. And {other}. Two of them.',
   'Đừng nói. Tôi đang nói.': 'Don\'t talk. I\'m talking.',

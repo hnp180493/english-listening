@@ -77,6 +77,7 @@ export default function CgCinema({ ids, onDone, sound = true }: CgCinemaProps) {
       aria-modal="true"
       aria-label={tr('Chiếu ảnh cưới')}
       onKeyDown={(e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return; // the browser's (Alt + → goes forward)
         // Enter and Space on a button press that button
         if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.closest('button')) return;
         if (e.key === 'Escape') {

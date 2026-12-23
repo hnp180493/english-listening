@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decode } from '../../core/decoder';
 import type { Chunk, DecodeResult, Sentence } from '../../core/types';
+import { addDictionary, resetDictionary, setActiveLang } from '../../i18n/lang';
 import { evaluateShadow, scoreVerdict, seenPhenomena, splitRepeats } from './feedback';
 import {
   cleanCustomText,
@@ -145,6 +146,19 @@ describe('sources', () => {
     expect(filterSentences(SENTS, { level: 1, query: 'eat' }).map((s) => s.id)).toEqual(['s2']);
     expect(filterChunks(CHUNKS, '').map((c) => c.id)).toEqual(['c001', 'c002']);
     expect(filterChunks(CHUNKS, 'wanna').map((c) => c.id)).toEqual(['c002']);
+  });
+
+  it('in English mode searches the meanings and topics as they are shown', () => {
+    addDictionary({ 'Gia đình': 'Family', 'Bạn ăn chưa?': 'Have you had a meal?', [CHUNKS[0].meaning]: 'turn off, stop' });
+    setActiveLang('en');
+    try {
+      expect(filterSentences(SENTS, { level: 0, query: 'family' }).map((s) => s.id)).toContain('s1');
+      expect(filterSentences(SENTS, { level: 0, query: 'had a meal' }).map((s) => s.id)).toEqual(['s2']);
+      expect(filterChunks(CHUNKS, 'stop').map((c) => c.id)).toContain(CHUNKS[0].id);
+    } finally {
+      setActiveLang('vi');
+      resetDictionary();
+    }
   });
 
   it('finds the next item within the same level / chunk rank', () => {

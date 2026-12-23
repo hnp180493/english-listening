@@ -277,6 +277,7 @@ const scenesMeaning: Record<string, string> = {
   'Sam mua chiếc khăn cho ai?': 'Who is Sam buying the scarf for?',
   'Cho mẹ anh ấy': 'For his mother',
   'Cho chính mình': 'For himself',
+  'Cho Mia': 'For Mia',
   'Tôi vừa lôi vòi nước ra là Chip lại chạy mất.': 'The moment I pulled out the hose, Chip bolted again.',
   'Lại nữa à? Lần này anh tìm thấy nó ở đâu?': 'Again? Where did you find him this time?',
   'Dưới gầm ghế ở trạm xe, người dính đầy bùn.': 'Under a seat at the bus stop, caked in mud.',
