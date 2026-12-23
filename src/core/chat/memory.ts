@@ -5,8 +5,9 @@
 // Per person: short notes (a fact, a feeling, an open thread to follow up), each with its creation and last update
 // time, and a rolling 2–4 sentence summary of what the two talked about lately (it outlives the message window).
 //
-// Merge: per person the later "Quên hết" time wins (older notes and summary dropped); notes a union by id, the later
-// update wins (a tie: the JSON that sorts last), a deleted note keeps its tombstone (the later deletion time) so a
+// Merge: per person the later "Quên hết" time wins: notes first written before it are dropped, and so are the summary and the
+// story of a copy that did not know it (they are built on what was forgotten, however late they were written); notes a union by
+// id, the later update wins (a tie: the JSON that sorts last), a deleted note keeps its tombstone (the later deletion time) so a
 // merge never brings it back; the later summary wins. No cap inside the merge (it would break its laws): every local
 // write caps the notes (MEMORY_MAX live, the least important and oldest dropped first) and the tombstones.
 
@@ -41,7 +42,7 @@ export interface PersonMemory {
    * Absent in data written before 2026-12-18.
    */
   story: { text: string; at: number } | null;
-  /** "Quên hết": every note and summary at or before this time is gone, on every machine (0 = never). */
+  /** "Quên hết": everything remembered until this time is gone, on every machine (0 = never). Also: the one this copy knows of. */
   cleared: number;
 }
 
@@ -122,26 +123,18 @@ function unite(lists: readonly (readonly MemoryNote[])[], cleared: number): Memo
   const map = new Map<string, MemoryNote>();
   for (const list of lists) {
     for (const n of list) {
-      if (Math.max(n.up, n.gone ?? 0) <= cleared) continue;
-      // a deletion from before "Quên hết" is moot: dropping it here (not only when a copy is dropped whole) keeps the merge
-      // associative, whatever order the copies and the clear meet in
-      let m = n;
-      if (n.gone !== undefined && n.gone <= cleared) {
-        m = { ...n };
-        delete m.gone;
-      }
-      // a deletion kept past the clear whose note is older than it: its words no longer matter (only that it was deleted), so
-      // they are made one fixed text; otherwise which copy's words survive would depend on the order the copies met in
-      if (m.gone !== undefined && m.up <= cleared) m = { id: m.id, kind: 'fact', text: '-', weight: 1, at: 1, up: 1, gone: m.gone };
+      // (by its first time, which never changes: a machine that has not seen "Quên hết" yet may update or delete it later)
+      if (n.at <= cleared) continue;
       const cur = map.get(n.id);
-      map.set(n.id, cur ? resolve(cur, m) : m);
+      map.set(n.id, cur ? resolve(cur, n) : n);
     }
   }
   return [...map.values()].sort(byId);
 }
 
-function laterSummary(a: PersonMemory['summary'], b: PersonMemory['summary'], cleared: number): PersonMemory['summary'] {
-  const ok = (s: PersonMemory['summary']) => (s && s.at > cleared ? s : null);
+/** The later one, of the copies that know the last "Quên hết" (`cleared`): one that does not goes on from what was forgotten. */
+function laterSummary(a: PersonMemory, b: PersonMemory, part: 'summary' | 'story', cleared: number): PersonMemory['summary'] {
+  const ok = (p: PersonMemory) => (p.cleared === cleared && p[part] && p[part].at > cleared ? p[part] : null);
   const x = ok(a);
   const y = ok(b);
   if (!x || !y) return x ?? y;
@@ -152,7 +145,12 @@ export function parsePerson(raw: unknown): PersonMemory {
   const o = isObj(raw) ? raw : {};
   const cleared = stamp(o.cleared);
   const notes = (Array.isArray(o.notes) ? o.notes : []).map(parseMemoryNote).filter((n): n is MemoryNote => !!n);
-  return { notes: unite([notes], cleared), summary: laterSummary(parseSummary(o.summary), null, cleared), story: laterSummary(parseSummary(o.story, STORY_MAX), null, cleared), cleared };
+  return joined({ notes, summary: parseSummary(o.summary), story: parseSummary(o.story, STORY_MAX), cleared }, emptyPerson());
+}
+
+function joined(x: PersonMemory, y: PersonMemory): PersonMemory {
+  const cleared = Math.max(x.cleared, y.cleared);
+  return { notes: unite([x.notes, y.notes], cleared), summary: laterSummary(x, y, 'summary', cleared), story: laterSummary(x, y, 'story', cleared), cleared };
 }
 
 export function parseMemory(raw: unknown): ChatMemory {
@@ -170,10 +168,7 @@ export function parseMemory(raw: unknown): ChatMemory {
 export function mergeChatMemory(a: ChatMemory, b: ChatMemory): ChatMemory {
   const people: Record<string, PersonMemory> = {};
   for (const who of [...new Set([...Object.keys(a.people), ...Object.keys(b.people)])].sort()) {
-    const x = a.people[who] ?? emptyPerson();
-    const y = b.people[who] ?? emptyPerson();
-    const cleared = Math.max(x.cleared, y.cleared);
-    const p: PersonMemory = { notes: unite([x.notes, y.notes], cleared), summary: laterSummary(x.summary, y.summary, cleared), story: laterSummary(x.story, y.story, cleared), cleared };
+    const p = joined(a.people[who] ?? emptyPerson(), b.people[who] ?? emptyPerson());
     if (p.notes.length || p.summary || p.story || p.cleared) people[who] = p;
   }
   return { version: 1, people };
@@ -308,8 +303,7 @@ export function withNoteForgotten(m: ChatMemory, who: string, id: string, now: n
 export function withMemoryCleared(m: ChatMemory, who: string, now: number): ChatMemory {
   if (!validWho(who)) return m;
   const cur = memoryOf(m, who);
-  const cleared = Math.max(cur.cleared, Math.floor(now));
-  return { version: 1, people: { ...m.people, [who]: { notes: unite([cur.notes], cleared), summary: laterSummary(cur.summary, null, cleared), story: laterSummary(cur.story, null, cleared), cleared } } };
+  return { version: 1, people: { ...m.people, [who]: joined(cur, { ...emptyPerson(), cleared: Math.max(cur.cleared, Math.floor(now)) }) } };
 }
 
 /** Sanitizes the model's memory part: up to MEMORY_OPS_MAX well-formed ops (refs only of shown notes) and the summary. */

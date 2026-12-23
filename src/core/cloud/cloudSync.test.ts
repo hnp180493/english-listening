@@ -1031,8 +1031,8 @@ describe('an older build merges, then writes back less than this machine wrote',
     }
   });
 
-  it('a story written after a "Quên hết" comes back, one from before it does not', async () => {
-    for (const [cleared, back] of [[T - 60_000, true], [T, false], [T + 60_000, false]] as const) {
+  it('a story written without knowing a "Quên hết" made elsewhere does not come back, whenever it was written', async () => {
+    for (const [cleared, summary] of [[T - 60_000, true], [T, false], [T + 60_000, false]] as const) {
       const { A: pc, B: laptop, table, tick } = setup();
       const wrote = withTurnMemory(parseMemory({}), 'park', [], 'You talked about rain.', T, () => 'n1-aa', 'You met Lily at the park.');
       pc.write('chat-memory', wrote);
@@ -1047,7 +1047,8 @@ describe('an older build merges, then writes back less than this machine wrote',
       await laptop.sync();
       for (const m of [table.get('chat-memory'), pc.get('chat-memory')]) {
         const { park } = parseMemory(m).people;
-        expect([!!park.story, !!park.summary, park.cleared]).toEqual([back, back, cleared]);
+        // (the summary: that build itself joined the PC's to its "Quên hết", by its time alone; nothing says so any more)
+        expect([!!park.story, !!park.summary, park.cleared]).toEqual([false, summary, cleared]);
       }
     }
   });
