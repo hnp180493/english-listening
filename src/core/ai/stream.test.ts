@@ -116,6 +116,25 @@ describe('aiStream', () => {
     expect(r.text).toBe('Whole answer');
   });
 
+  it("a local server's short key is hidden in an error event, never cut out of the model's own words or numbers", async () => {
+    for (const apiKey of ['test', '1234']) {
+      const client = await load('openai-compatible', { baseUrl: 'http://localhost:1234/v1', apiKey });
+      const chunk = (content: string) => ({ created: 1766123456, choices: [{ delta: { content } }] });
+      mockFetch(() => streamOf(sse([chunk('I have a test '), chunk('today at 1234 Main.'), '[DONE]'])));
+      expect((await client.aiStream({ messages: msgs }, () => {})).text).toBe('I have a test today at 1234 Main.');
+      for (const events of [
+        sse([{ error: { code: 400, message: `bad token ${apiKey}` } }]),
+        sse([{ choices: [{ error: { code: 400, message: `bad token ${apiKey}` } }] }]),
+        sse([{ error: { code: 400, message: `bad token ${apiKey}` } }], ['error']),
+      ]) {
+        mockFetch(() => streamOf(events));
+        const e = (await client.aiStream({ messages: msgs }, () => {}).catch((x: unknown) => x)) as Error & { detail?: string };
+        expect(e.detail).toBe('bad token [đã ẩn]');
+        expect(e.message).not.toContain(apiKey);
+      }
+    }
+  });
+
   it('Anthropic: message_start, text deltas, message_delta usage; stream: true sent', async () => {
     const client = await load('anthropic');
     const calls = mockFetch(() =>

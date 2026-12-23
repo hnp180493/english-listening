@@ -272,4 +272,35 @@ describe('coach (prompts-3, -10, -11, -12, ux-6)', () => {
     );
     expect(out).toEqual({ headline: '', points: ['Điểm gần nhất 66, tăng 5 điểm so với lần trước.'], nextWeek: ['Chép chính tả 20 câu T bật mỗi ngày.'] });
   });
+
+  const point = (s: string, data = input) => sanitizeCoach({ headline: 'x', points: [s], nextWeek: ['Ôn tập mỗi ngày.'] }, data)?.points[0];
+
+  it('a Vietnamese number is read whole: a dot groups thousands, a comma is the decimal mark, never cut into another number', () => {
+    const data = {
+      ...input,
+      alreadyShown: ['Trung bình 12,5 phút mỗi ngày.'],
+      practice: { ...input.practice, attempts: 1234, accuracyPct: 71.5 },
+      selfRated: { entries: 2, average: 3.2, weekly: [3.2, 4.5] },
+    };
+    for (const s of ['Bạn đã luyện 1.234 câu trong giai đoạn này.', 'Bạn đã luyện 1234 câu.', 'Đúng 71,5% trên 1.234 câu.', 'Đúng 71.5% số câu.', 'Trung bình 12,5 phút mỗi ngày.']) {
+      expect(point(s, data)).toBe(s);
+    }
+    // an invented number takes its whole sentence with it, and only that one
+    expect(point('Bạn đã luyện 9.876 câu. Đúng 71,5%.', data)).toBe('Đúng 71,5%.');
+    // a data value of 1.234 thousand is not 1.2 of something, and 12.5 in the data is not 125
+    expect(point('Bạn đã luyện 1.235.000 câu.', data)).toBeUndefined();
+    expect(point('Có 715 câu.', data)).toBeUndefined();
+  });
+
+  it('every score of the trend may be quoted, also one from before the period', () => {
+    for (const n of input.checkups.trendScores) expect(point(`Có lần bạn được ${n} điểm.`)).toBe(`Có lần bạn được ${n} điểm.`);
+  });
+
+  it('the self-rated level may be quoted as the range the prompt asks for, other ranges may not', () => {
+    const rated = { ...input, checkups: { ...input.checkups, trendScores: [], scoresInPeriod: [] }, selfRated: { entries: 6, average: 3.2, weekly: [3.2, null] } };
+    const s = 'Bạn tự đánh giá mức hiểu khoảng 50–70% nội dung đã nghe.';
+    expect(point(s, rated)).toBe(s);
+    expect(point('Bạn tự đánh giá mức hiểu khoảng 70–90%.', rated)).toBeUndefined();
+    expect(point(s, { ...rated, selfRated: { entries: 0, average: null, weekly: [] } })).toBeUndefined();
+  });
 });

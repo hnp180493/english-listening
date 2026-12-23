@@ -56,7 +56,7 @@ export function mapFetchFailure(e: unknown, signal: AbortSignal | undefined, ctx
 }
 
 /** Header names that carry a credential. */
-const SECRET_HEADERS = new Set(['x-goog-api-key', 'x-api-key', 'authorization']);
+const SECRET_HEADERS = new Set(['x-goog-api-key', 'x-api-key', 'api-key', 'authorization']);
 /** Shorter values are not scrubbed (they would mangle ordinary words; such a "key" is no secret anyway). */
 const MIN_SCRUB_LENGTH = 4;
 
@@ -269,9 +269,21 @@ export function takeSseEvents(buf: string, onEvent: (data: string, event: string
   return rest;
 }
 
+/** One event's data without the secrets: only its error parts, as in a 2xx body (a local key may be an ordinary word). */
+function scrubEvent(data: string, event: string, secrets: readonly string[]): string {
+  if (!secrets.length) return data;
+  let body: unknown;
+  try {
+    body = JSON.parse(data);
+  } catch {
+    return scrubSecrets(data, secrets);
+  }
+  return JSON.stringify(event === 'error' ? scrubSecrets(body, secrets) : scrubErrorParts(body, secrets));
+}
+
 /**
  * One streaming call. A non-2xx answer is mapped like sendJson's (body read whole, secrets scrubbed). A 2xx answer
- * that is an event stream is read as it arrives and each event's data (secrets scrubbed) goes to `onEvent`, which may
+ * that is an event stream is read as it arrives and each event's data (secrets scrubbed: scrubEvent) goes to `onEvent`, which may
  * throw an AiError to stop (the stream is then cancelled). A 2xx JSON answer (a server that ignored `stream: true`)
  * comes back whole for the adapter to read as a normal reply.
  */
@@ -284,7 +296,7 @@ export async function sendStream(opts: SendOptions, onEvent: (data: string, even
     const raw = await readBody(res, opts.signal, opts.ctx);
     if (typeof raw === 'string' && !/application\/json/i.test(type)) {
       // no readable stream (old runtime): the whole event stream at once
-      takeSseEvents(raw + '\n\n', (d, e) => onEvent(scrubSecrets(d, secrets), e));
+      takeSseEvents(raw + '\n\n', (d, e) => onEvent(scrubEvent(d, e, secrets), e));
       return { kind: 'sse' };
     }
     return { kind: 'json', body: scrubErrorParts(raw, secrets) };
@@ -292,7 +304,7 @@ export async function sendStream(opts: SendOptions, onEvent: (data: string, even
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buf = '';
-  const emit = (d: string, e: string) => onEvent(scrubSecrets(d, secrets), e);
+  const emit = (d: string, e: string) => onEvent(scrubEvent(d, e, secrets), e);
   try {
     for (;;) {
       const { done, value } = await reader.read();

@@ -66,6 +66,7 @@ const SECRET_PATTERNS: RegExp[] = [
   /\bBearer\s+[^\s"',]+/gi,
   /([?&](?:key|api[_-]?key)=)[^&\s"']+/gi,
   /("?(?:x-goog-api-key|x-api-key|authorization)"?\s*[:=]\s*"?)[^\s"',}]+/gi,
+  /("?\bapi-key"?\s*[:=]\s*"?)[^\s"',}]{16,}/gi, // Azure's header; long values only: "Invalid api-key: please …" is an ordinary message
 ];
 
 /** Hides API keys and auth headers in any text. Use on everything that may reach the UI, logs or thrown objects. */

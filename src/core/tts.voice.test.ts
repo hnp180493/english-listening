@@ -286,6 +286,42 @@ describe('speak with a voice', () => {
     expect(ai.speak).toHaveBeenCalledTimes(2); // Puck's was: replayed from the cache, no new request
   });
 
+  it('auto playback never makes a new paid request: a clip made with the voice or provider chosen before does not count', async () => {
+    setup();
+    ai.speak = vi.fn(async () => ({ audio: new Blob(['x']), mime: 'audio/wav', cached: false, providerId: 'g1' }) as AiSpeakResult);
+    const auto = async (tts: ProviderSummary) => {
+      ai.tts = tts;
+      ai.version++;
+      ai.speak.mockClear();
+      synth.speak.mockClear();
+      void speak('My own words.', { mode: 'connected', auto: true });
+      await flush();
+      return ai.speak.mock.calls.length;
+    };
+    void speak('My own words.', { mode: 'connected' });
+    await flush();
+    expect(await auto({ ...GEMINI, ttsVoice: 'Puck' })).toBe(0);
+    expect(synth.speak).toHaveBeenCalled(); // the browser voice instead
+    expect(await auto({ ...GEMINI, ttsModel: 'gemini-3.8-flash-lite-tts' })).toBe(0);
+    expect(await auto(OPENAI)).toBe(0);
+    expect(await auto({ ...GEMINI, keyMasked: 'AIza…zzzz' })).toBe(1); // another key: the same clip, still in the cache
+  });
+
+  it('a clip whose request was running when the voice changed counts for the voice it was asked with', async () => {
+    setup();
+    let answer: (r: AiSpeakResult) => void = () => undefined;
+    ai.speak = vi.fn(() => new Promise<AiSpeakResult>((resolve) => (answer = resolve)));
+    void speak('Slow words.', { mode: 'connected' });
+    await flush();
+    ai.tts = { ...GEMINI, ttsVoice: 'Puck' };
+    ai.version++;
+    answer({ audio: new Blob(['x']), mime: 'audio/wav', cached: false, providerId: 'g1' });
+    await flush();
+    void speak('Slow words.', { mode: 'connected', auto: true });
+    await flush();
+    expect(ai.speak).toHaveBeenCalledTimes(1);
+  });
+
   it("prefetch: armed with the speaker's voice, skipped when the speaker's clip ships, released by a click", async () => {
     setup();
     prefetchSpeech([LINE], { mode: 'connected', voice: PUCK, after: 'Current line.' });

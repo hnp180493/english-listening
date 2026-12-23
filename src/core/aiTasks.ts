@@ -12,7 +12,7 @@ import type { JsonSchema } from './ai';
 import { trendCheckups, type CheckupResult } from './benchmark';
 import type { DiffUnit } from './dictation/diff';
 import { PHENOMENON_INFO } from './phenomena';
-import { pooledPhenomena, type ProgressReport } from './progressReport';
+import { pooledPhenomena, understoodProse, type ProgressReport } from './progressReport';
 import { PHENOMENA, type Annotation, type Level, type Phenomenon } from './types';
 import { getLang, tl, tr } from '../i18n';
 
@@ -1148,9 +1148,9 @@ const DISHONEST_EN = new RegExp(
 
 const dishonest = (s: string): boolean => DISHONEST.test(s) || (isEnglish() && DISHONEST_EN.test(s));
 
-/** The sentences of `s`; in English mode a decimal point ("2.5 h") does not end one. */
+/** The sentences of `s`; a dot between digits ("2.5 h", Vietnamese "1.234 câu") does not end one. */
 function sentencesOf(s: string): string[] {
-  return s.match(isEnglish() ? /(?:[^.!?…]|(?<=\d)\.(?=\d))+[.!?…]*\s*/g : /[^.!?…]+[.!?…]*\s*/g) ?? [s];
+  return s.match(/(?:[^.!?…]|(?<=\d)\.(?=\d))+[.!?…]*\s*/g) ?? [s];
 }
 
 /** Removes every sentence that makes a native-like claim. '' when nothing is left. */
@@ -1164,8 +1164,9 @@ export function stripDishonest(s: string): string {
     .trim();
 }
 
-const NUM_RE = /\d+(?:[.,]\d+)?/g;
-const toNum = (s: string) => Number(s.replace(',', '.'));
+/** Vietnamese: a dot before three digits groups thousands ("1.234 câu"), a comma is the decimal mark (a "71.5" copied from the data too). */
+const NUM_RE = /\d{1,3}(?:\.\d{3})+(?:,\d+)?(?!\d)|\d+(?:[.,]\d+)?/g;
+const toNum = (s: string) => Number((/^\d{1,3}(?:\.\d{3})+(?:,|$)/.test(s) ? s.replace(/\./g, '') : s).replace(',', '.'));
 /** English mode: a comma groups thousands ("1,200 min"), a point is the decimal mark ("2.5 h"). */
 const NUM_RE_EN = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
 const toNumEn = (s: string) => Number(s.replace(/,/g, ''));
@@ -1177,13 +1178,16 @@ function numbersIn(s: string): number[] {
 
 /**
  * Every number the coach may quote: the numbers in its input (including the already-shown comments), durations
- * converted to hours ("2,5 giờ", "2 giờ 30 phút"), score differences, and small amounts (≤ 10).
+ * converted to hours ("2,5 giờ", "2 giờ 30 phút"), score differences, the self-rated levels in use as the percent
+ * range the prompt asks for ("50–70%"), and small amounts (≤ 10).
  */
 export function coachNumbers(input: CoachInput): number[] {
   const out = new Set<number>();
-  // English mode: indented JSON, so the comma between two array items never reads as a thousands separator
-  const json = isEnglish() ? JSON.stringify(input, null, 1) : JSON.stringify(input);
-  for (const n of numbersIn(json)) out.add(n);
+  // indented JSON, so the comma between two array items never reads as a thousands separator or a decimal mark
+  for (const n of numbersIn(JSON.stringify(input, null, 1))) out.add(n);
+  for (const v of [input.selfRated.average, ...input.selfRated.weekly]) {
+    if (v !== null) for (const n of numbersIn(understoodProse(v))) out.add(n);
+  }
   for (let i = 0; i <= 10; i++) out.add(i);
   const mins = [input.listening.minutesInPeriod, input.listening.minutesAllTime, ...input.listening.perBucket.map((b) => b.minutes)];
   for (const m of mins) {

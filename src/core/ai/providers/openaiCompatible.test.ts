@@ -161,6 +161,13 @@ describe('openai-compatible (local servers)', () => {
     expect(t.message).toContain('qwen3');
   });
 
+  it("a model name without a tag is Ollama's \":latest\"; another tag is another model", async () => {
+    mockFetch(() => json(200, { data: [{ id: 'qwen3:latest' }, { id: 'gemma3:4b' }] }));
+    expect((await openaiCompatibleAdapter.testConnection({ ...local, model: 'qwen3' })).ok).toBe(true);
+    expect((await openaiCompatibleAdapter.testConnection({ ...local, model: 'qwen3:latest' })).ok).toBe(true);
+    expect(await openaiCompatibleAdapter.testConnection({ ...local, model: 'gemma3' })).toMatchObject({ ok: false, code: 'model' });
+  });
+
   it('has no tts', () => {
     expect(openaiCompatibleAdapter.tts).toBeUndefined();
     expect(openaiCompatibleAdapter.capabilities(local).tts).toBe(false);

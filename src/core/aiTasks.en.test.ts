@@ -208,6 +208,13 @@ describe('coach in English', () => {
     });
   });
 
+  it('the self-rated level may be quoted as the range the prompt asks for', () => {
+    setActiveLang('en');
+    const input = { ...buildCoachInput(report(), checkups[4].byPhenomenon, checkups), selfRated: { entries: 4, average: 4.6, weekly: [4.6] } };
+    const s = 'Your self-rated understanding is over 90%.';
+    expect(sanitizeCoach({ headline: s, points: [], nextWeek: ['Review every day.'] }, input)?.headline).toBe(s);
+  });
+
   it('drops a bullet cut down to a filler without an English section name', () => {
     setActiveLang('en');
     const out = sanitizeCoach({ headline: 'x', points: ['You will be fluent soon! Keep it up.'], nextWeek: ['Shadowing every day. You will sound native.'] });

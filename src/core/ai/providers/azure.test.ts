@@ -83,6 +83,15 @@ describe('Azure OpenAI through the OpenAI-compatible adapter', () => {
     expect((await openaiCompatibleAdapter.testConnection({ ...azure(), model: '' })).ok).toBe(false);
   });
 
+  it('the api-key header is a credential: a masked key pasted back is a bad key (nothing sent), an echoed one is hidden', async () => {
+    let calls = mockFetch(() => chat('OK'));
+    expect(await openaiCompatibleAdapter.testConnection({ ...azure(), apiKey: 'abcd…wxyz' })).toMatchObject({ ok: false, code: 'bad-key' });
+    expect(calls).toHaveLength(0);
+    calls = mockFetch(() => json(400, { error: { message: `odd key ${KEY}` } }));
+    const e = (await openaiCompatibleAdapter.generateText(azure(), { messages: msgs }).catch((x: unknown) => x)) as Error & { detail?: string };
+    expect(e.detail).toBe('odd key [đã ẩn]');
+  });
+
   it('a local server is unchanged (Bearer, max_tokens, base + chat/completions)', async () => {
     const calls = mockFetch(() => chat('x'));
     const local = createProviderConfig('openai-compatible', { id: 'l', apiKey: 'k-local-000000', baseUrl: 'http://localhost:1234/v1', model: 'm' });

@@ -15,6 +15,10 @@ describe('redactSecrets', () => {
     registerSecret('my-local-server-token-123');
     expect(redactSecrets('token my-local-server-token-123 rejected')).toBe('token [đã ẩn] rejected');
   });
+  it("hides the value of Azure's api-key header, not the words after it in an ordinary message", () => {
+    expect(redactSecrets('{"api-key": "0123456789abcdef0123456789abcdef"}')).toBe('{"api-key": "[đã ẩn]"}');
+    expect(redactSecrets('Invalid api-key: please check it.')).toBe('Invalid api-key: please check it.');
+  });
 });
 
 describe('AiError', () => {

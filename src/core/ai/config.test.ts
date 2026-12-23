@@ -88,6 +88,33 @@ describe('device-local storage', () => {
     expect(c.defaultTtsProvider).toBe(g.id);
   });
 
+  it('after the default provider is deleted, the one that took over stays in use when another is added or edited', async () => {
+    stubStorage();
+    const cfg = await fresh();
+    const { aiStatus } = await import('./client');
+    const inUse = () => ({ text: aiStatus().text?.id, tts: aiStatus().tts?.id });
+    const add = (kind: 'gemini' | 'openai' | 'anthropic', id: string, patch = {}) => cfg.upsertProvider(cfg.createProviderConfig(kind, { id, apiKey: `fake-${id}-0000`, ...patch }));
+    add('gemini', 'g');
+    add('anthropic', 'off', { enabled: false });
+    add('openai', 'o');
+    add('openai', 'o2');
+    cfg.removeProvider('g');
+    expect(inUse()).toEqual({ text: 'o', tts: 'o' });
+    add('openai', 'o2', { model: 'gpt-6.2-sol' }); // edited
+    expect(inUse()).toEqual({ text: 'o', tts: 'o' });
+    add('anthropic', 'c');
+    expect(inUse()).toEqual({ text: 'o', tts: 'o' });
+    // "Không dùng" is a choice, not an empty place; a new Gemini still takes the voice
+    cfg.setDefaultProvider('text', cfg.NO_TEXT_PROVIDER);
+    add('gemini', 'g2');
+    expect(cfg.loadAiConfig()).toMatchObject({ defaultTextProvider: cfg.NO_TEXT_PROVIDER, defaultTtsProvider: 'g2' });
+    // nothing usable left: the next one added becomes the default
+    for (const id of ['g2', 'o', 'o2', 'c']) cfg.removeProvider(id);
+    cfg.setDefaultProvider('text', undefined);
+    add('openai', 'o3');
+    expect(cfg.loadAiConfig()).toMatchObject({ defaultTextProvider: 'o3', defaultTtsProvider: 'o3' });
+  });
+
   it('round-trips, sets defaults on first upsert, notifies, reacts to other tabs', async () => {
     const { map, fire } = stubStorage();
     const cfg = await fresh();

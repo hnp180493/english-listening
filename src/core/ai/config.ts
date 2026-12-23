@@ -236,8 +236,17 @@ export function createProviderConfig(kind: ProviderKind, patch: Partial<Omit<Pro
   return p;
 }
 
+/** The provider that serves `purpose` while no default is set (client.ts pickProvider): the first one that can. */
+function firstUsable(providers: readonly ProviderConfig[], purpose: 'text' | 'tts'): string | undefined {
+  return providers.find((p) => {
+    const d = PROVIDER_DEFAULTS[p.kind];
+    return p.enabled && (!d.requiresKey || !!p.apiKey) && (purpose === 'text' ? !!p.model.trim() : !!d.ttsModel);
+  })?.id;
+}
+
 /**
- * Adds or replaces (by id) a provider; the first provider becomes the default for text (and TTS if capable).
+ * Adds or replaces (by id) a provider; the first provider becomes the default for text (and TTS if capable). When the
+ * default was deleted, the provider already in use in its place becomes the default, not the one saved now.
  * Gemini is the preferred voice (the owner compared Windows, OpenAI and Gemini by ear and chose Gemini): a newly
  * added Gemini provider takes over the TTS default unless another Gemini provider already holds it. The learner
  * can still pick another voice provider in Settings afterwards.
@@ -247,8 +256,8 @@ export function upsertProvider(p: ProviderConfig): AiConfig {
     const exists = c.providers.some((x) => x.id === p.id);
     const providers = exists ? c.providers.map((x) => (x.id === p.id ? p : x)) : [...c.providers, p];
     const next: AiConfig = { ...c, providers };
-    if (!next.defaultTextProvider) next.defaultTextProvider = p.id;
-    if (!next.defaultTtsProvider && PROVIDER_DEFAULTS[p.kind].ttsModel) next.defaultTtsProvider = p.id;
+    if (!next.defaultTextProvider) next.defaultTextProvider = firstUsable(c.providers, 'text') ?? p.id;
+    if (!next.defaultTtsProvider && PROVIDER_DEFAULTS[p.kind].ttsModel) next.defaultTtsProvider = firstUsable(c.providers, 'tts') ?? p.id;
     if (!exists && p.kind === 'gemini') {
       const current = providers.find((x) => x.id === next.defaultTtsProvider);
       if (!current || current.kind !== 'gemini') next.defaultTtsProvider = p.id;
