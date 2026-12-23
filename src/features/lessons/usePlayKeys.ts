@@ -2,6 +2,7 @@
 // owner, so a key pressed on the keyboard shows on the button too.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { refocusAnswer } from '../../components/session/refocusAnswer';
 import { useShortcutAria } from '../../components/useShortcuts';
 import { speak, stopSpeakingIfOwner, useSpeechPending } from '../../core/tts';
 import type { Plan } from './sectionModel';
@@ -53,6 +54,6 @@ export function usePlayKeys(plans: Plans): PlayKeys {
     has: (key) => !!plans[key],
     play,
     stop,
-    button: (key) => ({ text: '', playing: playing === key, pending: pending && playing === key, onToggle: () => (playing === key ? stop() : void play(key)), keyShortcuts: aria[key] }),
+    button: (key) => ({ text: '', playing: playing === key, pending: pending && playing === key, onToggle: () => (refocusAnswer(), playing === key ? stop() : void play(key)), keyShortcuts: aria[key] }),
   };
 }

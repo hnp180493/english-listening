@@ -16,7 +16,7 @@ import {
   type KeyLike,
 } from './shortcuts';
 import { DEVICE_LOCAL_KEYS, KEYS } from './storage';
-import { dispatchKey, swallowUnused, type Registration, type TargetInfo } from '../components/useShortcuts';
+import { dispatchKey, keptBack, swallowUnused, type Registration, type TargetInfo } from '../components/useShortcuts';
 
 function key(code: string, mods: Partial<Pick<KeyLike, 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>> = {}, extra: Partial<KeyLike> = {}): KeyLike {
   return { code, key: '', ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods, ...extra };
@@ -184,6 +184,30 @@ describe('shortcuts: dispatch', () => {
     expect(calls).toEqual(['replay']);
   });
 
+  it('an F key recorded for an action works in a sheet and in any field, like a Ctrl combo: it types nothing', () => {
+    const f2 = parsePrefs({ on: true, keys: { replay: 'F2' } });
+    const sheet = { contains: (el: Element) => el === root } as unknown as Element;
+    const r = reg({ replay: () => {} }, { root: () => root });
+    expect(dispatchKey(key('F2'), [r], { ...outside, sheet }, f2)).toBe('replay');
+    expect(dispatchKey(key('F2'), [reg({ replay: () => {} })], otherField, f2)).toBe('replay');
+    expect(dispatchKey(key('Escape'), [r], { ...outside, sheet }, f2)).toBeNull();
+  });
+
+  it('Esc that ends the word of an input method does not replay', () => {
+    const r = reg({ replay: () => {} }, { root: () => root });
+    expect(dispatchKey({ ...key('Escape'), isComposing: true }, [r], ownField, DEFAULT_PREFS)).toBeNull();
+    expect(dispatchKey({ ...key('Escape'), keyCode: 229 }, [r], ownField, DEFAULT_PREFS)).toBeNull();
+  });
+
+  it('every page with an answer box gives its keys a root, or the listed Esc is dead while typing', () => {
+    const files = import.meta.glob<string>('../features/{checkup,decoder,dictation,drill,lessons,media,review}/**/*.tsx', { eager: true, query: '?raw', import: 'default' });
+    const missing = Object.entries(files)
+      .filter(([, src]) => /<AnswerField|<textarea/.test(src) && /\buseShortcuts\(/.test(src))
+      .filter(([, src]) => !/\{ root: \w+/.test(src))
+      .map(([f]) => f);
+    expect(missing).toEqual([]);
+  });
+
   it("in a sheet, a panel's keys with no root work too (the café counter), after the sheet's own rooted ones", () => {
     const sheet = { contains: (el: Element) => el === root } as unknown as Element;
     const calls: string[] = [];
@@ -212,6 +236,18 @@ describe('a combo nothing takes never presses the focused control', () => {
   it('Ctrl+Space with nothing to replay is still kept from the focused "Câu tiếp" (owner, 2026-12-06)', () => {
     expect(swallowUnused(key('Space', { ctrlKey: true }), { excluded: false }, DEFAULT_PREFS)).toBe(true);
     expect(swallowUnused(key('Comma', { ctrlKey: true }), { excluded: false }, DEFAULT_PREFS)).toBe(true);
+  });
+  it('held down it is kept back too: letting go of Space pressed "Câu tiếp"', () => {
+    const held = { ...key('Space', { ctrlKey: true }), repeat: true };
+    expect(swallowUnused(held, { excluded: false }, DEFAULT_PREFS)).toBe(true);
+  });
+  it('Ctrl let go before Space: the repeats left are a plain Space, still not the button\'s nor a space in the answer', () => {
+    const repeat = { ...key('Space'), repeat: true };
+    expect(keptBack(key('Space', { ctrlKey: true }), true)).toBe(true);
+    expect(keptBack(repeat, false)).toBe(true);
+    expect(keptBack({ ...key('KeyA'), repeat: true }, false), 'another key').toBe(false);
+    expect(keptBack(key('Space'), false), 'pressed again').toBe(false);
+    expect(keptBack(repeat, false), 'and held').toBe(false);
   });
   it('plain keys, other combos, popovers and keys already handled go on as usual', () => {
     expect(swallowUnused(key('Escape'), { excluded: false }, DEFAULT_PREFS)).toBe(false);

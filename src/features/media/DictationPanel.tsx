@@ -6,6 +6,7 @@ import { ArrowRight, Eye, Lightbulb, Mic, RotateCcw, ScanText, Turtle } from 'lu
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
 import AnswerField from '../../components/session/AnswerField';
+import { refocusAnswer } from '../../components/session/refocusAnswer';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { align, type AlignResult } from '../../core/dictation/align';
@@ -187,7 +188,10 @@ export default function DictationPanel({ text, decoded, bestScore, player, onChe
         title="Nghe câu này trong video"
         disabled={!player.ready}
         playing={player.playing && !player.slow}
-        onToggle={() => player.toggle()}
+        onToggle={() => {
+          player.toggle();
+          refocusAnswer(inputRef.current);
+        }}
         keyShortcuts={aria.replay}
       />
       <PlayButton
@@ -198,7 +202,10 @@ export default function DictationPanel({ text, decoded, bestScore, player, onChe
         title={CONNECTED_SLOW_TITLE}
         disabled={!player.ready}
         playing={player.slow}
-        onToggle={() => player.toggle(true)}
+        onToggle={() => {
+          player.toggle(true);
+          refocusAnswer(inputRef.current);
+        }}
         keyShortcuts={aria.slow}
       />
     </>
@@ -232,7 +239,15 @@ export default function DictationPanel({ text, decoded, bestScore, player, onChe
           )}
           <div className="sess-links">
             {!hint && (
-              <button type="button" className="link-btn" onClick={() => setHint(true)} aria-keyshortcuts={aria.hint}>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  setHint(true);
+                  focusInput(); // this button is about to go, whoever pressed it
+                }}
+                aria-keyshortcuts={aria.hint}
+              >
                 <Icon icon={Lightbulb} size={18} />
                 Gợi ý
               </button>

@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import { actionOf, bindingsOf, comboKeys, FIXED_ALIASES, getShortcutPrefs, isMacLike, useShortcutPrefs, type Combo, type KeyLike, type ShortcutAction } from '../core/shortcuts';
+import { inOpenPopover } from './popoverFocus';
 
 export type ShortcutHandlers = Partial<Record<ShortcutAction, () => boolean | void>>;
 
@@ -25,7 +26,7 @@ export interface TargetInfo {
   excluded: boolean;
   /**
    * The sheet the keyboard is in (`role="dialog"`). A plain key there is the sheet's own (Esc closes it). A Ctrl
-   * combo still reaches the practice registration whose root is inside that sheet: the fishing panel is a dialog,
+   * combo or an F key still reaches the practice registration whose root is inside that sheet: the fishing panel is a dialog,
    * and its focus starts on the sheet, so Ctrl+Space never replayed (owner, 2026-12-12).
    */
   sheet?: Element | null;
@@ -35,9 +36,9 @@ export interface TargetInfo {
   inside: (root: Element | null) => boolean;
 }
 
-/** True when the combo has Ctrl, Alt or Cmd (it cannot type a character into a field). */
+/** True when the combo has Ctrl, Alt or Cmd, or is an F key: it types nothing into a field, and no sheet uses it. */
 function strong(e: KeyLike): boolean {
-  return e.ctrlKey || e.altKey || e.metaKey;
+  return e.ctrlKey || e.altKey || e.metaKey || /^F\d+$/.test(e.code);
 }
 
 /**
@@ -63,7 +64,7 @@ export function dispatchKey(e: KeyLike & { defaultPrevented?: boolean }, regs: r
       const root = r.root?.() ?? null;
       if (root && !sheet.contains(root)) continue;
     }
-    // a plain key (the fixed Esc, a free F key) in a text field belongs to that field unless it is the page's own
+    // a plain key (the fixed Esc) in a text field belongs to that field unless it is the page's own
     if (!strong(e) && target.field && !target.inside(r.root?.() ?? null)) continue;
     if (fn() !== false) return action;
   }
@@ -74,10 +75,7 @@ function targetInfo(t: EventTarget | null): TargetInfo {
   const el = t instanceof Element ? t : null;
   const field =
     !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable));
-  // the focus goes back to a popover's own button when it closes: that button is on the page, not in the popover
-  // (else Ctrl+Space right after closing "Phím tắt" opened it again instead of replaying)
-  const closedTrigger = !!el?.matches('.popover-trigger[aria-expanded="false"]');
-  const excluded = !!el?.closest('[data-no-shortcuts], .app-settings, .dict-mgr') || (!closedTrigger && !!el?.closest('[data-popover]'));
+  const excluded = !!el?.closest('[data-no-shortcuts], .app-settings, .dict-mgr') || inOpenPopover(t);
   const sheet = el?.closest('[role="dialog"], [role="alertdialog"]') ?? null;
   return { excluded, sheet, field, inside: (root) => !!el && !!root && root.contains(el) };
 }
@@ -87,17 +85,34 @@ const regs: Registration[] = [];
 
 function onKeyDown(e: KeyboardEvent) {
   const target = targetInfo(e.target);
-  if (dispatchKey(e, regs, target) || swallowUnused(e, target)) e.preventDefault();
+  if (keptBack(e, dispatchKey(e, regs, target) !== null || swallowUnused(e, target))) e.preventDefault();
+}
+
+let held = '';
+
+/**
+ * Is this key press kept from the page: a practice combo (`taken`), or the same key still held once its Ctrl was let go.
+ * Those last repeats are a plain Space, which armed the focused "Câu tiếp" or typed spaces into the answer.
+ */
+export function keptBack(e: KeyLike, taken: boolean): boolean {
+  if (taken) held = e.code;
+  else if (!e.repeat) held = '';
+  return taken || (!!e.repeat && held !== '' && e.code === held);
 }
 
 /**
  * A practice combo with Ctrl / Alt / Cmd that nothing took now is still kept from the focused control: Ctrl+Space
  * on a quiz item with nothing to replay used to press the focused "Câu tiếp" (owner, 2026-12-06: "xài phím tắt
- * không được nữa"). Not inside a popover / dialog, and never a plain key (Esc, a free F key go on as usual).
+ * không được nữa"). Not inside a popover / dialog, and never a plain key (Esc goes on as usual). Held down it does
+ * nothing more, but its repeats are kept back too: the first unprevented one armed that button, and letting go of Space
+ * pressed it.
  */
 export function swallowUnused(e: KeyLike & { defaultPrevented?: boolean }, target: Pick<TargetInfo, 'excluded' | 'sheet'>, prefs = getShortcutPrefs()): boolean {
   // a sheet that did not take the combo still must not press its focused button
-  return !e.defaultPrevented && !target.excluded && strong(e) && actionOf(e, prefs) !== null;
+  if (e.defaultPrevented || target.excluded || !strong(e)) return false;
+  // (field by field: a KeyboardEvent's are getters, which a spread leaves out)
+  const { code, key, ctrlKey, altKey, shiftKey, metaKey, isComposing, keyCode } = e;
+  return actionOf({ code, key, ctrlKey, altKey, shiftKey, metaKey, isComposing, keyCode }, prefs) !== null;
 }
 
 function add(r: Registration): () => void {

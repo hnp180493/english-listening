@@ -106,6 +106,13 @@ function open(existing: string[]) {
       (tree.props!.onSubmit as (e: unknown) => void)({ preventDefault: () => {} });
       now();
     },
+    /** A key on the first sentence's checkbox: whether the browser's own answer to it (Enter sends the form) is stopped. */
+    keyOnCheckbox: (key: string) => {
+      const box = all(tree).find((e) => e.props?.type === 'checkbox');
+      const e = { key, preventDefault: vi.fn() };
+      (box!.props!.onKeyDown as ((e: unknown) => void) | undefined)?.(e);
+      return e.preventDefault.mock.calls.length > 0;
+    },
     settle,
   };
 }
@@ -160,6 +167,15 @@ describe('good sentences already paid for are kept', () => {
     expect(g.failed()).toBe(true);
     expect(g.shown()).toEqual([]);
   });
+});
+
+it('Enter on the checkbox of a sentence sends no request, Space still ticks it', async () => {
+  answers(() => reply(vi_(A)));
+  const g = open([]);
+  g.press();
+  await g.settle();
+  expect(g.keyOnCheckbox('Enter')).toBe(true);
+  expect(g.keyOnCheckbox(' ')).toBe(false);
 });
 
 describe('a press asks for new sentences only when the kept ones will not do', () => {

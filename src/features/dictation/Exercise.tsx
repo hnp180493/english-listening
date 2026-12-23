@@ -241,7 +241,14 @@ export default function Exercise({
           )}
           <div className="sess-links">
             {!hintShown && (
-              <button type="button" className="link-btn" onClick={showHint}>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  showHint();
+                  if (!isCoarsePointer()) inputRef.current?.focus({ preventScroll: true }); // this button is about to go, whoever pressed it
+                }}
+              >
                 <Icon icon={Lightbulb} size={18} />
                 Gợi ý
               </button>

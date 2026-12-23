@@ -20,6 +20,7 @@ import { stopSpeaking, ttsSupported } from '../../core/tts';
 import type { DecodeResult } from '../../core/types';
 import type { Lesson, QuizItem } from '../../data/lessonTypes';
 import { clickTooSoon } from '../dictation/constants';
+import { heldOnButton } from '../dictation/useDictationKeys';
 import { MarkedWord } from './Blocks';
 import { gapMarks } from './gapMarks';
 import { NoBreakRespell } from './LessonBits';
@@ -81,7 +82,7 @@ const isListening = (item: QuizItem): boolean => item.type === 'listen-choose' |
 const asWritten = (sentence: string): DecodeResult => ({ ...decode(sentence), annotations: [], segments: [] });
 
 /** Both listen keys stay in the item's own mode: "Rõ từng từ" would give the answer away before it is given. */
-const slowOf = (p: QuizPlayback): Plan => ({ text: p.text, mode: p.mode, rate: p.slowRate, slow: p.mode === 'connected' });
+const slowOf = (p: QuizPlayback): Plan => ({ text: p.text, mode: p.mode, rate: p.slowRate, slow: true });
 
 export interface QuizProps {
   lesson: Lesson;
@@ -204,7 +205,7 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false, onPro
       if (item?.type === 'listen-type') return answer({ kind: 'text', value: '' });
       return false;
     },
-  });
+  }, { root: inputRef });
   const skipAria = useShortcutAria('skip');
 
   // Answered: Enter goes on even when a button of the question has focus (a click on "Nghe" left it there, and Enter
@@ -214,9 +215,10 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false, onPro
     goNextRef.current = goNext;
   });
   useEffect(() => {
-    if (!current) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      // the Enter that answered, still held: "Tiếp" has the focus now and it would skip the explanation unread
+      if (heldOnButton(e)) return e.preventDefault();
+      if (!current || e.key !== 'Enter' || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const t = e.target instanceof HTMLButtonElement ? e.target : null;
       if (!t || !t.closest('.lessons-quiz, .lessons-quiz-dock') || t.closest('[data-popover], [role="dialog"]')) return;
       e.preventDefault();
@@ -587,7 +589,7 @@ function LetterSlip({ expected, typed }: { expected: string; typed: string }) {
   return (
     <p className="lessons-slip">
       <span lang="en" aria-hidden="true">
-        {parts.map((p, i) => (p.kind === 'same' ? <span key={i}>{p.text}</span> : p.kind === 'extra' ? <del key={i}>{p.text}</del> : <ins key={i}>{p.text}</ins>))}
+        {parts.map((p, i) => (p.kind === 'same' ? <span key={i} lang="en">{p.text}</span> : p.kind === 'extra' ? <del key={i} lang="en">{p.text}</del> : <ins key={i} lang="en">{p.text}</ins>))}
       </span>{' '}
       <span className="meta">{summary}</span>
     </p>

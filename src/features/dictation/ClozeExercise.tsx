@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowRight, Lightbulb, RotateCcw, SkipForward } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import { refocusAnswer } from '../../components/session/refocusAnswer';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import { buildCloze, clozeBlanks, clozeDiff, gradeCloze, type ClozeOutcome } from '../../core/dictation/cloze';
 import { makeHint } from '../../core/dictation/hint';
@@ -147,7 +148,7 @@ export default function ClozeExercise({
             {units.map((u) => {
               if (u.kind === 'text') {
                 return (
-                  <span key={`t${u.index}`} className={'dict-cz-word' + (u.glued ? ' is-glued' : '')}>
+                  <span key={`t${u.index}`} className={'dict-cz-word' + (u.glued ? ' is-glued' : '')} lang="en">
                     {u.raw}
                   </span>
                 );
@@ -193,7 +194,16 @@ export default function ClozeExercise({
           )}
           <div className="sess-links">
             {!hintShown && (
-              <button type="button" className="link-btn" onClick={() => setHintShown(true)}>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={(e) => {
+                  setHintShown(true);
+                  refocusAnswer();
+                  // pressed by key: this button is about to go, on to the first blank still empty
+                  if (e.detail === 0 && !isCoarsePointer()) inputsRef.current[Math.max(0, answers.findIndex((a) => !normalizeText(a)))]?.focus({ preventScroll: true });
+                }}
+              >
                 <Icon icon={Lightbulb} size={18} />
                 Gợi ý chữ cái đầu
               </button>

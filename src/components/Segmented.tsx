@@ -81,6 +81,7 @@ export default function Segmented<T extends string | number>({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // the browser's (Alt + ← goes back)
     let next = -1;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = move(idx, 1);
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = move(idx, -1);

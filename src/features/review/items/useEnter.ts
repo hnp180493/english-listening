@@ -3,7 +3,7 @@
 
 import { useEffect, useRef } from 'react';
 import { tooSoonAfterCheck } from '../../dictation/constants';
-import { enterBlocked, ownsEnter } from '../../dictation/useDictationKeys';
+import { enterBlocked, heldOnButton, ownsEnter } from '../../dictation/useDictationKeys';
 
 export function useEnter(on: boolean, since: number, go: () => void): void {
   const goRef = useRef(go);
@@ -13,6 +13,7 @@ export function useEnter(on: boolean, since: number, go: () => void): void {
   useEffect(() => {
     if (!on) return;
     const onKey = (e: KeyboardEvent) => {
+      if (heldOnButton(e)) return e.preventDefault();
       if (e.key !== 'Enter' || enterBlocked(e) || ownsEnter(e.target)) return;
       e.preventDefault();
       e.stopPropagation();

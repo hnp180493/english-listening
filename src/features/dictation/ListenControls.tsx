@@ -2,6 +2,7 @@ import { AudioLines, Turtle, VolumeX } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
 import { WordByWord } from '../../components/WordByWord';
+import { refocusAnswer } from '../../components/session/refocusAnswer';
 import { useShortcutAria } from '../../components/useShortcuts';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_TITLE, CONNECTED_SLOW_TITLE, CONNECTED_TITLE } from '../../core/playback';
 import { tl } from '../../i18n';
@@ -16,8 +17,12 @@ export default function ListenKeys({ player, go = false, checked = false }: { pl
   const { canSpeak, playing, pending, chunkPos, chunkCount, play } = player;
   const aria = { normal: useShortcutAria('replay'), slow: useShortcutAria('slow'), chunks: useShortcutAria('chunks'), careful: useShortcutAria('careful') };
   if (!canSpeak) return null;
+  const press = (mode: PlayMode) => {
+    void play(mode);
+    refocusAnswer(); // before the check, the cursor stays in the answer box; after it that box is gone
+  };
   // the text is the player's own: each key only says which way
-  const of = (mode: PlayMode) => ({ text: '', playing: playing === mode, pending: pending && playing === mode, onToggle: () => void play(mode), keyShortcuts: aria[mode] });
+  const of = (mode: PlayMode) => ({ text: '', playing: playing === mode, pending: pending && playing === mode, onToggle: () => press(mode), keyShortcuts: aria[mode] });
   return (
     <>
       <PlayButton {...of('normal')} variant={go ? 'key-go' : 'key'} label="Nghe" title={CONNECTED_TITLE} />

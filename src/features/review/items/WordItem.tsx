@@ -36,7 +36,8 @@ export interface WordItemProps extends ItemBaseProps {
   seed: number;
 }
 
-const SLOW_RATE = 0.7;
+/** "Chậm": `slow` keeps it under the learner's own speed (core/playback slowRate). */
+const SLOW = { rate: 0.7, slow: true } as const;
 /** "Được": nothing was typed or picked, so the card has no reason to suggest another grade. */
 const SUGGESTED: Grade = 'good';
 
@@ -107,7 +108,7 @@ function WordKeys({ audio, go }: { audio: { text: string; context: boolean }; go
   return (
     <>
       <PlayButton text={audio.text} variant={go ? 'key-go' : 'key'} label={audio.context ? 'Nghe câu' : 'Nghe'} keyShortcuts={['R', replayAria].filter(Boolean).join(' ')} />
-      <PlayButton text={audio.text} rate={SLOW_RATE} variant="key" icon={Turtle} label="Chậm" title="Nghe chậm" keyShortcuts={slowAria} />
+      <PlayButton text={audio.text} {...SLOW} variant="key" icon={Turtle} label="Chậm" title="Nghe chậm" keyShortcuts={slowAria} />
     </>
   );
 }
@@ -155,7 +156,7 @@ function ListenView({ source, plan, lead, back, onAnswer, onNext }: ListenViewPr
   // The shared practice keys: replay / slow = "Nghe" / "Chậm"; skip = "Không biết, xem đáp án", then "Thẻ tiếp".
   useShortcuts({
     replay: () => void speak(text),
-    slow: () => void speak(text, { rate: SLOW_RATE }),
+    slow: () => void speak(text, SLOW),
     skip: () => {
       if (!answered) return pick(-1);
       if (!tooSoonAfterCheck(answeredAt, Date.now())) onNext();
@@ -283,7 +284,7 @@ function ReadView({ source, state, lead, context, onGrade }: ReadViewProps) {
   // card, then goes on with the suggested grade, as Enter does.
   useShortcuts({
     replay: () => (flipped ? void speak(audio.text) : false),
-    slow: () => (flipped ? void speak(audio.text, { rate: SLOW_RATE }) : false),
+    slow: () => (flipped ? void speak(audio.text, SLOW) : false),
     skip: () => {
       if (!flipped) flip();
       else if (!tooSoonAfterCheck(flippedAt, Date.now())) choose(SUGGESTED);

@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import Popover from '../../components/Popover';
 import Segmented from '../../components/Segmented';
+import { focusedByClick } from '../../components/session/focusedByClick';
 import SessionScreen, { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import ShortcutsHelp, { type Shortcut } from '../../components/ShortcutsHelp';
 import { useShortcuts } from '../../components/useShortcuts';
@@ -34,12 +35,16 @@ const LINE_KEYS: readonly Shortcut[] = [
   { keys: ['→'], text: 'Câu sau' },
 ];
 const DICTATION_KEYS: readonly Shortcut[] = [{ keys: ['Enter'], text: 'Kiểm tra, rồi sang câu tiếp' }, ...LINE_KEYS];
+/** Past the last line of "Chép" there is nothing to hear or check. */
+const END_KEYS: readonly Shortcut[] = [{ keys: ['←'], text: 'Câu trước' }];
 
 /** The shared practice keys the player answers (core/shortcuts.ts); in "Chép" the panel adds slow and hint. */
 const WATCH_SHARED: readonly ShortcutAction[] = ['replay', 'skip'];
 const DICTATION_SHARED: readonly ShortcutAction[] = ['replay', 'slow', 'hint', 'skip'];
 
 const TYPING_NOTE = 'Phím chữ và mũi tên không dùng được khi đang gõ.';
+/** A click on YouTube's picture gives the keyboard to YouTube: the page hears no key until a click outside it. */
+const YOUTUBE_NOTE = 'Phím chữ và mũi tên không dùng được khi đang gõ. Vừa bấm vào video thì bấm ra ngoài một lần để dùng phím.';
 
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
@@ -160,6 +165,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
     skip: () => (units.length > 0 && !ended ? next() : false),
   });
 
+  const spaceTaken = useRef(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
@@ -173,16 +179,31 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
         e.preventDefault(); // holding the key must not restart the sentence 30×/s
         return;
       }
+      // a click on a line or "Câu sau" leaves the focus there, and Space is still play / stop. A button reached with Tab,
+      // and any other one, keeps its Space.
+      const control = k === ' ' ? t?.closest('button, a, [role="button"], [role="radio"], video, audio') : null;
+      const space = k === ' ' && (!control || (focusedByClick(control) && !!control.closest('.media-keys, .media-lines, .media-jump')));
+      spaceTaken.current = space && !ended;
       if (k === 'ArrowLeft') prev();
       else if (ended) return;
       else if (k === 'r' || k === 'R') play();
       else if (k === 'ArrowRight') next();
-      else if (k === ' ' && !(t && t.closest('button, a, [role="button"], [role="radio"], video, audio'))) toggle();
+      else if (space) toggle();
       else return;
       e.preventDefault();
     };
+    // (Firefox presses the focused button when Space comes up)
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || !spaceTaken.current) return;
+      spaceTaken.current = false;
+      e.preventDefault();
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+    };
   }, [ended, next, play, prev, toggle]);
 
   // ---------------------------------------------------------------- the recording
@@ -275,6 +296,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
   const list = (mask: boolean, onJump: (i: number) => void) => (
     <TranscriptList units={units} current={index} done={done} scores={item.progress.scores} mask={mask} revealed={checked ? index : -1} onJump={onJump} />
   );
+  const note = youtube ? YOUTUBE_NOTE : TYPING_NOTE;
   const kind = youtube ? 'YouTube' : item.fileType === 'audio' ? 'Audio' : 'Video';
 
   // ---------------------------------------------------------------- "Chép"
@@ -323,7 +345,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
               </button>
             </>
           }
-          help={<ShortcutsHelp look="text" shared={DICTATION_SHARED} items={DICTATION_KEYS} note={TYPING_NOTE} />}
+          help={ended ? <ShortcutsHelp look="text" items={END_KEYS} /> : <ShortcutsHelp look="text" shared={DICTATION_SHARED} items={DICTATION_KEYS} note={note} />}
         >
           {ended ? (
             <Ended total={units.length} done={done.length} onUndone={undone >= 0 ? () => jump(undone) : undefined} onWhole={watchWhole} onStartOver={undone < 0 ? startOver : undefined} />
@@ -369,7 +391,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
         title={item.title}
         subtitle={tl`${kind} · ${units.length} câu`}
         actions={modes}
-        help={<ShortcutsHelp shared={WATCH_SHARED} items={LINE_KEYS} note={TYPING_NOTE} />}
+        help={<ShortcutsHelp shared={WATCH_SHARED} items={LINE_KEYS} note={note} />}
       />
       {stage}
       {(allDone || unsaved) && (
@@ -419,7 +441,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
           </div>
           {/* the line after this one has its own key (→): only a jump further is worth a button */}
           {undone >= 0 && undone !== index && undone !== index + 1 && (
-            <button type="button" className="link-btn" onClick={() => jump(undone)} title="Nhảy tới câu chưa xong gần nhất">
+            <button type="button" className="link-btn media-jump" onClick={() => jump(undone)} title="Nhảy tới câu chưa xong gần nhất">
               Câu chưa xong
               <Icon icon={ArrowRight} size={16} />
             </button>

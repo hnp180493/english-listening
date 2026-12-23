@@ -6,6 +6,7 @@
 // "Nghe" moved focus off the input, and Enter then did nothing — the owner hit that on Ôn tập (2026-12-01).
 
 import { useEffect, useRef, type RefObject } from 'react';
+import { inOpenPopover } from '../../components/popoverFocus';
 import { useShortcuts } from '../../components/useShortcuts';
 import { tooSoonAfterCheck } from './constants';
 import type { Player } from './usePlayer';
@@ -15,7 +16,7 @@ export function enterBlocked(e: Pick<KeyboardEvent, 'repeat' | 'isComposing' | '
   if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return true;
   const t = e.target;
   if (!(t instanceof Element)) return false;
-  if (t.closest('[data-popover], [role="dialog"], [role="alertdialog"], [role="menu"], [data-no-shortcuts], .app-settings, .dict-mgr')) {
+  if (inOpenPopover(t) || t.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [data-no-shortcuts], .app-settings, .dict-mgr')) {
     return true;
   }
   if (t instanceof HTMLTextAreaElement) return !t.readOnly && !t.disabled;
@@ -30,21 +31,38 @@ export function enterBlocked(e: Pick<KeyboardEvent, 'repeat' | 'isComposing' | '
   return !!document.querySelector('[aria-modal="true"]');
 }
 
-/** A control that keeps its own Enter: a link, a fold, the grade the learner moved to with Tab, ×. */
-const OWN_ENTER = 'a, summary, .link-btn, .sess-grades, .sess-exit';
+/**
+ * An Enter still held from the last press, on a button: the page put the focus there meanwhile, and the browser would
+ * press it (the answer skipped unread, the next card turned). The page keeps that press; a menu keeps its own.
+ */
+export function heldOnButton(e: Pick<KeyboardEvent, 'key' | 'repeat' | 'target'>): boolean {
+  return e.key === 'Enter' && e.repeat && e.target instanceof HTMLButtonElement && !e.target.closest('[data-popover], [role="dialog"]');
+}
+
+/**
+ * A control that keeps its own Enter: a link, a fold (a missed place of the result too), the grade the learner moved to
+ * with Tab, a menu of the bar, "Thử lại" after an AI error, ×.
+ */
+const OWN_ENTER = 'a, summary, .link-btn, .snd-head, .ai-error button, .popover-trigger, .sess-grades, .sess-exit';
 
 // A control that was clicked keeps the focus but not Enter: after a click on "Hỏi AI" or a fold, Enter is still
-// "Câu tiếp" (the owner's habit, 2026-12-01). Only one reached with Tab owns it.
-let clicked: Element | null = null;
+// "Câu tiếp" (the owner's habit, 2026-12-01). Only one reached with Tab owns it: until Tab is pressed a clicked one stays
+// so, also when the focus comes back to it from a closed "Phím tắt".
+let clicked = new WeakSet<Element>();
 if (typeof window !== 'undefined') {
-  window.addEventListener('pointerdown', (e) => (clicked = e.target instanceof Element ? e.target.closest(OWN_ENTER) : null), true);
-  window.addEventListener('focusin', (e) => (clicked = clicked && e.target instanceof Node && clicked.contains(e.target) ? clicked : null), true);
+  window.addEventListener('pointerdown', (e) => {
+    const own = e.target instanceof Element ? e.target.closest(OWN_ENTER) : null;
+    if (own) clicked.add(own);
+  }, true);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') clicked = new WeakSet();
+  }, true);
 }
 
 /** True when Enter must do what the focused control says, not "câu tiếp". */
 export function ownsEnter(target: EventTarget | null): boolean {
   const own = target instanceof Element ? target.closest(OWN_ENTER) : null;
-  return !!own && own !== clicked;
+  return !!own && !clicked.has(own);
 }
 
 export function useDictationKeys(o: {

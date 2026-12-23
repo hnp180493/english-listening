@@ -5,6 +5,7 @@ import { focusPageHeading } from '../../components/shellFocus';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { navigate, useRoute } from '../../core/nav';
 import { recordReview } from '../../core/review';
+import { SKIP_AFTER_ANSWER } from '../../core/shortcuts';
 import { recordAttempt } from '../../core/stats';
 import { stopSpeaking } from '../../core/tts';
 import { PHENOMENA, type Phenomenon } from '../../core/types';
@@ -273,7 +274,7 @@ export default function PairsPage() {
           onExit={exit}
           steps={{ total, done: round.answers.length, open: !answer }}
           count={`${Math.min(round.index + 1, total)}/${total}`}
-          help={<ShortcutsHelp look="text" shared={PAIRS_SHARED} items={PAIRS_SHORTCUTS} />}
+          help={<ShortcutsHelp look="text" shared={PAIRS_SHARED} labels={SKIP_AFTER_ANSWER} items={PAIRS_SHORTCUTS} />}
         >
           <RoundView key={q.key} round={round} question={q} item={ref.item} answer={answer} onChoose={choose} onNext={next} />
         </SessionScreen>

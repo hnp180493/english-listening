@@ -113,7 +113,7 @@ export function compareTarget(id: string, block: Extract<LessonBlock, { type: 'c
 /** A row of a word table. Heteronyms & co. play a sentence, not the word. */
 export function wordTarget(id: string, item: WordItem): Target {
   const text = contextSentence(item.word, item.say) ?? item.word;
-  return { id, label: item.word, fast: { text }, slow: { text, rate: WORD_SLOW_RATE }, reasons: [] };
+  return { id, label: item.word, fast: { text }, slow: { text, rate: WORD_SLOW_RATE, slow: true }, reasons: [] };
 }
 
 /** Everything in the part that can be chosen, in reading order; `hero` is the phrase shown big. */

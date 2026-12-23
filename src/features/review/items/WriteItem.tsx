@@ -20,7 +20,7 @@ import { dismissWritingNote, loadWritingNotes } from '../../../core/chat/store';
 import { MESSAGE_MAX } from '../../../core/chat/threads';
 import { recordReview, type ReviewContext } from '../../../core/review';
 import { GRADES, type Grade } from '../../../core/srs';
-import { tl, tr } from '../../../i18n';
+import { asIs, tl, tr } from '../../../i18n';
 import { clickTooSoon, tooSoonAfterCheck } from '../../dictation/constants';
 import { gradeOptions } from '../grades';
 import type { Resolved } from '../resolve';
@@ -30,7 +30,7 @@ import { useEnter } from './useEnter';
 
 export interface WriteItemProps extends ItemBaseProps {
   item: Extract<Resolved, { kind: 'write' }>;
-  /** "AI sai, bỏ lỗi này": the note is dropped, the session moves on. */
+  /** The session moves on with nothing recorded: the skip key before the check, "AI sai, bỏ lỗi này" (the note is dropped). */
   onSkip: () => void;
   /** 'practice' on "Câu trong game" (no budget, a not-due card only moves on 'again'); Ôn tập by default. */
   ctx?: ReviewContext;
@@ -92,15 +92,15 @@ export default function WriteItem({ item, state, graded, onGraded, onNext, onSki
     [graded, item.id, onGraded, onNext, ctx],
   );
 
-  // The shared practice keys: hint = "Gợi ý" (what kind of mistake); skip = the next card once checked, with the
-  // suggested grade (as Enter).
+  // The shared practice keys: hint = "Gợi ý" (what kind of mistake); skip = not this one now (nothing recorded), or once
+  // checked the next card with the suggested grade (as Enter).
   useShortcuts({
     hint: () => (checked || cats.length === 0 ? false : setHint(true)),
     skip: () => {
-      if (!checked) return false;
+      if (!checked) return onSkip();
       if (!tooSoonAfterCheck(checkedAt, Date.now())) choose(suggested);
     },
-  });
+  }, { root: fieldRef });
   const hintAria = useShortcutAria('hint');
   useEnter(checked, checkedAt, () => choose(suggested));
 
@@ -142,7 +142,16 @@ export default function WriteItem({ item, state, graded, onGraded, onNext, onSki
           )}
           <div className="sess-links">
             {cats.length > 0 && !hint && (
-              <button type="button" className="link-btn" onClick={() => setHint(true)} aria-keyshortcuts={hintAria}>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  setHint(true);
+                  // this button is about to go, whoever pressed it (a phone: no keyboard jumping up)
+                  if (window.matchMedia?.('(pointer: fine)').matches) fieldRef.current?.focus({ preventScroll: true });
+                }}
+                aria-keyshortcuts={hintAria}
+              >
                 <Icon icon={Lightbulb} size={18} />
                 Gợi ý
               </button>
@@ -183,18 +192,18 @@ export default function WriteItem({ item, state, graded, onGraded, onNext, onSki
         <div className="rev-answer" ref={answerRef} tabIndex={-1}>
           <Verdict ok={same} title={same ? 'Giống hệt câu AI gợi ý.' : 'AI gợi ý viết thế này:'} />
           <p className="say rev-fixed" lang="en">
-            {parts.map((p, i) => (p.changed ? <mark key={i}>{p.text}</mark> : <span key={i}>{p.text}</span>))}
+            {parts.map((p, i) => (p.changed ? <mark key={i} lang="en">{p.text}</mark> : <span key={i} lang="en">{p.text}</span>))}
           </p>
-          {!same && <p className="meta rev-line">{changed ? tl`Bạn viết: “${draft.trim()}”` : 'Bạn chưa sửa gì.'}</p>}
+          {!same && <p className="meta rev-line">{changed ? tl`Bạn viết: “${asIs(draft.trim())}”` : 'Bạn chưa sửa gì.'}</p>}
           {note.mistakes.length > 0 && (
             <ul className="sess-part rev-fixes">
               {note.mistakes.map((m, i) => (
                 <li key={i}>
                   <span className="rev-fix" lang="en">
                     {/* a suggestion is not a mistake: nothing is struck out */}
-                    {m.kind === 'error' ? <s>{m.wrong}</s> : <span className="rev-fix-was">{m.wrong}</span>}
+                    {m.kind === 'error' ? <s lang="en">{m.wrong}</s> : <span className="rev-fix-was" lang="en">{m.wrong}</span>}
                     <Icon icon={ArrowRight} size={16} />
-                    <b>{m.right}</b>
+                    <b lang="en">{m.right}</b>
                   </span>
                   {m.why && <span className="rev-fix-why">{m.why}</span>}
                 </li>

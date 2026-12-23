@@ -21,6 +21,7 @@ import {
 import type { CardState } from '../../core/srs';
 import { stopSpeaking } from '../../core/tts';
 import { tl } from '../../i18n';
+import { quizShared } from '../lessons/shortcuts';
 import ChunkItem from './items/ChunkItem';
 import DictItem from './items/DictItem';
 import LessonItem from './items/LessonItem';
@@ -233,7 +234,7 @@ export default function ReviewSession({ run, now, loading, setRun, undo, setUndo
           </Popover>
         )
       }
-      help={keys && <ShortcutsHelp look="text" shared={keys.shared} items={keys.items} note={keys.note} />}
+      help={keys && <ShortcutsHelp look="text" shared={item?.kind === 'lesson' ? quizShared(item.lesson.course) : keys.shared} labels={keys.labels} items={keys.items} note={keys.note} />}
     >
       {view ?? <Gone title="Không mở được mục này" text="Nội dung của mục đã bị xóa." next="Mục tiếp" onNext={() => advanceFrom(pos, 'skip')} />}
     </SessionScreen>

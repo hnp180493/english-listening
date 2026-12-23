@@ -45,7 +45,7 @@ export default function ActivityCalendar({ heat, goal }: { heat: Heatmap; goal: 
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!MOVES.includes(e.key)) return;
+    if (!MOVES.includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return; // Alt + ← goes back
     e.preventDefault();
     const next = moveHeatFocus(selected, e.key, cells.length, todayIndex);
     if (next !== selected) focusCell(next);

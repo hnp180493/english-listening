@@ -760,7 +760,8 @@ export default function DictationPage() {
       exitHref={hrefFor('home')}
       {...bar}
       tools={modeSheet}
-      help={<ShortcutsHelp look="text" shared={SHARED_KEYS} items={SHORTCUTS} />}
+      // (the summary and the empty screens answer none of these keys)
+      help={current && !summary ? <ShortcutsHelp look="text" shared={SHARED_KEYS} items={SHORTCUTS} /> : undefined}
     >
       {summary ? (
         <SessionSummaryCard

@@ -7,8 +7,10 @@ import { ArrowRight, TriangleAlert, Turtle } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
 import ChoiceList from '../../components/session/ChoiceList';
+import { focusedByClick } from '../../components/session/focusedByClick';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import Verdict from '../../components/session/Verdict';
+import { inOpenPopover } from '../../components/popoverFocus';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { useSettings } from '../../core/settings';
 import { SECOND_VOICE, secondVoiceFor } from '../../core/studyVoice';
@@ -43,22 +45,23 @@ function isTypingTarget(t: EventTarget | null): boolean {
   return t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName);
 }
 
-/** Focus is inside the nav drawer, a popover or a dialog: the round is not what the user is looking at. */
+/** Focus is inside the nav drawer, an open popover or a dialog: the round is not what the user is looking at. */
 function inOverlay(t: EventTarget | null): boolean {
-  return t instanceof Element && !!t.closest('nav, [role="dialog"], [data-popover]');
+  return t instanceof Element && (inOpenPopover(t) || !!t.closest('nav, [role="dialog"]'));
 }
 
 /** The focused control answers Enter / Space itself. */
 function ownsKey(t: EventTarget | null, key: string, answered: boolean): boolean {
   if (!(t instanceof HTMLElement)) return false;
-  // after the answer, Enter means "câu tiếp" from a listen key too: a click on "Nghe" leaves the focus there
-  if (answered && key === 'Enter') return !!t.closest('a, summary, .sess-top, .dock-main');
+  // after the answer, Enter means "câu tiếp" from a listen key too: a click on "Nghe" leaves the focus there. So does
+  // Space, unless Tab put the focus on that key
+  if (answered && (key === 'Enter' || focusedByClick(t))) return !!t.closest('a, summary, .sess-top, .dock-main');
   return t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'SUMMARY';
 }
 
 export default function RoundView({ round, question, item, answer, onChoose, onNext, lead }: RoundViewProps) {
   const { rate } = useSettings();
-  const slowRate = Math.max(0.5, rate * SLOW_FACTOR);
+  const slowRate = rate * SLOW_FACTOR; // speak() has the floor of each voice: one here made "Chậm" as fast as "Nghe" at 0.5
   const [playing, setPlaying] = useState<PlayKey | null>(null);
   const token = useRef(0);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -136,10 +139,11 @@ export default function RoundView({ round, question, item, answer, onChoose, onN
           toggle(item.options[action.index], rate, `opt-${action.index}`);
           break;
         case 'replay':
-          if (tts) toggle(played, rate, 'main');
+          // from the start: the learner missed something (only the button stops it)
+          if (tts) void play(played, rate, 'main');
           break;
         case 'slow':
-          if (tts) toggle(played, slowRate, 'slow');
+          if (tts) void play(played, slowRate, 'slow');
           break;
         case 'next':
           onNext();
@@ -150,12 +154,12 @@ export default function RoundView({ round, question, item, answer, onChoose, onN
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [answer, item.options, onChoose, onNext, played, rate, slowRate, toggle, tts]);
+  }, [answer, item.options, onChoose, onNext, play, played, rate, slowRate, toggle, tts]);
 
   // the shared practice keys (they also work with the cursor elsewhere): the same as R / S / Enter
   useShortcuts({
-    replay: () => (tts ? void toggle(played, rate, 'main') : false),
-    slow: () => (tts ? void toggle(played, slowRate, 'slow') : false),
+    replay: () => (tts ? void play(played, rate, 'main') : false),
+    slow: () => (tts ? void play(played, slowRate, 'slow') : false),
     skip: () => (answer ? onNext() : false),
   });
   const replayAria = useShortcutAria('replay');

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { inOpenPopover } from '../../components/popoverFocus';
 
 /**
  * Page-level keyboard shortcuts. The handler returns true when it used the key
@@ -18,7 +19,7 @@ export function useKeyboard(handler: (e: KeyboardEvent) => boolean | void): void
       if (t) {
         if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
         if (e.key === 'Enter' && /^(BUTTON|A|SUMMARY)$/.test(t.tagName)) return;
-        if (t.closest('nav, [data-popover], [role="dialog"]')) return;
+        if (inOpenPopover(t) || t.closest('nav, [role="dialog"]')) return;
       }
       if (ref.current(e) === true) e.preventDefault();
     };
