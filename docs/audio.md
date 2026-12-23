@@ -99,10 +99,43 @@ makes nor counts them. In the order worth making them (dry run of 2026-12-23: 1,
   (docs/drafts/study-ui-research/README.md): it is here because nobody outside the app speaks in Kore's voice, not
   as a proven gain. Make `study-spots` first, then `study-pairs`, and judge by ear before the other two.
 
-To make a group on a free key (10 requests a day), once a day until nothing is left:
+`study-spots` is made only with `--raw`, then cut with `--cut-packs --per-line` (next section; a `--bundle` run without
+`--raw` skips it). The other groups, on a free key (10 requests a day), once a day until nothing is left:
 
 ```
-node scripts/generate-audio.mjs --source study-spots --mode sequential --bundle 4 --limit 10 --concurrency 1
+node scripts/generate-audio.mjs --source study-pairs --mode sequential --bundle 4 --limit 10 --concurrency 1
+```
+
+### study-spots packs (2026-12-23)
+
+A line here is a few words said one by one ("Turn, it"), and an ordinary pack of them could not be cut. Nine packs
+(45 lines, asked for the ordinary way) were made and measured; the numbers are `scripts/spot-cut.fixture.json`.
+
+- **What was on the tape**: 33 of 45 lines said whole, as lines of their own. Gemini read lines cut from one sentence
+  as that sentence: "Turn, it" + "it, off" came back as "Turn it off" (pack 1: three sentences for five lines), and the last
+  line was left out ("eat, yet", "her, about"). Pack 9 says "found his Salt … and": every word is there and there are
+  five neat groups, two of them wrong. So Whisper was not deaf in pack 1: the words are missing. The three packs whose
+  lines do not run on into each other (4, 6, 7) are whole, 15 of 15; the other six 18 of 30.
+- **The cut** (`scripts/spot-cut.mjs`, only packs whose lines are all `study-spots`; the silence splitter never cuts
+  them): Whisper hears the whole pack; a line is placed where a stretch between two quiets of 700 ms or more holds
+  exactly its words (`placeSpots`; a pause inside a line may be longer than one between lines, as in pack 6); each
+  piece is cut out and **heard again alone** (`small.en`, then `base.en` when the first does not write the line),
+  and kept only when it says the line's words and nothing else. A line Whisper did not place, in a pack whose k − 1
+  longest quiets stand clear, is proposed by its number and judged the same way. The 35–150 ms a character check does
+  not fit such short lines; speech per letter (50–300 ms) takes its place.
+- **Long pauses inside a line** are shortened to 600 ms, in the middle of the quiet ("Get, … in" had 1.8 s).
+- A pack with a doubtful line is refused whole (`packs/left`, with each line's reason); `--per-line` keeps its sure
+  lines. Without Whisper the packs stay where they wait.
+- **How a pack is asked for now** (`unchainSpots`, `SPOT_STYLE_EXTRA`, `spotLine`; no clip key changes): no two lines
+  of one sentence in a pack while others are left, no word shared with the line before, a full stop after each line, and a style that
+  says it is a word list, with no line joined and no word left out. The packs hold `study-spots` lines only.
+- **The smallest trial (not run yet)**: 4 requests, two packs of 5 and two of 10 (30 lines), then the cut. Run them one
+  after the other. If the packs of 10 come back whole, the group costs 59 requests plus what is asked again; at 5 it is 118.
+
+```
+node scripts/generate-audio.mjs --only study-spots --mode sequential --raw --bundle 5 --limit 2 --concurrency 1
+node scripts/generate-audio.mjs --only study-spots --mode sequential --raw --bundle 10 --limit 2 --concurrency 1
+node scripts/generate-audio.mjs --cut-packs --per-line --packs 2026-12-23T12-
 ```
 
 ## The café counter's optional groups (2026-12-15)
@@ -662,6 +695,8 @@ to listen to a few clips and calibrate before the full batch.
 - `src/core/tts.voice.test.ts`: `pickSpeakerVoice` (gender from names, natural first, accent language, speakers
   spread, fallback to the learner's voice) and `speak` with a voice (its own shipped clip, never another speaker's,
   the AI request's voice + accent, a non-Gemini provider, a shipped text never paid, auto and prefetch per voice).
+- `scripts/spot-cut.test.mjs` (`npm run audio:test`): the nine `study-spots` packs as numbers (33 lines placed, the
+  other 12 refused), the order and wording of a new pack, no cut by silence alone.
 
 
   It never calls the real API.
