@@ -396,7 +396,7 @@ export function pickReaction(reactions: readonly CafeReaction[], placeId: string
 // ───────────────────────── stored (version 1) ─────────────────────────
 //
 // - best: the best score of a shift and when (the higher; the earlier of equals);
-// - skill: where the next shift starts and when it was set (the newer; the higher of equals);
+// - skill: where the next shift starts and when it was set (two browsers that both played: the higher);
 // - orders: per order, how often it was served and how often right (max of each: a hint for the picker, not a count
 //   that must add up over browsers);
 // - days: per local day and browser: shifts, xu paid, best score, bond (1: Emma's friendship of the day was paid);
@@ -490,8 +490,10 @@ export function mergeTownCafe(x: TownCafe, y: TownCafe): TownCafe {
   out.version = Math.max(x.version, y.version, CAFE_VERSION);
   const bests = [x.best, y.best].filter((b): b is NonNullable<TownCafe['best']> => !!b);
   out.best = bests.length ? { ...bests.sort((a, b) => b.score - a.score || a.at - b.at)[0] } : null;
+  // The higher, not the newer: a shift played on a browser that was behind must not undo what the other one reached. A
+  // drop on a browser that is in step still counts, as the sync only merges a key that changed on both sides.
   const skills = [x.skill, y.skill].filter((s): s is NonNullable<TownCafe['skill']> => !!s);
-  out.skill = skills.length ? { ...skills.sort((a, b) => b.at - a.at || b.v - a.v)[0] } : null;
+  out.skill = skills.length ? { ...skills.sort((a, b) => b.v - a.v || b.at - a.at)[0] } : null;
   for (const id of new Set([...Object.keys(x.orders), ...Object.keys(y.orders)])) {
     const a = x.orders[id];
     const b = y.orders[id];
