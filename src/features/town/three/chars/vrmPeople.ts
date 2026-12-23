@@ -73,8 +73,18 @@ const people = new Map<Character3D, Entry>();
 /** Avatars that did not load: how many times, and when last (performance.now()). */
 const failed = new WeakMap<Character3D, { n: number; at: number }>();
 
-/** Whether `ch`'s avatar is not to be asked for now: it failed and the wait is not over, or it failed `TRIES` times. */
+/**
+ * People whose avatar's shaders are being made (setAvatarWarmUp). One taken off meanwhile is undressed only when that
+ * ends: a second avatar put on before would lose its own update and dispose to the first one's undress.
+ */
+const warming = new WeakSet<Character3D>();
+
+/**
+ * Whether `ch`'s avatar is not to be asked for now: an earlier one is still warming up, or it failed and the wait is not
+ * over, or it failed `TRIES` times.
+ */
 function held(ch: Character3D, now = performance.now()): boolean {
+  if (warming.has(ch)) return true;
   const f = failed.get(ch);
   return !!f && (f.n >= TRIES || now - f.at < RETRY_MS * f.n);
 }
@@ -189,6 +199,7 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
         const stand = standIn.has(ch) || e.shown ? body : undefined;
         if (stand) stand.visible = true;
         const on = (): void => {
+          warming.delete(ch);
           e.worn = worn;
           // (taken off again while it was warming: whoever did it already showed the code body)
           if (e.gone) return takeOff(e);
@@ -196,6 +207,7 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
           if (stand) stand.visible = false;
         };
         void warmUp(avatar).then(on, on);
+        warming.add(ch);
         return;
       }
       // (taken off again while its file was coming)

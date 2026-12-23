@@ -280,6 +280,8 @@ describe('store and draft', () => {
     expect(B.saveCheckupDraft({ form: 'A', startedAt: NOW, part: 'dictation', index: 3, voiceName: 'x', dictation: { s: { typed: 'hi', plays: 1 } }, comprehension: {} }, NOW)).toBe(true);
     expect(B.loadCheckupDraft(NOW + 1000)).toMatchObject({ form: 'A', part: 'dictation', index: 3 });
     expect(B.loadCheckupDraft(NOW + 25 * 3_600_000)).toBeNull(); // too old to resume
+    B.saveCheckupDraft({ form: 'A', startedAt: NOW, part: 'dictation', index: 3, voiceName: 'x', dictation: {}, comprehension: {}, pausedMs: 5000, pausedAt: NOW + 900 }, NOW);
+    expect(B.loadCheckupDraft(NOW + 1000)).toMatchObject({ pausedMs: 5000, pausedAt: NOW + 900 });
     const snap = B.loadCheckups();
     expect(B.loadCheckups()).toBe(snap);
     expect(B.saveCheckupResult(result({ at: NOW, id: 'k9' }))).toBe(true);

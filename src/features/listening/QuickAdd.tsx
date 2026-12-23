@@ -6,7 +6,7 @@ import { Icon } from '../../components/Icon';
 import { addListeningEntry, type ListeningEntry, type ListeningSource } from '../../core/listening';
 import { localDay } from '../../core/stats';
 import EntryFields from './EntryFields';
-import { entryTitle, readForm, type EntryForm, type FormErrors } from './listeningModel';
+import { entryDay, entryTitle, readForm, saveDay, type EntryForm, type FormErrors } from './listeningModel';
 import { tl } from '../../i18n';
 
 interface Props {
@@ -15,19 +15,19 @@ interface Props {
   onSaved: (e: ListeningEntry) => void;
 }
 
-function blank(source: ListeningSource, now: number): EntryForm {
-  return { minutes: '', source, title: '', url: '', understood: null, subtitles: null, day: localDay(now) };
+function blank(source: ListeningSource): EntryForm {
+  return { minutes: '', source, title: '', url: '', understood: null, subtitles: null, day: '' };
 }
 
 export default function QuickAdd({ defaultSource, now, onSaved }: Props) {
   const today = localDay(now);
-  const [form, setForm] = useState<EntryForm>(() => blank(defaultSource, now));
+  const [form, setForm] = useState<EntryForm>(() => blank(defaultSource));
   const [errors, setErrors] = useState<FormErrors>({});
   const [saved, setSaved] = useState<string | null>(null);
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
-    const { input, errors: errs } = readForm(form);
+    const { input, errors: errs } = readForm({ ...form, day: saveDay(form.day, today) });
     setErrors(errs);
     if (!input) return;
     const e = addListeningEntry(input);
@@ -36,14 +36,14 @@ export default function QuickAdd({ defaultSource, now, onSaved }: Props) {
       return;
     }
     setSaved(tl`Đã ghi ${entryTitle(e)}.`);
-    setForm(blank(form.source, Date.now()));
+    setForm(blank(form.source));
     onSaved(e);
   };
 
   return (
     <form className="stack" onSubmit={submit} noValidate>
       <EntryFields
-        form={form}
+        form={{ ...form, day: entryDay(form.day, today) }}
         onChange={(p) => {
           setSaved(null);
           setForm((f) => ({ ...f, ...p }));

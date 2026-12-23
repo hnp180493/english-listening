@@ -39,7 +39,6 @@ const common: Record<string, string> = {
   'Nghe "{}"': 'Listen to "{0}"',
   'Nghe “{}”': 'Listen to “{0}”',
   'Nghe lại': 'Listen again',
-  'Nghe lại (R)': 'Listen again (R)',
   'Nghe câu': 'Listen to the sentence',
   'Nghe lại câu': 'Listen to the sentence again',
   'Nghe chậm': 'Listen slowly',

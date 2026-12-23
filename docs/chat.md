@@ -113,7 +113,7 @@ of `MISTAKE_CATS`: tense, agreement, article, plural, preposition, word-choice, 
 naturalness, grammar.
 
 `sanitizeReview` keeps a mistake only when its `wrong` really occurs in the learner's message (case and punctuation
-aside), drops mistakes that change nothing and duplicates, makes an unknown mood 'neutral', and uses the message itself
+aside), drops mistakes that change nothing (a contraction, "I am" → "I'm", is no change) and duplicates, shows an extra word with the word beside it ("must to" → "must"), makes an unknown mood 'neutral', and uses the message itself
 when there is no fix.
 
 **No guessing who they mean (owner 2026-12-19: "AI nó cứ suggest mấy cái đần độn này").** Lily wrote "Pip's asleep on my
@@ -122,8 +122,9 @@ you"). The prompt now says: keep their pronouns and possessives, never "fix" cor
 they meant, "why" is the English rule said to them ("bạn" / "you"), and "fixed" keeps their capitals and end punctuation.
 `core/chat/reviewGuard.ts` checks it in code, whatever the model says: `undoPersonSwaps` puts the learner's own pronoun
 back where a fix only changed the person (my → your, I → you, him → her, it → him), in "fixed" and in each mistake's
-"right"; a mistake left with nothing to change is dropped. Kept: a wrong form of the same person ("I like she" → "her"),
-pronouns that only moved ("me and him" → "he and I"), and he ↔ she when the message names a woman or a man ("my sister …
+"right", with the verb said of it ("I am" → "you are" is "I am" again, and "I am" → "you were" is "I was": the tense is kept; after "and" only where a clause
+of its own starts, so "you and I are" and "my mom, my dad, and I are" stay, and "my friend and I was" stays as they wrote it: nothing tells the two apart); a mistake left with nothing to change is dropped. Kept: a wrong form of the same person ("I like she" → "her"),
+pronouns that only moved ("me and him" → "he and I"), it ↔ they ("new shoes, it is nice" → "they are": a slip of number), and he ↔ she when the message names a woman or a man ("my sister …
 he" → "she"). Not caught: a whole sentence with its people swapped ("I come with you" → "you come with me").
 A correction dismissed with "Bỏ lỗi này" / "AI sai, bỏ lỗi này" (`gone` in `writing-notes`, already synced: no new key)
 is remembered: the newest `REJECTED_MAX` (8) are named in the prompt ("never suggest them again"), and one of two words
@@ -177,7 +178,10 @@ copied as before.
 - **`chat-threads`** (`core/chat/threads.ts`): `{ version: 1, threads: { <who>: { msgs, cleared } } }`. The last
   `THREAD_MAX` (60) messages per person; the learner's message carries its review. Synced so a chat goes on from another
   machine and the person remembers it there. Merge: per person the later `cleared` ("Xóa đoạn chat": a time, so the
-  delete reaches every machine without per-message tombstones; messages at or before it are dropped), messages a union
+  delete reaches every machine without per-message tombstones; messages at or before it are dropped; what is
+  said after a clear by a clock that is ahead, and a turn whose answer was still on its way, is placed after it, whole:
+  `store.ts appendMessages`; `said` then keeps when it was really said, which is what a mood, an apology, a reaction or "how long
+  ago" goes by: `threads.ts saidAt`), messages a union
   by id (the words never edited; a clash of two copies: the JSON that sorts last; the reaction on it by its own time, §14), the newest 60. Commutative, idempotent,
   associative.
 - **`writing-notes`** (`core/chat/notes.ts`): `{ version: 1, notes: [{ id, at, who, text, fixed, mistakes, gone? }] }`,
@@ -219,7 +223,7 @@ browser voice; only a learner who chose the paid AI voice (`voiceEngine 'ai'`) g
 Speaking a message (owner 2026-12-20, "ý tao là tao nói"): the mic button left of "Gửi" (`features/chat/speakIn.ts`)
 listens through the browser's speech recognition (`core/speech.ts`, en-US, continuous, interim) and writes what it
 hears into the box after what was typed (`withSpoken`); ■ stops it. Nothing is sent by itself: the learner reads it
-over and presses Gửi (sending also stops the mic). Free, no AI request: Chrome / Edge send the audio to their own speech
+over and presses Gửi (sending also stops the mic, and so does editing the box by hand, or the next word heard would undo the edit). Free, no AI request: Chrome / Edge send the audio to their own speech
 service (Internet needed); no button where the browser has no recognizer (Firefox) or the page is not secure. The
 recognizer writes standard spelling, so the quiet review sees grammar and word choice, not pronunciation. Characters'
 voice messages (a bubble heard before it is read): §15.
@@ -233,7 +237,8 @@ voice messages (a bubble heard before it is read): §15.
 - The review is an AI's opinion; the fix is one good way to say it. The sanitizer drops a point that does not quote the
   learner, nothing more.
 - A chat left while a reply is on its way still stores the reply (the request was paid for), but that visit's summary
-  misses it.
+  misses it. Opened again before that, it shows the message still on its way; one that failed is there with "Thử lại"
+  (`features/chat/pendingTurn.ts`, in memory only: a reload forgets it).
 - The persona knows the Sổ tay facts and recent union events, not every line of every episode heard.
 
 ## 8. Sổ trí nhớ: what each person remembers (2026-12-07)
@@ -246,7 +251,9 @@ tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last mes
     the learner ("sister Mai visits on weekends", "stressed, boss pushes hard", "IELTS exam Friday, ask how it went");
   - a rolling summary, 2–4 sentences, of what the two talked about lately (`{ text, at }`);
   - **the story so far** (`story: { text, at }`, 2026-12-18; owner: "nó không nhớ gì chuyện trước kia à"): the whole relationship in order (how they met, dates, fights, break-ups and reunions, big moments), at most `STORY_MAX` (1,800 chars, about 450 tokens added to EVERY request, system prompt only; the prompt budget grows by that and nothing else). It is written by the same answer (tail JSON `memory.story`, no extra call): `""` = nothing new, unchanged; otherwise the WHOLE extended story, which the model keeps, adds to and, near the cap, compresses at the oldest end. In code (`memory.ts`): `fitStory` drops whole sentences from the START until it fits (the newest always stays), `nextStory` refuses a "new" story under 60% of the old one unless the old was near the cap (a rewrite that lost the past) and keeps the old `at` when the text is the same. Merge like the summary (later `at`; "Quên hết" drops it); data without `story` loads. The prompt shows it as "THE STORY SO FAR" and says the store's relationship (WHAT YOU SHARE, `standing`) is the only authority on where the two stand now. UI: `MemoryView`, a closed `<details>` "Chuyện từ trước tới giờ" / "The story so far", only when there is a story. Also fixed (found by the merge laws): a note tombstone older than a "Quên hết" is dropped and its words fixed, so the merge stays associative.
-  - `cleared` ("Quên hết", a time that travels).
+  - `cleared` ("Quên hết", a time that travels). It covers everything that was there, also what a machine whose clock is ahead wrote, and
+    what is said, or deleted, afterwards is stamped after it (so is "Xóa đoạn chat" in the threads). Known gap: a machine that has not
+    seen it yet and talks on writes the story it still holds with a later time, and the whole story comes back.
   Merge: notes a union by id, the later `up` wins, a deleted note keeps its tombstone (the later `gone`); the later
   summary; the later `cleared` drops everything older. No cap inside the merge (it would break its laws); every local
   write keeps at most `MEMORY_MAX` (30) live notes, the least important then the oldest dropped first, and the newest
@@ -254,7 +261,8 @@ tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last mes
 - **No extra request.** The answer's JSON gains `"memory": { "notes": [...], "summary": "..." }`: 0–2
   notes per answer (`MEMORY_OPS_MAX`), only from what the learner said, never guessed; a note with the `ref` of a note
   it was shown (`#2`) updates it in place (exam done → "passed IELTS 6.5, happy"; id and first time kept), without a
-  ref it is new. A missing or broken memory part changes nothing.
+  ref it is new. A missing or broken memory part changes nothing. The ref is the note as it was numbered in the request: one
+  deleted before the answer lands is not updated and does not come back; "Quên hết" pressed meanwhile drops the whole part.
 - **Sent with every message**: the person's live notes (the most important, then the newest first, each with its ref,
   kind and how long ago: "3 game days ago") and the summary, in the system prompt ("WHAT YOU REMEMBER ABOUT …"). The window of
   recent messages grew from 16 to 24 (`WINDOW_MSGS`). Rough size per request: system prompt with persona ~1,200 tokens,
@@ -335,13 +343,15 @@ the learner opened Nhắn tin, the text then came from the learner's own move; t
 the page in front of them (`features/chat/pings.ts usePartnerTextRunner`, every 10 s, never with the page hidden), or
 when Nhắn tin opens and one is still due: ONE message by the AI (`core/chat/partnerText.ts writePartnerText`,
 `features/chat/partnerTexts.ts sendDuePartnerTexts`, one run at a time); the next time is set before the request, so
-nothing pays twice, and a failed request waits for the next time. A toast gives the first words ("Lily nhắn: “…” ·
+nothing pays twice, and a failed request waits for the next time (no retry; only the AI layer's one try on the lighter
+model after a 5xx or a timeout, as for a "Gửi"). A toast gives the first words ("Lily nhắn: “…” ·
 Chơi → Nhắn tin"), and the dots of §12 stay until it is read. **An ex** (a breakup or a divorce, not together again:
 `chatExes`) texts too, every 3 to 5 game days (owner: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30
 ngày", then "4-7 ngày", then "3-5"), and can be texted back whatever the hearts. **The first text** of a partner on a browser comes 2 to 5 minutes into the town (owner, same day:
 "Cho tới sớm": dating since the night before, nothing had come), the next ones 0.5 to 1.5 game days apart; a partner who
 has not written yet whose time is further off (set by an earlier build) is pulled in (`partnerScheduleFix`; the mark
-`<who>#wrote` sits in the same device-local schedule).
+`<who>#wrote` sits in the same device-local schedule). A break-up or a reunion draws a new time by the new rule (the mark
+`<who>#ex` says which rule drew the one there is).
 
 - **The schedule is this browser's** (`KEYS.chatPartnerNext`, device-local): a time of the game clock, and every machine
   keeps its own game clock (`gameClock.ts`: holds and sleeps per browser). Kept in the synced threads at first, it was
@@ -386,9 +396,11 @@ and "không chỉ gemini, chatgpt other provider nữa".
   changed in Cài đặt → Trợ lý AI → Nâng cao → "Model ảnh". No provider has a free tier for pictures (Gemini's pricing
   page: "Not available"): every photo is paid.
 - **Where it is kept:** the message says so (`ChatMsg.photo`: the line and the device id, synced like the rest of the
-  thread); the picture stays on the browser that made it (`core/chat/photos.ts`, IndexedDB `nghe-noi-am-photos`, the
+  thread); the picture stays on the browser that made it (`core/chat/photos.ts`, IndexedDB `nghe-noi-am-photos`,
+  the admin sandbox its own `nghe-noi-am-admin-photos`, the
   newest `PHOTOS_KEPT` (120)): a few hundred kB each would fill localStorage and the account. Another machine shows
-  "Ảnh nằm ở máy đã nhận nó."; the same machine without it (site data cleared) offers "Thử lại".
+  "Ảnh nằm ở máy đã nhận nó."; the same machine without it (site data cleared) offers "Thử lại". "Xóa dữ liệu" and
+  "Chơi lại thị trấn từ đầu" delete the pictures of the browser they are pressed on (`clearPhotos`).
 
 Not checked with a real key: no picture was made by any provider; the request shapes are tested against the docs, not
 against the live APIs. Not seen on a phone.
@@ -656,8 +668,8 @@ are one). A message nobody answered (an error, given up before the first word) i
 
 - **Counted when it is answered, judged when its review comes** (§2). A review that failed, was not asked for (one word), or says
   nothing about the message is **no verdict**, never a clean turn (`reviewPrompt.ts saysSomething`: no list, a list with an
-  error in it that had to be dropped while no other error is left (broken, misquoted, or its fix refused or unchanged), or an empty list
-  beside a rewrite with other words): the AI did see something, so "clean" would be a lie, and it is told as a review that failed. Nor is a message that is not
+  error in it that had to be dropped while no other error is left (broken, misquoted, or its fix refused or unchanged), or an empty list,
+  or one of entries that change nothing, beside a rewrite with other words; a contraction is no other word): the AI did see something, so "clean" would be a lie, and it is told as a review that failed. Nor is a message that is not
   English (`core/chat/englishWords.ts speaksEnglish`: the words that are clearly English, by a list of everyday words or by a shape no
   Vietnamese syllable has, must outnumber the Vietnamese ones, with or without their marks; "phở" in an English line is fine. A guess
   that leans to "no": a line of two words with a name in it, "Hi Linh", may go unjudged). A

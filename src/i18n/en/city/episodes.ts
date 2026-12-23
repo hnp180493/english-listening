@@ -1627,6 +1627,9 @@ const episodes: Record<string, string> = {
   'Hôm nay sinh nhật bạn tôi, tụi tôi hát cả đêm. Cho tới quán Bo nhé.': 'It\'s my friend\'s birthday and we\'re singing the night away. To Bo\'s, please.',
   'Màn hình điện thoại tôi lại nứt. Ở bến cảng có ai sửa không?': 'My phone screen has cracked again. Does anyone at the harbour repair them?',
   'Tôi cần hoa để xin lỗi. Một lời xin lỗi to. Tới Sunflower Corner, nhanh lên.': 'I need flowers to say sorry. A really big sorry. Sunflower Corner, and hurry.',
+  'Thay phanh.': 'Replace the brakes.',
+  'Hai trang': 'Two pages',
+  'Ba trang': 'Three pages',
 };
 
 export default episodes;

@@ -318,8 +318,8 @@ export interface Pending {
   cold: DramaCause | null;
   /** After the cold day: the apology to make. */
   apology: DramaCause | null;
-  /** A meeting set: where the learner noted, right or not, and whether today is its day. */
-  meet: { noted: string; ok: boolean; due: string } | null;
+  /** A meeting set: where the learner noted, right or not, whether today is its day, and when it was set. */
+  meet: { noted: string; ok: boolean; due: string; set: number } | null;
   /** Today's daily talk sets a meeting (one every PROMISE_EVERY days). */
   promiseToday: boolean;
   /** The birthday not yet told: today's daily talk tells it. */
@@ -348,15 +348,19 @@ const last = <T>(list: readonly T[], ok: (x: T) => boolean): T | undefined => {
   return undefined;
 };
 
-/** The days the learner came and did not talk, in a row, ending yesterday (0 none). */
+/**
+ * The days the learner came and did not talk, in a row, ending yesterday (0 none). Never a day of the honeymoon, nor one
+ * before they were together again (apart, or with a filing waiting, there is no daily talk to have).
+ */
 function ignoredRun(life: TownLife, u: Union, now: number): { run: number; from: string | null } {
   if (!u.married) return { run: 0, from: null };
   const today = storyDay(now);
+  const back = last(u.log, (e) => (e.kind === 'mediation' && !!e.ok) || e.kind === 'withdrawn');
   let run = 0;
   let from: string | null = null;
   for (let i = 1; i <= WARMTH_DAYS; i++) {
     const day = dayBefore(today, i);
-    if (day < storyDay(u.married)) break;
+    if (honeymoonDay(u, day) || (back && day <= storyDay(back.at))) break;
     if (talkedOn(life, day, 'spouse') || talkedOn(life, day, affectionTalkId(u.who))) break;
     if (!life.seen.includes(day)) continue;
     run += 1;
@@ -421,10 +425,11 @@ export function marriedNow(
       const due = promise ? meetDue(storyDay(promise.at), meetWhen(u.who, promise.at)) : '';
       const lapsed = !!promise && !settled && today > due && !life.seen.includes(due);
       if (promise && !settled && !lapsed) {
-        if (today === due) pending.meet = { noted: promise.o ?? '', ok: !!promise.ok, due };
+        if (today === due) pending.meet = { noted: promise.o ?? '', ok: !!promise.ok, due, set: promise.at };
         else if (today > due) pending.quarrel = 'missed';
       }
-      const jealous = last(u.log, (e) => e.kind === 'jealous');
+      // (one from before the wedding ended then, in words or by itself: ./mood; the honeymoon knows none)
+      const jealous = last(u.log, (e) => e.kind === 'jealous' && e.at >= (u.married ?? 0) && !inHoneymoon(u, e.at));
       if (!pending.quarrel && jealous) {
         const after = u.log.some((e) => e.kind === 'quarrel' && (e.o === 'gift' || e.o === 'outing') && e.at > jealous.at);
         if (!after) pending.quarrel = jealous.o === 'outing' ? 'outing' : 'gift';

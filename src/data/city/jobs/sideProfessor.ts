@@ -173,7 +173,7 @@ export const JOB_PROF_2: JobDoc = {
   ],
   consequences: {
     ferry: { name: 'Chép sai giờ chuyến phà', rejoin: 'Claire sửa lại cho đúng.' },
-    sang: { name: 'Chép "chìm" thay cho "hát"', rejoin: 'Claire sửa lại cho đúng.' },
+    sang: { name: 'Chép sai chữ "hát"', rejoin: 'Claire sửa lại cho đúng.' },
     back: { name: 'Chép rằng cô ấy quay lại', rejoin: 'Claire sửa lại cho đúng.' },
   },
   steps: [
@@ -191,8 +191,11 @@ export const JOB_PROF_2: JobDoc = {
       at: 'claire',
       who: ['claire'],
       lines: [
-        { line: b('c1'), if: { note: 'ferry', is: 'wrong' } },
-        { line: b('c2'), if: { note: 'sang', is: 'wrong' } },
+        // c1 and c2 quote one wrong note: said only to who wrote that one; the other one hears the right words again
+        { line: b('c1'), if: { note: 'ferry', value: '1014' } },
+        { line: b('02r'), if: { note: 'ferry', value: '410' } },
+        { line: b('c2'), if: { note: 'sang', value: 'sank' } },
+        { line: b('03r'), if: { note: 'sang', value: 'sat' } },
         { line: b('c3'), if: { note: 'back', is: 'wrong' } },
       ],
     },
@@ -298,9 +301,13 @@ export const JOB_PROF_3: JobDoc = {
       at: 'kit',
       who: ['kit'],
       lines: [
-        { line: c('k1'), if: { note: 'box', is: 'wrong' } },
-        { line: c('k2'), if: { note: 'shelf', is: 'wrong' } },
-        { line: c('k3'), if: { note: 'day', is: 'wrong' } },
+        // each k names one wrong box, place or day: said only to who noted that one; the other one hears the right one again
+        { line: c('k1'), if: { note: 'box', value: 'n' } },
+        { line: c('02r'), if: { note: 'box', value: 'e' } },
+        { line: c('k2'), if: { note: 'shelf', value: 'first' } },
+        { line: c('03r'), if: { note: 'shelf', value: 'thirteenth' } },
+        { line: c('k3'), if: { note: 'day', value: 'tue' } },
+        { line: c('04r'), if: { note: 'day', value: 'sat' } },
       ],
     },
     { kind: 'goto', place: 'adeyemi', label: 'Mang cuộn băng về cho giáo sư' },

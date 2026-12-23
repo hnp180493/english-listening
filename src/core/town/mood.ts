@@ -9,7 +9,7 @@
 // guess at the game's pace while it is ahead (storyAfter): a cause is ON by the story day, never by that guess alone.
 
 import { NO_ANGER, TEXT_UPSET_MS, textAnger, theirTurns, WARM_FACES } from '../chat/upset';
-import { threadOf } from '../chat/threads';
+import { saidAt, threadOf } from '../chat/threads';
 import type { ChatThreads } from '../chat/types';
 import { upsetOf, type DeclineWhy } from './affection';
 import { affectionTalkId, BAD_DATE_DAYS, badDateOf, coldShoulderUntil, confrontNow, homeAngerOf, type MarriedNow } from './drama';
@@ -198,8 +198,8 @@ export function lastContactDay(i: Pick<MoodInput, 'who' | 'now' | 'life' | 'thre
     if (talkedOn(i.life, day, affectionTalkId(i.who)) || (spouse && talkedOn(i.life, day, 'spouse')) || FRIEND_MARKS.some((k) => talkedOn(i.life, day, `${k}:${i.who}`.slice(0, 64)))) add(day);
   }
   for (const e of Object.values(i.life.events)) if (e.who === i.who && e.at <= i.now && e.kind !== 'filing-shown' && e.kind !== 'jealous') add(storyDay(e.at));
-  const mine = [...threadOf(i.threads, i.who).msgs].reverse().find((m) => m.from === 'me' && m.at <= i.now);
-  if (mine) add(storyDay(mine.at));
+  const mine = Math.max(0, ...threadOf(i.threads, i.who).msgs.filter((m) => m.from === 'me').map(saidAt).filter((t) => t <= i.now));
+  if (mine) add(storyDay(mine));
   for (const n of notesOf(i.notes, i.who, i.now)) if (n.kind !== 'set') add(storyDay(n.at));
   return last || null;
 }

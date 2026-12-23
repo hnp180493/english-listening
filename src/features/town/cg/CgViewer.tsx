@@ -34,6 +34,8 @@ export default function CgViewer({ src, title, onClose, children }: CgViewerProp
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      // (a click on the picture or the text keeps the keyboard in here: Esc closes this, not the sheet under it)
+      tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return;
         e.preventDefault();

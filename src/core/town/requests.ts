@@ -8,7 +8,7 @@ import type { Sentence } from '../types';
 import { placeLines, townPlace } from '../../data/town';
 import { builtPlaces } from './economy';
 import { addFriendPoints } from './friendship';
-import { addEarned, dayHas, townDay, updateDaily, type TownProgress } from './progress';
+import { addEarned, dayHas, daysBefore, townDay, updateDaily, type TownProgress } from './progress';
 import type { TownLine } from './types';
 
 export const REQUESTS_PER_DAY = 3;
@@ -76,13 +76,18 @@ export interface RequestPay {
   friend: number;
 }
 
-/** The request of `placeId` answered right: its xu and friendship, once per resident per day. Otherwise nothing. */
-export function payRequest(progress: TownProgress, placeId: string, answer: { score: number; revealed?: boolean }, device: string, now: number): RequestPay {
-  const day = townDay(now);
+/**
+ * The request of `placeId` answered right: its xu and friendship, once per resident per day. Otherwise nothing. `day` is
+ * the day it was given for: today, or yesterday when midnight passed while the learner was writing it.
+ */
+export function payRequest(progress: TownProgress, placeId: string, answer: { score: number; revealed?: boolean }, device: string, now: number, day: string = townDay(now)): RequestPay {
+  const today = townDay(now);
+  if (day !== today && day !== daysBefore(today, 1)) return { progress, xu: 0, friend: 0 };
   if (!requestRight(answer) || dayHas(progress, day, 'helped', placeId)) return { progress, xu: 0, friend: 0 };
   if (!requestsOf(progress, day).some((r) => r.placeId === placeId)) return { progress, xu: 0, friend: 0 };
   let next = addEarned(progress, device, REQUEST_XU);
   const f = addFriendPoints(next, placeId, REQUEST_FRIEND, device, now);
-  next = updateDaily(f.progress, day, device, (c) => ({ ...c, helped: [...(c.helped ?? []), placeId] }));
+  next = updateDaily(f.progress, day, device, (c) => ({ ...c, helped: [...(c.helped ?? []), placeId] }), false);
+  next = updateDaily(next, today, device, (c) => c); // the active day is the one it was written on
   return { progress: next, xu: REQUEST_XU, friend: f.points };
 }

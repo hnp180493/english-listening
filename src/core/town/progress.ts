@@ -295,6 +295,13 @@ export const DAYS_KEEP = 400;
 const MAX_DEVICES = 64;
 const MAX_BOUGHT = 200;
 const MAX_SET = 40;
+/**
+ * `heard` holds what paid today of every kind (scenes, fares, jobs, reports) and some rows with no cap of their own
+ * (tumbles, vehicles taken), and the caps a day are counted from it: it must hold a whole day (at 40 the ids that sort
+ * last, the taxi's `tx-`, fell off and paid again). An older build cuts its copy to 40; the merge puts them back.
+ */
+const MAX_HEARD = 200;
+const maxOfSet = (k: (typeof DAILY_SETS)[number]): number => (k === 'heard' ? MAX_HEARD : MAX_SET);
 const MAX_XU = 10_000_000;
 const MAX_FISH = 100;
 const MAX_OWNED = 300;
@@ -428,7 +435,7 @@ function parseDailyCount(raw: unknown): DailyCount | null {
   const tasks = idSet(raw.tasks, isItemId, DAY_TASKS_MAX);
   if (tasks.length > 0) c.tasks = tasks;
   for (const k of DAILY_SETS) {
-    const set = idSet(raw[k], isItemId, MAX_SET);
+    const set = idSet(raw[k], isItemId, maxOfSet(k));
     if (set.length > 0) c[k] = set;
   }
   return hasCounts(c) ? c : null;
@@ -744,7 +751,7 @@ function mergeDailyCount(a: DailyCount | undefined, b: DailyCount | undefined): 
   const tasks = mergeDayTasks(x.tasks, y.tasks);
   if (tasks) out.tasks = tasks;
   for (const k of DAILY_SETS) {
-    const set = union(x[k] ?? [], y[k] ?? [], MAX_SET);
+    const set = union(x[k] ?? [], y[k] ?? [], maxOfSet(k));
     if (set.length > 0) out[k] = set;
   }
   return out;

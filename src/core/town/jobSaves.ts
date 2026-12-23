@@ -7,6 +7,7 @@
 
 import { COOL_EVERY } from './police';
 import { HEAT_MAX } from './heat';
+import { CLOCK_MINUTES, type ClockStyle } from './job';
 import type { CallKind, CallStatus, PhoneEntry } from './phone';
 
 export interface SavedHeat {
@@ -38,7 +39,7 @@ export const PHONE_LOG_MAX = 30;
 
 function entryOf(raw: unknown): PhoneEntry | null {
   if (!isObj(raw)) return null;
-  const { id, kind, from, at, jobId, deadline, lines, status } = raw;
+  const { id, kind, from, at, jobId, deadline, lines, minute, clock, status } = raw;
   if (typeof id !== 'string' || !ID.test(id) || !KINDS.includes(kind as CallKind) || !STATUSES.includes(status as CallStatus)) return null;
   if (typeof from !== 'string' || from.length > 80 || !finite(at, 0, 1e14)) return null;
   const e: PhoneEntry = { id, kind: kind as CallKind, from, at, status: status as CallStatus };
@@ -54,6 +55,9 @@ function entryOf(raw: unknown): PhoneEntry | null {
     if (!Array.isArray(lines) || lines.length > 40 || !lines.every((l) => typeof l === 'string' && l.length <= 80)) return null;
     e.lines = [...lines];
   }
+  // (missing in a message kept from before: its line with the time is left out, features/town/phone/voicemail.ts)
+  if (finite(minute, 0, 1439)) e.minute = minute;
+  if (typeof clock === 'string' && Object.hasOwn(CLOCK_MINUTES, clock)) e.clock = clock as ClockStyle;
   // a missed call without its deadline could never be returned or closed
   if (e.kind === 'missed' && !e.deadline) return null;
   return e;

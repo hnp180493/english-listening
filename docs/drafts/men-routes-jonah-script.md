@@ -263,7 +263,7 @@ T {key} | The nineteenth. Not the ninth. A Thursday. I checked it twice. | Ngày
 > T | Nineteenth. The nineteenth, not the ninth. Ten days to practise. | Mười chín. Ngày mười chín, không phải ngày chín. Còn mười ngày để tập. | Nineteenth. The nineteenth, not the ninth. Ten days to practise.
 > T {careful} | The nineteenth. | Ngày mười chín. | The nineteenth.
 
-== again jonah-again-1 {if=jonah-date-10-c} | Cánh cửa sau | The Back Door | Chiều hôm sau ở quảng trường chợ. Jonah ngồi trên bậc thềm, chiếc mũ úp bên cạnh, không có đồng xu nào bên trong. | The next afternoon in the market square. Jonah sits on the step, his hat upturned beside him with no coins in it.
+== again jonah-again-1 {if=jonah-date-10-c unless=jonah-date-11} | Cánh cửa sau | The Back Door | Chiều hôm sau ở quảng trường chợ. Jonah ngồi trên bậc thềm, chiếc mũ úp bên cạnh, không có đồng xu nào bên trong. | The next afternoon in the market square. Jonah sits on the step, his hat upturned beside him with no coins in it.
 T | I went out the back door. You went with me. I'm sorry. | Anh đi ra cửa sau. Em đi cùng anh. Anh xin lỗi. | I went out the back door. You went with me. I'm sorry.
 Y | Don't be sorry. We weren't ready. | Đừng xin lỗi. Mình chưa sẵn sàng thôi. | Don't be sorry. We weren't ready.
 Y | You were scared. That's all right. | Anh sợ. Không sao đâu. | You were scared. That's all right.

@@ -509,8 +509,11 @@ export class TownEngine3D {
   /** The night amount the sky dome was set for (-1: not yet). */
   private skyFor = -1;
   private readonly raycaster = new Raycaster();
-  /** The walking stick under a finger, pulled this way on the screen (0, 0 = its middle); null = none (stick / stickEnd). */
-  private pull: { x: number; y: number; run: boolean } | null = null;
+  /**
+   * The walking stick under a finger, pulled this way on the screen (0, 0 = its middle); null = none (stick / stickEnd).
+   * `off`: it was down as a talk was asked for and steers no more (dropSteering).
+   */
+  private pull: { x: number; y: number; run: boolean; off?: boolean } | null = null;
   private readonly v = new Vector3();
   /** Scratch: a point somebody looks at (lookAt copies it), the tip of an umbrella over a head. */
   private readonly gaze = new Vector3();
@@ -1160,6 +1163,7 @@ export class TownEngine3D {
     if (!this.sim.residents.has(placeId)) return false;
     // a talk is on foot: the bike (the car, the horse) is left where it is
     this.dismount();
+    this.dropSteering();
     const visitor = opts.visitor && opts.visitor !== placeId ? opts.visitor : null;
     const s = this.staged;
     if (s && s.placeId === placeId && sameSetting(s.setting, setting) && (s.phase === 'room' || s.phase === 'outside')) {
@@ -1757,6 +1761,15 @@ export class TownEngine3D {
 
   /** Out of the room at the dark: the player outside its door facing the street, the camera on them again. */
   private leaveRoom(s: Staged): void {
+    // another talk was asked for on the way to the dark: its own work there (cut) takes the room's place; given up
+    // again already, it goes, and this is the ordinary way out
+    const n = this.staged;
+    if (n && n !== s && !n.cancelled) {
+      // (the one left behind comes out in a little, as in cut: a talk met in the street has no cut)
+      if (s.doorway && n.placeId !== s.placeId) this.sim.goInside(s.placeId, s.doorway.door, STAY_INSIDE[0] + Math.random() * (STAY_INSIDE[1] - STAY_INSIDE[0]));
+      return;
+    }
+    if (n !== s) this.dropStaging();
     this.roomWarming = null;
     if (this.room) {
       this.room.dispose();
@@ -2411,6 +2424,8 @@ export class TownEngine3D {
       return;
     }
     if (this.cinema) return;
+    this.pull = null;
+    this.releaseKeys();
     const S = this.world.size;
     // (Westbay opens from the south-east over the island at its north-west: the skyline and the far city behind it in
     // the picture; the town's opens over where the player stands)
@@ -2866,8 +2881,9 @@ export class TownEngine3D {
     if (this.still) this.yaw = this.yawGoal;
   }
 
-  key(code: string, down: boolean): boolean {
-    if (this.paused || !this.ready || (down && this.busy()) || this.cinema) return false;
+  /** `repeat`: the browser's own repeat of a key that was down already. */
+  key(code: string, down: boolean, repeat = false): boolean {
+    if (this.paused || !this.ready || (down && (this.busy() || this.cinema))) return false;
     // Shift held: the player runs (a calm walk otherwise); never claims the key
     if (code === 'ShiftLeft' || code === 'ShiftRight') {
       this.sim.setRun(down);
@@ -2876,6 +2892,8 @@ export class TownEngine3D {
     const dir = KEY_DIRS[code];
     if (dir) {
       if (this.keys[dir] === down) return true;
+      // (let go of for a talk (dropSteering): only a press of its own gives that walk up)
+      if (down && repeat && this.staged?.phase === 'go') return true;
       this.keys[dir] = down;
       // the keys walk: the hovered square goes away until the mouse moves again; a talk being walked to is given up
       if (down) {
@@ -2919,7 +2937,13 @@ export class TownEngine3D {
    * town takes no walking now (a panel, a dip, a room). A quick tap still walks by `click`.
    */
   stick(way: { x: number; y: number } | null, run: boolean): boolean {
-    if (this.paused || !this.ready || this.busy() || this.cinema) return false;
+    if (this.paused || !this.ready || this.busy() || this.cinema) {
+      // (refused, its lift is not told: a pull kept here walked the player off by itself after the dark)
+      this.stickEnd();
+      return false;
+    }
+    // walking to a talk asked for with this finger down: lifted and pulled anew it gives the talk up
+    if (this.pull?.off && this.staged?.phase === 'go') return true;
     if (way && !(this.pull?.x || this.pull?.y)) {
       this.pointerLive = false;
       this.setHover(null);
@@ -2941,7 +2965,7 @@ export class TownEngine3D {
   /** Steer the way the stick is pulled, as the camera stands this frame. */
   private steerStick(): void {
     const s = this.pull;
-    if (!s) return;
+    if (!s || s.off) return;
     const way = this.paused || this.busy() ? null : stickDirection(s.x, s.y, this.yaw);
     this.sim.setRun(!!way && s.run);
     this.sim.steer(way);
@@ -2953,6 +2977,17 @@ export class TownEngine3D {
     if (this.pull) return;
     this.sim.setRun(false);
     this.steerKeys();
+  }
+
+  /** A talk is asked for: a key or the stick held as it was steers no more, or its next frame would drop the walk there. */
+  private dropSteering(): void {
+    this.keys.up = this.keys.down = this.keys.left = this.keys.right = false;
+    if (this.pull) {
+      // (its run ends with it; Shift still held goes on: the browser does not tell it again)
+      this.pull.off = true;
+      this.sim.setRun(false);
+    }
+    this.sim.steer(null);
   }
 
   /** A direction key is held. */

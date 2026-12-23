@@ -21,6 +21,7 @@ import { lineSeconds, sayJobLine } from '../jobs/jobAudio';
 import { tl, tr } from '../../../i18n';
 import { meaningUnder } from '../../../i18n/meaning';
 import { apologyMood } from './moods';
+import { usePickNumber } from './usePickNumber';
 import { townPlace } from '../../../data/town';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { lineFace, type FaceMood } from '../../../core/town/faceMood';
@@ -35,8 +36,6 @@ export interface DramaFlowProps {
   you: string;
   third?: string;
   playerGender: 'male' | 'female';
-  /** Say the lines (the page's sound setting); without it the words show at once. */
-  autoplay?: boolean;
   onDone: (result: DramaResult) => void;
   /**
    * The partner's face from the lines (docs/portrait-prompts.md "Vẻ mặt theo câu thoại"): the `mood` of their latest
@@ -58,7 +57,7 @@ type Phase = 'play' | 'ask' | 'end';
 
 const passes = (when: DramaWhen | undefined, hits: ReadonlySet<string>) => !when || ('hit' in when ? hits.has(when.hit) : !hits.has(when.not));
 
-export default function DramaFlow({ scene, partner, them, you, third = '', playerGender, autoplay = true, onDone, onFace, onOutfit, onPose, onSpeaker }: DramaFlowProps) {
+export default function DramaFlow({ scene, partner, them, you, third = '', playerGender, onDone, onFace, onOutfit, onPose, onSpeaker }: DramaFlowProps) {
   const byId = useMemo(() => new Map(scene.lines.map((l) => [l.id, l])), [scene]);
   const together = SPEECH_RULES[speechLevelNow()].together;
   const [at, setAt] = useState(0);
@@ -108,9 +107,10 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
     onPose?.(faced);
   }, [faced, onPose]);
 
+  // (always said, "Âm thanh trò chơi" off too: the checks are about what was heard, and the words come only after them)
   const say = (id: string): Promise<void> => {
     const l = byId.get(id);
-    if (!l || !autoplay) return Promise.resolve();
+    if (!l) return Promise.resolve();
     return sayJobLine(dramaJobLine(l, scene, partner), DRAMA_LEVEL, { gender: playerGender });
   };
   const sayAll = async (ids: readonly string[], token: number) => {
@@ -148,6 +148,8 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
   // play a block's lines when it begins
   useEffect(() => {
     const token = ++alive.current;
+    // (a replay asked for in the check just answered ends with it)
+    setSpeaking(false);
     if (!block) {
       setPhase('end');
       reveal();
@@ -256,9 +258,17 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
 
   // ── the check of the block now ──
   let check: React.ReactNode = null;
+  // what the numbers shown on its choices do
+  let choices = 0;
+  let choose: (i: number) => void = () => undefined;
   if (block && phase === 'ask') {
     switch (block.kind) {
       case 'question':
+        choices = block.options.length;
+        choose = (i) => {
+          if (block.options[i].id !== block.answer) hit(block.hit, block.about);
+          next(true);
+        };
         check = (
           <div className="town-chat-choice" role="group" aria-label={tr(block.q)}>
             <p className="town-chat-q">{block.q}</p>
@@ -268,10 +278,8 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
                   key={o.id}
                   type="button"
                   className="town-reply"
-                  onClick={() => {
-                    if (o.id !== block.answer) hit(block.hit, block.about);
-                    next(true);
-                  }}
+                  onClick={() => choose(i)}
+                  aria-keyshortcuts={String(i + 1)}
                 >
                   <span className="town-reply-key" aria-hidden="true">
                     {i + 1}
@@ -285,22 +293,31 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
         break;
       case 'threads':
         // (the jobs' strips float over the stage; in a panel the same switch is drawn as the panel's own buttons)
+        // the talks said one after another: nothing to switch, only whose talk is heard now
+        if (together) {
+          choices = block.tracks.length;
+          choose = setTrack;
+        }
         check = (
           <div className="town-chat-choice" role="group" aria-label="Nghe chuyện nào">
             <p className="town-chat-q">
               <Icon icon={Headphones} size={16} /> {tl`Đang nghe: ${block.tracks[track]?.label ?? ''}`}
             </p>
-            <p className="town-build-hint">Các chuyện kia vẫn đang diễn ra, bạn không nghe thấy. Chuyển khi cần.</p>
-            <div className="town-reply-list">
-              {block.tracks.map((t, i) => (
-                <button key={t.label} type="button" className="town-reply" aria-pressed={i === track} onClick={() => setTrack(i)}>
-                  <span className="town-reply-key" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <span className="town-reply-text">{t.label}</span>
-                </button>
-              ))}
-            </div>
+            {together && (
+              <>
+                <p className="town-build-hint">Các chuyện kia vẫn đang diễn ra, bạn không nghe thấy. Chuyển khi cần.</p>
+                <div className="town-reply-list">
+                  {block.tracks.map((t, i) => (
+                    <button key={t.label} type="button" className="town-reply" aria-pressed={i === track} onClick={() => choose(i)} aria-keyshortcuts={String(i + 1)}>
+                      <span className="town-reply-key" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <span className="town-reply-text">{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         );
         break;
@@ -343,6 +360,15 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
         break;
       }
       case 'intent':
+        choices = picked[String(at)] ? 0 : block.options.length;
+        choose = (i) => {
+          const o = block.options[i];
+          setPicked((p) => ({ ...p, [String(at)]: o.say }));
+          if (!o.right) hit(o.hit ?? block.hit);
+          const token = ++alive.current;
+          setPhase('play');
+          void sayAll([o.say, ...o.reply], token).then((ok) => ok && next(true));
+        };
         check = (
           <div className="town-chat-choice" role="group" aria-label="Bạn đáp thế nào?">
             <p className="town-chat-q">Bạn đáp thế nào?</p>
@@ -353,13 +379,8 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
                   type="button"
                   className="town-reply"
                   disabled={!!picked[String(at)]}
-                  onClick={() => {
-                    setPicked((p) => ({ ...p, [String(at)]: o.say }));
-                    if (!o.right) hit(o.hit ?? block.hit);
-                    const token = ++alive.current;
-                    setPhase('play');
-                    void sayAll([o.say, ...o.reply], token).then((ok) => ok && next(true));
-                  }}
+                  onClick={() => choose(i)}
+                  aria-keyshortcuts={String(i + 1)}
                 >
                   <span className="town-reply-key" aria-hidden="true">
                     {i + 1}
@@ -441,17 +462,23 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
     }
   }
 
+  const boxRef = useRef<HTMLDivElement>(null);
+  usePickNumber(choices, choose, boxRef);
+
   const lines = shown.map((id) => byId.get(id)).filter((l): l is DramaLine => !!l);
   return (
-    <div className="town-chat">
+    <div className="town-chat" ref={boxRef}>
       <p className="town-ep-scene">{scene.scene}</p>
       <ol className="town-chat-lines" aria-live="polite">
         {lines.map((l) => (
           <li key={l.id} className={'town-chat-line is-' + (l.who === 'you' ? 'you' : l.who === 'them' ? 'them' : 'kid')}>
-            <span className="town-chat-who">{nameOf(l)}</span>
+            <span className="town-chat-who" data-vi={l.who === 'you' ? '' : undefined}>
+              {nameOf(l)}
+            </span>
             <p className="town-chat-en" lang="en">
               {l.en}
-              <button type="button" className="btn btn-ghost btn-sm btn-icon town-chat-play" onClick={() => void say(l.id)} aria-label="Nghe câu này" title="Nghe câu này">
+              {/* (one voice: while the scene speaks, this would cut the line being said) */}
+              <button type="button" className="btn btn-ghost btn-sm btn-icon town-chat-play" disabled={speaking} onClick={() => void say(l.id)} aria-label="Nghe câu này" title="Nghe câu này">
                 <Icon icon={Volume2} size={15} />
               </button>
             </p>

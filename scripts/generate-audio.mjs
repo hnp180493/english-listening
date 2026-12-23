@@ -63,7 +63,7 @@
  *   4 batch jobs still pending or unreadable (run again later; nothing is paid twice) ·
  *   5 bundle pack failed cut/check — owner reviews <work>/bundle-halt.* before gen continues · 130 interrupted.
  */
-import { appendFile, mkdir, readdir, readFile, rename, unlink } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, rename, stat, unlink } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 import {
   DEFAULT_KBPS,
@@ -136,6 +136,8 @@ const LIST_MAX_PAGES = 20
 const MAX_RATE_RETRIES = 12
 const MAX_SERVER_RETRIES = 4
 const MANIFEST_FLUSH_EVERY = 10
+/** A "*.tmp" file younger than this may belong to another run at work in the same folders (a --cut-packs run). */
+const TEMP_MIN_AGE_MS = 5 * 60_000
 
 class DailyQuotaError extends Error {}
 /** First --bundle pack failed verification; stop so the owner can listen before more RPD is spent. */
@@ -549,8 +551,13 @@ export async function run(argv, env = process.env) {
   const old = await readJson(manifestPath, null)
   const oldClips = old && typeof old.clips === 'object' && old.clips ? old.clips : {}
   // --keys: each chosen clip's file (and its kept WAV) moves to <work>/replaced/ first, renamed, never deleted, so the
-  // run sees it missing and asks for it alone; a key that gets no new clip has its files moved back (restoreReplaced)
-  const replaced = await moveReplaced(opts, apiKey, oldClips, log, env, g.baseUrl)
+  // run sees it missing and asks for it alone; a key that gets no new clip has its files moved back (restoreReplaced).
+  // Moved only just before the first request: a run stopped while it still reads the clips (~45 s) has moved nothing
+  if (opts.keys && !opts.dryRun) {
+    if (!apiKey) throw new Error('--keys: thiếu GEMINI_API_KEY, không dời file nào.')
+    resolveBaseUrl(env.GEMINI_BASE_URL, g.baseUrl)
+  }
+  let replaced = new Map()
   /** --keys asked for again but not remade (their old file is back): still counted as failed in the exit code */
   const notRemade = new Set()
   const restoreReplaced = async () => {
@@ -561,15 +568,30 @@ export async function run(argv, env = process.env) {
       // listed again the way the scan below lists a file it finds (the old manifest may not have had it)
       const f = `${k}.mp3`
       const scan = r.moved.some((m) => m.from.endsWith(f)) ? scanMp3(new Uint8Array(await readFile(join(opts.out, f)).catch(() => new Uint8Array()))) : null
-      if (scan?.ok) clips[k] = keepEngine(manifestEntry(all.get(k), f, Number.isFinite(r.entry?.d) ? r.entry.d : scan.durationMs), r.entry)
+      if (scan?.ok) clips[k] = keepEngine(manifestEntry(all.get(k), f, clipDuration(r.entry, scan.durationMs)), r.entry)
       await log(`--keys: ${k} không có clip mới, trả file cũ về chỗ.`)
     }
     replaced.clear()
   }
+  // lines in a pack still waiting to be cut (<work>/packs, from a --raw run) are not asked for again. Read before the
+  // clips: a --cut-packs run may work meanwhile, and it writes a pack's clips before it moves the pack to packs/done, so
+  // a pack it cuts during this start is seen here or as clips below (the other way round it was seen in neither).
+  // Read again after the clips (~45 s): another --raw run may have saved a pack meanwhile
+  const packsDir = join(opts.work, 'packs')
+  const waitingKeys = new Set()
+  const readWaiting = async () => {
+    for (const f of (await readdir(packsDir).catch(() => [])).filter((x) => x.endsWith('.json'))) {
+      const meta = await readJson(join(packsDir, f), null)
+      for (const k of meta?.keys ?? []) waitingKeys.add(k)
+    }
+  }
+  if (opts.raw) await readWaiting()
   const files = new Set((await readdir(opts.out).catch(() => [])).filter((f) => f.endsWith('.mp3')))
   const clips = {}
   let presentBytes = 0
   let presentEst = 0
+  /** a file put over an old one by hand (its entry gets the file's own duration): a new manifest stamp */
+  let redated = false
   const stale = []
   for (const f of files) {
     const key = f.slice(0, -4)
@@ -584,7 +606,8 @@ export async function run(argv, env = process.env) {
       await log(`Bỏ file hỏng ${f}: ${scan.error}`)
       continue
     }
-    const d = Number.isFinite(oldClips[key]?.d) ? oldClips[key].d : scan.durationMs
+    const d = clipDuration(oldClips[key], scan.durationMs)
+    if (Number.isFinite(oldClips[key]?.d) && d !== oldClips[key].d) redated = true
     clips[key] = keepEngine(manifestEntry(c, f, d), oldClips[key])
     presentBytes += bytes.length
     presentEst += estimateSeconds(c.text, c.mode)
@@ -610,18 +633,10 @@ export async function run(argv, env = process.env) {
     await log(`--who ${opts.who.join(',')}: ${missing.length} clip còn thiếu của họ`)
   }
   if (opts.keys) missing = opts.keys.map((k) => all.get(k))
-  // lines in a pack still waiting to be cut (<work>/packs, from a --raw run) are not asked for again
-  const packsDir = join(opts.work, 'packs')
-  if (opts.raw) {
-    const waitingKeys = new Set()
-    for (const f of (await readdir(packsDir).catch(() => [])).filter((x) => x.endsWith('.json'))) {
-      const meta = await readJson(join(packsDir, f), null)
-      for (const k of meta?.keys ?? []) waitingKeys.add(k)
-    }
-    if (waitingKeys.size) {
-      missing = missing.filter((c) => !waitingKeys.has(c.key))
-      await log(`${waitingKeys.size} câu đang nằm trong gói chờ cắt (${packsDir}): không tạo lại.`)
-    }
+  if (opts.raw) await readWaiting()
+  if (waitingKeys.size) {
+    missing = missing.filter((c) => !waitingKeys.has(c.key))
+    await log(`${waitingKeys.size} câu đang nằm trong gói chờ cắt (${packsDir}): không tạo lại.`)
   }
   // lines refused again and again in packs (packs/left) are asked for alone (--solo-after)
   let solo = null
@@ -658,7 +673,7 @@ export async function run(argv, env = process.env) {
         voiceName,
         format: { codec: 'mp3', kbps: opts.kbps, sampleRate: 24000, channels: 1 },
         // the service worker names the learners' clip cache after it: a new value only when the clips changed
-        generatedAt: manifestStamp(old, sorted, writtenNow.size > 0, runStamp),
+        generatedAt: manifestStamp(old, sorted, writtenNow.size > 0 || redated, runStamp),
         clips: sorted,
       },
       false,
@@ -712,7 +727,8 @@ export async function run(argv, env = process.env) {
 
   // clips whose raw WAV was kept by an earlier run: re-encoded without any request
   const keptWav = new Set((await readdir(wavDir).catch(() => [])).filter((f) => f.endsWith('.wav')).map((f) => f.slice(0, -4)))
-  const reusable = missing.filter((c) => keptWav.has(c.key))
+  // (--keys asks for a new take: its kept WAV is the old one)
+  const reusable = opts.keys ? [] : missing.filter((c) => keptWav.has(c.key))
 
   // ── summary / dry run
   const estSec = missing.reduce((s, c) => s + estimateSeconds(c.text, c.mode), 0)
@@ -942,15 +958,19 @@ export async function run(argv, env = process.env) {
     missing = missing.filter((c) => !clips[c.key])
     await log(`Mã hóa lại ${n} clip từ WAV đã giữ (không gọi API).`)
   }
+  // a --raw run writes no manifest (a --cut-packs run may be listing clips meanwhile), unless it re-encoded some just now
+  const rebuildManifest = async () => {
+    if (!opts.raw || writtenNow.size) await writeManifest()
+  }
   if (missing.length === 0) {
-    await restoreReplaced()
-    await writeManifest()
+    await rebuildManifest()
     await log('Không còn clip nào cần tạo.')
     return 0
   }
+  // before the key is asked for: a run without one still lists the files it found
+  await rebuildManifest()
   if (!apiKey) throw new FatalError('Thiếu GEMINI_API_KEY trong biến môi trường (không bao giờ ghi key vào file).')
   const baseUrl = resolveBaseUrl(env.GEMINI_BASE_URL, g.baseUrl)
-  await writeManifest()
   const limiter = createLimiter({ rpm: opts.rpm, concurrency: opts.concurrency })
   /**
    * One HTTP call through the limiter, with RetryInfo-aware waits on 429 and backoff on 5xx / network errors.
@@ -1255,7 +1275,7 @@ export async function run(argv, env = process.env) {
         continue
       }
       // a line out of pace casts doubt on its neighbours' boundaries too: the whole pack waits for the next run
-      const problems = bundleLineProblems(pack, parts, decoded.sampleRate)
+      const problems = bundleLineProblems(pack, parts, decoded.sampleRate, { abruptEnd: packEndsAbruptly(decoded.samples, decoded.sampleRate) })
       if (problems.some(Boolean)) {
         stats.invalid++
         const left = await skipOrFallback(pack, done, total, problems.filter(Boolean).join('; '))
@@ -1493,9 +1513,9 @@ export async function run(argv, env = process.env) {
     stopping = true
     void (async () => {
       await restoreReplaced().catch(() => undefined)
-      await writeManifest().catch(() => undefined)
+      if (!opts.raw) await writeManifest().catch(() => undefined)
       await writeJsonAtomic(failedPath, failed).catch(() => undefined)
-      await log('Dừng (Ctrl+C). Manifest đã lưu; chạy lại để tiếp tục.')
+      await log(opts.raw ? 'Dừng (Ctrl+C). Các gói đã lưu vẫn còn; chạy lại để tiếp tục.' : 'Dừng (Ctrl+C). Manifest đã lưu; chạy lại để tiếp tục.')
       process.exit(130)
     })()
   }
@@ -1504,6 +1524,11 @@ export async function run(argv, env = process.env) {
   let code = 0
   let waiting = 0
   try {
+    if (opts.keys) {
+      replaced = await moveReplaced(opts, oldClips, log)
+      for (const [k, r] of replaced) if (r.moved.some((m) => m.from.endsWith('.mp3'))) delete clips[k]
+      await writeManifest()
+    }
     if (opts.bundle >= 2) {
       // --limit caps requests inside bundled() (halves and fallbacks count too), not the packs listed here
       const bad = await bundled(packBundles(missing, opts.bundle, BUNDLE_MAX_CHARS, solo))
@@ -1547,7 +1572,7 @@ export async function run(argv, env = process.env) {
   } finally {
     process.off('SIGINT', onSigint)
     await restoreReplaced()
-    await writeManifest()
+    if (!opts.raw) await writeManifest()
     await writeJsonAtomic(failedPath, failed)
   }
   const nFailed = missing.filter((c) => !clips[c.key] || notRemade.has(c.key)).length
@@ -1585,6 +1610,18 @@ function manifestEntry(clip, f, d) {
 export function keepEngine(entry, oldEntry) {
   const eng = oldEntry && typeof oldEntry === 'object' ? oldEntry.eng : undefined
   return typeof eng === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(eng) ? { ...entry, eng } : entry
+}
+
+/** A listed duration and its file's differ by a few frames at most (measured 2026-12-23 on 35,223 clips: ≤ 75 ms). */
+const SAME_TAKE_MS = 100
+
+/**
+ * The duration to list for a clip file already there: the old entry's while it fits the file, else the file's own. The
+ * app asks for `<key>.mp3?v=<d>` (audioManifest.clipUrl), so another take under the old duration would keep the old URL
+ * and every cached copy of the old take.
+ */
+function clipDuration(oldEntry, fileMs) {
+  return Number.isFinite(oldEntry?.d) && Math.abs(fileMs - oldEntry.d) <= SAME_TAKE_MS ? oldEntry.d : fileMs
 }
 
 /** "key=file" of every clip, sorted: what a learner's clip cache holds. */
@@ -1699,16 +1736,13 @@ export function bundleLineProblems(clips, parts, sampleRate, { abruptEnd = false
 }
 
 /**
- * --keys (not a dry run): moves each chosen clip's .mp3 (and its kept WAV, which would otherwise be re-encoded instead of
- * asked for) to <work>/replaced/<key>.<time>.mp3|.wav: renamed, never deleted (owner: old clips are kept, a voice may
- * be rolled back). Checked first: the key and base URL, so a run that cannot ask for anything moves nothing.
+ * --keys (not a dry run): moves each chosen clip's .mp3 (and its kept WAV, which a later run would otherwise re-encode
+ * instead of asking) to <work>/replaced/<key>.<time>.mp3|.wav: renamed, never deleted (owner: old clips are kept, a voice
+ * may be rolled back). run() has checked the key and base URL first: a run that cannot ask for anything moves nothing.
  * Returns key → { moved: [{ from, to }], entry: the old manifest entry }.
  */
-async function moveReplaced(opts, apiKey, oldClips, log, env, officialBaseUrl) {
+async function moveReplaced(opts, oldClips, log) {
   const out = new Map()
-  if (!opts.keys || opts.dryRun) return out
-  if (!apiKey) throw new Error('--keys: thiếu GEMINI_API_KEY, không dời file nào.')
-  resolveBaseUrl(env.GEMINI_BASE_URL, officialBaseUrl)
   const dir = join(opts.work, 'replaced')
   await mkdir(dir, { recursive: true })
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
@@ -1774,11 +1808,16 @@ export function describeShape(op) {
     .join(', ')
 }
 
-/** Removes "*.tmp" files (left by a write cut short) directly in `dir`; returns how many. */
-export async function removeTempFiles(dir) {
+/**
+ * Removes "*.tmp" files (left by a write cut short) directly in `dir`; returns how many. A recent one stays: another
+ * run may be about to rename it (the next run removes it if it was left).
+ */
+export async function removeTempFiles(dir, now = Date.now()) {
   let n = 0
   for (const f of await readdir(dir).catch(() => [])) {
     if (!f.endsWith('.tmp')) continue
+    const s = await stat(join(dir, f)).catch(() => null)
+    if (!s || now - s.mtimeMs < TEMP_MIN_AGE_MS) continue
     await unlink(join(dir, f)).then(
       () => n++,
       () => undefined,

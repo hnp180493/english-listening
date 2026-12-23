@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SENTENCES } from '../data/sentences';
-import { bestEver, daysLeftInWeek, emptyWeekly, mergeWeeklyStores, parseWeekly, tierOf, weekBest, weeklyScore, weeklySentences, weekOf, WEEKLY_SIZE, withRun } from './weekly';
+import { bestEver, daysLeftInWeek, emptyWeekly, mergeWeeklyStores, parseWeekly, tierOf, weekBest, weeklyScore, weeklySentences, weekOf, WEEKLY_SIZE, WEEKS_KEEP, withRun } from './weekly';
 
 const at = (y: number, m: number, d: number, h = 10) => new Date(y, m - 1, d, h).getTime();
 
@@ -43,6 +43,15 @@ describe('the weekly challenge', () => {
     expect(tierOf(75)).toBe('silver');
     expect(tierOf(10)).toBe('bronze');
     expect(tierOf(bestEver(emptyWeekly()))).toBeNull();
+  });
+
+  it('the best week ever outlives the newest 26, so the statue never steps down', () => {
+    let s = withRun(emptyWeekly(), weekOf(at(2026, 1, 5)), 95, 1);
+    for (let i = 1; i <= 40; i++) s = withRun(s, weekOf(at(2026, 1, 5 + 7 * i)), 72, 1 + i);
+    expect(tierOf(bestEver(s))).toBe('gold');
+    expect(Object.keys(s.weeks)).toHaveLength(WEEKS_KEEP + 1);
+    expect(parseWeekly(JSON.parse(JSON.stringify(s)))).toEqual(s);
+    expect(mergeWeeklyStores(s, emptyWeekly())).toEqual(s);
   });
 
   it('reads what it wrote, drops junk, and merges both ways alike', () => {

@@ -122,8 +122,8 @@ public/         icons, manifest, sw.js (service worker, never caches cross-origi
 - **Respelling convention:** hyphen + CAPS for stress (`KER-nəl`, `in-KREES`), matching the decoder tables in `src/core/decoder/tables.ts`. No monospace respellings.
 - **Data:**
   - every new synced storage key needs a merger in `syncMerge.ts` with tests (idempotent, commutative; `syncMerge.props.test.ts` checks the laws);
-  - a value replaced as a whole carries its own change time (`settings.changedAt`, custom sentence `updatedAt`, media `prefs.changedAt`): the merge never decides by "which machine wrote anything last";
-  - deleting a synced record leaves a tombstone (`recordTombstone`, `core/syncMarkers.ts`; listening log has its own); "Xóa dữ liệu" (`clearAllData`), restore (`restoreBackup`) and "Xóa lịch sử" (`recordKeyReset`) leave a reset marker so other machines drop their older data instead of merging it back;
+  - a value replaced as a whole carries its own change time (`settings.changedAt`, custom sentence `updatedAt` and `textAt` (its words), media `prefs.changedAt`, an item's `titleAt` / `resetAt`, drill-cards `newPerDayAt`): the merge never decides by "which machine wrote anything last";
+  - deleting a synced record leaves a tombstone (`recordTombstone`, `core/syncMarkers.ts`; listening log has its own); "Xóa dữ liệu" (`clearAllData`), restore (`restoreBackup`), "Xóa lịch sử" and the reset of the phrase cards (`recordKeyReset`) leave a reset marker so other machines drop their older data instead of merging it back;
   - device-only state goes in `DEVICE_LOCAL_KEYS` (e.g. `voice-ai`: the paid AI voice is chosen per browser, never synced or imported);
   - AI config/usage uses its own prefix `nghe-noi-am-device:`, so it is never synced or backed up. The account session, the account-sync base and the pending sign-in use it too (`nghe-noi-am-device:cloud-*`).
   - Account sync (`src/core/cloud/`, docs/supabase-sync.md) carries exactly what a backup carries (`exportBackup`) and merges through `mergeData`; a new synced key works once it has its merger. Its short key must match `^[a-z0-9][a-z0-9-]{0,63}$` (the table's CHECK).

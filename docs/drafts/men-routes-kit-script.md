@@ -282,7 +282,7 @@ N | Đèn đỏ tắt. Marcus giữ đúng lời, anh không nói một câu nà
 - c {pts=0} | Kit, you didn't say my name. | Kit, anh không nói tên em. | Kit, you didn't say my name.
 > T | That was the point. It's not for the bay. It's for you. | Đó chính là ý. Không phải cho cả vịnh. Là cho em. | That was the point. It's not for the bay. It's for you.
 
-== again kit-again-1 {if=kit-date-9-b} | Một con số sai | A wrong number | Đêm sau, hai giờ sáng. Kit gõ cửa phòng thu của chính mình, như khách. Anh cầm hai ly trà và một tờ bản tin mới. | The next night at two. Kit knocks on his own studio door like a visitor. He carries two cups of tea and a fresh typed sheet.
+== again kit-again-1 {if=kit-date-9-b unless=kit-date-10} | Một con số sai | A wrong number | Đêm sau, hai giờ sáng. Kit gõ cửa phòng thu của chính mình, như khách. Anh cầm hai ly trà và một tờ bản tin mới. | The next night at two. Kit knocks on his own studio door like a visitor. He carries two cups of tea and a fresh typed sheet.
 N | Tách trà của Kit bốc khói giữa hai người. Anh chưa uống ngụm nào. | Kit's tea steams between the two of you. He has not taken a sip.
 T | You read fifty. The station phoned. Six people asked where all the buses were. | Em đọc năm mươi. Nhà ga gọi lên. Sáu người hỏi xe buýt đâu hết cả rồi. | You read fifty. The station phoned. Six people wanted to know where the buses had gone.
 Y | I'm so sorry, Kit. I thought it was fifty. | Em xin lỗi, Kit. Em tưởng là năm mươi. | I'm so sorry, Kit. I thought it was fifty.

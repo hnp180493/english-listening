@@ -1,5 +1,7 @@
 // Pure helpers for the drill: fuzzy answer checking and highlighting the chunk in its example.
 
+import { isEndingSwap, isInflectionPair } from '../../core/dictation/normalize';
+
 const CONTRACTIONS: [RegExp, string][] = [
   [/\bwon't\b/g, 'will not'],
   [/\bcan't\b/g, 'can not'],
@@ -140,12 +142,15 @@ function levenshtein(a: string, b: string): number {
   return prev[b.length];
 }
 
-/** One typo inside a real word: same first letter, both words 4+ letters, not a negation flip (can/cant). */
+/** "suppose" for "supposed", "needs" for "need": a word heard wrong, never a slip (core/dictation has the same rule). */
+const isOtherEnding = (a: string, b: string) => isInflectionPair(a, b) || isEndingSwap(a, b);
+
+/** One typo inside a real word: same first letter, both words 4+ letters, not a negation flip (can/cant), not an ending. */
 function isWordTypo(a: string, b: string): boolean {
   if (a === b) return true;
   if (a.length < 4 || b.length < 4 || a[0] !== b[0]) return false;
   if (a.endsWith('nt') !== b.endsWith('nt')) return false;
-  return levenshtein(a, b) <= 1;
+  return !isOtherEnding(a, b) && levenshtein(a, b) <= 1;
 }
 
 /** Same words in the same order, at most one of them with a small typo. */
@@ -160,6 +165,19 @@ function wordsMatchWithTypo(a: string, b: string): boolean {
     typos += 1;
   }
   return typos <= 1;
+}
+
+/**
+ * The phrase's own words, each as written or as it sounds (`said`), at least one of them with another ending:
+ * "las nights" for "last night". Only a word that sounds as it is written counts: "ai hat to" for "I had to" and
+ * "pud di don" for "put it on" are typed by ear, not another ending of "had" and "put". With the written phrase as
+ * `said`, every word counts: "needs to" for "need to".
+ */
+function hasOtherEnding(guess: string, written: string, said: string): boolean {
+  const [g, w, s] = [guess, written, said].map((v) => v.split(' '));
+  if (g.length !== w.length || s.length !== w.length) return false;
+  const right = (x: string, i: number) => x === w[i] || x === s[i];
+  return !g.every(right) && g.every((x, i) => right(x, i) || (w[i] === s[i] && isOtherEnding(x, w[i])));
 }
 
 const lettersOnly = (v: string) => v.replace(/[^a-z0-9]/g, '');
@@ -184,6 +202,14 @@ export function isGuessCorrect(guess: string, target: { written: string; spoken:
 
   // One typo in a real word of the written / expanded form.
   for (const a of g) for (const b of targets) if (wordsMatchWithTypo(a, b)) return true;
+
+  // One word of the phrase with another ending ("kinda likes"): the respelling below must not let it in.
+  // The respelling is held against the phrase with its contractions kept: "how's it" is "how-zit", not "how is it".
+  const asWritten = normalize(target.written).replace(/'/g, '');
+  for (const a of g) {
+    for (const b of variants(target.written)) if (hasOtherEnding(a, b, b)) return false;
+    for (const s of variants(target.spoken)) if (hasOtherEnding(a, asWritten, s)) return false;
+  }
 
   // One typo against the respelling (not real words, so compare letters only).
   const spokenC = new Set([...variants(target.spoken)].map(lettersOnly).filter(Boolean));

@@ -5,6 +5,7 @@ import {
   mergeData,
   mergeDictation,
   mergeDrill,
+  mergeHistory,
   mergeLessons,
   mergeListeningLog,
   mergeMedia,
@@ -145,6 +146,16 @@ describe('per-item progress', () => {
   });
 });
 
+describe('drill-cards: new cards a day', () => {
+  it('the number chosen last wins, whichever machine graded a card since; without stamps the newer side, as before', () => {
+    const s = (newPerDay: number, newPerDayAt?: number) => ({ version: 1, newPerDay, ...(newPerDayAt ? { newPerDayAt } : {}), cards: {} });
+    expect(mergeDrill(s(10), s(20, 100))).toMatchObject({ newPerDay: 20, newPerDayAt: 100 });
+    expect(mergeDrill(s(20, 100), s(10))).toMatchObject({ newPerDay: 20, newPerDayAt: 100 });
+    expect(mergeDrill(s(10), s(20))).toMatchObject({ newPerDay: 10 });
+    expect(mergeDrill(s(10), s(20))).not.toHaveProperty('newPerDayAt');
+  });
+});
+
 describe('lists keyed by id', () => {
   it('custom sentences: union by id, newer version wins, ordered by createdAt', () => {
     const n = [
@@ -178,6 +189,26 @@ describe('lists keyed by id', () => {
     expect(heardOf(item(5), item(9))).toBeUndefined();
   });
 
+  it('media library: a rename and "Làm lại" hold against a machine that only opened the video later', () => {
+    const item = (o: object, p: object = {}) => ({ items: [{ id: 'v', title: 'old', createdAt: 1, openedAt: 1000, ...o, progress: { unitIndex: 4, done: [0], scores: { 0: 1 }, heard: [0], ...p } }] });
+    const renamedAndReset = item({ title: 'new', titleAt: 1005, resetAt: 1006 }, { unitIndex: 0, done: [], scores: {} });
+    for (const [n, o] of [
+      [renamedAndReset, item({ openedAt: 1002 })],
+      [item({ openedAt: 1002 }), renamedAndReset],
+    ]) {
+      expect((mergeMedia(n, o) as { items: unknown[] }).items[0]).toMatchObject({ title: 'new', openedAt: 1002, resetAt: 1006, progress: { unitIndex: 0, done: [], scores: {}, heard: [0] } });
+    }
+    // practice after the reset counts
+    const after = item({ resetAt: 1006, openedAt: 1010 }, { unitIndex: 2, done: [1], scores: { 1: 1 } });
+    expect((mergeMedia(renamedAndReset, after) as { items: unknown[] }).items[0]).toMatchObject({ title: 'new', progress: { unitIndex: 2, done: [1], scores: { 1: 1 } } });
+  });
+
+  it('decoder history: two short lists are both kept, up to the 10 the page keeps', () => {
+    expect(mergeHistory(['x'], ['y', 'x'])).toEqual(['x', 'y']);
+    const many = (p: string) => Array.from({ length: 8 }, (_, i) => p + i);
+    expect(mergeHistory(many('a'), many('b'))).toEqual([...many('a'), 'b0', 'b1']);
+  });
+
   it('onboarding stays finished', () => {
     expect(mergeOnboarding({ done: false }, { done: true, at: 1 })).toEqual({ done: true, at: 1 });
     expect(mergeOnboarding({ done: true, at: 2 }, null)).toEqual({ done: true, at: 2 });
@@ -205,6 +236,21 @@ describe('mergeData', () => {
     expect(JSON.parse(m[K('stats')]).attempts).toHaveLength(1);
     expect(m[K('mystery')]).toBe('"remote"');
     expect(JSON.parse(mergeData(local, remote, false)[K('settings')])).toEqual({ rate: 0.8 });
+  });
+
+  it('the score of a custom sentence is not kept for new words, whichever machine still has it', () => {
+    const cs = (o: object) => JSON.stringify([{ id: 'u-1', text: 'Old words', vi: '', level: 1, createdAt: 1, ...o }]);
+    const p = (o: object) => JSON.stringify({ s1: { best: 1, attempts: 1, lastAt: 9 }, ...o });
+    const old = { 'u-1': { best: 1, attempts: 3, lastAt: 40 } };
+    const edited = cs({ text: 'New words', updatedAt: 50, textAt: 50 });
+    const other = { [K('custom-sentences')]: cs({}), [K('dictation-progress')]: p(old) };
+    const scores = (local: Record<string, string>) => [true, false].map((newer) => JSON.parse(mergeData(local, other, newer)[K('dictation-progress')]) as object);
+    for (const m of scores({ [K('custom-sentences')]: edited, [K('dictation-progress')]: p({}) })) expect(m).not.toHaveProperty('u-1');
+    // the new words were dictated since: only that score stays
+    const fresh = { 'u-1': { best: 0.5, attempts: 1, lastAt: 60 } };
+    for (const m of scores({ [K('custom-sentences')]: edited, [K('dictation-progress')]: p(fresh) })) expect(m).toMatchObject(fresh);
+    // only the meaning changed: the score stays
+    for (const m of scores({ [K('custom-sentences')]: cs({ vi: 'mới', updatedAt: 50 }), [K('dictation-progress')]: p({}) })) expect(m).toMatchObject(old);
   });
 
   it('keeps the newer raw value when both sides are corrupt and ignores foreign keys', () => {

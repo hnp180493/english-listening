@@ -348,7 +348,12 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
         ) : models.status === 'loading' ? (
           'Đang tải danh sách model…'
         ) : models.status === 'error' ? (
-          <>Không tải được danh sách model: {models.error}</>
+          <>
+            Không tải được danh sách model: {models.error}{' '}
+            <button type="button" className="set-linkbtn" onClick={() => void loadModels()} disabled={(d.requiresKey && !effectiveKey) || urlBad || urlMissing}>
+              Thử lại
+            </button>
+          </>
         ) : models.status === 'ok' ? (
           tl`${models.list.filter((m) => m.kind === 'text').length} model từ ${d.label}.`
         ) : (

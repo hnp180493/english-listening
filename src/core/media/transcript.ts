@@ -122,6 +122,24 @@ export function cleanCueText(text: string): string {
   return s;
 }
 
+/**
+ * One caption's lines without the sound descriptions and lyrics broken over two of them ("[dramatic music⏎playing]"),
+ * which cleaning line by line cannot see. Pairs on one line go first, so that their halves are not taken for a broken
+ * one; a ♪ at the start of a line of words opens that line ("♪ la la⏎♪ la la") and closes nothing.
+ */
+function dropBrokenPairs(lines: string[]): string[] {
+  if (lines.length < 2) return lines;
+  return lines
+    .join('\n')
+    .replace(/♪[^♪\n]*♪/g, ' ')
+    .replace(/\[[^\]\n]*\]/g, ' ')
+    .replace(/\([^)\n]*\)/g, ' ')
+    .replace(/♪[^♪]*(?:[^\s♪][^\S\n]*♪|♪(?=\s*(?:\n|$)))/g, ' ')
+    .replace(/\[[^[\]]*\]/g, ' ')
+    .replace(/\([^()]*\)/g, ' ')
+    .split('\n');
+}
+
 // ------------------------------------------------------------------ helpers
 
 function normalizeNewlines(text: string): string {
@@ -214,7 +232,8 @@ export function parseCueFile(text: string): Cue[] {
     // the same words said again later ("No." … "No.") are real speech
     if (r.start > prevEnd + ROLLING_GAP) prevLines = [];
     prevEnd = r.end;
-    const cleaned = r.lines.map((l) => cleanCueText(l)).filter(Boolean);
+    const body = dropBrokenPairs(r.lines);
+    const cleaned = body.map((l) => cleanCueText(l)).filter(Boolean);
     const fresh = cleaned.filter((l) => !prevLines.includes(l));
     if (cleaned.length) prevLines = cleaned;
     if (fresh.length === 0) {
@@ -224,7 +243,7 @@ export function parseCueFile(text: string): Cue[] {
       continue;
     }
     // whole-cue cleaning (handles tags split across lines); fall back to the fresh lines
-    const text = fresh.length === cleaned.length ? cleanCueText(r.lines.join('\n')) || fresh.join(' ') : fresh.join(' ');
+    const text = fresh.length === cleaned.length ? cleanCueText(body.join('\n')) || fresh.join(' ') : fresh.join(' ');
     cues.push({ start: r.start, end: r.end, text }); // zero-length cues get a minimum duration in finalize()
   }
   return finalize(cues);
@@ -245,16 +264,34 @@ function looksLikeChapterTitle(line: string): boolean {
   return /^[\p{Lu}\d]/u.test(t);
 }
 
+/**
+ * Do the time stamps of this copy have lines of their own? Then a line "5:30 is when I get up." right under a stamp is
+ * its caption. In a copy with stamp and text on one line, some such line does not follow an empty stamp.
+ */
+function stampsStandAlone(lines: string[]): boolean {
+  let empty = false; // the line before is a stamp without text
+  for (const line of lines) {
+    if (!line.trim() || DURATION_LINE_RE.test(line)) continue;
+    const m = YT_STAMP_RE.exec(line);
+    const stamp = !!m && parseClock(m[1]) != null;
+    if (stamp && m[2]?.trim() && !empty) return false;
+    empty = stamp && !m[2]?.trim();
+  }
+  return true;
+}
+
 /** Parse text copied from YouTube's "Show transcript" panel. */
 export function parseYouTubeCopy(text: string): Cue[] {
   const lines = normalizeNewlines(text).split('\n');
   const entries: { start: number; lines: string[] }[] = [];
   let cur: { start: number; lines: string[] } | null = null;
+  const standAlone = stampsStandAlone(lines);
   for (const line of lines) {
     if (!line.trim()) continue;
     const m = YT_STAMP_RE.exec(line);
     const t = m ? parseClock(m[1]) : null;
-    if (m && t != null) {
+    const caption = standAlone && cur?.lines.length === 0 && !!m?.[2]?.trim(); // it begins with a clock time
+    if (m && t != null && !caption) {
       cur = { start: t, lines: [] };
       entries.push(cur);
       if (m[2] && m[2].trim()) cur.lines.push(m[2]);

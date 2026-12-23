@@ -8,9 +8,10 @@ import { ADMIN } from './core/admin';
 import { reloadReview } from './core/review/api';
 import { getSettings, reloadSettings } from './core/settings';
 import { reloadStats } from './core/stats';
+import { forgetGameClock } from './core/town/gameClock';
 import { applyGameResetHere } from './core/town/gameReset';
 // the relationship and mood rules count game days: the story's clock, installed before anything reads them
-import './core/town/storyLedger';
+import { reloadStoryDays } from './core/town/storyLedger';
 import { freshGameTownUi } from './features/town/townUi';
 import { applyTheme } from './core/theme';
 import { i18nMisses } from './i18n';
@@ -53,9 +54,12 @@ async function boot() {
       // the sandbox starts empty
     }
   // "Chơi lại thị trấn từ đầu" made on another machine: this browser's own game bits (clock, spot, heat, phone, the
-  // Play menu's memory) start over too, once (core/town/gameReset.ts).
-  safely('game-reset', () => applyGameResetHere(window.localStorage, freshGameTownUi));
-  // Settings/stats were read at import time; pick up whatever the sync wrote.
+  // Play menu's memory) start over too, once (core/town/gameReset.ts). The story's days read the clock at import.
+  safely('game-reset', () => {
+    if (applyGameResetHere(window.localStorage, freshGameTownUi)) forgetGameClock();
+  });
+  // Settings/stats/story days were read at import time; pick up whatever the sync wrote.
+  safely('story-days', reloadStoryDays);
   safely('settings', reloadSettings);
   safely('stats', reloadStats);
   safely('review', reloadReview);

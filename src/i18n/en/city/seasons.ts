@@ -1002,7 +1002,7 @@ const seasons: Record<string, string> = {
   'Viết thư xin nghỉ gửi ông Whitlock': 'Writing a resignation letter to Mr Whitlock',
   'Tìm cách mời Sarah nhận việc mới': 'Finding a way to ask Sarah to take a new job',
   'Chọn quà sinh nhật cho Hana': 'Choosing a birthday present for Hana',
-  'Bốn năm trước Sarah nhận lời mời thế nào?': 'How was Sarah offered the post four years ago?',
+  'Bốn năm trước Sarah được mời bằng cách nào?': 'How was Sarah offered the post four years ago?',
   'Qua một cuộc gọi lúc bốn giờ mười': 'By a phone call at 4:10',
   'Ngay trong cuộc họp thứ Hai': 'Right in the Monday meeting',
   'Qua một lá thư đánh máy không ai ký': 'By a typed letter that nobody signed',
@@ -1550,6 +1550,9 @@ const seasons: Record<string, string> = {
   'Anh sợ bị cảnh sát hỏi tội': 'He is afraid the police will question him',
   'Anh mệt sau một đêm lái xe': 'He is worn out after a night of driving',
   'Gus gợi ý chỗ cho giấc mơ của anh': 'Gus suggests a home for his dream',
+  'Anh Tom': 'Tom',
+  'Anh Hal': 'Hal',
+  'Anh Rico': 'Rico',
 };
 
 export default seasons;

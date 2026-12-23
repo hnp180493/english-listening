@@ -77,7 +77,7 @@ import { eventToday } from './cityEvents';
 import QuestTracker from '../QuestTracker';
 import RideButton from '../RideButton';
 import { cityQuests, followed, HOSPITAL_QUEST_ID, hospitalQuest, taxiQuest, type Quest } from '../quests';
-import { arriveTaxi, dropTaxi, useTaxiRide } from '../../../core/town/taxiStore';
+import { arriveTaxi, closeTaxi, dropTaxi, useTaxiRide } from '../../../core/town/taxiStore';
 import { TAXI_ARRIVE } from '../../../core/town/taxi';
 import { taxiPlaceName } from './taxiPlace';
 import { DISPATCH_SHIFTS_A_DAY } from '../../../core/town/dispatch';
@@ -216,6 +216,8 @@ export default function CityPage() {
   const [failed, setFailed] = useState(false);
   const flat = failed || stageMode !== 'stage';
   const [ready, setReady] = useState(false);
+  /** How many times the stage was made: again after a lost graphics context came back, `ready` true all along. */
+  const [made, setMade] = useState(0);
   // the street spot remembered on this browser (townSpot.ts): a reload in Westbay comes back to it; ?with= (a friend on
   // the bus) arrives at the terminal
   const [startSpot, setStartSpot] = useState(() => spotToRestore(parseHash(window.location.hash).params, 'city'));
@@ -344,6 +346,22 @@ export default function CityPage() {
     stage.current?.focus();
   }, [today.weekday, scenes]);
 
+  // a job under way (set where useCityJob runs, below): a ref, as a walk that ARRIVES reads it, and a job may have
+  // started or ended on the way. `sentTo`: the last place it sent the learner to; `elsewhere`: it now sends them to a
+  // spot of its own (a tile, no place); `asks`: it has them ask who is near
+  const jobOn = useRef<{ sentTo: string | null; elsewhere: boolean; asks: boolean } | null>(null);
+  /**
+   * Asked before a person's scene, an outing or a get-together opens: over a job the two would cut each other's lines
+   * short (true = refused). The strip's words for a click on somebody (../jobs/useCityJob.tsx talk), but none to whoever
+   * went to `id` because the job sent them there.
+   */
+  const jobHolds = useCallback((id?: string): boolean => {
+    const on = jobOn.current;
+    if (!on) return false;
+    if (!id || on.elsewhere || (on.sentTo !== id && !on.asks)) setToast(tr('Đang dở phi vụ: làm cho xong đã, hoặc bấm "Bỏ phi vụ".'));
+    return true;
+  }, []);
+
   const startScene = useCallback(
     (id: string) => {
       if (sheet) return;
@@ -362,6 +380,8 @@ export default function CityPage() {
         if (!staged) setArrived(key);
         return;
       }
+      // (after the hospital: a visit owed waits for no job)
+      if (jobHolds(id)) return;
       // a place shut by the game's clock (data/city/hours.ts): nobody is about; say when it opens
       const opens = ADMIN ? null : opensAt(id, skyNow().hour);
       if (opens !== null) {
@@ -390,8 +410,21 @@ export default function CityPage() {
       const staged = stage.current?.talkAt(id as PlaceId, cityPerson(id) ? { kind: 'outside', at: id as PlaceId } : { kind: 'here' }, {}, inPlace);
       if (!staged) setArrived(key);
     },
-    [sheet, here, scenes],
+    [sheet, here, scenes, jobHolds],
   );
+  // "Tới nghe" (Hôm nay), the arrow of Người quen: the sheet closes first (startScene does nothing under one), then the
+  // walk and the scene; no walk to be had (the no-3D list) = the scene at once
+  const [goingTo, setGoingTo] = useState<string | null>(null);
+  const goHear = (id: string) => {
+    closeSheet();
+    setGoingTo(id);
+  };
+  useEffect(() => {
+    if (!goingTo || sheet) return;
+    setGoingTo(null);
+    const open = () => startScene(goingTo);
+    if (!stage.current?.walkTo(goingTo as PlaceId, open)) open();
+  }, [goingTo, sheet, startScene]);
 
   // talking freely, face to face (docs/chat.md §16): in front of their own place, as a scene is
   const talkPanel = useRef<TalkPanelHandle>(null);
@@ -427,7 +460,7 @@ export default function CityPage() {
   }, [progress, today.day]);
   const startOuting = useCallback(
     (host: string, scene: CityScene) => {
-      if (sheet || !partner) return;
+      if (sheet || !partner || jobHolds()) return;
       const key = ++keys.current;
       setWelcome(false);
       setSheet({ kind: 'scene', key, at: host, scene, again: false, outing: true });
@@ -438,7 +471,7 @@ export default function CityPage() {
       const staged = stage.current?.talkAt(host as PlaceId, { kind: 'outside', at: host as PlaceId }, {}, inPlace);
       if (!staged) setArrived(key);
     },
-    [sheet, partner],
+    [sheet, partner, jobHolds],
   );
 
   const loveGroup = useRef(false);
@@ -538,6 +571,7 @@ export default function CityPage() {
   const eventsToday = useMemo(() => cityEventsOn(CITY_EVENTS, today.weekday, new Date(now).getMonth() + 1).map((event) => ({ event, done: eventToday(event, today.day, heardToday).done })), [today.weekday, today.day, now, heardToday]);
   const openEvent = useCallback(
     (event: CityEvent) => {
+      if (jobHolds()) return;
       const key = ++keys.current;
       setWelcome(false);
       setSheet({ kind: 'event', key, event });
@@ -549,7 +583,7 @@ export default function CityPage() {
       };
       if (!stage.current?.talkAt(host, { kind: 'outside', at: host }, {}, inPlace)) setArrived(key);
     },
-    [today.day],
+    [today.day, jobHolds],
   );
   // a shift at somebody's place, once they have been met
   const shiftAt = useCallback((id: string) => (ADMIN || Object.hasOwn(city.heard, `ct-${id}-1`) ? (CITY_SHIFTS.find((s) => s.at === id) ?? null) : null), [city]);
@@ -661,7 +695,6 @@ export default function CityPage() {
   useEffect(() => {
     if (streetStop && radioOnTheMove) closeSheet();
   }, [streetStop, radioOnTheMove, closeSheet]);
-  useStreetsLayer(stage, ready, flat, (!!sheet && !radioOnTheMove) || !!map || !!streetStop);
   const job = useCityJob({
     jobs: CITY_JOBS,
     stage,
@@ -669,9 +702,17 @@ export default function CityPage() {
     free: ready && !sheet && !map && !welcome,
     nearId: near?.kind === 'resident' ? near.placeId : null,
     sound: ui.sound,
+    // (the job's people speak: the vehicle's radio goes off, as at a police stop)
+    radio: radioOnTheMove ? closeSheet : null,
     playerGender: life.profile?.gender === 'female' ? 'female' : 'male',
     onReward,
   });
+  const jobTo = job.active ? job.quests[0]?.target : null;
+  // (the place is kept over a step that names none: the pier talk of job-water is heard at Gus's, after the jetty)
+  jobOn.current = job.active ? { sentTo: jobTo?.kind === 'place' ? jobTo.id : (jobOn.current?.sentTo ?? null), elsewhere: jobTo?.kind === 'tile', asks: !!job.prompt } : null;
+  // (a job's own panel holds the learner too; while a job drives them, only the offences and the police wait: a crash on
+  // the way still brings the ambulance)
+  useStreetsLayer(stage, ready, flat, (!!sheet && !radioOnTheMove) || !!map || !!streetStop || (job.sheet && !job.carried), made, job.carried);
   // Rico's taxi (core/town/taxi.ts): a passenger in the car is THE quest until set down; the job is there for whoever met him
   const taxiRide = useTaxiRide();
   const ridingTo = taxiRide?.state === 'riding' ? taxiRide.fare.to : null;
@@ -783,6 +824,10 @@ export default function CityPage() {
     return () => window.clearInterval(id);
   }, [ridingTo, doorDistance]);
   useEffect(() => () => dropTaxi(), []);
+  const closeTaxiSheet = () => {
+    closeSheet();
+    closeTaxi();
+  };
   // opening hours (data/city/hours.ts): a shut place's person goes inside and a CLOSED board stands at its door; not
   // while a job or a scene decides where people are
   // admin (the sandbox): healed at once, the street beat closed and the ambulance sent back to its bay (it followed the
@@ -848,7 +893,7 @@ export default function CityPage() {
   useEffect(() => {
     if (!ready || flat) return;
     return stage.current?.addExtra((ctx) => makeHoursLayer(ctx, () => busyRef.current)) ?? undefined;
-  }, [ready, flat]);
+  }, [ready, flat, made]);
 
   // ── the one button ──
   const nearId = near?.kind === 'resident' ? near.placeId : null;
@@ -914,7 +959,7 @@ export default function CityPage() {
   // screen stays on the whole time Westbay is open (walking, quiet — same as other games)
   useWakeLock(ready || flat);
   const stageBox = useCallback(() => stage.current?.box() ?? null, []);
-  const full = useFullStage(stageBox);
+  const full = useFullStage(stageBox, guestKey);
   // a phone: a sheet makes the stage as tall as the screen between the bars (town.css) and brings it up under the top
   // bar, so its last row is never behind the tab bar or the browser's toolbar
   const sheetShownKey = radioOnTheMove ? null : (shownSheet?.key ?? null);
@@ -1009,6 +1054,7 @@ export default function CityPage() {
         onActivity={openThing}
         onReady={() => {
           setReady(true);
+          setMade((n) => n + 1);
           setStartSpot(null);
         }}
         startSpot={startSpot}
@@ -1103,8 +1149,8 @@ export default function CityPage() {
         )}
 
         {!flat && ready && !sheet && !welcome && !map && <QuestTracker quests={questList} current={quest} stage={stage} onPick={goQuest} deadline={job.active ? job.deadline : riding ? (taxiRide?.until ?? null) : rush && rush.id === quest?.id ? rush.until : null} />}
-        {!flat && ready && !sheet && !welcome && !map && <RideButton stage={stage} city hurt={!!owedVisit} onHeal={ADMIN ? adminHeal : undefined} />}
-        {!flat && ready && !sheet && !welcome && !map && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
+        {!flat && ready && !sheet && !welcome && !map && !job.carried && <RideButton stage={stage} city hurt={!!owedVisit} onHeal={ADMIN ? adminHeal : undefined} />}
+        {!flat && ready && !sheet && !welcome && !map && !job.voice && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
         <div className="town-hud">
           <div className="town-level is-new" role="img" aria-label={tl`Westbay, ${weekday}`}>
             <Portrait placeId="player" size={44} shape="card" frame="face" />
@@ -1290,7 +1336,7 @@ export default function CityPage() {
         {/* a new heart (one of the eight of Westbay, docs/marriage-plan.md §7), an achievement…: shown here too */}
         <Celebrations paused={!ready || !!sheet || welcome} onShow={onCelebrate} />
         {!flat && job.node}
-        {!flat && ready && !map && !welcome && !streetStop && <Scanner muted={!!sheet || job.sheet} />}
+        {!flat && ready && !map && !welcome && !streetStop && <Scanner muted={!!sheet || job.sheet || job.voice} />}
         {streetStop && !sheet && <StopPanel key={streetStop.id} stop={streetStop} />}
         {!flat && ready && !sheet && !streetStop && <LaneShout playerGender={life.profile?.gender === 'female' ? 'female' : 'male'} />}
         {!flat && ready && !sheet && !streetStop && !map && !welcome && <FightPanel />}
@@ -1361,9 +1407,9 @@ export default function CityPage() {
           </CitySheet>
         )}
         {shownSheet?.kind === 'taxi' && (
-          <CitySheet title="Chạy taxi cho Rico" onClose={closeSheet}>
+          <CitySheet title="Chạy taxi cho Rico" onClose={closeTaxiSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-              <TaxiPanel key={shownSheet.key} sound={ui.sound} distanceTo={doorDistance} onReward={onReward} onClose={closeSheet} />
+              <TaxiPanel key={shownSheet.key} sound={ui.sound} distanceTo={doorDistance} onReward={onReward} onClose={closeTaxiSheet} />
             </Suspense>
           </CitySheet>
         )}
@@ -1412,7 +1458,7 @@ export default function CityPage() {
         {shownSheet?.kind === 'registry' && (
           <CitySheet title="Phòng hộ tịch" onClose={closeSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-              <RegistryPanel key={shownSheet.key} sound={ui.sound} onReward={onReward} onClose={closeSheet} />
+              <RegistryPanel key={shownSheet.key} onReward={onReward} onClose={closeSheet} />
             </Suspense>
           </CitySheet>
         )}
@@ -1441,10 +1487,7 @@ export default function CityPage() {
                   closeSheet();
                   openEvent(ev);
                 }}
-                onChapter={(ch) => {
-                  closeSheet();
-                  stage.current?.walkTo(ch.at as PlaceId, () => startScene(ch.at));
-                }}
+                onChapter={(ch) => goHear(ch.at)}
                 onTown={(ch) => navigate('town', { from: 'city', listen: `season:${ch.id}` })}
               />
             </Suspense>
@@ -1458,10 +1501,7 @@ export default function CityPage() {
                 city={city}
                 guests={guests}
                 now={now}
-                onGo={(id) => {
-                  closeSheet();
-                  stage.current?.walkTo(id as PlaceId, () => startScene(id));
-                }}
+                onGo={goHear}
               />
             </Suspense>
           </CitySheet>

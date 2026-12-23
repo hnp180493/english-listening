@@ -13,6 +13,7 @@ import {
   sentenceSize,
   shareUrl,
 } from './pageModel';
+import { partsOf } from '../../components/bigSentenceParts';
 import { decode } from '../../core/decoder';
 import { parseHash } from '../../core/nav';
 import { SENTENCES } from '../../data/sentences';
@@ -151,6 +152,33 @@ describe('a text of several sentences', () => {
     expect(r.segments.flatMap((s) => s.annotationIds).every((id) => r.annotations.some((a) => a.id === id))).toBe(true);
     expect(r.speakText).toMatch(/want\. I wan/);
     expect(decodeLines('Did you get it?\n', decode)).toEqual(decode('Did you get it?\n'));
+  });
+
+  it('a free "&" or "%" at the edge of a part stays in it, printed and said', () => {
+    expect(cut('Sales rose 50 %\nProfit fell 10 %')).toEqual(['Sales rose 50 %', 'Profit fell 10 %']);
+    expect(cut('You & me\n& the moon')).toEqual(['You & me', '& the moon']);
+    expect(cut('I came. & Tom left.')).toEqual(['I came.', '& Tom left.']);
+    expect(cut('& Tom came.\r\nIt rose 50 %.')).toEqual(['& Tom came.', 'It rose 50 %.']);
+    // a sign stays on the line it was pasted on; one that is not read is in no part, as before
+    expect(cut('you &\nme')).toEqual(['you &', 'me']);
+    expect(cut('- Tom left —\n- & I came')).toEqual(['Tom left', '& I came']);
+    for (const text of ['Sales rose 50 %\nProfit fell 10 %', 'You & me\n& the moon', 'I came. & Tom left.']) {
+      for (const p of sentencesOf(decodeLines(text, decode))) {
+        for (const t of p.tokens) expect(p.input.slice(t.start, t.end)).toBe(t.raw);
+        expect(decode(p.input).tokens.map((t) => [t.raw, t.start, t.end])).toEqual(p.tokens.map((t) => [t.raw, t.start, t.end]));
+        expect(partsOf(p).flatMap((x) => x.words).join(' ')).toBe(p.input);
+      }
+    }
+  });
+
+  it('a part without a free sign is its first word to its last, nothing more (its text is what "Nghe câu" says)', () => {
+    SENTENCES.forEach((s, i) => {
+      const next = SENTENCES[(i + 1) % SENTENCES.length].text;
+      for (const text of [`${s.text}\n${next}`, `— ${s.text} — ${next} —`]) {
+        const parts = sentencesOf(decodeLines(text, decode));
+        if (parts.length > 1) for (const p of parts) expect([p.tokens[0].start, p.tokens.at(-1)!.end], text).toEqual([0, p.input.length]);
+      }
+    });
   });
 
   it('does not cut after an abbreviation, an initial or a.m.', () => {

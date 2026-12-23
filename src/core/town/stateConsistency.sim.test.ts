@@ -162,17 +162,17 @@ async function play(seed: number): Promise<void> {
           must(c.since!.at >= u!.start, `${tag}: chat.since ${c.since!.at} is older than the reunion ${u!.start}`);
         }
         if (stage === 'none') must(!c.standing && !c.since, `${tag}: chat has a standing for somebody never courted`);
-        // somebody they are with now is a "tie" for everybody else, an ex is "used to date"
+        // somebody they are with now is a "tie" for everybody else, an ex is "used to date", or "divorced from" after a marriage
         for (const other of [pick(everyone)]) {
           if (other === who) continue;
           const oc = timed('chatctx', () => m.ctx.buildChatContext(other, prog, l, now));
           if (!oc) continue;
           const name = m.ctx.chatName(who);
           if (!name) continue;
-          const mine = (oc.ties ?? []).filter((t) => t.endsWith(` ${name}`) && /^(dating|engaged to|married to|separated from|used to date) /.test(t));
+          const mine = (oc.ties ?? []).filter((t) => t.endsWith(` ${name}`) && /^(dating|engaged to|married to|separated from|used to date|divorced from) /.test(t));
           const want = stage === 'none' ? 0 : 1;
           must(mine.length === want, `${tag}: ${other}'s chat has ${mine.length} tie lines about ${name}, wanted ${want}`);
-          if (stage === 'ex') must(mine[0]!.startsWith('used to date'), `${tag}: ${other}'s chat calls an ex "${mine[0]}"`);
+          if (stage === 'ex') must(mine[0]!.startsWith(u!.ended?.how === 'divorced' ? 'divorced from' : 'used to date'), `${tag}: ${other}'s chat calls an ex "${mine[0]}"`);
           if (stage === 'dating') must(mine[0]!.startsWith('dating'), `${tag}: ${other}'s chat calls a dated person "${mine[0]}"`);
         }
         // Zoe's chat: the three days and the street's break-up are told only while they are the present / the cause of THIS break-up

@@ -285,6 +285,24 @@ describe('mergeTownProgress', () => {
     expect(m.lines.s002).not.toBe(a.lines.s002); // copies, not shared objects
   });
 
+  it("the day's heard scenes: more than an older build keeps (its first 40) are read back whole, and a copy it cut takes nothing away", () => {
+    const ids = (from: number, n: number) => Array.from({ length: n }, (_, i) => `oh-${100 + from + i}`);
+    const row = (heard: string[]) => parseTownProgress(JSON.parse(JSON.stringify(make({ daily: { [dayN(0)]: { 'd-laptop01': { ...emptyDailyCount(), heard } } } }))));
+    const heardOf = (p: TownProgress) => dailyCount(p, dayN(0), 'd-laptop01').heard;
+    const a = row(ids(0, 60));
+    const old = row(ids(0, 40));
+    const b = row(ids(30, 150));
+    const c = row(ids(170, 120)); // together more than are kept
+    expect(heardOf(a)).toHaveLength(60);
+    expect(mergeTownProgress(a, old)).toEqual(a);
+    expect(mergeTownProgress(old, a)).toEqual(a);
+    expect(mergeTownProgress(a, b)).toEqual(mergeTownProgress(b, a));
+    const abc = mergeTownProgress(mergeTownProgress(a, b), c);
+    expect(mergeTownProgress(a, mergeTownProgress(b, c))).toEqual(abc);
+    expect(mergeTownProgress(abc, abc)).toEqual(abc);
+    expect(parseTownProgress(JSON.parse(JSON.stringify(abc)))).toEqual(abc);
+  });
+
   it('xu: max per device, so xu earned on two machines add up and nothing is counted twice', () => {
     const laptop = make({ earned: { 'd-laptop01': 30, 'd-phone001': 8 } }); // has an older copy of the phone
     const phone = make({ earned: { 'd-laptop01': 12, 'd-phone001': 20 } });

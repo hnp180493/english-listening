@@ -9,7 +9,8 @@ import type { Track } from '../../../core/town/jobDoc';
 import { tl } from '../../../i18n';
 import { SoundBars } from '../art';
 
-export function JobThreads({ tracks, current, speaking, onSwitch }: { tracks: readonly Track[]; current: string; speaking: boolean; onSwitch: (id: string) => void }) {
+/** `onSwitch` null: the threads go one after another (an easier speech level), nothing to switch and nothing missed. */
+export function JobThreads({ tracks, current, speaking, onSwitch }: { tracks: readonly Track[]; current: string; speaking: boolean; onSwitch: ((id: string) => void) | null }) {
   return (
     <div className="town-welcome job-strip job-junction" role="group" aria-label="Nghe chuyện nào">
       <p className="town-welcome-text">
@@ -18,16 +19,18 @@ export function JobThreads({ tracks, current, speaking, onSwitch }: { tracks: re
         </span>
         <span className="job-strip-hear">
           <SoundBars on={speaking} />
-          Các chuyện kia vẫn đang diễn ra, bạn không nghe thấy. Chuyển khi cần.
+          {onSwitch ? 'Các chuyện kia vẫn đang diễn ra, bạn không nghe thấy. Chuyển khi cần.' : 'Chỉ nghe thôi, không có chữ.'}
         </span>
       </p>
-      <div className="job-turns">
-        {tracks.map((t) => (
-          <button key={t.id} type="button" className="town-reply job-turn" aria-pressed={t.id === current} onClick={() => onSwitch(t.id)}>
-            <span className="town-reply-text">{t.label}</span>
-          </button>
-        ))}
-      </div>
+      {onSwitch && (
+        <div className="job-turns">
+          {tracks.map((t) => (
+            <button key={t.id} type="button" className="town-reply job-turn" aria-pressed={t.id === current} onClick={() => onSwitch(t.id)}>
+              <span className="town-reply-text">{t.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

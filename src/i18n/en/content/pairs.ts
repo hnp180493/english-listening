@@ -121,7 +121,7 @@ const pairs: Record<string, string> = {
   '"kə-nee-WAIT" so với "kə-ni(t)-WAIT".': '"kə-nee-WAIT" versus "kə-ni(t)-WAIT".',
   '"di-dee-STOP" so với "di-dit-STOP".': '"di-dee-STOP" versus "di-dit-STOP".',
   '"wə-lee-FIT" so với "wə-li(t)-FIT".': '"wə-lee-FIT" versus "wə-li(t)-FIT".',
-  'Khi nói nhanh, d + you biến thành "dj" (như "gi" tiếng Việt): did you → "didja", would you → "wudja", could you → "cudja". "Do you" chỉ còn "dyə". Nghe phụ âm đầu (w, k, d) và số âm tiết.': 'When people speak fast, d + you turns into "dj" (like the Vietnamese "gi"): did you → "didja", would you → "wudja", could you → "cudja". "Do you" becomes just "dyə". Listen to the first consonant (w, k, d) and to the number of syllables.',
+  'Khi nói nhanh, d + you biến thành "dj" (như chữ j trong "jump"): did you → "didja", would you → "wudja", could you → "cudja". "Do you" chỉ còn "dyə". Nghe phụ âm đầu (w, k, d) và số âm tiết.': 'When people speak fast, d + you turns into "dj" (like the j in "jump"): did you → "didja", would you → "wudja", could you → "cudja". "Do you" becomes just "dyə". Listen to the first consonant (w, k, d) and to the number of syllables.',
   '"dyə-NOH-ər" (do you rất ngắn, một nhịp) — "didja-NOH-ər" (hai nhịp, có "dj") — "wudja-NOH-ər" (mở đầu bằng w tròn môi).': '"dyə-NOH-ər" (do you is very short, one beat) — "didja-NOH-ər" (two beats, with "dj") — "wudja-NOH-ər" (starts with a rounded-lip w).',
   '"dyə-NEED" so với "didja-NEED": did you dài hơn và có âm "dj".': '"dyə-NEED" versus "didja-NEED": did you is longer and has a "dj" sound.',
   '"whaddaya-WANT" so với "whaddidja-WANT".': '"whaddaya-WANT" versus "whaddidja-WANT".',

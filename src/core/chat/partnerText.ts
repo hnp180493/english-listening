@@ -12,7 +12,7 @@ import { chatSystem, splitTurn, wornOut, type ChatContext } from './prompt';
 import { gameAgoAt } from './ago';
 import { contextWithMemory, quietLine } from './send';
 import { loadChatThreads } from './store';
-import { chatWindow, newMsgId, threadOf } from './threads';
+import { chatWindow, newMsgId, saidAt, threadOf } from './threads';
 
 export const PARTNER_GAP_MIN_DAYS = 0.5;
 export const PARTNER_GAP_MAX_DAYS = 1.5;
@@ -62,6 +62,16 @@ export function threadBusy(last: { me?: number; them?: number }, now: number): b
   return (typeof last.me === 'number' && now - last.me < LEARNER_BUSY_MS) || (typeof last.them === 'number' && now - last.them < PARTNER_MIN_GAP_MS);
 }
 
+/**
+ * When each side last wrote in a thread. A due text WAITS while the thread is busy (features/chat/partnerTexts): it is no
+ * sign then (features/chat/pings), or the dot stayed on through a whole conversation with nothing new (owner 2026-12-16:
+ * "không còn gì mới mà sao nó hiện dot miết vậy").
+ */
+export function lastWrote(msgs: readonly { from: string; at: number; said?: number }[]): { me?: number; them?: number } {
+  const lastOf = (from: 'me' | 'them') => msgs.filter((m) => m.from === from).map(saidAt).pop();
+  return { me: lastOf('me'), them: lastOf('them') };
+}
+
 /** Longer than this after the learner's last message, their text was not an answer but one of their own. */
 export const REPLY_WITHIN_MS = 2 * 60 * 1000;
 
@@ -70,11 +80,11 @@ export const REPLY_WITHIN_MS = 2 * 60 * 1000;
  * the learner writes (owner 2026-12-19: Emma sent three in a row, "chủ động nhắn tao mà tao không trả lời thì đừng nhắn
  * tiếp"). An answer comes seconds after the learner's message; their own text after a quiet stretch.
  */
-export function waitsForReply(msgs: readonly { from: string; at: number }[]): boolean {
+export function waitsForReply(msgs: readonly { from: string; at: number; said?: number }[]): boolean {
   const last = msgs[msgs.length - 1];
   if (!last || last.from !== 'them') return false;
   const mine = [...msgs].reverse().find((m) => m.from === 'me');
-  return !mine || last.at - mine.at > REPLY_WITHIN_MS;
+  return !mine || saidAt(last) - saidAt(mine) > REPLY_WITHIN_MS;
 }
 
 /** The schedule's mark that this partner has written first on this browser (kept with the times, same key). */
@@ -88,13 +98,17 @@ export function markPartnerWrote(who: string, at: number): void {
   setPartnerNext(wroteKey(who), Math.max(1, at));
 }
 
+/** The schedule's mark that the time of `who` was drawn as an ex's (none: as a partner's, or by a build before this mark). */
+const exKey = (who: string) => `${who}#ex`;
+
 /**
  * The time to set now for `who`, or null to leave the schedule: none yet → the first (a few minutes for a partner who
  * has never written here, 3 to 5 days for an ex); a partner who has never written whose time is further than the
- * first would be (set by an earlier build) → pulled in.
+ * first would be (set by an earlier build) → pulled in; a time drawn before a break-up or a reunion → a new one, by
+ * what the two are now.
  */
 export function partnerScheduleFix(s: PartnerSchedule, who: string, ex: boolean, game: number, rnd: () => number = Math.random, textedBefore = false): number | null {
-  const at = s[who];
+  const at = (typeof s[exKey(who)] === 'number') === ex ? s[who] : undefined;
   if (ex) return at == null ? nextPartnerTextAt(game, rnd, true) : null;
   // (`textedBefore`: the synced thread already has their texts, from another machine: no quick first text on this one)
   if (partnerHasWritten(s, who) || textedBefore) return at == null ? nextPartnerTextAt(game, rnd) : null;
@@ -121,8 +135,9 @@ export function loadPartnerSchedule(): PartnerSchedule {
   return out;
 }
 
-export function setPartnerNext(who: string, at: number): void {
-  saveJSON(KEYS.chatPartnerNext, withPartnerNext(loadPartnerSchedule(), who, at));
+/** `ex`: the time was drawn as an ex's (partnerScheduleFix draws a new one when that changes). */
+export function setPartnerNext(who: string, at: number, ex = false): void {
+  saveJSON(KEYS.chatPartnerNext, withPartnerNext(withPartnerNext(loadPartnerSchedule(), exKey(who), ex ? 1 : 0), who, at));
 }
 
 /** The cue the AI gets as the user's turn: the system prompt says it is only a cue, never the learner's words. */
@@ -133,15 +148,17 @@ export async function writePartnerText(ctx: ChatContext, opts: { signal?: AbortS
   const now = opts.now ?? Date.now();
   const msgs = chatWindow(threadOf(loadChatThreads(), ctx.who));
   const last = msgs[msgs.length - 1];
-  const since = last ? (gameAgoAt(last.at, now) === 'today' ? 'earlier today' : gameAgoAt(last.at, now)) : 'you met';
+  const lastAt = last && saidAt(last);
+  const since = lastAt ? (gameAgoAt(lastAt, now) === 'today' ? 'earlier today' : gameAgoAt(lastAt, now)) : 'you met';
   const res = await aiText({
-    system: chatSystem({ ...contextWithMemory(ctx, now), worn: wornOut(msgs, ctx.player.name), window: msgs, ...(quietLine(last?.at, now) ? { quiet: quietLine(last?.at, now)! } : {}) }, { since, recent: msgs }),
+    system: chatSystem({ ...contextWithMemory(ctx, now), worn: wornOut(msgs, ctx.player.name), window: msgs, ...(quietLine(lastAt, now) ? { quiet: quietLine(lastAt, now)! } : {}) }, { since, recent: msgs }),
     messages: [{ role: 'user', content: FIRST_CUE }],
     maxTokens: 600,
     reasoning: 'off',
     temperature: 0.9,
     signal: opts.signal,
-  });
+    // (nobody clicked for this one: a failure waits for the next due time, it is never tried again)
+  }, { retries: 0 });
   return readPartnerText(res.text, now, res.truncated);
 }
 

@@ -362,7 +362,7 @@ export const JOB_JONAH_3: JobDoc = {
       via: 'scene',
       call: [c('c01'), c('c02')],
       entries: NB_3,
-      repeat: { day: [c('c01r')], where: [c('c02r')] },
+      repeat: { day: [c('c01r')], where: [c('c02'), c('c02r')] },
       patience: { after: 2, line: c('c03') },
     },
     { kind: 'goto', place: 'bo', label: 'Tới quán karaoke của Bo' },

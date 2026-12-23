@@ -7,7 +7,7 @@
 // As built, against the bible:
 //   - the guard car is a real car (step `patrol`, `by: 'bayline'`: no lamps) driving Quay Street while its channel talks, sent when the learner is on
 //     the street (a game's night cannot be waited for in a job: the clock of the time noted is said, not waited for);
-//     a time noted wrong is Gus shouting it is here already; being seen is a consequence of its own (the heat as the
+//     a time noted too late is Gus shouting it is here already (too early: he warns as usual); being seen is a consequence of its own (the heat as the
 //     streets' rules have it; nobody stops the learner);
 //   - the shift noted wrong: the watchman (the Bayline driver) is arriving at the door as the learner gets there;
 //   - the lamp noted wrong: the learner reports the wrong door's lamp and Gus corrects it on the radio;
@@ -114,10 +114,10 @@ export const JOB_NIGHT: JobDoc = {
     { id: 'lamp', label: 'Đèn nào sáng là có người', line: id('a04'), consequence: 'lamp' },
   ],
   consequences: {
-    patrol: { name: 'Ghi sai giờ xe gác: xe tới khi bạn còn giữa đường', rejoin: 'Gus quát kịp; bạn nép vào một cửa.' },
+    patrol: { name: 'Ghi sai giờ xe gác: xe không tới đúng lúc bạn chờ', rejoin: 'Gus báo kịp trước khi xe qua.' },
     seen: { name: 'Xe gác của Bayline thấy và ghi lại bạn', rejoin: 'Họ đi tiếp; không ai báo cảnh sát, nhưng Kemp biết.' },
     shift: { name: 'Ghi sai ca gác: tới cửa đúng lúc người gác vào ca', rejoin: 'Bạn giả vờ lạc đường rồi quay lui.' },
-    lamp: { name: 'Nhìn nhầm đèn: báo sai cửa', rejoin: 'Gus sửa qua bộ đàm.' },
+    lamp: { name: 'Nhìn nhầm đèn: báo sai cửa', rejoin: 'Đèn cửa hông đang tối: chưa có ai trong.' },
   },
   crew: {
     roles: [
@@ -131,14 +131,14 @@ export const JOB_NIGHT: JobDoc = {
     { kind: 'radio', lines: [id('r01')], if: { crew: 'rico' } },
     // beat 2: Quay Street at night; the patrol comes
     { kind: 'goto', place: 'w15-front', label: 'Đi dọc Quay Street tới kho mười lăm' },
-    { kind: 'radio', lines: [id('b01'), id('b06'), { line: id('r02'), if: { crew: 'rico' } }, { line: id('b02'), if: { note: 'time', is: 'wrong' } }, { line: id('b03'), if: { note: 'time', is: 'right' } }] },
+    { kind: 'radio', lines: [id('b01'), id('b06'), { line: id('r02'), if: { crew: 'rico' } }, { line: id('b02'), if: { note: 'time', is: 'late' } }, { line: id('b03'), if: { not: { note: 'time', is: 'late' } } }] },
     { kind: 'patrol', by: 'bayline', street: 'Quay Street', seconds: 15, lines: [{ line: id('s01') }, { line: id('s02'), at: 6 }], seen: { consequence: 'seen', lines: [id('s03'), id('b04')] } },
     { kind: 'radio', lines: [id('b05')], if: { not: { hit: 'seen' } } },
     // beat 3: at the door
     { kind: 'phone', lines: [id('t01'), id('t02')], if: { crew: 'tess' } },
     { kind: 'radio', lines: [id('w04')], if: { note: 'shift', is: 'right' } },
     { kind: 'scene', lines: [id('w01'), id('w02'), id('w03')], if: { note: 'shift', is: 'wrong' } },
-    { kind: 'radio', lines: [{ line: id('l01'), if: { note: 'lamp', value: 'slide' } }, { line: id('l02'), if: { note: 'lamp', value: 'stairs' } }, { line: id('l03'), if: { note: 'lamp', is: 'wrong' } }, id('l04'), id('l05')] },
+    { kind: 'radio', lines: [{ line: id('l01'), if: { note: 'lamp', value: 'slide' } }, { line: id('l02'), if: { note: 'lamp', value: 'stairs' } }, { line: id('l03'), if: { note: 'lamp', value: 'slide' } }, id('l04'), id('l05')] },
   ],
   ending: { clean: [id('e1'), id('e5'), { line: id('e4'), if: { crew: 'rico' } }], messy: [id('e2'), { line: id('e4'), if: { crew: 'rico' } }], broken: [id('e3'), { line: id('e4'), if: { crew: 'rico' } }] },
   news: { clean: [id('n1')], messy: [id('n3')], broken: [id('n2')] },

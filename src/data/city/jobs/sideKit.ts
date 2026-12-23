@@ -371,7 +371,7 @@ export const JOB_KIT_3: JobDoc = {
         { line: c('b04'), if: N3('day', 'sun-am') },
       ],
     },
-    { kind: 'radio', lines: [{ line: c('k02'), if: { note: 'song', is: 'wrong' } }, c('k01')] },
+    { kind: 'radio', lines: [{ line: c('k02'), if: N3('song', 'new') }, c('k01')] },
   ],
   ending: { clean: [c('z1')], messy: [c('z2')], broken: [c('z3')] },
   news: { clean: [c('n1')], messy: [c('n1')], broken: [c('n1')] },

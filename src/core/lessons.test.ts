@@ -55,6 +55,15 @@ describe('course helpers', () => {
     expect(lastLessonAttemptId([{ module: 'lesson', itemId: 'word:knee~nee', at: 9 }])).toBeNull();
   });
 
+  it('lastLessonAttemptId skips the review of an old lesson in Ôn tập: the course being studied stays', () => {
+    const studied = { module: 'lesson', itemId: 'irr-1:0', at: 5 };
+    const reviewed = { module: 'lesson', itemId: 'intro:2', at: 9, review: true };
+    expect(lastLessonAttemptId([studied, reviewed])).toBe('irr-1');
+    const progress = { intro: { completedAt: 1, bestScore: 1, attempts: 1 }, 'irr-1': { completedAt: 2, bestScore: 1, attempts: 1 } };
+    expect(activeCourse(LESSONS, progress, { recentLessonId: lastLessonAttemptId([studied, reviewed]) })).toBe('irregular');
+    expect(lastLessonAttemptId([reviewed])).toBeNull();
+  });
+
   it('activeCourse: a new learner starts with the first course', () => {
     expect(activeCourse(LESSONS, {})).toBe('connected');
   });

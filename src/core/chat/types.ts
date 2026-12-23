@@ -71,6 +71,8 @@ export interface ChatMsg {
   /** `<at base36>-<random>`: unique, never changed. */
   id: string;
   at: number;
+  /** When it was really said, where `at` had to be later: after a "Xóa đoạn chat" by a clock that is ahead (./store appendMessages, ./threads saidAt). */
+  said?: number;
   from: 'me' | 'them';
   text: string;
   /** Their reply's face. */

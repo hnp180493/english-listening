@@ -54,32 +54,48 @@ Table `public.nna_sync`, one row per (user, storage key):
 This browser keeps, per key, the `rev` and a hash of the value it last synced (its **base**, device-local key
 `nghe-noi-am-device:cloud-sync`). A cycle:
 
-1. lists the rows' `key, rev` (one small request); fetches values only for rows whose rev differs from the base;
+1. lists the rows' `key, rev` (one small request); fetches values only for rows whose rev differs from the base
+   (every row once when the reset marker was changed elsewhere, see 3). An answer that cannot be read is an error,
+   never an empty account, and so is a reset marker that is listed but cannot be read, on a first connection too: nothing
+   is decided without it. (The app never writes such a row; one that stayed broken would hold sync back until it is fixed
+   in the table.);
 2. per key: remote rev = base rev → nobody else wrote it, this browser's value (or its delete) stands; remote changed
    and local unchanged → take theirs; both changed → both sides go to the merge; row gone and local unchanged →
-   deleted here too;
+   deleted here too. Taking theirs has one addition (2026-12-23): a machine still on an older build writes a value back
+   without the fields it does not know, so in the keys whose merger is a union or a maximum (`RESTORES` in
+   `core/syncMerge.ts`: town-life, town-progress, town-jobs, town-cafe, town-ear, chat-memory, chat-threads, writing-notes) this
+   browser's own copy is merged in as well and the result is written back, but only when it adds something as a merged
+   value (else the account's text is taken as it is and nothing is written). Only what their value has NO version of comes
+   back: that machine had read this copy, so a story, a look, a level it holds is newer even when its clock is behind and
+   its stamp says otherwise. What a machine drops on purpose at a cap (a memory note, an old daily row) is not brought back;
 3. merges with **`mergeData` from `core/syncMerge.ts`**: the same mergers, reset markers and tombstones as the
    backup and the old folder sync. The reset marker always keeps this browser's own value in the local side, so "Xóa dữ liệu", a restore or
-   "Xóa lịch sử" or "Chơi lại thị trấn từ đầu" made elsewhere drops this browser's older data instead of merging it back (tested). Remote values are sanitised like a backup import (settings through `sanitizeSettingsJSON`, broken
+   "Xóa lịch sử" or "Chơi lại thị trấn từ đầu" made elsewhere drops this browser's older data instead of merging it back (tested). A row still in the account after such a reset is what it kept (a restore writes only the values that differ), so it is taken as the account's even when its rev is unchanged; a value kept by a reset made here stands the same way, and a key it cleared goes from the account even when only the other machine had written it. The marker both sides already share counts for both, so work done after it on two machines is merged as usual (2026-12-23). Remote values are sanitised like a backup import (settings through `sanitizeSettingsJSON`, broken
    JSON or device-local keys ignored and never deleted);
 4. applies the result here (before the first render, or at a quiet moment followed by a reload; otherwise it writes
-   nothing and waits, status 'remote-newer'), then writes the differences with compare-and-swap. On a
-   conflict it starts over (3 tries). On a network error nothing is lost: unwritten keys still differ from their base
+   nothing and waits, status 'remote-newer'), then writes the differences with compare-and-swap. After the first render
+   it applies and reloads at once, and the reloaded page writes them (its stores would otherwise write their old copies
+   over the merge while the request runs); never twice in a row (`held` in the base), so a write is not put off for long. A hidden page writes first, then reloads
+   (or reloads at once when it is shown again before that). If the base is dropped while a cycle runs (the rescue card), the
+   cycle starts over as a first connection and never writes the old base back. On a
+   conflict it starts over (3 tries); once a try has applied something, the cycle ends as 'applied' whatever stops the
+   next one, so the page is loaded again. On a network error nothing is lost: unwritten keys still differ from their base
    and go out next time.
 
 A first connection (first sign-in on this browser, or another account) merges both sides without honouring resets,
 like the old folder sync's "Gộp": nothing is replaced. Sign-out keeps the data here and in the account and forgets the base.
 
 When: at start (≤ 1.5 s before the first render; cycles run one at a time: `core/syncLock.ts`), 4 s after
-a local change, when the page is hidden or comes back, on `online`, every 5 minutes while visible, and on
+a local change (one made while a cycle runs goes out in one more cycle right after it), when the page is hidden or comes back, on `online`, every 5 minutes while visible, and on
 "Đồng bộ ngay". Network errors are quiet (status "Đang ngoại tuyến" in Cài đặt); an ended session shows the banner.
 
 **Taken in by itself (owner, 2026-12-07: "sao cứ bắt đồng bộ tay vậy").** Until then newer account data that arrived
 after the first render showed the banner "Có dữ liệu mới trong tài khoản → Tải lại" every time another machine wrote.
 Now there is no banner: the page takes the data in and reloads at the first quiet moment (`core/cloud/quietApply.ts`,
 tested): the tab is hidden; or it came back into view (it looks at once then) and the learner has not pressed,
-clicked, touched or scrolled yet; or the learner moves to another page (a new route, not the town's own params).
-Never while the focused field holds typed text, a dialog is open, an audio / video element plays, on Video thật
+clicked, touched or scrolled yet; or the learner moves to another page (a new route, not the town's own params) and has
+not touched the new one when the data arrives.
+Never while the focused field holds typed text, a dialog is open, the portable file's code came less than 10 minutes ago and "Xong" was not pressed (after that the code is spent and the tab syncs again by itself, the card still open or not), an AI request is on its way (`core/ai/running.ts`), an audio / video element, a spoken line or a recording plays, on Video thật
 (a YouTube video may play there unseen: only on a page change), or within 30 s of the last such reload in this tab
 (no reload loop). While it waits, this machine's changes are kept and merged in then. "Đồng bộ ngay" in Cài đặt still
 does it at once. Not tried live: two real machines, a phone.
@@ -89,8 +105,9 @@ does it at once. Not tried live: two real machines, a phone.
 PKCE with the code verifier in device-local storage (`nghe-noi-am-device:cloud-pkce`, forgotten after 30 minutes).
 The session (access + refresh token, user id, email, name) is in `nghe-noi-am-device:cloud-session`: never synced or
 backed up, kept by "Xóa dữ liệu" (which then empties the account's copy too). Tokens refresh a minute before expiry,
-under a cross-tab lock where the browser has `navigator.locks`; a refused refresh ends the session ("Cần đăng nhập
-lại"), the data stays.
+or once when the server refuses the access token earlier (a slow clock on this machine), under a cross-tab lock where the
+browser has `navigator.locks`; a refused refresh, or a second refusal right after one, ends the session ("Cần đăng nhập
+lại"), the data stays. A refresh answered after a sign-out (here or in another tab) is not stored; its session is ended.
 
 - **Web (GitHub Pages, dev server):** "Đăng nhập bằng Google" → Google → back to the same page with `?code=…` → the
   code is exchanged, the first sync runs (merge), the page reloads if data changed.

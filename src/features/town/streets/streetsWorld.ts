@@ -148,6 +148,8 @@ export class StreetsWorld implements StageExtra {
   private turn = 0;
   /** A panel is over the stage (a talk, the stop): the police wait, the traffic does not. */
   frozen = false;
+  /** A job drives the learner (its ride step): what the vehicle runs into is not their offence, and the police wait. A crash still hurts. */
+  driven = false;
   /** The police car out at the last frame (a search's or a job's), for Bay FM's traffic. */
   private patrolSeen: Pt | null = null;
   private readonly source = (): TrafficSnapshot => this.trafficNow();
@@ -272,10 +274,11 @@ export class StreetsWorld implements StageExtra {
   /**
    * A horse ridden into something: nobody is hurt and the police hear nothing, somebody shouts (owner, 2026-12-23:
    * "cưỡi ngựa ở thành phố thì không bị chấn thương chỉ bị chửi"). `car`: the one hit, its driver shouts; null: a thing of
-   * the street or a wall, a passer-by does. Not over a street fight's lines, nor over the last scolding.
+   * the street or a wall, a passer-by does. Not over a street fight's lines, nor over the last scolding, nor while a job
+   * rides (`driven`: the learner does not steer).
    */
   private scoldRider(car: TrafficCar | null): void {
-    if (this.fight || this.t - this.scoldAt < 2.4) return;
+    if (this.driven || this.fight || this.t - this.scoldAt < 2.4) return;
     this.scoldAt = this.t;
     const n = this.scoldN++;
     const l = horseShout(!!car, n + Math.floor(this.rnd() * 2), this.scoldLast);
@@ -401,12 +404,12 @@ export class StreetsWorld implements StageExtra {
       // (its head and rump touch things too, not only the rider)
       const parts = this.ctx.sim.rideParts();
       const j = ranRed(this.net, prev, p, now);
-      if (j && this.once(`red:${j.id}`)) this.offence('red');
+      if (j && !this.driven && this.once(`red:${j.id}`)) this.offence('red');
       if (hitting(this.pace, this.t)) {
         for (const c of this.cars)
           if (carCircles(c).some((q) => touching(p, PLAYER_RADIUS, parts, q, CAR_BODY_GAP + 0.12)) && this.once(`car:${c.id}`)) {
             if (horse) this.scoldRider(c);
-            else this.offence('car');
+            else if (!this.driven) this.offence('car');
             // the car takes the damage, the rider rarely the hospital (./tumble.ts). The peak, because the hit brakes the ride.
             const hit = carCircles(c).reduce((a, q) => (Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? q : a));
             this.crash(crashSpeed(this.pace, this.t), headOn(prev, p, hit));
@@ -417,7 +420,7 @@ export class StreetsWorld implements StageExtra {
           const r = 'r' in s ? s.r : Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2;
           if (touching(p, PLAYER_RADIUS, parts, f, r + 0.42) && this.once(`thing:${i}`)) {
             if (horse) this.scoldRider(null);
-            else this.offence('thing', f.kind);
+            else if (!this.driven) this.offence('thing', f.kind);
             this.crash(crashSpeed(this.pace, this.t), headOn(prev, p, f));
           }
         });
@@ -440,7 +443,7 @@ export class StreetsWorld implements StageExtra {
     // the search
     const carrying = this.amb.phase === 'carrying';
     const s = paused || carrying ? null : streets.search();
-    if (s && !this.frozen) {
+    if (s && !this.frozen && !this.driven) {
       const me = this.seen();
       const r = policeStep(s, dt, me, (a, b) => this.route(a, b));
       for (const e of r.events) {

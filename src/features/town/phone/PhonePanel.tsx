@@ -36,6 +36,8 @@ export interface PhonePanelProps {
   clues: Readonly<Record<string, number>>;
   /** A job is under way (nothing can be called back now). */
   busy: boolean;
+  /** A job's line is being said now: a message played over it would cut it. */
+  talking: boolean;
   onCallBack: (id: string) => void;
   onPlay: (id: string) => void;
   onClose: () => void;
@@ -49,7 +51,7 @@ export interface PhonePanelProps {
   onDeposit?: (jobId: string) => void;
 }
 
-export default function PhonePanel({ log, now, nameOf, contacts, clues, busy, onCallBack, onPlay, onClose, speech, onPin, fame, xu = 0, waiting = [], onDeposit }: PhonePanelProps) {
+export default function PhonePanel({ log, now, nameOf, contacts, clues, busy, talking, onCallBack, onPlay, onClose, speech, onPin, fame, xu = 0, waiting = [], onDeposit }: PhonePanelProps) {
   const boxRef = useRef<HTMLElement>(null);
   usePanelKeys(boxRef, onClose);
   const calls = log.filter((e) => e.kind !== 'voicemail');
@@ -96,7 +98,7 @@ export default function PhonePanel({ log, now, nameOf, contacts, clues, busy, on
                   </span>
                   {e.kind === 'missed' && (
                     <span className="phone-acts">
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => onPlay(e.id)} aria-label={tl`Nghe tin nhắn của ${nameOf(e.from)}`}>
+                      <button type="button" className="btn btn-ghost btn-sm" disabled={talking} onClick={() => onPlay(e.id)} aria-label={tl`Nghe tin nhắn của ${nameOf(e.from)}`}>
                         <Icon icon={Play} size={15} />
                         Nghe
                       </button>
@@ -129,7 +131,7 @@ export default function PhonePanel({ log, now, nameOf, contacts, clues, busy, on
                 </span>
                 <span className="phone-what">{e.status === 'new' ? 'Chưa nghe' : 'Đã nghe'}</span>
                 <span className="phone-acts">
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => onPlay(e.id)}>
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={talking} onClick={() => onPlay(e.id)}>
                     <Icon icon={Play} size={15} />
                     Nghe
                   </button>

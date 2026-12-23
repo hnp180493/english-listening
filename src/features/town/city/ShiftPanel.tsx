@@ -37,7 +37,7 @@ import {
 } from '../../../core/town/shift';
 import { finishShift, loadTownShifts, useTownShifts, type ShiftResult } from '../../../core/town/shiftStore';
 import type { ShiftDef, ShiftOrder } from '../../../core/town/shiftTypes';
-import { speak, stopSpeaking } from '../../../core/tts';
+import { MANIFEST_WAIT_MS, speak, STATIC_LOAD_TIMEOUT_MS, stopSpeaking } from '../../../core/tts';
 import { cityShift } from '../../../data/city/shifts';
 import { tl, tr } from '../../../i18n';
 import { meaningUnder } from '../../../i18n/meaning';
@@ -58,15 +58,17 @@ export interface ShiftPanelProps {
 const NEXT_RIGHT_MS = 1100;
 /** The part of the patience gone when the bar says "hurry". */
 const HURRY_AT = 0.65;
+/** A voice that has not said its first word after this long (ms: the longest a clip is waited for, and a little) starts the patience all the same. */
+const FIRST_WORD_MAX_MS = MANIFEST_WAIT_MS + STATIC_LOAD_TIMEOUT_MS + 1000;
 
 /** Say a request: the customer's Gemini clip once made, else the browser's voice (connected; careful: the browser, slower). Never paid. */
-function sayOrder(order: ShiftOrder, careful = false): Promise<void> {
+function sayOrder(order: ShiftOrder, careful = false, onStart?: () => void): Promise<void> {
   const a = dictationAudio({ text: order.text, level: order.level, ...(order.say ? { say: order.say } : {}) });
   const voice = { voice: order.gender === 'male' ? 'shift-m' : 'shift-f', gender: order.gender };
   if (careful) return speak(a.careful.trim(), { mode: 'careful', rate: CAREFUL_RATE, voice, browserOnly: true });
   // the customer's Gemini clip once made (core/town/westbayLines city-shifts), else the browser's voice as before
   const text = a.connected.trim();
-  return speak(text, { mode: 'connected', voice: westbaySpeakVoice(customerVoice(order), text, voice), browserOnly: true });
+  return speak(text, { mode: 'connected', voice: westbaySpeakVoice(customerVoice(order), text, voice), browserOnly: true, onStart });
 }
 
 const optionLabel = (def: ShiftDef, slotId: string, optionId: string | undefined): string => def.slots.find((s) => s.id === slotId)?.options.find((o) => o.id === optionId)?.label ?? '—';
@@ -118,6 +120,7 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
     const g = game.current;
     return () => {
       g.timers.forEach((t) => window.clearTimeout(t));
+      g.order = null; // the line cut short here ends too: no patience starts after the panel is left
       stopSpeaking();
     };
   }, []);
@@ -125,6 +128,28 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
   const best = stored.best[def.id]?.score ?? 0;
   const xuLeft = shiftXuLeft(stored, def.id, today);
   const judgeRef = useRef<(p: ShiftPicks | null) => void>(() => undefined);
+
+  /** The caller's first word (their clip may have loaded for seconds): the patience runs from here, once a request. */
+  const begin = useCallback((o: ShiftOrder) => {
+    const g = game.current;
+    if (g.order !== o || g.judged || g.from > 0) return;
+    g.from = Date.now();
+    setWait(g.ms);
+    g.timers.push(window.setTimeout(() => setHurry(true), g.ms * HURRY_AT));
+    g.timers.push(window.setTimeout(() => judgeRef.current(null), g.ms));
+  }, []);
+
+  /** Say the request (again). A voice that never reports its first word starts the patience when it ends, unless a replay cut it short. */
+  const say = useCallback(
+    (o: ShiftOrder) => {
+      const g = game.current;
+      const nth = g.plays;
+      void sayOrder(o, false, () => begin(o)).then(() => {
+        if (g.plays === nth) begin(o);
+      });
+    },
+    [begin],
+  );
 
   /** The next request arrives and is said; the patience starts with its first word. */
   const call = useCallback(
@@ -136,20 +161,19 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
       g.order = next;
       g.judged = false;
       g.picks = {};
-      g.from = Date.now();
+      g.from = 0;
       g.ms = ms;
       g.plays = 1;
       setOrder(next);
       setPicks({});
       setVerdict(null);
-      setWait(ms);
+      setWait(0);
       setHurry(false);
-      void sayOrder(next);
-      g.timers.push(window.setTimeout(() => setHurry(true), ms * HURRY_AT));
-      g.timers.push(window.setTimeout(() => judgeRef.current(null), ms));
+      say(next);
+      g.timers.push(window.setTimeout(() => begin(next), FIRST_WORD_MAX_MS));
       return true;
     },
-    [def],
+    [begin, def, say],
   );
 
   const end = useCallback(
@@ -174,7 +198,8 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
       g.judged = true;
       clearTimers();
       stopSpeaking();
-      const left = Math.max(0, 1 - (Date.now() - g.from) / g.ms);
+      // (answered before the first word: nothing of the patience is used)
+      const left = g.from > 0 ? Math.max(0, 1 - (Date.now() - g.from) / g.ms) : 1;
       const after = answer(r, def, o, given, g.plays, left);
       const line = after.lines[after.lines.length - 1];
       const right = line.outcome === 'right';
@@ -227,8 +252,8 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
     const g = game.current;
     if (!g.order || g.judged) return;
     g.plays += 1;
-    void sayOrder(g.order);
-  }, []);
+    say(g.order);
+  }, [say]);
 
   const choose = useCallback((slotId: string, optionId: string) => {
     const g = game.current;
@@ -357,13 +382,13 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
               <>
                 <span className="shift-wait">{hurry ? 'Khách sốt ruột rồi' : 'Khách đang chờ'}</span>
                 <span key={order.id} className="town-cafe-patience" role="img" aria-label="Khách đang chờ">
-                  <span className="town-cafe-patience-fill" style={{ animationDuration: `${wait}ms` }} />
+                  <span className={'town-cafe-patience-fill' + (wait ? ' shift-run' : '')} style={wait ? { animationDuration: `${wait}ms` } : undefined} />
                 </span>
               </>
             )}
           </div>
           {!verdict && (
-            <button type="button" className="btn btn-sm btn-soft" onClick={again} aria-keyshortcuts="R" title="Nghe lại (R): mất điểm thưởng nghe một lần">
+            <button type="button" className="btn btn-sm btn-soft" onClick={again} title="Nghe lại: mất điểm thưởng nghe một lần">
               <Icon icon={Volume2} size={15} />
               Nghe lại
             </button>

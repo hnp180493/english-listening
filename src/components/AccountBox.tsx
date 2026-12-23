@@ -16,10 +16,27 @@ import { useNow } from '../features/home/hooks';
 import { Icon } from './Icon';
 import Popover from './Popover';
 import SignOutConfirm from './SignOutConfirm';
+import { closeMenu } from './shellMenu';
 import { useCloudActions } from './useCloudActions';
 import './AccountBox.css';
 
 const SETTINGS_HREF = () => hrefFor('settings', { section: 'account' });
+/** CloudSection's ACCOUNT_SECTION_ID (not imported: Cài đặt stays out of the shell's code; AccountBox.test.ts compares). */
+const SETTINGS_SECTION = 'set-account';
+
+/**
+ * A press on a link to SETTINGS_HREF. When the page already has that address nothing changes, so nothing would close the
+ * phone's menu or bring the account back into view: done here (the scroll once the menu has let go of the page).
+ */
+function goToSettings(close: () => void) {
+  close();
+  closeMenu();
+  if (window.location.hash !== SETTINGS_HREF()) return;
+  window.requestAnimationFrame(() => document.getElementById(SETTINGS_SECTION)?.scrollIntoView({ block: 'start' }));
+}
+
+/** `data-vi` for the title when it is the account's own name (a one-word name can be a word of the dictionary). */
+const ownName = (view: AccountView) => (view.kind === 'signed-in' && view.title !== 'Tài khoản Google' ? '' : undefined);
 
 function Avatar({ view, size }: { view: AccountView; size: 'sm' | 'md' }) {
   const lead =
@@ -45,7 +62,7 @@ function Panel({ view, cloud, close }: { view: AccountView; cloud: CloudState; c
   const [confirmOut, setConfirmOut] = useState(false);
   const portable = isPortableFile();
   const settingsLink = (
-    <a className="acct-settings-link" href={SETTINGS_HREF()} onClick={close}>
+    <a className="acct-settings-link" href={SETTINGS_HREF()} onClick={() => goToSettings(close)}>
       <Icon icon={Settings} size={15} />
       Cài đặt tài khoản
     </a>
@@ -65,7 +82,7 @@ function Panel({ view, cloud, close }: { view: AccountView; cloud: CloudState; c
         <div className="acct-who">
           <Avatar view={view} size="md" />
           <div className="acct-who-text">
-            <span className="acct-who-name">
+            <span className="acct-who-name" data-vi={ownName(view)}>
               {view.title}
             </span>
             {view.email && view.email !== view.title && (
@@ -132,7 +149,7 @@ function Panel({ view, cloud, close }: { view: AccountView; cloud: CloudState; c
         <p className="acct-hint">Đăng nhập Google trong tab vừa mở, chép mã hiện ra ở đó rồi dán vào Cài đặt → Tài khoản.</p>
       ) : portable ? (
         // the file cannot receive Google's answer: its sign-in (a code to paste) lives in Cài đặt → Tài khoản
-        <a className="btn btn-soft btn-block" href={SETTINGS_HREF()} onClick={close}>
+        <a className="btn btn-soft btn-block" href={SETTINGS_HREF()} onClick={() => goToSettings(close)}>
           <Icon icon={LogIn} size={16} />
           Đăng nhập trong Cài đặt
         </a>
@@ -165,7 +182,7 @@ export default function AccountBox({ variant }: { variant: 'row' | 'chip' }) {
       <>
         <Avatar view={view} size="md" />
         <span className="acct-row-text">
-          <span className="acct-row-title">
+          <span className="acct-row-title" data-vi={ownName(view)}>
             {view.title}
           </span>
           <span className="acct-row-line">{view.line}</span>

@@ -192,7 +192,7 @@ export const JOB_FERRY: JobDoc = {
   ],
   consequences: {
     wrongPlace: { name: 'Ghi nhầm chỗ đón: không ai đợi ở đó, Rico phải gọi chỉ lại', rejoin: 'Rico nói lại chỗ đón, bạn tới xưởng Loom muộn hơn một chút.' },
-    late: { name: 'Ghi nhầm giờ (hoặc tới muộn): ông khách phải đứng chờ', rejoin: 'Ông khách cằn nhằn rồi vẫn lên xe.' },
+    late: { name: 'Ghi nhầm giờ (hoặc tới muộn)', rejoin: 'Ông khách vẫn lên xe.' },
     wrongPerson: { name: 'Hỏi nhầm người', rejoin: 'Người bị hỏi nhầm đuổi khéo; ông khách vẫn đứng đó.' },
     spotted: { name: 'Ghi nhầm đường cần tránh: xe Bayline bám theo', rejoin: 'Chiếc xe Bayline đỗ lại phía sau; chuyến xe vẫn đi tiếp.' },
     lost: { name: 'Chọn sai đường ở ngã rẽ', rejoin: 'Ông khách chỉ lại, xe quay về ngã rẽ.' },
@@ -216,7 +216,7 @@ export const JOB_FERRY: JobDoc = {
       notMe: { finch: [id('x-finch')], colin: [id('x-colin')], priya: [id('x-priya')], hana: [id('x-hana')], vivian: [id('x-vivian')] },
       wrongPerson: 'wrongPerson',
       callOut: { after: 2, line: id('k00') },
-      greet: [{ line: id('p02'), if: { any: [{ note: 'time', is: 'wrong' }, { flag: 'late' }] } }, id('p01'), { line: id('p03'), if: { note: 'avoid', is: 'wrong' } }],
+      greet: [{ line: id('p02'), if: { any: [{ note: 'time', is: 'late' }, { flag: 'late' }] } }, id('p01'), { line: id('p03'), if: { note: 'avoid', is: 'wrong' } }],
     },
     {
       kind: 'ride',

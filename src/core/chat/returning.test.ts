@@ -360,6 +360,10 @@ describe('Nhắn tin: one a conversation', () => {
     store.appendMessages('square', [{ id: 'm-2', at: NOW - MIN, from: 'them', text: 'Are you up?' }]);
     expect(r.oldChanceInThread('park', NOW, first).old).toBeNull();
     expect(r.oldChanceInThread('square', NOW, first).old?.id).toBe('n-1');
+    // (said an hour ago, placed after a clear by a machine that is three hours ahead)
+    store.clearChat('cafe', NOW + 180 * MIN);
+    store.appendMessages('cafe', [{ id: 'm-4', at: NOW - 60 * MIN, from: 'me', text: 'Hey' }]);
+    expect(r.oldChanceInThread('cafe', NOW, first).old?.id).toBe('n-1');
   });
   it('one dismissed or practised in the middle of it is dropped; after the pause it is picked again', async () => {
     const { store, r, review } = await load();

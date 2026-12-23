@@ -127,9 +127,9 @@ export const JOB_SECOND: JobDoc = {
     { id: 'lie', label: 'Câu nào là dối', line: id('n08'), consequence: 'lie', byAction: true },
   ],
   consequences: {
-    years: { name: 'Ghi sai Shona làm cho Kemp bao lâu', rejoin: 'Bà Mei sửa lại.' },
+    years: { name: 'Ghi sai Shona làm cho Kemp bao lâu', rejoin: 'Shona làm cho Kemp tám năm rồi.' },
     keeps: { name: 'Ghi sai Kemp giữ cái gì: không biết có một kho lời nói', rejoin: 'Bà Mei nói thẳng ra.' },
-    back: { name: 'Ghi sai giờ Shona quay lại', rejoin: 'Bà Mei sửa lại giờ.' },
+    back: { name: 'Ghi sai giờ Shona quay lại', rejoin: 'Cô ta sẽ quay lại lúc tám rưỡi, thứ Bảy.' },
     lie: { name: 'Không bắt được câu dối đúng lúc', rejoin: 'Bà Mei chỉ ra câu dối thật: nhân tôm.' },
   },
   steps: [
@@ -164,9 +164,10 @@ export const JOB_SECOND: JobDoc = {
       at: 'mei',
       who: ['mei'],
       lines: [
-        { line: id('c01'), if: { note: 'years', is: 'wrong' } },
+        // c01 and c03 answer one wrong note each (eighteen years, an hour early): said only to who noted that
+        { line: id('c01'), if: { note: 'years', value: '18' } },
         { line: id('c02'), if: { note: 'keeps', is: 'wrong' } },
-        { line: id('c03'), if: { note: 'back', is: 'wrong' } },
+        { line: id('c03'), if: { note: 'back', value: 'sat730' } },
       ],
     },
     // the second question: "Đó!" when Shona lies

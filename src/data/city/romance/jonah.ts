@@ -530,6 +530,7 @@ export const SUITOR: Suitor = {
       title: 'Cánh cửa sau',
       scene: 'Chiều hôm sau ở quảng trường chợ. Jonah ngồi trên bậc thềm, chiếc mũ úp bên cạnh, không có đồng xu nào bên trong.',
       if: 'jonah-date-10-c',
+      unless: 'jonah-date-11',
       lines: [
         { who: 'them', en: 'I went out the back door. You went with me. I\'m sorry.', vi: 'Anh đi ra cửa sau. Em đi cùng anh. Anh xin lỗi.' },
         { who: 'you', en: 'Don\'t be sorry. We weren\'t ready.', vi: 'Đừng xin lỗi. Mình chưa sẵn sàng thôi.' },

@@ -132,6 +132,31 @@ describe('the tumble and the visit, stored', () => {
     expect(economy.balance(store.loadTownProgress())).toBe(0);
   });
 
+  it('a visit that ran past midnight is billed and paid as the visit it was when it opened, once', async () => {
+    const before = new Date(2026, 11, 10, 23, 58).getTime();
+    const after = new Date(2026, 11, 11, 0, 1).getTime();
+    const { acc, store, economy, progress } = await fresh();
+    store.commitTown(progress.addEarned(store.loadTownProgress(), DEVICE, 30), before);
+    acc.crashNow(V, { busy: false, roll: 0 }, before);
+    expect(acc.finishVisit(2, after, before)).toEqual({ fee: HOSPITAL_FEE, xu: 2 * HOSPITAL_XU });
+    expect(economy.balance(store.loadTownProgress())).toBe(30 + 2 * HOSPITAL_XU - HOSPITAL_FEE);
+    expect(acc.visitOwed(store.loadTownProgress(), before)).toBeNull();
+    expect(acc.finishVisit(2, after, before)).toEqual({ fee: 0, xu: 0 });
+    // the new day starts with nothing noted: its own crash is its first tumble
+    expect(acc.crashNow(V, { busy: false, roll: 0 }, after)).not.toBeNull();
+    expect(acc.finishVisit(1, after + 1000, after)).toEqual({ fee: HOSPITAL_FEE, xu: HOSPITAL_XU });
+  });
+
+  it('a visit left open for days is healed by then: nothing billed, and the days since keep their counts', async () => {
+    const { acc, store, progress } = await fresh();
+    acc.crashNow(V, { busy: false, roll: 0 }, NOW);
+    const later = NOW + 2 * 86_400_000;
+    const day = progress.townDay(later);
+    store.commitTown(progress.updateDaily(store.loadTownProgress(), day, DEVICE, (d) => ({ ...d, heard: ['x'] }), false), later);
+    expect(acc.finishVisit(2, later, NOW)).toEqual({ fee: 0, xu: 0 });
+    expect(store.loadTownProgress().daily[day]?.[DEVICE]?.heard).toEqual(['x']);
+  });
+
   it('the trigger: a hard crash while the page says the learner is free; its beat waits until shown', async () => {
     const { tumble, acc, store } = await fresh();
     // no page: nothing

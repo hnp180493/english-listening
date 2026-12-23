@@ -5,9 +5,11 @@
 
 import { useSyncExternalStore } from 'react';
 import type { StorageLike } from '../backup';
-import { deviceLabelFrom, SYNC_APPLIED_KEY } from '../syncShared';
+import { CLOUD_META_KEY, deviceLabelFrom, SYNC_APPLIED_KEY } from '../syncShared';
 import { isDeviceLocalKey, onAppWrite } from '../storage';
 import { withSyncLock } from '../syncLock';
+import { aiRunning } from '../ai/running';
+import { currentUtteranceId } from '../tts';
 import {
   authorizeUrl,
   challengeFor,
@@ -30,18 +32,20 @@ import { cloudConfig, type CloudConfig } from './config';
 import { CloudError, restStore, type CloudStore } from './remote';
 import { devicesFromRows, parseAttempt, parseDevicesSeen, syncNowMessage, type AttemptRecord, type DeviceSeen } from './syncStatus';
 import { fetchSharedDays, type SharedDay } from './shared';
-import { quietToApply, RELOAD_GAP_MS, type QuietMoment } from './quietApply';
+import { playingUnseen, quietToApply, RELOAD_GAP_MS, type QuietMoment } from './quietApply';
 import { parseHash } from '../nav';
 import { tl } from '../../i18n';
 
 // Device-local (the AI layer's prefix): never exported, imported, synced, or removed by "Xóa dữ liệu".
 const SESSION_KEY = 'nghe-noi-am-device:cloud-session';
-const META_KEY = 'nghe-noi-am-device:cloud-sync';
+const META_KEY = CLOUD_META_KEY;
 const PKCE_KEY = 'nghe-noi-am-device:cloud-pkce';
 /** What the status card shows: the last attempt and the devices seen in the account (per account). */
 const STATUS_KEY = 'nghe-noi-am-device:cloud-status';
 /** A sign-in started more than this long ago is forgotten (Supabase keeps the code for a few minutes only). */
 const PKCE_MAX_AGE_MS = 30 * 60_000;
+/** The portable file's code keeps the page from reloading this long: after that it is spent, "Xong" pressed or not. */
+const PORTABLE_CODE_HOLD_MS = 10 * 60_000;
 
 const DEBOUNCE_MS = 4000;
 const CHECK_INTERVAL_MS = 30_000;
@@ -277,8 +281,12 @@ async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
 
 let refreshing: Promise<string> | null = null;
 
-/** A valid access token, refreshed when it is about to run out. Throws CloudError('auth' | 'network'). */
-async function accessToken(cfg: CloudConfig): Promise<string> {
+/**
+ * A valid access token, refreshed when it is about to run out, or when it is still the one the server `refused` (this
+ * machine's clock may run slow). Throws CloudError('auth' | 'network').
+ */
+async function accessToken(cfg: CloudConfig, refused?: string): Promise<string> {
+  const good = (s: CloudSession) => s.accessToken !== refused && !needsRefresh(s, Date.now());
   // another tab may have refreshed (or signed out) meanwhile
   const stored = loadSession();
   if (!stored) {
@@ -286,17 +294,21 @@ async function accessToken(cfg: CloudConfig): Promise<string> {
     throw new CloudError('auth', 'Bạn đã đăng xuất.');
   }
   if (!session || stored.expiresAt > session.expiresAt || stored.user.id !== session.user.id) session = stored;
-  if (!needsRefresh(session, Date.now())) return session.accessToken;
+  if (good(session)) return session.accessToken;
   if (!refreshing) {
     refreshing = withRefreshLock(async () => {
       const again = loadSession();
-      if (again && !needsRefresh(again, Date.now())) {
-        session = again;
-        return again.accessToken;
-      }
-      if (again) session = again; // the token spent below: what dropSession compares with
-      const r = await refreshSession(cfg, session!.refreshToken, doFetch);
+      if (!again) throw new CloudError('auth', 'Bạn đã đăng xuất.'); // while this waited for the lock
+      session = again; // the token spent below: what dropSession compares with
+      if (good(again)) return again.accessToken;
+      const e = epoch;
+      const r = await refreshSession(cfg, again.refreshToken, doFetch);
       if (r.ok) {
+        // signed out meanwhile, here or in another tab (or another account signed in): storing it would undo that
+        if (epoch !== e || loadSession()?.user.id !== again.user.id) {
+          void signOutRemote(cfg, r.session.accessToken, doFetch);
+          throw new CloudError('auth', 'Bạn đã đăng xuất.');
+        }
         saveSession(r.session, r.stored);
         return r.session.accessToken;
       }
@@ -336,14 +348,27 @@ function signedIn(): boolean {
   return session !== null && state.status !== 'expired';
 }
 
-function run(canApply: () => boolean): Promise<CloudResult> {
+/** Account data was taken in on a hidden page that is still sending its own changes; it reloads after that. */
+let appliedHidden = false;
+
+/**
+ * A drawn page in view reloads right after data was applied. A hidden one sends its own changes first (a phone may
+ * suspend it before the reloaded page could); shown again before that is done, it reloads at once.
+ */
+function inView(): boolean {
+  if (visible()) return true;
+  appliedHidden = true;
+  return false;
+}
+
+function run(canApply: () => boolean, rendered: () => boolean = inView): Promise<CloudResult> {
   const cfg = cloudConfig();
   return withSyncLock(async (): Promise<CloudResult> => {
     const storage = appStorage();
     const s = session;
     if (!cfg || !s) return { kind: 'noop' };
     if (!storage) return { kind: 'error', error: 'apply', message: 'Trình duyệt đang chặn bộ nhớ của trang.' };
-    const rest = restStore(cfg, () => accessToken(cfg), doFetch);
+    const rest = restStore(cfg, (refused) => accessToken(cfg, refused), doFetch);
     const label = deviceLabel();
     const store: CloudStore = {
       ...rest,
@@ -363,7 +388,7 @@ function run(canApply: () => boolean): Promise<CloudResult> {
         now: () => Date.now(),
         changeCount: () => changeCounter,
       },
-      { canApply },
+      { canApply, rendered },
     );
   });
 }
@@ -403,10 +428,16 @@ function settle(res: CloudResult, startedIn: number): boolean {
     case 'noop':
     case 'pushed':
     case 'applied':
+      if (res.kind === 'applied' && res.ended) {
+        dropSession();
+        setState({ status: 'expired', error: res.writeError ?? null, bannerDismissed: false });
+        return changed;
+      }
       setState({
-        status: res.kind === 'applied' && res.writeError ? 'error' : meta.dirty ? 'pending' : 'synced',
+        status: res.kind === 'applied' && res.newer ? 'remote-newer' : res.kind === 'applied' && res.writeError ? 'error' : meta.dirty ? 'pending' : 'synced',
         error: res.kind === 'applied' && res.writeError ? res.writeError : null,
         lastSyncAt: meta.lastSyncAt,
+        ...(res.kind === 'applied' && res.newer ? { bannerDismissed: false } : {}),
       });
       return changed;
     case 'remote-newer':
@@ -436,14 +467,29 @@ function flush(moment: QuietMoment = 'now'): Promise<CloudResult> | null {
     clearTimeout(debounceId);
     debounceId = null;
   }
-  if (!signedIn() || state.status === 'syncing') return null;
+  if (!signedIn()) return null;
+  if (state.status === 'syncing') {
+    askedMeanwhile = true;
+    return null;
+  }
   setState({ status: 'syncing' });
   const e = epoch;
-  const p = run(() => quietToApply(moment, pageNow()));
+  const p = run(() => quietToApply(moment === 'page' ? 'landed' : moment, pageNow()));
   void p.then((r) => {
     if (settle(r, e)) autoReload();
+    else sendRest(r);
   });
   return p;
+}
+
+/** A flush asked for while a cycle was running, whose snapshot may not hold that change. */
+let askedMeanwhile = false;
+
+/** After a cycle: the flush asked for meanwhile, once. An error or newer account data waits for the next occasion. */
+function sendRest(done: CloudResult): void {
+  const asked = askedMeanwhile;
+  askedMeanwhile = false;
+  if (asked && (done.kind === 'noop' || done.kind === 'pushed') && metaStore.load().dirty) flush();
 }
 
 const AUTO_RELOAD_KEY = 'nghe-noi-am-device:cloud-auto-reload';
@@ -473,8 +519,11 @@ function takeIfQuiet(moment: QuietMoment): void {
   flush(moment);
 }
 
-/** Since the page was loaded or last came back into view, the learner pressed, clicked, touched or scrolled. */
+/** Since the page was opened or last came back into view, the learner pressed, clicked, touched or scrolled. */
 let touched = false;
+
+/** When the portable file's code came to this page. */
+let portableCodeAt = 0;
 
 function pageNow() {
   let hidden = false;
@@ -487,19 +536,24 @@ function pageNow() {
     route = parseHash(window.location.hash).id;
     const a = document.activeElement as HTMLElement | null;
     if (a) {
+      // the portable file's code, copied by hand, stays selected in its field: nobody typed it
       if (a instanceof HTMLTextAreaElement) typing = a.value.trim() !== '';
-      else if (a instanceof HTMLInputElement) typing = !['checkbox', 'radio', 'range', 'button', 'submit', 'color', 'file'].includes(a.type) && a.value.trim() !== '';
+      else if (a instanceof HTMLInputElement) typing = !['checkbox', 'radio', 'range', 'button', 'submit', 'color', 'file'].includes(a.type) && a.value.trim() !== '' && a.value !== state.portableCode;
       else if (a.isContentEditable) typing = (a.textContent ?? '').trim() !== '';
     }
-    dialog = !!document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]');
+    // the portable file's code is only in memory: a reload would take it away before it is copied
+    const codeShown = state.portableCode !== null && Date.now() - portableCodeAt < PORTABLE_CODE_HOLD_MS;
+    dialog = codeShown || !!document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]');
     playing = [...document.querySelectorAll('audio, video')].some((m) => {
       const el = m as HTMLMediaElement;
       return !el.paused && !el.ended;
     });
+    // the app's clips play on elements the document does not hold, the browser voice on none
+    playing ||= currentUtteranceId() !== null || playingUnseen();
   } catch {
     // no DOM: nothing known, nothing in the way
   }
-  return { hidden, touched, route, typing, dialog, playing, justReloaded: justReloaded() };
+  return { hidden, touched, route, typing, dialog, playing, asking: aiRunning(), justReloaded: justReloaded() };
 }
 
 function onLocalWrite(key?: string): void {
@@ -549,6 +603,8 @@ function attachListeners(): void {
       if (document.visibilityState === 'hidden') {
         if (state.status === 'remote-newer') takeIfQuiet('now');
         else if (metaStore.load().dirty) flush();
+      } else if (appliedHidden) {
+        autoReload();
       } else {
         // back in view: look at once, and take what another machine wrote before the learner does anything
         touched = false;
@@ -562,6 +618,7 @@ function attachListeners(): void {
       const next = parseHash(window.location.hash).id;
       if (next === route) return;
       route = next;
+      touched = false; // nothing done on the new page yet
       if (state.status === 'remote-newer') takeIfQuiet('page');
       else checkRemote();
     });
@@ -655,6 +712,7 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
   } else if (cb.kind === 'code' && cb.portable && !isPortableFile()) {
     // started by the portable file: show the code to paste there, never use it here
     replaceUrl(cleanCallbackUrl(window.location.href));
+    portableCodeAt = Date.now();
     setState({ portableCode: cb.code });
   } else if (cb.kind === 'code') {
     replaceUrl(cleanCallbackUrl(window.location.href));
@@ -678,21 +736,19 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
   // this browser does not (runCloudCycle asks `canApply` only when the merge would change something), so a slow pull
   // with nothing new still ends quietly as 'synced'.
   let leftBoot = false;
-  let appliedInBoot = false;
   let appliedLate = false;
   const work = run(() => {
     if (leftBoot) {
       // after the first render: only at a quiet moment, then the page reloads (React holds the old values)
-      appliedLate = quietToApply('now', pageNow());
-      return appliedLate;
+      // (kept from an earlier try of this cycle, whose data is in already)
+      const quiet = quietToApply('now', pageNow());
+      appliedLate ||= quiet;
+      return quiet;
     }
-    appliedInBoot = true; // asked only right before it applies
     return true;
-  }).then((r) => {
+  }, () => leftBoot && inView()).then((r) => {
     const changed = settle(r, e);
     if (changed && appliedLate) autoReload();
-    // applied before the first render, then a retry stopped at the late gate: other tabs must still hear of it
-    if (appliedInBoot && r.kind === 'remote-newer') announceApplied();
     return changed;
   });
   await Promise.race([
@@ -725,6 +781,7 @@ async function finishSignIn(cfg: CloudConfig, code: string, verifier: string): P
     window.setTimeout(reload, 700);
   } else {
     setState({ notice: { kind: 'ok', text: tl`Đã đăng nhập ${who}.` } });
+    sendRest(res);
   }
   return { ok: true };
 }
@@ -793,6 +850,7 @@ export async function cloudSyncNow(): Promise<{ ok: boolean; text: string } | nu
   const e = epoch;
   const res = await run(() => true);
   if (settle(res, e)) reload();
+  else sendRest(res);
   return syncNowMessage(res);
 }
 

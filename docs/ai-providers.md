@@ -304,7 +304,8 @@ với mọi kiểu gốc).
 ### Máy chủ tương thích OpenAI (Ollama, LM Studio, vLLM…)
 
 - Base URL mặc định `http://localhost:11434/v1` (Ollama); LM Studio thường là `http://localhost:1234/v1`.
-- Key không bắt buộc (không gửi `Authorization` nếu để trống). Phải chọn model (ví dụ `qwen3`).
+- Key không bắt buộc (không gửi `Authorization` nếu để trống). Phải chọn model (ví dụ `qwen3`;
+  Ollama liệt kê là `qwen3:latest`, kiểm tra kết nối coi hai tên là một).
 - Kiểm tra kết nối: `GET /models` và báo nếu model đã chọn không có trên máy chủ.
 - Nhớ bật CORS (mục 3).
 - **Azure OpenAI (2026-12-20, chủ app: "add vào loại có sẵn chứ đừng đẻ thêm provider"):** cùng loại này,
@@ -322,7 +323,8 @@ với mọi kiểu gốc).
   `models/<model>:streamGenerateContent?alt=sse`; OpenAI, OpenRouter, máy chủ tương thích:
   `chat/completions` với `stream: true` (OpenAI/OpenRouter thêm `stream_options.include_usage`);
   Claude: `messages` với `stream: true` (sự kiện `content_block_delta`, `message_delta`, `error`).
-  `http.ts sendStream` đọc SSE, che key trong mọi sự kiện, ánh xạ lỗi như `sendJson`; lỗi gửi giữa
+  `http.ts sendStream` đọc SSE, che key trong phần lỗi của mọi sự kiện (không sửa chữ của model: key máy
+  cục bộ có thể là một từ thường như "test"), ánh xạ lỗi như `sendJson`; lỗi gửi giữa
   dòng (Gemini `error`, OpenRouter `error` trong chunk, Claude sự kiện `error`) thành `AiError`.
   Không thử lại (mặc định), và không bao giờ thử lại khi đã có chữ. Hết giờ: chữ đầu tiên trong
   30 s, sau đó 30 s không có chữ, tối đa 120 s. Máy chủ bỏ qua `stream` trả nguyên câu: một mảnh.

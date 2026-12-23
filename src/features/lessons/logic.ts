@@ -5,7 +5,9 @@ import { PASS_SCORE } from '../../core/lessons';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import type { Phenomenon } from '../../core/types';
 import { decode } from '../../core/decoder';
-import { canonicalize, isTypo, splitWords, wordsEqual } from '../../core/dictation/normalize';
+import { align } from '../../core/dictation/align';
+import { isTypo, splitWords, wordsEqual } from '../../core/dictation/normalize';
+import { canonicalPair } from '../../core/dictation/reconcile';
 import type { Lesson, QuizItem, SilentLetterItem, SpotItem } from '../../data/lessonTypes';
 import { tl } from '../../i18n';
 
@@ -70,7 +72,7 @@ export interface TypedCheck {
 /**
  * Compare a typed answer with the expected gap words. Equivalent spellings are
  * accepted ("gonna" = "going to", "it'll" = "it will"); a one-letter slip on a
- * 4+ letter word counts as correct with `typo: true`.
+ * 4+ letter word counts as correct with `typo: true`, so does a slip of the space bar ("wantto"), as `align` has it.
  *
  * With `exact` (spelling-focused courses, where the spelling IS the point) only the same letters count:
  * case, surrounding punctuation, extra whitespace and straight/curly apostrophes are ignored, nothing else.
@@ -81,10 +83,14 @@ export function checkTyped(expected: string, input: string, exact = false): Type
     if (!got) return { correct: false, typo: false, empty: true };
     return { correct: got === keyOf(expected), typo: false, empty: false };
   }
-  const want = canonicalize(splitWords(expected)).words;
-  const got = canonicalize(splitWords(input ?? '')).words;
+  const pair = canonicalPair(splitWords(expected), splitWords(input ?? ''));
+  const want = pair.target.words;
+  const got = pair.answer.words;
   if (got.length === 0) return { correct: false, typo: false, empty: true };
-  if (want.length !== got.length) return { correct: false, typo: false, empty: false };
+  if (want.length !== got.length) {
+    const slip = align(expected, input).ops.every((op) => op.kind === 'match');
+    return { correct: slip, typo: slip, empty: false };
+  }
   let typo = false;
   for (let i = 0; i < want.length; i++) {
     if (wordsEqual(want[i], got[i])) continue;

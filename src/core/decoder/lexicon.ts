@@ -45,8 +45,9 @@ const FINAL_OVR: Record<string, string> = { ...FINAL_BASE, ...FINAL_EXTRA };
 
 // ── Abbreviations (TV, DVD, FBI) are read letter by letter ───────────────────
 
-/** Is this lowercase word an abbreviation that is spelled out (tv, dvd, fbi)? */
+/** Is this lowercase word an abbreviation that is spelled out (tv, dvd, fbi; "u.s" always is)? */
 export function isAbbreviation(word: string): boolean {
+  if (/^\p{L}(\.\p{L})+$/u.test(word)) return true;
   const w = word.replace(/'/g, '');
   if (w.length < 2 || w.length > 6 || !/^[a-z]+$/.test(w)) return false;
   if (NOT_ABBREV.has(w)) return false;
@@ -559,7 +560,7 @@ export function rightForm(word: string): string {
   const f = RIGHT_FORMS[word];
   if (f) return f;
   if (/^i'/.test(word)) return respellBase(word);
-  if (isAbbreviation(word)) return [...word].map((c) => LETTER_NAMES[c] ?? c).join('|'); // an FBI → ə-nef-bee-ai
+  if (isAbbreviation(word)) return [...word.replace(/\./g, '')].map((c) => LETTER_NAMES[c] ?? c).join('|'); // an FBI → ə-nef-bee-ai
   if (word.includes("'") || word.length <= 3) return word; // isn't, it, is, off: the spelling is fine
   // unstressed un- prefix: unexpected → ə-nikspected, unbelievable → ən-believable, understood → undər-stood
   if (/^un/.test(word) && word.length > 5 && startsWithVowelSound(word)) {

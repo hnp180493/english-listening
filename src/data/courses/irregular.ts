@@ -1315,7 +1315,7 @@ const heteronyms: Lesson = {
         {
           type: 'rule',
           title: 'Danh từ nhấn âm đầu, động từ nhấn âm sau',
-          body: 'Nhiều cặp từ hai âm tiết gốc Latin, Pháp chỉ khác nhau ở **trọng âm**: danh từ nhấn **trước** (a REK-ərd), động từ nhấn **sau** (to ri-KORD). Âm tiết không nhấn bị lướt thành ə.\n\nChữ in hoa trong cách đọc là âm tiết được nhấn. Cặp record, present có trong bài **Trọng âm và âm /ə/** (khóa Chữ viết → âm đọc); dưới đây là các cặp khác.',
+          body: 'Nhiều cặp từ hai âm tiết gốc Latin, Pháp chỉ khác nhau ở **trọng âm**: danh từ nhấn **trước** (a REK-ərd), động từ nhấn **sau** (to ri-KORD). Âm tiết không nhấn bị lướt thành ə.\n\nChữ in hoa trong cách đọc là âm tiết được nhấn. Dưới đây là vài cặp khác.',
         },
         {
           type: 'words',

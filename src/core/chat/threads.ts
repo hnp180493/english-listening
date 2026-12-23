@@ -5,12 +5,12 @@
 // Merge: per person the later "Xóa đoạn chat" time wins (every message at or before it is dropped); messages are a
 // union by id (what was written never changes; two different copies of one id: the one whose JSON sorts last; its
 // reaction apart from that, the later change wins, a reaction taken off included; a voice message's words shown on any
-// machine are shown, the earlier time wins; the review of the learner's message, which comes after the message is kept,
-// stays on it whichever copy has it), sorted by time then id, and only the
-// newest THREAD_MAX are kept. Commutative, idempotent, associative.
+// machine are shown, the earlier time wins; a photo stays on it whichever copy has
+// it; the review of the learner's message, which comes after the message is kept, stays on it whichever copy has it),
+// sorted by time then id, and only the newest THREAD_MAX are kept. Commutative, idempotent, associative.
 
 import { isReaction, type MsgReaction, type Reaction } from './reactionKinds';
-import { CHAT_MOODS, MISTAKE_CATS, type ChatMistake, type ChatMood, type ChatMsg, type ChatThread, type ChatThreads, type MessageReview, type MistakeCat } from './types';
+import { CHAT_MOODS, MISTAKE_CATS, type ChatMistake, type ChatMood, type ChatMsg, type ChatPhoto, type ChatThread, type ChatThreads, type MessageReview, type MistakeCat } from './types';
 
 /** Messages kept per person (both sides). */
 export const THREAD_MAX = 60;
@@ -30,6 +30,9 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const stamp = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+/** When a message was said, to compare with a clock or with other stored times: `at` is its place in the thread (./store appendMessages). */
+export const saidAt = (m: { at: number; said?: number }): number => m.said ?? m.at;
 
 export const emptyThreads = (): ChatThreads => ({ version: 1, threads: {} });
 
@@ -87,6 +90,7 @@ export function parseMsg(raw: unknown): ChatMsg | null {
   const text = str(raw.text, TEXT_MAX);
   if (!id || !at || !text || (raw.from !== 'me' && raw.from !== 'them')) return null;
   const msg: ChatMsg = { id, at, from: raw.from, text };
+  if (stamp(raw.said)) msg.said = stamp(raw.said);
   if (raw.from === 'them' && (CHAT_MOODS as readonly string[]).includes(raw.mood as string)) msg.mood = raw.mood as ChatMood;
   if (raw.from === 'them' && isObj(raw.photo)) {
     const desc = str(raw.photo.desc, 300);
@@ -111,20 +115,23 @@ const later = (a: MsgReaction | undefined, b: MsgReaction | undefined): MsgReact
 const shown = (a: ChatMsg['voice'], b: ChatMsg['voice']): ChatMsg['voice'] => (!a ? b : !b ? a : { open: a.open && b.open ? Math.min(a.open, b.open) : a.open || b.open });
 
 /** The review comes later than the message (./review): the copy that has one wins; two: the one whose JSON sorts last. */
-const seenBy = (a: MessageReview | undefined, b: MessageReview | undefined): MessageReview | undefined => (!a ? b : !b ? a : JSON.stringify(a) >= JSON.stringify(b) ? a : b);
+const seenBy = <T extends MessageReview | ChatPhoto>(a: T | undefined, b: T | undefined): T | undefined => (!a ? b : !b ? a : JSON.stringify(a) >= JSON.stringify(b) ? a : b);
 
 /**
  * Two copies of one message, each part by its own rule (so the merge keeps its laws): the words by JSON order, the reaction
- * by its time (the same time: the name that sorts last), "ended without a text" kept from whichever has it.
+ * by its time (the same time: the name that sorts last), the mood and "ended without a text" kept from whichever has it.
  */
 function mergeMsg(a: ChatMsg, b: ChatMsg): ChatMsg {
-  const { react: ra, ended: ea, voice: va, review: wa, ...x } = a;
-  const { react: rb, ended: eb, voice: vb, review: wb, ...y } = b;
+  const { react: ra, ended: ea, voice: va, review: wa, photo: pa, mood: ma, said: sa, ...x } = a;
+  const { react: rb, ended: eb, voice: vb, review: wb, photo: pb, mood: mb, said: sb, ...y } = b;
   const react = later(ra, rb);
   const voice = shown(va, vb);
   const ended = (ea ?? '') >= (eb ?? '') ? ea : eb;
   const review = seenBy(wa, wb);
-  return { ...(JSON.stringify(x) >= JSON.stringify(y) ? x : y), ...(review ? { review } : {}), ...(voice ? { voice } : {}), ...(ended ? { ended } : {}), ...(react ? { react } : {}) };
+  const photo = seenBy(pa, pb); // builds before the photos write the message back without it
+  const mood = (ma ?? '') >= (mb ?? '') ? ma : mb; // builds before a mood was added drop it the same way
+  const said = Math.max(sa ?? 0, sb ?? 0); // (as well)
+  return { ...(JSON.stringify(x) >= JSON.stringify(y) ? x : y), ...(said ? { said } : {}), ...(mood ? { mood } : {}), ...(photo ? { photo } : {}), ...(review ? { review } : {}), ...(voice ? { voice } : {}), ...(ended ? { ended } : {}), ...(react ? { react } : {}) };
 }
 
 /** Union of messages by id (two copies: mergeMsg), after `cleared`, the newest THREAD_MAX. */
@@ -237,5 +244,5 @@ export function chatWindow(thread: ChatThread, max: number = WINDOW_MSGS): ChatM
 /** The person whose thread changed last (for the contact list's order): time of the last message, 0 when none. */
 export function lastAt(t: ChatThreads, who: string): number {
   const m = threadOf(t, who).msgs;
-  return m.length ? m[m.length - 1].at : 0;
+  return m.length ? saidAt(m[m.length - 1]) : 0;
 }

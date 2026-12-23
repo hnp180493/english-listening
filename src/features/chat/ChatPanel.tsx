@@ -196,7 +196,7 @@ function ContactList({ people, now, onOpen, partners, active = null }: { people:
                   <span className="chat-contact-last is-empty">Chưa nhắn tin</span>
                 )}
               </span>
-              {last && <span className="chat-contact-when meta">{shortWhen(last.at, now)}</span>}
+              {last && <span className="chat-contact-when meta">{shortWhen(lastAt(threads, who), now)}</span>}
               {unread > 0 && <span className="chat-contact-dot" aria-hidden="true" />}
               <Icon icon={ChevronRight} size={16} className="chat-contact-go" />
             </button>

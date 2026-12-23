@@ -150,6 +150,10 @@ the dictation cards of Ôn tập / Câu trong game) one module turns "what happe
 Numbers recorded before 2026-12-22 are not rewritten. Until then (1) a right answer checked with "Chịu, xem đáp án"
 counted as correct in Chép chính tả and Video thật, and (2) dictating a video line again on a later visit entered the
 archive. So Video thật's accuracy, and the headline with it, can move around that date from the rules, not the ear.
+Since 2026-12-23 one ending for another ("likes" for "liked") is a wrong word, no longer a spelling slip, and two words
+typed as one ("everyday" for "every day") are a slip, no longer wrong; the checkup keeps the old rule for both
+(`AlignOptions.plainTies`). More spellings of the same words are right everywhere, the checkup included ("Mom is here" for
+"Mom's here", "shoulda", "wheres": `core/dictation/normalize.ts`, `reconcile.ts`).
 
 **"Nghe 1 lần là đúng" (`DayAgg.once { n, ok }`, `core/dictation/listens.ts`).** Real speech is said once, so the
 archive also keeps how new dictation sentences went on the first listen. Measured (`n`) only for a whole-sentence
@@ -272,7 +276,10 @@ The constants live in `core/progressReport.ts`; weakening one needs a reason wri
   before the first entry and count today only once its goal is met.
 - **Checkup score** (changed 2026-12-18 after the audit): the noise of a difference is `SCORE_NOISE` (15) points;
   a rise or fall is said only beyond `scoreClearGap(n)`: `SCORE_CLEAR_FEW` (25) with fewer than 4 tests ("mới có N lần
-  đo, chưa đủ để nói tăng hay giảm" below it), `SCORE_CLEAR_MEAN` (20) from 4 tests. A test (`progressReport.test.ts`)
+  đo, chưa đủ để nói tăng hay giảm" below it), `SCORE_CLEAR_MEAN` (20) from 4 tests, where means of two are
+  compared. The latest test against the first or the previous one (the report's tile, the result screen) is one test
+  against one test at any count, so always 25 (2026-12-23). The AI coach's prompt is written from the same constants
+  (`aiTasks.ts coachScoreRule`). A test (`progressReport.test.ts`)
   runs 1,500 flat learners per n = 2, 3, 4, 6 and asserts ≤ 10% get "tăng"/"giảm" (it was ~45% for 2–3 tests). A
   steady fall is "giảm đều qua N lần đo", "một lần thấp" only when the last step is most of the fall; with practice
   ≥ 85% the Nhận xét adds that practice is easier than the checkup. The Nhận xét says "đến lúc làm bài mới" whenever
@@ -286,13 +293,16 @@ The constants live in `core/progressReport.ts`; weakening one needs a reason wri
   `voiceNote` (the test-condition caveat) and the insight add `AUDIO_MODE_NOTE` and the result screen shows the
   caveat. Once the previous test was connected too, the caveat goes away; if only the FIRST test was standard,
   `firstAudioModeDiffers` adds the quiet one-liner `FIRST_AUDIO_MODE_NOTE` ("lần đầu dùng giọng đọc chuẩn …") to the
-  vs-first sentence instead. Older results are never rescored or dropped.
+  vs-first sentence instead. A voice change works the same way (`voiceChanged`, `firstVoiceDiffers`). A drawn test is
+  never named as a form: no "đề R", no "A–F", and a repeat is "nhiều câu bạn đã nghe trước đây" (`DRAWN_REPEAT_NOTE`).
+  Older results are never rescored or dropped.
   The dictation % is given next to the score, since it is the steadier part.
 - **Phenomena**: pooled first half vs second half of the tests, at least `MIN_PHENOMENON_SENTENCES` (5) sentences
   on each side and a change of at least 30 points, said with "có vẻ" and with counts ("sót 4/6 câu → 1/6 câu"),
   never "rõ". The report's rows show counts; rows with fewer than 5 sentences are greyed; "0 → 0" rows are dropped.
 - **Practice trend**: per module only (a move from a hard module to an easy one is not progress), at least
-  `MIN_PRACTICE_SAMPLE` (20) attempts on each side, worded "trên các bài bạn chọn luyện". Weeks with fewer than 10
+  `MIN_PRACTICE_SAMPLE` (20) attempts on each side, worded "trên các bài bạn chọn luyện"; never the town,
+  and a pick between options or a self-graded module says so (`moduleCaveat`). Weeks with fewer than 10
   attempts and self-rating weeks with one rating are drawn as grey "ít dữ liệu" points.
 - **Retention** is "nhớ được ở N% lượt ôn thẻ đã thuộc" (it counts grades, not cards), stated from 20 grades.
 - **Self-rating** is always called "tự đánh giá" and "mức hiểu còn tùy độ khó nội dung bạn chọn"; levels are prose

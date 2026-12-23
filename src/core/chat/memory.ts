@@ -241,9 +241,13 @@ function capped(p: PersonMemory): PersonMemory {
   return { ...p, notes: [...live, ...tombs].sort(byId) };
 }
 
-/** What the model asks for in one answer: add a note, or update one it was shown (by its `ref`, e.g. "#2"). */
+/**
+ * What the model asks for in one answer: add a note, or update one it was shown (by its `ref`, e.g. "#2"). `id`: the note
+ * that ref stood for in the list it was shown (the list may have changed by the time the answer lands).
+ */
 export interface MemoryOp {
   ref?: string;
+  id?: string;
   kind: MemoryKind;
   text: string;
   weight: 1 | 2 | 3;
@@ -256,24 +260,24 @@ export function memoryRefs(p: PersonMemory): Map<string, string> {
 
 /**
  * The memory with one answer's notes applied (at most MEMORY_OPS_MAX: an update of a shown note keeps its id and first
- * time; a "new" note that says what a live one already says updates that one; anything else is a new note) and its summary (kept when the answer has none). `newId` makes a new note's id.
+ * time, and is dropped when that note is gone meanwhile; a "new" note that says what a live one already says updates that one; anything else is a new note) and its summary (kept when the answer has none). `newId` makes a new note's id.
  */
 export function withTurnMemory(m: ChatMemory, who: string, ops: readonly MemoryOp[], summary: string, now: number, newId: (n: number) => string, story = ''): ChatMemory {
   if (!validWho(who)) return m;
   const cur = memoryOf(m, who);
-  const refs = memoryRefs(cur);
+  // after a "Quên hết" made on a machine whose clock is ahead: what is said since then is not part of it
+  const at = Math.max(now, cur.cleared + 1);
   const notes = [...cur.notes];
   let k = 0;
   for (const op of ops.slice(0, MEMORY_OPS_MAX)) {
     const text = tidyNote(str(op.text, NOTE_MAX));
     if (!text) continue;
-    const id = op.ref ? refs.get(op.ref) : undefined;
-    const i = notes.findIndex((n) => !n.gone && (id ? n.id === id : sameNote(n.text, text)));
-    if (i >= 0) notes[i] = { ...notes[i], kind: op.kind, text, weight: op.weight, up: now };
-    else notes.push({ id: newId(k++), kind: op.kind, text, weight: op.weight, at: now, up: now });
+    const i = notes.findIndex((n) => !n.gone && (op.id ? n.id === op.id : sameNote(n.text, text)));
+    if (i >= 0) notes[i] = { ...notes[i], kind: op.kind, text, weight: op.weight, up: at };
+    else if (!op.id) notes.push({ id: newId(k++), kind: op.kind, text, weight: op.weight, at, up: at });
   }
   const s = str(summary, SUMMARY_MAX);
-  const next = capped({ ...cur, notes, summary: s ? { text: s, at: now } : cur.summary, story: nextStory(cur.story, story, now) });
+  const next = capped({ ...cur, notes, summary: s ? { text: s, at } : cur.summary, story: nextStory(cur.story, story, at) });
   return { version: 1, people: { ...m.people, [who]: next } };
 }
 
@@ -294,7 +298,9 @@ export function nextStory(cur: PersonMemory['story'], raw: string, now: number):
 export function withNoteForgotten(m: ChatMemory, who: string, id: string, now: number): ChatMemory {
   const cur = memoryOf(m, who);
   if (!cur.notes.some((n) => n.id === id && !n.gone)) return m;
-  const notes = cur.notes.map((n) => (n.id === id ? { ...n, gone: Math.floor(now) } : n));
+  // (later than a "Quên hết" stamped by a clock that is ahead: a deletion from before it is moot, and the note came back)
+  const gone = Math.max(Math.floor(now), cur.cleared + 1);
+  const notes = cur.notes.map((n) => (n.id === id ? { ...n, gone } : n));
   return { version: 1, people: { ...m.people, [who]: capped({ ...cur, notes }) } };
 }
 
@@ -317,7 +323,7 @@ export function parseMemoryOps(raw: unknown, refs: ReadonlyMap<string, string>):
     const ref = typeof x.ref === 'string' && refs.has(x.ref.trim()) ? x.ref.trim() : undefined;
     const kind: MemoryKind = (MEMORY_KINDS as readonly string[]).includes(x.kind as string) ? (x.kind as MemoryKind) : 'fact';
     const weight = x.weight === 3 ? 3 : x.weight === 1 ? 1 : 2;
-    ops.push({ ...(ref ? { ref } : {}), kind, text, weight });
+    ops.push({ ...(ref ? { ref, id: refs.get(ref) } : {}), kind, text, weight });
     if (ops.length >= MEMORY_OPS_MAX) break;
   }
   return { ops, summary: str(o.summary, SUMMARY_MAX), story: fitStory(typeof o.story === 'string' ? o.story : '') };

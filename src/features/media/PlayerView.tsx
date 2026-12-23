@@ -134,7 +134,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
     focusStage();
   };
   const startOver = () => {
-    updateItem(item.id, resetProgress);
+    updateItem(item.id, (it) => resetProgress(it));
     clearLine();
     setEnded(false);
     goTo(0, false);

@@ -27,6 +27,7 @@ import { tl } from '../../../i18n';
 import { Coin, Portrait } from '../art';
 import type { PlaceId } from '../../../data/townWorld';
 import { playSfx } from '../sfx';
+import { upsetNow } from '../upset';
 import type { ActivityPanelProps } from '../activities/types';
 import { tapeLines } from '../hideout/tape';
 import TapeItem from '../hideout/TapeItem';
@@ -306,7 +307,11 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
                   type="button"
                   className="btn btn-sm"
                   onClick={() => {
-                    if (!inviteGuest(id)) return;
+                    // (cross with the learner: the page says why, and today's guest is not spent)
+                    if (!inviteGuest(id)) {
+                      if (upsetNow(id)) home?.guest(id);
+                      return;
+                    }
                     playSfx('pop', sound);
                     home?.guest(id);
                   }}

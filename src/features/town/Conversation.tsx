@@ -468,7 +468,9 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
       <div className="town-turn-heard">
       {before && (
         <div className="town-you-said">
-          <span className="town-you-who">{you?.name ?? 'Bạn'}</span>
+          <span className="town-you-who" data-vi={you && you.name !== 'Bạn' ? '' : undefined}>
+            {you?.name ?? 'Bạn'}
+          </span>
           <p className="town-you-en" lang="en">
             {before.text}
             <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => void sayBefore()} aria-label="Nghe lại câu của bạn" title="Nghe lại câu của bạn">

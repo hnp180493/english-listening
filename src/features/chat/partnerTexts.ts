@@ -5,7 +5,7 @@
 // due. One due message, one request: the next time is set before it; a failure waits for the next time.
 
 import { appendMessages } from '../../core/chat/store';
-import { PARTNER_MIN_GAP_MS, loadPartnerSchedule, markPartnerWrote, nextPartnerTextAt, partnerScheduleFix, partnerTextDue, setPartnerNext, threadBusy, waitsForReply, writePartnerText } from '../../core/chat/partnerText';
+import { PARTNER_MIN_GAP_MS, lastWrote, loadPartnerSchedule, markPartnerWrote, nextPartnerTextAt, partnerScheduleFix, partnerTextDue, setPartnerNext, threadBusy, waitsForReply, writePartnerText } from '../../core/chat/partnerText';
 import { loadChatThreads } from '../../core/chat/store';
 import { threadOf } from '../../core/chat/threads';
 import type { ChatMsg } from '../../core/chat/types';
@@ -20,8 +20,7 @@ import { chatExes, chatPartners } from './access';
 /** The thread with `who` as it is now (synced from every machine): whether they ever texted, when each side last wrote. */
 function threadState(who: string): { texted: boolean; waits: boolean; last: { me?: number; them?: number } } {
   const msgs = threadOf(loadChatThreads(), who).msgs;
-  const lastOf = (from: 'me' | 'them') => [...msgs].reverse().find((m) => m.from === from)?.at;
-  return { texted: msgs.some((m) => m.from === 'them'), waits: waitsForReply(msgs), last: { me: lastOf('me'), them: lastOf('them') } };
+  return { texted: msgs.some((m) => m.from === 'them'), waits: waitsForReply(msgs), last: lastWrote(msgs) };
 }
 
 /** Who texts first: the partner(s), then the exes (far less often). */
@@ -83,7 +82,7 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
       const t = threadState(who);
       const fix = partnerScheduleFix(s, who, ex, game, Math.random, t.texted);
       if (fix !== null) {
-        setPartnerNext(who, fix);
+        setPartnerNext(who, fix, ex);
         continue;
       }
       if (!dueByMood(s, who, game, now)) continue;
@@ -93,7 +92,7 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
       // their own last text is still unanswered: no second one on top (it stays due and comes after the learner writes)
       if (t.waits) continue;
       // moved on first: one due message, one request, even if the page asks again at once
-      setPartnerNext(who, nextPartnerTextAt(game, Math.random, ex));
+      setPartnerNext(who, nextPartnerTextAt(game, Math.random, ex), ex);
       const ctx = buildChatContext(who, progress, life, now);
       if (!ctx) continue;
       try {

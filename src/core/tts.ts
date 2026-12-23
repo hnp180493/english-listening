@@ -1012,6 +1012,7 @@ function speakAi(ai: ProviderSummary, text: string, opts: SpeakOptions, resolve:
     fallBack(new AiError('timeout', tl`${name} phản hồi quá lâu (hơn ${Math.round(AI_PLAY_TIMEOUT_MS / 1000)} giây).`, { provider: ai.kind, retryable: false }));
   }, AI_PLAY_TIMEOUT_MS);
 
+  const madeKey = jobKey(job);
   // No signal on purpose: a clip whose playback was stopped or replaced while generating still
   // finishes into the cache (the request is paid for anyway), so the next click is instant;
   // identical requests in flight are shared by aiSpeak (double click, StrictMode, prefetch).
@@ -1020,7 +1021,7 @@ function speakAi(ai: ProviderSummary, text: string, opts: SpeakOptions, resolve:
   const flight = aiSpeak(text, { timeoutMs: AI_PLAY_TIMEOUT_MS, retries: 0, style: job.style, voice: job.voice });
   flight.then(
     (res) => {
-      noteAiClipMade(job);
+      noteAiClipMade(madeKey);
       if (done) return;
       clearTimeout(deadline);
       clearPending(id);
@@ -1196,7 +1197,8 @@ export interface PrefetchOptions {
 /** Same shape as TextJob: the text and the AI style (part of the cache key). */
 type PrefetchJob = TextJob;
 
-const prefetchQueue: PrefetchJob[] = [];
+/** With the key the job is known by: the voice settings may change while it waits. */
+const prefetchQueue: { job: PrefetchJob; key: string }[] = [];
 const prefetchKnown = new Set<string>(); // queued or running, by jobKey
 let prefetchRunning = 0;
 /** Clips asked for by prefetchSpeech, waiting for the learner's next playback (only the latest call is kept). */
@@ -1205,11 +1207,18 @@ let armed: { jobs: PrefetchJob[]; mode: AudioClipMode; voice: ClipVoice | null; 
 const madeThisSession = new Set<string>();
 const MADE_MAX = 500;
 
-const jobKey = (j: PrefetchJob) => `${j.voice ?? ''}\u0000${j.style ?? ''}\u0000${j.text}`;
+/**
+ * The clip a request for this job makes NOW: everything the AI cache keys a clip by, the provider, its speech model and
+ * its own voice included (another voice picked in Settings = a clip that was never made). Taken before a request starts.
+ */
+function jobKey(j: PrefetchJob): string {
+  const { tts } = ttsSnapshot();
+  return [tts?.kind, tts?.ttsModel, j.voice ?? tts?.ttsVoice, j.style, j.text].map((x) => x ?? '').join('\u0000');
+}
 
-function noteAiClipMade(j: PrefetchJob): void {
-  madeThisSession.delete(jobKey(j));
-  madeThisSession.add(jobKey(j));
+function noteAiClipMade(key: string): void {
+  madeThisSession.delete(key);
+  madeThisSession.add(key);
   if (madeThisSession.size > MADE_MAX) {
     const oldest = madeThisSession.values().next().value;
     if (oldest !== undefined) madeThisSession.delete(oldest);
@@ -1273,30 +1282,31 @@ function enqueuePrefetch(jobs: readonly PrefetchJob[]): void {
     const k = jobKey(j);
     if (prefetchKnown.has(k) || aiTextBlocked(j)) continue;
     prefetchKnown.add(k);
-    prefetchQueue.push(j);
+    prefetchQueue.push({ job: j, key: k });
   }
   while (prefetchQueue.length > PREFETCH_QUEUE_MAX) {
     const dropped = prefetchQueue.shift();
-    if (dropped !== undefined) prefetchKnown.delete(jobKey(dropped));
+    if (dropped !== undefined) prefetchKnown.delete(dropped.key);
   }
   pumpPrefetch();
 }
 
 function pumpPrefetch(): void {
   while (prefetchRunning < PREFETCH_CONCURRENCY && prefetchQueue.length) {
-    const job = prefetchQueue.shift() as PrefetchJob;
+    const { job, key } = prefetchQueue.shift() as (typeof prefetchQueue)[number];
     if (!aiVoiceProvider() || overSelfCap()) {
       prefetchQueue.length = 0;
       prefetchKnown.clear();
       return;
     }
-    if (aiTextBlocked(job)) {
-      prefetchKnown.delete(jobKey(job));
+    // the voice was changed while the job waited: the clip it stands for is no longer wanted
+    if (aiTextBlocked(job) || key !== jobKey(job)) {
+      prefetchKnown.delete(key);
       continue;
     }
     prefetchRunning++;
     aiSpeak(job.text, { retries: 1, timeoutMs: AI_PREFETCH_TIMEOUT_MS, style: job.style, voice: job.voice })
-      .then(() => noteAiClipMade(job))
+      .then(() => noteAiClipMade(key))
       .catch((e: unknown) => {
         if (!isAiError(e) || isSelfCap(e)) return;
         // one text's failure: kept off the AI voice (no retry, no notice); settings / quota / rate limit: the notice
@@ -1305,7 +1315,7 @@ function pumpPrefetch(): void {
       })
       .finally(() => {
         prefetchRunning--;
-        prefetchKnown.delete(jobKey(job));
+        prefetchKnown.delete(key);
         pumpPrefetch();
       });
   }

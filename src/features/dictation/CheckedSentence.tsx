@@ -67,7 +67,7 @@ export default function CheckedSentence({ title, sub, asked: askedFor, decoded, 
   return (
     <>
       <Verdict ok={right && !asked} title={title ?? verdictTitle(counts, firstListen)} sub={(sub ?? verdictSub(counts, { hinted, listens, firstListen })) || undefined} />
-      <BigSentence result={decoded} marks={asked ? undefined : marks} extras={asked ? undefined : extras} heard={right ? 'all' : asked ? undefined : heard} activeId={openId} onPick={pick} />
+      <BigSentence result={decoded} marks={asked ? undefined : marks} extras={asked ? undefined : extras} heard={right ? 'all' : asked ? undefined : heard} activeId={openId} onPick={pick} onPlay={onPlay} />
       {vi && <p className="sess-gloss">{vi}</p>}
       {typo && <p className="meta dict-line">{typo}</p>}
       {note}

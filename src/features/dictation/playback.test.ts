@@ -2,7 +2,8 @@
 // standard text) only exists as its own mode, offered after checking.
 
 import { describe, expect, it } from 'vitest';
-import { CAREFUL_RATE, CONNECTED_SLOW_RATE } from '../../core/playback';
+import { CAREFUL_RATE, CONNECTED_SLOW_RATE, segmentSpeech } from '../../core/playback';
+import { SENTENCES } from '../../data/sentences';
 import { chunksOf, dictationAudio, listPlayback, mergeShortChunks, safeDecode, targetTokens } from './decodeCache';
 import { playbackFor } from './usePlayer';
 
@@ -43,6 +44,27 @@ describe('dictationAudio / chunksOf', () => {
       .map((s) => ((s as { speak?: string }).speak?.trim() ? (s as { speak?: string }).speak!.trim() : s.written));
     expect(chunks.join(' ')).toBe(expected.join(' ')); // same words, same order (short chunks joined)
     expect(chunks.every((c) => c.split(' ').length > 1 || c.replace(/[^a-z]/gi, '').length > 4)).toBe(true);
+  });
+
+  it('say the free "&" and "%" the answer is graded on, with the word they are printed with', () => {
+    const chunks = (text: string) => {
+      const d = safeDecode(text);
+      return chunksOf(d, targetTokens(d, text));
+    };
+    expect(chunks('It works for you & me every day.')).toEqual(['It works', 'fer you', '& me every day.']);
+    expect(chunks('Only 50 % of them came.')).toEqual(['Only 50 %', 'of them came.']);
+    expect(chunks('& then it rose 50 %.').join(' ')).toMatch(/^& .* 50 %\.$/);
+    expect(chunks('About 50 % & more of it.').join(' ')).toMatch(/50 % & more/);
+    // said once where the sign touches its word, never for a sign that is not read
+    expect(chunks('About 50% of it is Tom &co.').join(' ')).toMatch(/^[^&%]* 50% [^&%]* &co\.$/);
+    expect(chunks('She said — I know.').join(' ')).not.toContain('—');
+  });
+
+  it('a sentence without a free sign keeps its chunks byte for byte (they are the clips\' keys)', () => {
+    for (const s of SENTENCES) {
+      const d = safeDecode(s.text);
+      expect(chunksOf(d, targetTokens(d, s.text)), s.id).toEqual(mergeShortChunks(d.segments.map((x) => segmentSpeech(x)).filter((x) => /[\p{L}\p{N}]/u.test(x))));
+    }
   });
 
   it('joins one-short-word chunks to a neighbour, so an engine never reads a lone "A" as a letter', () => {

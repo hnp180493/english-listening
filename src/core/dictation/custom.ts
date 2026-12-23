@@ -17,6 +17,7 @@ export interface CustomSentence {
   level: Level;
   createdAt: number; // epoch ms
   updatedAt?: number; // epoch ms of the last edit (account sync keeps the version edited last); absent = never edited
+  textAt?: number; // epoch ms of the last edit of the WORDS: a dictation score from before it is for other words (core/syncMerge)
 }
 
 export interface CustomInput {
@@ -174,6 +175,7 @@ export function sanitizeCustom(raw: unknown, analyze?: Analyzer): CustomSentence
     texts.add(key);
     const c: CustomSentence = { id, text, vi: cleanText(r.vi, MAX_VI_CHARS), level, createdAt };
     if (typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) && r.updatedAt > 0) c.updatedAt = r.updatedAt;
+    if (typeof r.textAt === 'number' && Number.isFinite(r.textAt) && r.textAt > 0) c.textAt = r.textAt;
     out.push(c);
   }
   return out;
@@ -256,7 +258,8 @@ export interface UpdateResult {
 
 /**
  * Edit text / meaning of one sentence; the level is re-estimated. `updatedAt` moves past any earlier version, so
- * account sync keeps this edit even when another machine changed other data later.
+ * account sync keeps this edit even when another machine changed other data later. `scoredAt`: when the old words were last
+ * checked, so that score is older than the new ones whatever clock it was made by.
  */
 export function updateCustom(
   list: readonly CustomSentence[],
@@ -264,6 +267,7 @@ export function updateCustom(
   input: CustomInput,
   analyze?: Analyzer,
   now: number = Date.now(),
+  scoredAt = 0,
 ): UpdateResult {
   const idx = list.findIndex((c) => c.id === id);
   if (idx < 0) return { list: [...list], error: null };
@@ -272,12 +276,16 @@ export function updateCustom(
   const text = cleanText(input.text);
   const next = [...list];
   const prev = list[idx];
+  const at = Number.isFinite(now) ? now : 0;
+  const updatedAt = Math.max(at, Math.max(prev.updatedAt ?? 0, prev.createdAt) + 1);
   next[idx] = {
     ...prev,
     text,
     vi: cleanText(input.vi, MAX_VI_CHARS),
     level: estimateLevel(wordCount(text), safeAnalyze(analyze, text)),
-    updatedAt: Math.max(Number.isFinite(now) ? now : 0, Math.max(prev.updatedAt ?? 0, prev.createdAt) + 1),
+    updatedAt,
+    // later than the words before and their last score; a score of the new words is never stamped before this (core/practice/outcome)
+    ...(dedupeKey(text) !== dedupeKey(prev.text) ? { textAt: Math.max(at, (prev.textAt ?? 0) + 1, scoredAt + 1) } : {}),
   };
   return { list: next, error: null };
 }

@@ -8,6 +8,7 @@ import { DEFAULT_TTS_STYLE, defaultsFor } from './defaults';
 import { AiError, isAiError, makeError, messageFor, registerSecret, TRUNCATED_DETAIL } from './errors';
 import { TIMEOUT_REASON } from './http';
 import { capabilitiesOf, getAdapter } from './registry';
+import { whileAiRuns } from './running';
 import { parseJsonLoose, toObjectRoot, validateJson } from './schema';
 import { createMemoryTtsCache, createTtsCache, ttsCacheKey, type CachedAudio, type TtsCache } from './ttsCache';
 import type { AiConfig, Capabilities, ChatMessage, JsonSchema, ModelInfo, ProviderConfig, TestResult, TextRequest, TextResult, TtsResult, ImageRequest, ImageResult } from './types';
@@ -255,7 +256,11 @@ export function busyFallback(p: ProviderConfig, e: unknown): ProviderConfig | nu
 // ---- public API ----
 
 /** Free text (or raw JSON text when req.json is set; prefer aiJson for that). */
-export async function aiText(req: TextRequest, opts: AiCallOptions = {}): Promise<TextResult> {
+export function aiText(req: TextRequest, opts: AiCallOptions = {}): Promise<TextResult> {
+  return whileAiRuns(() => askText(req, opts));
+}
+
+async function askText(req: TextRequest, opts: AiCallOptions): Promise<TextResult> {
   const p = resolveProvider('text', opts.provider);
   checkDailyCap();
   const adapter = getAdapter(p.kind);
@@ -300,7 +305,11 @@ export interface AiStreamOptions extends AiCallOptions {
  * first piece within `timeoutMs` (default DEFAULT_TEXT_TIMEOUT_MS), then never STREAM_IDLE_MS without one, at most
  * STREAM_MAX_MS in all. A provider without streaming answers through generateText (one piece at the end).
  */
-export async function aiStream(req: TextRequest, onDelta: (piece: string, soFar: string) => void, opts: AiStreamOptions = {}): Promise<TextResult> {
+export function aiStream(req: TextRequest, onDelta: (piece: string, soFar: string) => void, opts: AiStreamOptions = {}): Promise<TextResult> {
+  return whileAiRuns(() => askStream(req, onDelta, opts));
+}
+
+async function askStream(req: TextRequest, onDelta: (piece: string, soFar: string) => void, opts: AiStreamOptions): Promise<TextResult> {
   const p = resolveProvider('text', opts.provider);
   checkDailyCap();
   const adapter = getAdapter(p.kind);
@@ -395,7 +404,11 @@ function truncatedError(p: ProviderConfig): AiError {
  * automatic repair round. Any root type works: a non-object root is sent as {value: …} and
  * unwrapped. An answer cut off by maxTokens is reported at once (a repair would be cut off too).
  */
-export async function aiJson<T>(req: AiJsonRequest, opts: AiJsonOptions = {}): Promise<T> {
+export function aiJson<T>(req: AiJsonRequest, opts: AiJsonOptions = {}): Promise<T> {
+  return whileAiRuns(() => askJson<T>(req, opts)); // counted over both rounds
+}
+
+async function askJson<T>(req: AiJsonRequest, opts: AiJsonOptions): Promise<T> {
   const original = req.json.schema;
   const root = toObjectRoot(original);
   const wire: TextRequest = { ...req, json: { name: req.json.name, schema: root.schema } };
@@ -612,7 +625,11 @@ export function canMakeImages(): boolean {
  * One picture (Nhắn tin's photos: a person's selfie from their portrait). One request, no retry by default (a
  * picture costs: never paid twice for one ask), the daily cap and usage as for text. Throws AiError.
  */
-export async function aiImage(req: ImageRequest, opts: AiCallOptions & { signal?: AbortSignal } = {}): Promise<ImageResult & { providerId: string }> {
+export function aiImage(req: ImageRequest, opts: AiCallOptions & { signal?: AbortSignal } = {}): Promise<ImageResult & { providerId: string }> {
+  return whileAiRuns(() => askImage(req, opts));
+}
+
+async function askImage(req: ImageRequest, opts: AiCallOptions & { signal?: AbortSignal }): Promise<ImageResult & { providerId: string }> {
   const p = resolveProvider('image', opts.provider);
   const fn = getAdapter(p.kind).image;
   if (!fn) throw new AiError('no-provider', tl`${p.label} không tạo được ảnh.`, { provider: p.kind, retryable: false });

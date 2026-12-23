@@ -47,6 +47,9 @@ export interface MediaItem {
   fileType?: MediaFileType;
   createdAt: number;
   openedAt?: number;
+  /** Epoch ms of the last rename / the last "Làm lại" (account sync: the later one holds); absent = never. */
+  titleAt?: number;
+  resetAt?: number;
   units: MediaUnit[];
   progress: MediaProgress;
 }
@@ -119,6 +122,8 @@ export function sanitizeItem(v: unknown): MediaItem | null {
     progress: sanitizeProgress(v.progress, units.length),
   };
   if (finite(v.openedAt)) item.openedAt = v.openedAt;
+  if (finite(v.titleAt) && v.titleAt > 0) item.titleAt = v.titleAt;
+  if (finite(v.resetAt) && v.resetAt > 0) item.resetAt = v.resetAt;
   if (kind === 'youtube') {
     if (typeof v.youtubeId !== 'string' || !isYouTubeId(v.youtubeId)) return null;
     item.youtubeId = v.youtubeId;
@@ -241,9 +246,15 @@ export function recordScore(item: MediaItem, index: number, score: number): Medi
   return best >= DONE_SCORE ? setDone(updated, index, true) : updated;
 }
 
-export function resetProgress(item: MediaItem): MediaItem {
+/** A new title; its time moves past any earlier rename (a clock may be behind). Same item when nothing changed. */
+export function renameItem(item: MediaItem, title: string, now: number = Date.now()): MediaItem {
+  return title === item.title ? item : { ...item, title, titleAt: Math.max(now, (item.titleAt ?? 0) + 1) };
+}
+
+export function resetProgress(item: MediaItem, now: number = Date.now()): MediaItem {
   const heard = item.progress.heard;
-  return { ...item, progress: heard?.length ? { unitIndex: 0, done: [], scores: {}, heard } : { unitIndex: 0, done: [], scores: {} } };
+  const resetAt = Math.max(now, (item.resetAt ?? 0) + 1);
+  return { ...item, resetAt, progress: heard?.length ? { unitIndex: 0, done: [], scores: {}, heard } : { unitIndex: 0, done: [], scores: {} } };
 }
 
 /** Remember that the audio of a unit was played (MediaProgress.heard). Returns the same item when already known. */

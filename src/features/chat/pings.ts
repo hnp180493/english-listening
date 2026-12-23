@@ -3,11 +3,10 @@
 // (core/chat/pings). Read again every few seconds (the game clock moves) and on every new message.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadPartnerSchedule, threadBusy, waitsForReply } from '../../core/chat/partnerText';
+import { lastWrote, loadPartnerSchedule, threadBusy, waitsForReply } from '../../core/chat/partnerText';
 import { unreadCount } from '../../core/chat/pings';
 import { useChatThreads } from '../../core/chat/store';
 import { threadOf } from '../../core/chat/threads';
-import type { ChatThreads } from '../../core/chat/types';
 import { gameNow } from '../../core/town/gameClock';
 import type { TownLife } from '../../core/town/life';
 import type { TownProgress } from '../../core/town/progress';
@@ -27,17 +26,6 @@ export function anyPing(p: ChatPings): boolean {
   return p.due.length + p.unread.length > 0;
 }
 
-/**
- * When each side last wrote in the thread with `who`. A due text WAITS while the thread is busy (features/chat/partnerTexts):
- * it is no sign then, or the dot stayed on through a whole conversation with nothing new (owner 2026-12-16: "không còn
- * gì mới mà sao nó hiện dot miết vậy").
- */
-function lastWrote(threads: ChatThreads, who: string): { me?: number; them?: number } {
-  const msgs = threadOf(threads, who).msgs;
-  const lastOf = (from: 'me' | 'them') => [...msgs].reverse().find((m) => m.from === from)?.at;
-  return { me: lastOf('me'), them: lastOf('them') };
-}
-
 /** The signs now; `on` false (no AI key: Nhắn tin is hidden) gives none. */
 export function useChatPings(progress: TownProgress, life: TownLife, on: boolean): ChatPings {
   const threads = useChatThreads();
@@ -54,7 +42,7 @@ export function useChatPings(progress: TownProgress, life: TownLife, on: boolean
     const schedule = loadPartnerSchedule();
     // the same gate the writer has (partnerTexts dueByMood): an upset partner stays silent, so their turn is no sign
     // (owner 2026-12-18: "không còn tin nhắn gì mà nó cứ hiện dot vậy?" — Lily jealous, Emma angry, the dot never left)
-    const due = [...chatPartners(life, now), ...chatExes(life, now)].filter((who) => dueByMood(schedule, who, game, now) && !threadBusy(lastWrote(threads, who), now) && !waitsForReply(threadOf(threads, who).msgs));
+    const due = [...chatPartners(life, now), ...chatExes(life, now)].filter((who) => dueByMood(schedule, who, game, now) && !threadBusy(lastWrote(threadOf(threads, who).msgs), now) && !waitsForReply(threadOf(threads, who).msgs));
     const unread = chatPeople(progress, life, now).filter((who) => unreadCount(threads, who, now) > 0);
     return { due, unread };
     // (tick: the game clock moves on)

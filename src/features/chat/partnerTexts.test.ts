@@ -13,7 +13,7 @@ vi.mock('../../core/chat/store', () => ({
   loadChatThreads: () => ({ threads: { lily: { msgs: state.msgs, cleared: 0 } } }),
   appendMessages: (_who: string, m: ChatMsg[]) => state.msgs.push(...m),
 }));
-vi.mock('../../core/chat/threads', () => ({ threadOf: (t: { threads: Record<string, unknown> }, who: string) => t.threads[who] }));
+vi.mock('../../core/chat/threads', async (orig) => ({ ...(await orig<typeof import('../../core/chat/threads')>()), threadOf: (t: { threads: Record<string, unknown> }, who: string) => t.threads[who] }));
 vi.mock('../../core/chat/partnerText', async (orig) => {
   const real = await orig<typeof import('../../core/chat/partnerText')>();
   return {
@@ -53,6 +53,23 @@ describe('a due text and a busy thread', () => {
     expect(await sendDuePartnerTexts({} as never, {} as never, state.now)).toHaveLength(1);
     expect(state.written).toBe(1);
     expect(state.schedule.lily).toBeGreaterThan(state.now);
+  });
+});
+
+describe('messages placed after a "Xóa đoạn chat" by a clock that is ahead', () => {
+  it('the text comes when it is due by when they were said, as the dot says', async () => {
+    const { sendDuePartnerTexts } = await import('./partnerTexts');
+    const { lastWrote, threadBusy } = await import('../../core/chat/partnerText');
+    const ahead = state.now + 60 * MIN;
+    state.msgs = [
+      { id: 'b', at: ahead + 1, said: state.now, from: 'me', text: 'bye' },
+      { id: 'c', at: ahead + 2, said: state.now + 1, from: 'them', text: 'bye!' },
+    ];
+    for (const [m, n] of [[2, 0], [12, 1]] as const) {
+      state.now = ahead - 60 * MIN + m * MIN;
+      expect(threadBusy(lastWrote(state.msgs), state.now), String(m)).toBe(!n);
+      expect(await sendDuePartnerTexts({} as never, {} as never, state.now), String(m)).toHaveLength(n);
+    }
   });
 });
 

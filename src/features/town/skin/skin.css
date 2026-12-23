@@ -340,10 +340,13 @@
 }
 .town-stage .input,
 .town-stage .select {
-  background: var(--game-paper);
+  /* (the colour alone: a list's arrow is a background picture; the hint and the arrow in the ink of the paper) */
+  background-color: var(--game-paper);
   border-color: var(--game-paper-edge);
   color: var(--game-ink);
   color-scheme: light;
+  --text-muted: var(--game-ink-2);
+  --text-subtle: var(--game-ink-2);
 }
 .game-sq {
   display: grid;
@@ -689,6 +692,10 @@
 .town-page .town-ride-shout {
   right: var(--town-hud-pad);
   bottom: calc(var(--town-hud-pad) + var(--game-foot) + 108px);
+}
+/* (full screen on a phone: the dock and the main button are lifted over the home bar, these with them) */
+.town-page .town-stage.is-full :is(.town-ride, .town-carradio, .town-ride-shout, .job-mine) {
+  margin-bottom: var(--town-safe-b);
 }
 .town-page .town-toast-box {
   padding: 9px 16px 10px;
@@ -1080,9 +1087,12 @@
   color: inherit;
   font-weight: 800;
 }
-.town-page .game-plate .popover-panel {
-  top: auto;
-  bottom: calc(100% + 14px);
+/* (under 600px it is the sheet at the foot of the screen, as every popover: index.css) */
+@media (min-width: 600px) {
+  .town-page .game-plate .popover-panel {
+    top: auto;
+    bottom: calc(100% + 14px);
+  }
 }
 
 .town-page .game-talk > .town-talk {
@@ -1100,6 +1110,17 @@
   box-shadow: 0 5px 0 var(--game-edge);
   pointer-events: auto;
   animation: none;
+}
+/* full screen: clear of a phone's notch and home bar, as the HUD (the frame keeps clear, so the panel in it need not) */
+.town-page .town-stage.is-full .game-talk-top {
+  margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);
+}
+.town-page .town-stage.is-full .game-talk {
+  margin-block: var(--town-safe-t) var(--town-safe-b);
+  padding: 0 var(--town-safe-r) 0 var(--town-safe-l);
+}
+.town-page .town-stage.is-full .game-talk > .town-talk {
+  max-width: none;
 }
 .town-turn-heard,
 .town-turn-answer {
@@ -1158,6 +1179,8 @@
   max-width: none;
   min-height: 0;
   max-height: none;
+  /* (full screen: the frame alone keeps clear of the notch, not this sheet's own margin of town.css again) */
+  margin: 0;
   overflow: hidden;
   border-radius: 26px;
   pointer-events: auto;
@@ -1338,7 +1361,7 @@
   font-size: 16px;
   font-weight: 800;
 }
-.town-page .town-reply:not(.is-done):hover:not(:disabled) {
+.town-page .town-reply:not(.is-done):where(:not([aria-pressed='true'])):hover:not(:disabled) {
   background: var(--surface-3);
   box-shadow: 0 3px 0 var(--game-edge);
 }
@@ -1777,6 +1800,18 @@
     right: var(--town-hud-pad);
     width: 44px;
   }
+  /* the heat under it and the police scanner beside the heat, both clear of the quest card */
+  .town-page .job-heat,
+  .town-page .str-scanner {
+    top: calc(var(--town-hud-pad) + var(--town-hud-row) + 76px);
+  }
+  .town-page .job-heat {
+    right: var(--town-hud-pad);
+  }
+  .town-page .town-stage:has(.job-heat) .str-scanner {
+    right: calc(var(--town-hud-pad) + 72px);
+    max-width: min(360px, calc(100% - 2 * var(--town-hud-pad) - 72px));
+  }
   .town-page.is-bay :is(.town-topleft, .town-stage > .town-quest) {
     max-width: calc(100% - 2 * var(--town-hud-pad) - 52px);
   }
@@ -1867,6 +1902,47 @@
   .town-page .town-ride-shout {
     bottom: calc(var(--game-foot) + 200px);
     max-width: min(260px, calc(100% - 2 * var(--town-hud-pad)));
+  }
+  .town-page .job-mine {
+    bottom: calc(var(--game-foot) + 176px);
+    z-index: 3;
+  }
+  /* A card at the foot (the welcome, a job's strip) never lies on a button. With a main button it stands over it, and the
+     ride's row waits; without one the ride and the radio come down beside the minimap and it stands over them. A card
+     with an answer to pick keeps the foot: the ride's row waits for it too. */
+  .town-page .town-stage:has(.town-prompt) .town-welcome {
+    bottom: calc(var(--game-foot) + 96px);
+  }
+  .town-page .town-stage:has(.town-welcome) .town-ride {
+    bottom: calc(var(--game-foot) + 14px);
+  }
+  .town-page .town-stage:has(.town-welcome) .town-carradio {
+    bottom: calc(var(--game-foot) + 66px);
+  }
+  /* (a job's strip keeps the row over the ride with no vehicle in reach too, so that walking past one does not move it;
+     a short stage has no room to spare under the quest: there it keeps the foot) */
+  .town-page .town-stage:not(:has(.town-prompt)) .job-strip:not(.job-junction) {
+    bottom: clamp(calc(var(--game-foot) + 26px), calc(100% - 290px), calc(var(--game-foot) + 66px));
+  }
+  .town-page .town-stage:not(:has(.town-prompt)):has(.town-ride) .town-welcome:not(.job-junction) {
+    bottom: calc(var(--game-foot) + 66px);
+  }
+  .town-page .town-stage:not(:has(.town-prompt)):has(.town-ride):has(.town-ride-pair, .town-carradio) .town-welcome:not(.job-junction) {
+    bottom: calc(var(--game-foot) + 118px);
+  }
+  .town-page .town-stage:has(.job-junction) :is(.town-ride, .town-carradio),
+  .town-page .town-stage:has(.town-welcome):has(.town-prompt) :is(.town-ride, .town-carradio) {
+    display: none;
+  }
+  /* what is said over the card: above it where the stage is tall enough, else on it for the moment it lasts */
+  .town-page .town-stage:has(.town-ride) .job-mine {
+    bottom: calc(var(--game-foot) + 252px);
+  }
+  .town-page .town-stage:has(.town-welcome) .town-ride-shout {
+    bottom: clamp(calc(var(--game-foot) + 200px), calc(100% - 320px), calc(var(--game-foot) + 312px));
+  }
+  .town-page .town-stage:has(.town-ride-shout) .town-welcome {
+    z-index: 2;
   }
   .town-page .town-flat {
     padding-right: 12px;

@@ -493,7 +493,8 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
         return { ok: true, message: tl`Kết nối Azure OpenAI thành công (deployment ${model}).` };
       }
       const models = await listModels(config, signal);
-      if (model && models.length && !models.some((m) => m.id === model)) {
+      // Ollama lists "qwen3:latest" for the model a request may call "qwen3"
+      if (model && models.length && !models.some((m) => m.id === model || m.id === `${model}:latest`)) {
         return { ok: false, code: 'model', message: tl`Máy chủ ${ctx.label} đang chạy nhưng không có model "${model}". Có: ${models.slice(0, 8).map((m) => m.id).join(', ')}.` };
       }
       return { ok: true, message: tl`Kết nối ${labelInSentence(ctx.label)} thành công${model ? ` (model ${model})` : ''}.` };

@@ -4,6 +4,7 @@
 // Also kept here: which pictures are being made or failed (in memory, for the thread to show) and how many were made
 // today on this browser (each one is a paid request: PHOTOS_PER_DAY at most).
 
+import { ADMIN } from '../admin';
 import { KEYS, loadJSON, saveJSON } from '../storage';
 import { localDay } from '../stats';
 
@@ -12,7 +13,8 @@ export const PHOTOS_PER_DAY = 5;
 /** Pictures kept on this browser at most (the oldest go first). */
 export const PHOTOS_KEPT = 120;
 
-const DB = 'nghe-noi-am-photos';
+/** The admin sandbox has its own (core/admin.ts): clearing it, or filling it, must not touch the learner's pictures. */
+const DB = ADMIN ? 'nghe-noi-am-admin-photos' : 'nghe-noi-am-photos';
 const STORE = 'photos';
 
 interface Stored {
@@ -80,6 +82,18 @@ export async function savePhoto(id: string, blob: Blob, at: number): Promise<voi
     }
   } catch {
     memory.set(id, { id, blob, at });
+  }
+}
+
+/** Forgets every picture on this browser: "Xóa dữ liệu", and the game started over (its threads are gone). */
+export async function clearPhotos(): Promise<void> {
+  memory.clear();
+  const db = await open();
+  if (!db) return;
+  try {
+    await done(db.transaction(STORE, 'readwrite').objectStore(STORE).clear());
+  } catch {
+    // best-effort: the clear of the rest goes on
   }
 }
 

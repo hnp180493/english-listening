@@ -339,7 +339,9 @@ function sweep(ac: AudioContext, kind: 'police' | 'ambulance'): void {
 function applySirenSound(): void {
   try {
     const speaking = currentUtteranceId() !== null;
-    const want = sirenShouldPlay(sirenWant, sirenEnabled, weatherHeld, speaking);
+    // (a hidden tab draws no frame: no new sweep would come, and the last note would sound on and on)
+    const hidden = typeof document !== 'undefined' && document.hidden;
+    const want = !hidden && sirenShouldPlay(sirenWant, sirenEnabled, weatherHeld, speaking);
     if (!want) {
       if (sirenGain) {
         const ac = audio();
@@ -368,6 +370,8 @@ function applySirenSound(): void {
       sirenGain.connect(ac.destination);
       sirenOsc.start();
       sweepUntil = 0;
+      // off as the tab is hidden, on again when it is back
+      document.addEventListener('visibilitychange', applySirenSound);
     }
     if (ac.currentTime >= sweepUntil - 0.02) sweep(ac, sirenKind);
     sirenGain!.gain.setTargetAtTime(sirenLevel(speaking), ac.currentTime, 0.08);

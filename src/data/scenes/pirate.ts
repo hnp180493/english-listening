@@ -198,7 +198,7 @@ export const PIRATE_SEGMENTS: readonly PirateSegment[] = [
     ],
     options: ['"Gus here"', '"ten to two"', '"mate"'],
     at: 1,
-    why: 'Giả, nhại: Gus luôn nói "ten till two", và còn sửa người khác: "not ten to two". "Ten to two" là hai giờ kém mười.',
+    why: 'Giả, nhại: Gus luôn nói "ten till two", và còn sửa người khác: "not ten to two", vì "ten to two" đứng riêng dễ nghe thành hai giờ kém mười.',
   }),
   // ── Mei ──
   fake({

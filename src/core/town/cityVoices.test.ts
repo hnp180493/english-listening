@@ -125,7 +125,9 @@ describe("Westbay's voices", () => {
     expect(CITY_VOICES.priya).toMatchObject({ voice: 'Achernar', gender: 'female' });
     expect(CITY_VOICES.priya.accent).toMatch(/mid-low.*light British accent$/);
     expect(clash).toEqual([]);
-  });
+    // the first test here to read every Westbay line: ~16,500 lines decoded once (half of them the scanner's), 2 to 3 s
+    // on an idle machine and more in a full run. It measures the content, not the speed.
+  }, 60_000);
 
   it('a forged line is clipped in the voice of the one it pretends to be', () => {
     const lines = new Map(westbayClipLines().map((l) => [l.ref, l]));

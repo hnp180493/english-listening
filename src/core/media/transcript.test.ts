@@ -220,3 +220,70 @@ describe('messy real-world pastes', () => {
     expect(cues.map((c) => c.text)).toEqual(['hello there', 'okay']);
   });
 });
+
+describe('sound descriptions broken over two lines of a caption', () => {
+  const said = (caption: string) =>
+    parseTranscript(`1\n00:00:01,000 --> 00:00:03,000\n${caption}\n\n2\n00:00:04,000 --> 00:00:06,000\nI got it.\n`)
+      .slice(0, -1)
+      .map((c) => c.text);
+
+  it('are dropped like the ones on one line', () => {
+    for (const c of [
+      '[dramatic music playing]',
+      '[dramatic music\nplaying]',
+      '(both laughing\nloudly)',
+      "♪ I'm walking\non sunshine ♪",
+      "♪ I'm walking\non sunshine\n♪",
+      '<i>[dramatic music</i>\n<i>playing]</i>',
+      '[dramatic (soft)\nmusic]',
+      '(laughs (very\nloudly) again)',
+    ])
+      expect(said(c), c).toEqual([]);
+  });
+  it('leave the words said round them', () => {
+    expect(said('[dramatic music\nplaying] Hi there.')).toEqual(['Hi there.']);
+    expect(said('(both laughing\nloudly)\nHi there.')).toEqual(['Hi there.']);
+    expect(said('- Hi. [door\ncloses]\n- Bye.')).toEqual(['Hi. Bye.']);
+  });
+  it('take nothing with them when a mark has no other half', () => {
+    expect(said('(laughs\nHello there.')).toEqual(['(laughs Hello there.']);
+    expect(said('[laughs\nHello there. [sighs]')).toEqual(['[laughs Hello there.']);
+    expect(said('(laughs\nHello (door\ncloses) there.')).toEqual(['(laughs Hello there.']);
+    expect(said("♪ I'm walking\n♪ on sunshine")).toEqual(["I'm walking on sunshine"]);
+  });
+  it('are not joined across two captions', () => {
+    const t = '1\n00:00:01,000 --> 00:00:02,000\n[laughs\n\n2\n00:00:02,000 --> 00:00:03,000\nHello there.]\n';
+    expect(parseTranscript(t).map((c) => c.text)).toEqual(['[laughs', 'Hello there.]']);
+  });
+});
+
+describe('YouTube copy: a caption that begins with a clock time', () => {
+  const cues = (t: string) => parseTranscript(t).map((c) => [c.start, c.text]);
+
+  it('stays the caption of the stamp above it when stamps have their own lines', () => {
+    expect(cues('0:05\n5:30 is when I get up.\n0:09\nThen I eat.\n0:12\nThen I go.')).toEqual([
+      [5, '5:30 is when I get up.'],
+      [9, 'Then I eat.'],
+      [12, 'Then I go.'],
+    ]);
+    // the last one, one after another, and under a screen-reader line
+    expect(cues('0:05\n5 seconds\n5:30 is when I get up.\n0:09\n9 seconds\n6:00 I eat.')).toEqual([
+      [5, '5:30 is when I get up.'],
+      [9, '6:00 I eat.'],
+    ]);
+  });
+  it('is a stamp when stamp and text share a line, after an empty stamp too', () => {
+    expect(cues('0:05\n0:09 Then I eat.\n0:12 Then I go.')).toEqual([
+      [9, 'Then I eat.'],
+      [12, 'Then I go.'],
+    ]);
+    expect(cues('0:05 I get up.\n0:09\n0:12 Then I go.\n0:15\n0:20 Bye.')).toEqual([
+      [5, 'I get up.'],
+      [12, 'Then I go.'],
+      [20, 'Bye.'],
+    ]);
+  });
+  it('makes no line of its own when it is nothing but a clock', () => {
+    expect(cues('0:05\n5:30\n0:09\nThen I eat.')).toEqual([[9, 'Then I eat.']]);
+  });
+});

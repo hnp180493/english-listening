@@ -1,6 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
+import { ADMIN } from '../core/admin';
 import { backupFileName, clearAll, exportBackup, serializeBackup } from '../core/backup';
+import { CLOUD_META_KEY } from '../core/syncShared';
 import { IconTile } from './Icon';
 import { tr } from '../i18n';
 
@@ -45,6 +47,9 @@ export default class RootBoundary extends Component<{ children: ReactNode }, { e
     );
     if (!ok) return;
     try {
+      // the sync base first: without it the next sync is a first connection, which brings the account's data back
+      // (admin mode clears only its sandbox: the real data and its base stay)
+      if (!ADMIN) window.localStorage.removeItem(CLOUD_META_KEY);
       clearAll(window.localStorage, { keepDeviceLocal: true });
     } catch {
       // nothing more we can do

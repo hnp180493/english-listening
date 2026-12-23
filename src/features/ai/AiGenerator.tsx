@@ -12,6 +12,7 @@ import PlayButton from '../../components/PlayButton';
 import Segmented from '../../components/Segmented';
 import { aiJson, useAiStatus } from '../../core/ai';
 import {
+  aiCacheGet,
   aiCacheKey,
   buildGeneratePrompt,
   cleanTopic,
@@ -105,7 +106,8 @@ export default function AiGenerator({
   const [editing, setEditing] = useState(true);
 
   const provider = status.text ? `${status.text.id}/${status.text.model}` : '';
-  const key = asked && status.configured ? aiCacheKey('generate', { provider, ...asked }) : null;
+  const keyOf = (r: GenerateRequest) => aiCacheKey('generate', { provider, ...r });
+  const key = asked && status.configured ? keyOf(asked) : null;
   const allExisting = useMemo(() => [...existing, ...BUILT_IN_TEXTS], [existing]);
 
   const { state, start, cancel } = useAiTask<GenRaw>(key, async (signal) => {
@@ -132,18 +134,23 @@ export default function AiGenerator({
           return generateRepairProblem(check(v), asked.count, asked);
         },
       },
-    );
+    ).catch((e: unknown) => {
+      // the repair round failed, or the first answer with the right shape came only there: its good sentences are paid for
+      if (!signal.aborted && box.first && check(box.first).ok.length > 0) return box.first;
+      throw e;
+    });
     const last = toRaw(raw);
     // after a repair round, the first answer's good sentences count too (duplicates are dropped by validation)
     return { items: box.rounds > 1 && box.first ? [...box.first.items, ...last.items] : last.items };
   });
 
   // "Tạo câu" sets a new request; ask once its key is in place (a cached answer for it shows without a call)
-  const wantRef = useRef(false);
+  const wantRef = useRef<{ force: boolean } | null>(null);
   useEffect(() => {
     if (wantRef.current && key) {
-      wantRef.current = false;
-      start();
+      const { force } = wantRef.current;
+      wantRef.current = null;
+      start({ force });
     }
   }, [key, start]);
 
@@ -186,6 +193,13 @@ export default function AiGenerator({
   const sameAsAsked = !!asked && JSON.stringify(asked) === JSON.stringify(request);
   const showFields = editing || !result;
 
+  /** The kept answer for these settings is used up: sentences of it are in the learner's list now, too few are left. */
+  const usedUp = (r: GenerateRequest) => {
+    const kept = aiCacheGet<GenRaw>(keyOf(r));
+    const left = (taken: readonly string[]) => validateGenerated(kept, { phenomenon: r.phenomenon, existing: taken, annotate, max: r.count, level: r.level }).ok.length;
+    return kept !== undefined && left(allExisting) < Math.min(r.count, left(BUILT_IN_TEXTS));
+  };
+
   const generate = () => {
     if (busy) return;
     setUnchecked(new Set());
@@ -193,7 +207,8 @@ export default function AiGenerator({
       start({ force: sameAsShown }); // "Tạo lại": new sentences for the same settings (or retry after an error)
       return;
     }
-    wantRef.current = true;
+    // new sentences when these are the ones on screen ("Tạo lại") or already added; else a kept answer shows for free
+    wantRef.current = { force: sameAsShown || usedUp(request) };
     setAsked(request);
   };
   const submit = (e: FormEvent) => {

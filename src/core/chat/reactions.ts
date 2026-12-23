@@ -6,6 +6,7 @@
 import { SORRY } from '../town/moodEffects';
 import type { Feeling } from './moodPrompt';
 import { isReaction, type Reaction } from './reactionKinds';
+import { saidAt } from './threads';
 import type { ChatMsg } from './types';
 
 export { isReaction, REACTIONS, type MsgReaction, type Reaction } from './reactionKinds';
@@ -198,7 +199,7 @@ const quote = (s: string) => `"${s.replace(/\s+/g, ' ').trim().slice(0, 120)}"`;
 
 /** The reactions of the chat so far, for the prompt (none: no lines); the learner's only once, with their first message after it. `window`: the messages before the new one; `answer`: they answer one (else they write first). */
 export function reactionLines(window: readonly ChatMsg[], you: string, answer = true): string[] {
-  const lastMine = Math.max(0, ...window.filter((m) => m.from === 'me').map((m) => m.at));
+  const lastMine = Math.max(0, ...window.filter((m) => m.from === 'me').map(saidAt));
   const out: string[] = [];
   for (const m of window) {
     const r = m.react?.r;

@@ -186,7 +186,7 @@ const dataAffectionown: Record<string, string> = {
   'Nghe rõ. Đã nhận một cái ôm. Hết.': 'Copy that. Hug received. Over.',
   'Mười giây. Đừng nói gì. Điều hay nhất trên cuộn băng của anh cả năm.': 'Ten seconds. Don\'t talk. Best thing on my tape all year.',
   'Cái này vào kho lưu trữ. Hộp C. C là má.': 'That goes in the archive. Box C. C for cheek.',
-  'Đường truyền sạch. Giữa mình không có gì cả. Kể cả tiếng nhiễu.': 'Clean line. Nothing between us. Not even static.',
+  'Đường truyền sạch. Không gì chen giữa hai mình. Kể cả tiếng nhiễu.': 'Clean line. Nothing between us. Not even static.',
   'Tay em ấm hơn cả phòng thu. Và cả ấm nước.': 'Your hand is warmer than the studio. And the kettle.',
   'Vặn nhỏ anh xuống chút. Anh mệt. Cứ ở đây là được.': 'Turn me down a bit. I\'m tired. Just stay on.',
   'Ối! Vững nào! Anh không giữ được sóng thế này đâu.': 'Whoa! Steady! I can\'t hold a signal like this.',

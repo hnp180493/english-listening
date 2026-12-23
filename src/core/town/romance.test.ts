@@ -3,7 +3,7 @@ import { ledgerClock, setStoryClock, steadyLedger } from './storyClock';
 import { GAME_DAY_MS } from './clockMath';
 import { KID_LINES, SUITORS, suitorsFor } from '../../data/romance';
 import { TOWN_PLACES } from '../../data/town';
-import { emptyTownLife, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type TownLife } from './life';
+import { emptyTownLife, relationsOf, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type TownLife } from './life';
 import { CONFESS_HEARTS, PROPOSE_HEARTS, fillLine, marriedLife, promiseSceneOn, romanceStatus, pastFact, romanceSteps } from './romance';
 import { promiseWhen, type MeetWhen } from './drama';
 import { DRAMA_PACKS } from '../../data/romance/drama';
@@ -320,13 +320,27 @@ describe('a meeting falls on the day its scene names (docs/marriage-plan.md §16
       life = withTalked(withSeen(life, day), day, 'spouse');
       const meet = marriedLife(life, now)?.pending.meet ?? null;
       if (new Date(now).getDay() === 6) {
-        expect(meet, day).toEqual({ noted: 'woods-hill', ok: true, due: day });
+        expect(meet, day).toEqual({ noted: 'woods-hill', ok: true, due: day, set: at });
         expect(romanceSteps(life, 'board', facts(10), now).find((s) => s.kind === 'meet')).toMatchObject({ meetOk: true, ready: true });
         break;
       }
       expect(meet, day).toBeNull();
       expect(marriedLife(life, now)?.pending.quarrel ?? null, day).toBeNull();
     }
+  });
+
+  it.each(DRAMA_PACKS.map((p) => p.who))('%s: the meeting kept is the one that was promised, whatever day it falls on', (who) => {
+    const pack = DRAMA_PACKS.find((p) => p.who === who)!;
+    expect(pack.kept.length).toBe(pack.promises.length); // kept scene i is written for promise i: its place and what they brought
+    let wed: TownLife = suitorsFor('male').some((s) => s.placeId === who) ? man() : woman();
+    for (const [i, s] of (['dating', 'date1', 'date2', 'date3', 'engaged', 'married'] as const).entries()) wed = withStep(wed, who, s, T + i * DAY);
+    pack.promises.forEach((promise, i) => {
+      let at = T + 14 * DAY;
+      while (promiseSceneOn(who, at)?.id !== promise.id) at += DAY;
+      const life = withEvent(wed, { kind: 'promise', who, at, o: 'there', ok: true });
+      const meet = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((n) => romanceSteps(withSeen(life, townDay(at + n * DAY)), who, facts(10), at + n * DAY).filter((s) => s.kind === 'meet'));
+      expect(meet.map((s) => s.drama?.id), promise.id).toEqual([pack.kept[i].id]);
+    });
   });
 });
 
@@ -475,6 +489,35 @@ describe("Lily's route: more dates, married life's story, memories (data/romance
     }
     expect(next?.heard).toBe(story.find((c) => c.kid === 'some')?.id);
     expect(next?.kidId).toBeTruthy();
+  });
+
+  it('married again to the same person, their child is still theirs: no "no child yet" chapter, no first-baby scene', () => {
+    // (each marriage has its own id, and a child keeps the one it was born in)
+    const again = (life: TownLife) => {
+      let out = withEvent(life, { kind: 'filed', who: 'park', at: T + 60 * DAY, o: 'you' });
+      (['dating', 'date1', 'engaged', 'married'] as const).forEach((s, i) => (out = withStep(out, 'park', s, T + (100 + i) * DAY)));
+      return out;
+    };
+    const first = married();
+    const union = relationsOf(first, T + 20 * DAY).current!.id;
+    const none = story.filter((c) => c.kid === 'none').map((c) => c.id);
+    // every chapter before the first of those heard in the new marriage
+    const upTo = (life: TownLife) => story.slice(0, story.findIndex((c) => c.kid === 'none')).reduce((l, c, i) => heard(l, c.id, T + 104 * DAY + i), life);
+    const offered = (life: TownLife) => {
+      const ids = new Set<string | undefined>();
+      for (let i = 0; i < 40; i++) for (const s of romanceSteps(life, 'park', facts(10), T + (105 + i) * DAY)) ids.add(s.scene?.id);
+      return ids;
+    };
+    const withBin = offered(upTo(again(withKid(first, 'Bin', 'boy', T + 20 * DAY, union)!.life)));
+    expect(none.filter((id) => withBin.has(id))).toEqual([]);
+    expect(withBin.has(LILY.baby!.id)).toBe(false);
+    expect(withBin.has(KID_LINES.baby[0].id)).toBe(true);
+    // no child, or somebody else's: as before
+    for (const life of [first, withKid(first, 'Bin', 'boy', T + 20 * DAY, 'u-cafe-1')!.life]) {
+      const ids = offered(upTo(again(life)));
+      expect(ids.has(none[0])).toBe(true);
+      expect(ids.has(LILY.baby!.id)).toBe(true);
+    }
   });
 
   it("a chapter only told before a child is passed over once there is one", () => {

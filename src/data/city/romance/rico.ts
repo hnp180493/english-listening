@@ -824,6 +824,7 @@ export const SUITOR: Suitor = {
       title: 'Sau đêm anh chở bạn về',
       scene: 'Sáng hôm sau bạn nhắn cho Rico. Anh gọi lại ngay, tiếng sóng và tiếng phà phía sau.',
       if: 'rico-walked-out',
+      unless: ['rico-date-12', 'rico-date-13'],
       lines: [
         { who: 'them', en: 'Rico and Partner, Rico here. Where to? Oh. It\'s you. Hello.', vi: 'Rico và Cộng sự đây, Rico nghe. Đi đâu ạ? Ồ. Là em. Chào em.' },
         { who: 'you', en: 'Hello, Rico. I\'m not calling for a taxi.', vi: 'Chào anh, Rico. Em không gọi để đi xe.' },

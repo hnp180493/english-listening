@@ -469,7 +469,7 @@ function ItemView(props: ItemViewProps) {
           {!outcome.correct && <Yours yours={letterGroups(item.word, outcome.picked ?? [])} right="Chữ câm" expected={outcome.expected} />}
         </>
       ) : (
-        <SilentLetters word={item.word} picked={props.picked} onLetter={props.onLetter} />
+        <SilentLetters word={item.word} picked={props.picked} onLetter={props.onLetter} onCheck={props.onCheck} />
       );
   }
 }
@@ -531,11 +531,22 @@ function TypeGap({ text, typed, onType, onCheck, onAnswer, inputRef }: Pick<Item
 }
 
 /** Tap the silent letters of a word (toggle buttons with aria-pressed), then "Kiểm tra" in the dock. */
-function SilentLetters({ word, picked, onLetter }: { word: string; picked: number[]; onLetter: (i: number | null) => void }) {
+function SilentLetters({ word, picked, onLetter, onCheck }: { word: string; picked: number[]; onLetter: (i: number | null) => void; onCheck: () => void }) {
   const tappable = useMemo(() => new Set(letterIndices(word)), [word]);
   return (
     <>
-      <div className="lessons-letters" role="group" aria-label={tl`Các chữ cái của từ ${word}`} lang="en">
+      <div
+        className="lessons-letters"
+        role="group"
+        aria-label={tl`Các chữ cái của từ ${word}`}
+        lang="en"
+        onKeyDown={(e) => {
+          // Enter checks, as the dock says: the letter tapped last keeps the focus and would take its mark off (Space marks)
+          if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+          e.preventDefault();
+          if (!e.repeat) onCheck();
+        }}
+      >
         {[...word].map((ch, i) =>
           tappable.has(i) ? (
             <button

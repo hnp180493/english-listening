@@ -4,9 +4,10 @@
 // record, lists are unioned, and only plain preferences take the newer side as a whole.
 
 import { mergeTownHome, parseTownHome } from './town/homeLook';
-import { mergeChatThreads, parseThreads } from './chat/threads';
+import { mergeChatThreads, parseThreads, threadOf } from './chat/threads';
 import { mergeWritingNotes, parseNotes } from './chat/notes';
-import { mergeChatMemory, parseMemory } from './chat/memory';
+import { memoryOf, mergeChatMemory, parseMemory, type ChatMemory } from './chat/memory';
+import type { ChatThreads, WritingNotes } from './chat/types';
 import { mergeProduced, parseProduced } from './chat/produced';
 import { mergeSituations, parseSituations } from './chat/situations';
 import { mergeGameEar, parseGameEar } from './town/gameEar';
@@ -24,13 +25,13 @@ import {
   type TombKind,
   type Tombstones,
 } from './syncMarkers';
-import { mergeTownProgress, parseTownProgress } from './town/progress';
-import { mergeTownLife, parseTownLife } from './town/life';
-import { mergeTownCafe, parseTownCafe } from './town/cafe';
+import { DAILY_KEEP_DAYS, daysBefore, mergeTownProgress, parseTownProgress, townExtras, type TownProgress } from './town/progress';
+import { mergeTownLife, parseTownLife, type TownLife } from './town/life';
+import { mergeTownCafe, parseTownCafe, type TownCafe } from './town/cafe';
 import { mergeTownCases, parseTownCases } from './town/cases';
 import { mergeTownCity, parseTownCity } from './town/city';
 import { mergeTownShifts, parseTownShifts } from './town/shift';
-import { mergeTownJobs, parseTownJobs } from './town/jobProgress';
+import { mergeTownJobs, parseTownJobs, type TownJobs } from './town/jobProgress';
 import { mergeTownHideout, parseTownHideout } from './town/hideout';
 import { mergeTownCg, parseTownCg } from './town/cgSeen';
 import { mergeWeeklyStores, parseWeekly } from './weekly';
@@ -254,7 +255,7 @@ export const mergeShadowing: Merger = (newer, older) => {
 };
 
 /**
- * drill-cards: { version, newPerDay, cards: id → CardState, daily }. Cards carry no review time,
+ * drill-cards: { version, newPerDay, newPerDayAt?, cards: id → CardState, daily }. Cards carry no review time,
  * so the card with more history wins: more lapses (only ever grows), then more reps, then later due.
  */
 export const mergeDrill: Merger = (newer, older) => {
@@ -265,6 +266,12 @@ export const mergeDrill: Merger = (newer, older) => {
     return d >= 0 ? a : b;
   });
   const out: Obj = { ...o, ...n, cards };
+  // "Thẻ mới mỗi ngày": the choice made last (newPerDayAt); without one on either side the newer side's, as before
+  const chosen = num(n.newPerDayAt) - num(o.newPerDayAt) || (num(n.newPerDayAt) > 0 ? num(n.newPerDay) - num(o.newPerDay) : 0);
+  if (chosen < 0) {
+    out.newPerDay = o.newPerDay;
+    out.newPerDayAt = o.newPerDayAt;
+  }
   const days = mergeDays(n, o, (nd, od) => {
     const ids = new Set<unknown>([...(Array.isArray(od.studiedIds) ? od.studiedIds : []), ...(Array.isArray(nd.studiedIds) ? nd.studiedIds : [])]);
     return {
@@ -459,7 +466,7 @@ function unionById(newer: unknown[], older: unknown[], pick: (n: Obj, o: Obj) =>
 export const customStamp = (r: Obj): number => Math.max(num(r.updatedAt), num(r.createdAt));
 
 /**
- * custom-sentences: [{ id, text, vi, level, createdAt, updatedAt? }]. Union by id; per sentence the version edited
+ * custom-sentences: [{ id, text, vi, level, createdAt, updatedAt?, textAt? }]. Union by id; per sentence the version edited
  * last wins (updatedAt, else createdAt), whatever else either machine did since. Two versions without updatedAt
  * (from before it existed) keep the newer side, as before. Ordered by createdAt, then id. Deleted ids are removed
  * by mergeData (tombstones).
@@ -479,21 +486,35 @@ export const mergeCustomSentences: Merger = (newer, older) => {
 /** When a media item last changed in a way a delete must respect: added or opened. */
 export const mediaStamp = (r: Obj): number => Math.max(num(r.createdAt), num(r.openedAt));
 
-/** An item without its merged progress lists: the tie-break key (unchanged by a merge, so the merge is associative). */
-function mediaTieKey(it: Obj): string {
-  const p = isObj(it.progress) ? { ...it.progress, done: undefined, scores: undefined, heard: undefined } : it.progress;
-  return JSON.stringify({ ...it, progress: p });
-}
+/** -1 / 0 / 1 by JSON text: the tie-break of two copies opened at the same moment. */
+const byText = (a: unknown, b: unknown): number => {
+  const x = String(JSON.stringify(a));
+  const y = String(JSON.stringify(b));
+  return x > y ? 1 : x < y ? -1 : 0;
+};
 
+/**
+ * One item on both sides. The copy opened last gives the item and where the learner left off; the title is the one
+ * renamed last (titleAt; never renamed: the copy opened last); done lines and best scores are a union, but only of the
+ * copies that have seen the latest "Làm lại" (resetAt). Each part is ordered by values that travel with it, so the
+ * merge stays associative.
+ */
 function mergeMediaItem(n: Obj, o: Obj): Obj {
-  const d = num(n.openedAt) - num(o.openedAt);
-  const base = d > 0 ? n : d < 0 ? o : mediaTieKey(n) >= mediaTieKey(o) ? n : o;
+  const opened = num(n.openedAt) - num(o.openedAt);
+  const rest = (it: Obj): Obj => ({ ...it, title: undefined, titleAt: undefined, resetAt: undefined, progress: undefined });
+  const base = (opened || byText(rest(n), rest(o))) >= 0 ? n : o;
+  const renamed = num(n.titleAt) - num(o.titleAt) || (num(n.titleAt) > 0 ? 0 : opened) || byText(n.title, o.title);
+  const named = renamed >= 0 ? n : o;
+  const reset = maxOf(n.resetAt, o.resetAt);
+  const nLive = num(n.resetAt) >= reset;
+  const oLive = num(o.resetAt) >= reset;
   const np = isObj(n.progress) ? n.progress : {};
   const op = isObj(o.progress) ? o.progress : {};
+  const live = [...(nLive ? [np] : []), ...(oLive ? [op] : [])];
   const done = new Set<number>();
-  for (const p of [np, op]) if (Array.isArray(p.done)) for (const x of p.done) if (finite(x)) done.add(x);
+  for (const p of live) if (Array.isArray(p.done)) for (const x of p.done) if (finite(x)) done.add(x);
   const best: Obj = {};
-  for (const p of [op, np]) {
+  for (const p of live) {
     if (!isObj(p.scores)) continue;
     for (const [k, v] of Object.entries(p.scores)) if (!UNSAFE.has(k) && finite(v)) best[k] = Math.max(num(best[k]), v);
   }
@@ -502,11 +523,19 @@ function mergeMediaItem(n: Obj, o: Obj): Obj {
   // lines whose audio was played on either machine (MediaProgress.heard): union, left out while empty
   const heard = new Set<number>();
   for (const p of [np, op]) if (Array.isArray(p.heard)) for (const x of p.heard) if (finite(x)) heard.add(x);
-  const bp = base === n ? np : op;
+  const place = (p: Obj): Obj => ({ ...p, done: undefined, scores: undefined, heard: undefined });
+  const nPlace = (opened || num(n.resetAt) - num(o.resetAt) || byText(place(np), place(op))) >= 0;
+  // opened last but before it saw the reset: back at the first line
+  const bp: Obj = (nPlace ? nLive : oLive) ? (nPlace ? np : op) : { unitIndex: 0 };
   const progress: Obj = { ...bp, done: [...done].sort((a, b) => a - b), scores };
   if (heard.size) progress.heard = [...heard].sort((a, b) => a - b);
   else delete progress.heard;
-  return { ...base, progress };
+  const out: Obj = { ...base, title: named.title, progress };
+  if (num(named.titleAt) > 0) out.titleAt = named.titleAt;
+  else delete out.titleAt;
+  if (reset > 0) out.resetAt = reset;
+  else delete out.resetAt;
+  return out;
 }
 
 /**
@@ -526,6 +555,9 @@ export const mergeMedia: Merger = (newer, older) => {
   return out;
 };
 
+/** Same limit as features/decoder/pageModel.ts (HISTORY_MAX). */
+const HISTORY_LEN = 10;
+
 /** decoder-history: recent inputs, newest first. */
 export const mergeHistory: Merger = (newer, older) => {
   const n = Array.isArray(newer) ? newer : [];
@@ -537,7 +569,7 @@ export const mergeHistory: Merger = (newer, older) => {
     seen.add(t);
     out.push(t);
   }
-  return out.slice(0, Math.max(n.length, o.length));
+  return out.slice(0, Math.max(HISTORY_LEN, n.length, o.length));
 };
 
 /** onboarding: once finished on any machine it stays finished. */
@@ -785,6 +817,97 @@ export function mergeValue(shortKey: string, localRaw: string, remoteRaw: string
   }
 }
 
+/** Equal JSON values, whatever the order of their keys. */
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => sameJson(x, b[i]));
+  if (!isObj(a) || !isObj(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && sameJson(a[k], b[k]));
+}
+
+/** Same ids: `own` with what the other list says of each laid over it. */
+const over = <T extends { id: string }>(own: readonly T[], held: readonly T[], lay: (x: T, y: T) => T): T[] => {
+  const by = new Map(held.map((y) => [y.id, y]));
+  return own.map((x) => {
+    const y = by.get(x.id);
+    return y ? lay(x, y) : x;
+  });
+};
+
+/**
+ * chat-memory: never a note (one a machine let go at its cap, MEMORY_MAX, has no tombstone). A "Quên hết" made there is the
+ * merger's to honour: a story of after it, dropped by a build that knows no story, does come back.
+ */
+const memoryLost = (m: ChatMemory, t: ChatMemory): ChatMemory => ({
+  ...m,
+  people: Object.fromEntries(
+    Object.entries(m.people).map(([who, p]) => {
+      const o = memoryOf(t, who);
+      return [who, { ...p, notes: [], summary: o.summary ?? p.summary, story: o.story ?? p.story }];
+    }),
+  ),
+});
+
+/** town-progress: the daily rows a write drops, days outside its window (core/town/progress updateDaily), stay dropped. */
+function townLost(m: TownProgress, t: TownProgress): TownProgress {
+  const held = townExtras(t);
+  const own = Object.fromEntries(Object.entries(m).filter(([k]) => !Object.hasOwn(held, k))) as unknown as TownProgress;
+  const newest = Object.keys(t.daily).sort().pop();
+  const from = newest ? daysBefore(newest, DAILY_KEEP_DAYS - 1) : '';
+  const until = newest ? daysBefore(newest, -1) : '9999';
+  return { ...own, look: t.look.at ? t.look : m.look, daily: Object.fromEntries(Object.entries(m.daily).filter(([d]) => d >= from && d <= until)) };
+}
+
+const restores = <T>(lost: (mine: T, theirs: T) => T) => lost as (mine: unknown, theirs: unknown) => unknown;
+
+/**
+ * Keys a machine on an older build writes back without the fields it does not know (its parser drops them), and what of
+ * this browser's own, unchanged copy may bring them back (both as their merger reads them). That machine had read this
+ * copy, so whatever its value HOLDS is newer than what is here, whatever its clock says: only what it has no version of
+ * comes back. Unions and maxima see to that by themselves; a part the merger keeps ONE version of (the one stamped later,
+ * the one whose text sorts last) is theirs as soon as they have one. What is dropped without a stamp the merger honours (a
+ * cap, old days) is taken out as well. Parts nobody writes again once they are there (a child, a choice, an event) are left
+ * to the merger.
+ */
+const RESTORES: Record<string, (mine: unknown, theirs: unknown) => unknown> = {
+  'town-life': restores<TownLife>((m, t) => ({ ...m, profile: t.profile ?? m.profile })),
+  'town-progress': restores<TownProgress>(townLost),
+  'town-jobs': restores<TownJobs>((m, t) =>
+    m.speech && t.speech ? { ...m, speech: { auto: t.speech.auto.at ? t.speech.auto : m.speech.auto, pin: t.speech.pin.changedAt ? t.speech.pin : m.speech.pin } } : m,
+  ),
+  // (the same time: this copy's own write, which a build from before 2026-12-15 capped at 10)
+  'town-cafe': restores<TownCafe>((m, t) => ({ ...m, skill: t.skill && t.skill.at !== m.skill?.at ? t.skill : m.skill })),
+  'town-ear': (m) => m,
+  'chat-memory': restores<ChatMemory>(memoryLost),
+  'chat-threads': restores<ChatThreads>((m, t) => ({
+    ...m,
+    threads: Object.fromEntries(Object.entries(m.threads).map(([who, th]) => [who, { ...th, msgs: over(th.msgs, threadOf(t, who).msgs, (x, y) => ({ ...x, ...y })) }])),
+  })),
+  // (`back` is a union of marks, each with its own flags)
+  'writing-notes': restores<WritingNotes>((m, t) => ({ ...m, notes: over(m.notes, t.notes, (x, y) => ({ ...x, ...y, back: x.back })) })),
+};
+
+/**
+ * Someone wrote `theirs` over a value this browser has not changed since (`mine`): what of `mine` still has to go into
+ * the merge because `theirs` lost it, or null when theirs says it all (the usual case) and is taken as it is. Compared
+ * as merged values, so another key order or a default a parser fills in never makes two machines write in turns.
+ */
+export function restoreLost(shortKey: string, mine: string, theirs: string): string | null {
+  const keep = Object.hasOwn(RESTORES, shortKey) ? RESTORES[shortKey] : null;
+  const m = tryParse(mine);
+  const t = tryParse(theirs);
+  if (!keep || !m.ok || !t.ok) return null;
+  try {
+    const merge = MERGERS[shortKey];
+    const said = merge(t.value, t.value);
+    const kept = keep(merge(m.value, m.value), said);
+    return sameJson(merge(kept, said), said) ? null : JSON.stringify(kept);
+  } catch {
+    return null;
+  }
+}
+
 const RESET_KEY = STORAGE_PREFIX + KEYS.reset;
 const TOMBSTONES_KEY = STORAGE_PREFIX + KEYS.tombstones;
 /** Bookkeeping keys: they make deletes stick but are not learner data on their own. */
@@ -848,6 +971,32 @@ function applyTombstones(out: DataMap): DataMap {
   return out;
 }
 
+/**
+ * Dictation scores of a custom sentence from before its words last changed (textAt) are for other words: dropped from
+ * each side before the merge, so a machine that had not seen the edit does not bring them back. A score of the new words
+ * is never stamped before them (core/practice/outcome scoreTime), whatever the clock of the machine it was made on.
+ */
+function dropOldWordScores(local: DataMap, remote: DataMap, remoteNewer: boolean): [DataMap, DataMap] {
+  const ck = STORAGE_PREFIX + KEYS.customSentences;
+  const dk = STORAGE_PREFIX + KEYS.dictation;
+  const l = local[ck];
+  const r = remote[ck];
+  const customs = parsedOr(typeof l === 'string' && typeof r === 'string' ? mergeValue(KEYS.customSentences, l, r, remoteNewer) : (l ?? r));
+  if (!Array.isArray(customs)) return [local, remote];
+  const edited = customs.filter((c): c is Obj => isObj(c) && typeof c.id === 'string' && num(c.textAt) > 0);
+  const clean = (side: DataMap): DataMap => {
+    const scores = parsedOr(side[dk]);
+    if (!isObj(scores)) return side;
+    const kept = { ...scores };
+    for (const c of edited) {
+      const p = Object.hasOwn(kept, c.id as string) ? kept[c.id as string] : undefined;
+      if (isObj(p) && num(p.lastAt) < num(c.textAt)) delete kept[c.id as string];
+    }
+    return Object.keys(kept).length === Object.keys(scores).length ? side : { ...side, [dk]: JSON.stringify(kept) };
+  };
+  return [clean(local), clean(remote)];
+}
+
 export interface MergeDataOptions {
   /**
    * Drop values older than a reset the other side has seen (default true). Off for a first connection, where the
@@ -863,6 +1012,7 @@ export interface MergeDataOptions {
  */
 export function mergeData(local: DataMap, remote: DataMap, remoteNewer: boolean, opts: MergeDataOptions = {}): DataMap {
   if (opts.honorReset !== false) [local, remote] = dropPreReset(local, remote);
+  [local, remote] = dropOldWordScores(local, remote, remoteNewer);
   const out: DataMap = {};
   const keys = new Set([...Object.keys(local), ...Object.keys(remote)]);
   for (const k of [...keys].sort()) {

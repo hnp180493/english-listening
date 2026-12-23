@@ -3,7 +3,7 @@
 // the AI noticed something: an amber dot for a real error ("Lỗi cần sửa"), a pink one when it is only a suggestion
 // ("Gợi ý, câu này không sai"); the dot opens the card under the bubble. No red marks, no interruption.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { ArrowLeft, BookHeart, Mic, SendHorizontal, SmilePlus, Square, Trash2, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
@@ -46,6 +46,7 @@ import { JustShown, VoiceMessage } from './VoiceMessage';
 import { markSilent, useHears, useVoiceMessagesOn, voiceMessagesNow } from './voiceOn';
 import { tl, tr } from '../../i18n';
 import { useLongPressCopy } from './longPress';
+import { pendingTurns } from './pendingTurn';
 import { visitReview, type ChatVisit } from './visit';
 
 interface Pending {
@@ -65,6 +66,9 @@ interface Pending {
   rhythm: Rhythm;
 }
 
+/** Outlives the chat on the screen: one left while waiting still tells of a message that failed. */
+const onItsWay = pendingTurns<Pending>();
+
 const COUNT_FROM = 240;
 /** How long "Đã chép" stays after a long press copied a message. */
 const COPIED_MS = 1600;
@@ -80,7 +84,8 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const msgs = threadOf(threads, who).msgs;
   const name = chatName(who);
   const [draft, setDraft] = useState('');
-  const [pending, setPending] = useState<Pending | null>(null);
+  const pending = useSyncExternalStore(useCallback((fn: () => void) => onItsWay.watch(who, fn), [who]), () => onItsWay.of(who));
+  const setPending = (next: Parameters<typeof onItsWay.set>[1]) => onItsWay.set(who, next);
   /** Admin only (owner 2026-12-19): what the last apology came to, under their answer. */
   const [mended, setMended] = useState<'ok' | 'soft' | null>(null);
   const [openDot, setOpenDot] = useState<string | null>(null);
@@ -246,9 +251,12 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   };
 
   const clear = () => {
-    if (!msgs.length) return;
+    // (a first message that failed: nothing is stored yet, it only leaves the screen)
+    if (!msgs.length) return setPending((p) => (p?.error ? null : p));
     if (!window.confirm(tl`Xóa đoạn chat này? Những gì ${name} nhớ về bạn, lỗi viết đã ghi và câu đã lưu để luyện vẫn giữ.`)) return;
     clearChat(who);
+    // (a message that failed is part of what is cleared; one on its way still lands: core/chat/turns)
+    setPending((p) => (p?.error ? null : p));
   };
 
   return (
@@ -280,7 +288,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
         >
           <Icon icon={BookHeart} size={16} />
         </button>
-        {msgs.length > 0 && (
+        {(msgs.length > 0 || !!pending?.error) && (
           <button type="button" className="btn btn-ghost btn-sm btn-icon chat-head-clear" onClick={clear} aria-label="Xóa đoạn chat" title="Xóa đoạn chat">
             <Icon icon={Trash2} size={16} />
           </button>
@@ -404,7 +412,11 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
           placeholder={tr('Viết bằng tiếng Anh…')}
           aria-label={tl`Tin nhắn cho ${name}`}
           autoCapitalize="sentences"
-          onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}
+          onChange={(e) => {
+            // (the mic writes the whole box again with every word it hears: an edit by hand ends it, or would be undone)
+            mic.cancel();
+            setDraft(e.target.value.replace(/\n/g, ' '));
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -530,6 +542,12 @@ function LiveReply({ text, final, from, rhythm, name, recording, onTick, onDone 
     }, rhythm.gap);
     return () => window.clearTimeout(t);
   }, [pause, rhythm]);
+  // the kept answer can have fewer texts than the streamed one (a photo written as its last line, core/chat/send): the one
+  // being waited for is not coming, so everything there is has been typed
+  const past = final && index >= parts.length;
+  useEffect(() => {
+    if (past) onDone();
+  }, [past, onDone]);
   const ready = ms >= waitEnd(rhythm);
   const shown = ready ? parts.slice(0, index + 1) : [];
   const last = index >= parts.length - 1;

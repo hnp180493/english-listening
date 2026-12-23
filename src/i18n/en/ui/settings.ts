@@ -307,6 +307,11 @@ const settings: Record<string, string> = {
   'Tự động: {}': 'Automatic: {0}',
   'Đồ họa và nhân vật. Chỉ lưu trên máy này, mở lại Thị trấn là thấy.': 'Graphics and characters. Saved on this device only; reopen Town to see it.',
   'Anime 3D nặng hơn; máy yếu thì chọn kiểu cũ.': 'Anime 3D is heavier; on a slow device choose the classic look.',
+  'Không đổ bóng, ít cây, ảnh vừa với màn hình. Nhẹ nhất, cho máy yếu và điện thoại.': 'No shadows, fewer trees, drawn at the screen\'s own size. Lightest: for weak machines and phones.',
+  'Đổ bóng nhỏ, bớt cây, màu theo giờ. Cân bằng cho laptop thường.': 'Small shadows, fewer trees, colour by the hour. A balance for an ordinary laptop.',
+  'Bóng sắc, đủ cây, màu theo giờ, cảnh biển. Mặc định cho máy khỏe.': 'Sharp shadows, all the trees, colour by the hour, the sea scenes. The default for a strong machine.',
+  'Vẽ nhiều điểm ảnh hơn màn hình, bóng rất sắc, đủ mọi thứ. Cho máy mạnh.': 'Draws more pixels than the screen has, very sharp shadows, everything on. For a powerful machine.',
+  'Một nửa độ phân giải, không bóng, ít cây, ít người, 30 hình/giây. Cho máy không có card đồ họa.': 'Half the resolution, no shadows, fewer trees, fewer people, 30 frames a second. For a machine with no graphics card.',
 };
 
 export default settings;

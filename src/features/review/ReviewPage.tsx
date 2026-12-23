@@ -9,7 +9,6 @@ import SessionScreen from '../../components/session/SessionScreen';
 import { hrefFor, parseHash, useRoute } from '../../core/nav';
 import {
   admitToday,
-  availableAt,
   dismissSeedNotice,
   forecast,
   formatDueVi,
@@ -18,6 +17,7 @@ import {
   KIND_ORDER,
   reviewBudgetSec,
   SEED_PER_DAY,
+  suspendCard,
   unlockExtra,
   useReview,
   WORD_NEW_PER_DAY,
@@ -34,8 +34,8 @@ import Job from './Job';
 import { itemText, kindOf, kindScore, kindsLine } from './kindText';
 import { nextToday } from './nextToday';
 import { dictionariesFor } from './resolve';
-import ReviewSession, { type Run } from './ReviewSession';
-import { originalDone, startSession, summarizeSession } from './sessionModel';
+import ReviewSession, { SuspendedNote, type Run } from './ReviewSession';
+import { missedAgain, originalDone, startSession, summarizeSession } from './sessionModel';
 import { queueFrom, readResolver, resolverFor, sessionSize } from './sessionPlan';
 import '../dictation/dictation.css';
 import '../pairs/pairs.css';
@@ -105,7 +105,16 @@ function ReviewMain() {
   if (run && !run.state.ended) {
     return <ReviewSession run={run} now={snap.now} loading={!dictsReady} setRun={setRun} undo={undo} setUndo={setUndo} />;
   }
-  if (run) return <Done run={run} snap={snap} more={preview.length} onMore={start} />;
+  if (run) {
+    // the last item of the session was switched off: its undo has no next item to stand over
+    const onUndo = undo
+      ? () => {
+          suspendCard(undo, false);
+          setUndo(null);
+        }
+      : null;
+    return <Done run={run} snap={snap} more={preview.length} onMore={start} onUndo={onUndo} />;
+  }
 
   const seeded = store.notice && store.notice.at > store.noticeSeenAt ? store.notice : null;
   return (
@@ -291,7 +300,7 @@ function Nothing({ snap }: { snap: ReviewSnapshot }) {
 
 // ───────────────────────── the end of a session ─────────────────────────
 
-function Done({ run, snap, more, onMore }: { run: Run; snap: ReviewSnapshot; more: number; onMore: () => void }) {
+function Done({ run, snap, more, onMore, onUndo }: { run: Run; snap: ReviewSnapshot; more: number; onMore: () => void; onUndo: (() => void) | null }) {
   const sum = summarizeSession(run.state);
   const { summary, now } = snap;
   const back = backLink();
@@ -299,12 +308,10 @@ function Done({ run, snap, more, onMore }: { run: Run; snap: ReviewSnapshot; mor
   const tomorrow = forecast(snap.entries, now, 2, snap.store)[1];
   const kinds = KIND_ORDER.filter((k) => sum.byKind[k]);
 
-  const missed = new Map<CardId, Missed>();
-  for (const { id, grade } of Object.values(run.state.results)) {
-    const item = grade === 'again' ? run.resolver.resolve(id) : null;
-    if (!item) continue;
-    const at = run.latest[id];
-    missed.set(id, { id, ...itemText(item), when: at ? formatDueVi(availableAt(at), now) : '' });
+  const missed: Missed[] = [];
+  for (const [id, at] of missedAgain(run.state, snap, run.latest)) {
+    const item = run.resolver.resolve(id);
+    if (item) missed.push({ id, ...itemText(item), when: at !== null ? formatDueVi(at, now) : '' });
   }
 
   // When to come back: only once nothing more is served today (otherwise "Ôn tiếp" is the answer).
@@ -323,12 +330,13 @@ function Done({ run, snap, more, onMore }: { run: Run; snap: ReviewSnapshot; mor
       <EndScreen
         title={run.early || sum.total === 0 ? 'Đã dừng phiên ôn' : 'Xong phiên ôn!'}
         fig={sum.remembered > 0 ? { value: `${sum.remembered}/${sum.total}`, label: 'mục bạn nhớ' } : null}
+        note={onUndo && <SuspendedNote onUndo={onUndo} />}
         lines={[
           sum.total === 0 ? 'Bạn chưa ôn mục nào.' : sum.remembered === 0 ? tl`Bạn đã ôn ${sum.total} mục. Chúng sẽ quay lại sớm để bạn nhớ chắc hơn.` : null,
           kinds.length > 1 ? kinds.map((k) => kindScore(k, sum.byKind[k]!.remembered, sum.byKind[k]!.total)).join(' · ') : null,
           more === 0 && comeBack.join(' · '),
         ]}
-        missed={[...missed.values()]}
+        missed={missed}
         main={main}
         other={more > 0 || step ? { href: back.href, label: back.label } : undefined}
       />

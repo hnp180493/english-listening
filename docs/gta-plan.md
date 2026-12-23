@@ -284,7 +284,7 @@ cuối); xu chỉ trả lần đầu mỗi ngày.
    (gần đúng thì một lần gợi ý).
 4. **Kết.** Hạng = số hậu quả đã dính (`core/town/job.ts gradeJob`): 0 Sạch, 1–2 Lộn xộn, từ 3 Hỏng. Mỗi lỗi ghi
    chép có đúng một hậu quả rồi nhập lại mạch chính: ghi sai chỗ đón → không ai đợi, Rico gọi, bực, nói lại đúng ý
-   đó; ghi sai giờ (hoặc tới muộn) → ông khách đã đứng chờ và nói "since quarter to …"; ghi sai đường cần tránh → xe
+   đó; ghi giờ muộn (hoặc tới muộn) → ông khách đã đứng chờ và nói "since quarter to …"; ghi sai đường cần tránh → xe
    Bayline đỗ sau lưng; tả sai → người bị hỏi nhầm đuổi khéo. Thêm: chọn sai ngã rẽ, bắt nhắc lại quá nhiều, bị phát
    hiện, không có mật khẩu. Mỗi hạng một câu chốt khác của Rico, xu 30 / 15 / 5. Màn xem lại: các hậu quả, **từng ý
    với số lần đã nghe** (sổ tay so với lời Rico, từng ngã rẽ, mật khẩu), toàn bộ lời đã nói với nghĩa, "Nghe" và
@@ -329,7 +329,8 @@ lên, và được đọc nếu `PLAYER_VOICE` bật; có thể là câu bị ki
 quả, mỗi hệ quả có lời "nhập lại mạch chính" (hiện ở màn xem lại); `wellFormed` kiểm mọi tài liệu (test:
 `src/data/city/jobs/jobs.test.ts`): câu nào cũng được nói, người nói hợp lệ (người Westbay, người mới, người chơi),
 chỗ có trên bản đồ, ngã rẽ nằm trên đường, sự thật nào cũng có hệ quả và lời nhập lại, và một mục ghi sai thật sự
-được diễn ra (có điều kiện đọc nó, hoặc một bước dẫn theo nó, hoặc một hành động gây ra hệ quả của nó). Hạng = số
+được diễn ra (có điều kiện đọc nó, hoặc một bước dẫn theo nó, hoặc một hành động gây ra hệ quả của nó). Câu nhắc lại
+MỘT cách ghi sai ("Seventy?") chỉ nói với người ghi đúng cách đó (`{ note, value }`, không phải `is: 'wrong'`); chữ của hệ quả ở màn xem lại phải đúng với mọi cách ghi sai. Hạng = số
 hệ quả đã dính (0 Sạch, 1–2 Lộn xộn, từ 3 hoặc một hệ quả "chết" Hỏng). Bộ máy: `src/features/town/jobs/useCityJob.tsx`
 (một "đạo diễn" chạy các bước, chờ người chơi qua các bảng).
 
@@ -348,7 +349,7 @@ Dựng: trạm gác cũ chưa có trên bản đồ nên nhịp 1 diễn ở ch�
 là chỗ của Mr Whitlock bên hông Meridian; Kemp là người mới, giọng trình duyệt (`SCENE_VOICES`), đứng quanh Station
 Avenue khi không có việc (`features/town/jobs/jobCast.ts`, một "guest" của thế giới). Hệ quả: sai tên (Kemp sửa "có
 chữ P", Rico nói đúng tên ở cuối), chờ nhầm cửa (Kemp gọi điện), ghi giờ sớm (Rico mất một khách ở ga), ghi giờ muộn
-hoặc tới muộn (Kemp chờ nửa tiếng), tới quá 30 phút (Kemp lên xe Bayline: Hỏng, bỏ đoạn trong xe, vẫn ra sạp bà Mei),
+hoặc tới muộn (Kemp chờ nửa tiếng), tới muộn quá một phút thật (Kemp lên xe Bayline: Hỏng, bỏ đoạn trong xe, vẫn ra sạp bà Mei),
 hỏi nhầm người, chở nhầm chỗ (Kemp đi bộ trước, người chơi lỡ ba câu đầu ở sạp), trả lời sai bà Mei.
 
 **Giọng của người chơi** (chủ dự án đã duyệt 2026-11-27, cùng lúc với việc người chơi nói trong mọi cuộc trò chuyện ở
@@ -501,7 +502,7 @@ vẽ, không chặn đường đi.
 
 **Điện thoại** (`core/town/phone.ts`, `features/town/phone/`). Nút trên HUD ở Westbay, có số đếm (cuộc gọi nhỡ còn hạn,
 tin nhắn chưa nghe), rung khi có phi vụ gọi. Phi vụ đổ chuông 30 giây không nghe (hoặc bấm "Để sau") thành **cuộc gọi
-nhỡ** có tin nhắn "Call me back before {giờ}": hạn là giờ chẵn đầu tiên cách ít nhất 90 phút game. Gọi lại trước hạn thì
+nhỡ** có tin nhắn "Call me back before {giờ}": hạn là giờ chẵn đầu tiên cách ít nhất 3 phút thật. Gọi lại trước hạn thì
 phi vụ bắt đầu; quá hạn thì việc biến mất tới ngày game sau (thẻ nhiệm vụ không còn, chuông không reo), gọi lại muộn
 thì người gọi nói "Too late now, that one's gone." Thẻ nhiệm vụ ghi "Gọi lại Rico trước 18:00". **Tin nhắn thoại**: sổ
 tay `via: 'voicemail'` để lại tin trên điện thoại, nghe từ đó rồi mới ghi; mẫu: cuộc của Nell ở "Ghế của bà Delaney".
@@ -529,7 +530,7 @@ lại "Ba chữ một lần" và "Ghế của bà Delaney" ghi sai hết tới m
 **Chưa làm / chưa kiểm:** chưa ai nghe bằng tai hay chơi bằng tay, chưa thử trên điện thoại thật; chưa ai thấy xe chạy vào
 đỗ (chỉ ảnh lúc đã đỗ); manh mối radio chỉ được cấp khi Bay FM đọc bản tin sống (cứ hai lần bật radio một lần) và nghe
 hết; cảnh `ce-ferry-2` chỉ ra vào ngày có phà và theo lượt; điện thoại nằm trong bộ nhớ nên tải lại trang là mất cuộc gọi
-nhỡ; phần chia, 30 giây đổ chuông, 90 phút game là đoán. Người chơi đi bộ cũng "chở" người `'ride'` (họ chỉ biến mất khỏi
+nhỡ; phần chia, 30 giây đổ chuông, 3 phút thật để gọi lại là đoán. Người chơi đi bộ cũng "chở" người `'ride'` (họ chỉ biến mất khỏi
 đường); người đi cùng chưa nói câu nào ở các phi vụ khác.
 
 ## 18. Act II's engine and five of its jobs as built (2026-11-27)
@@ -563,7 +564,7 @@ truyện); `wellFormed` và test cho từng thứ; mỗi thứ được chơi b�
   Gus: xe tuần tra vòng lại, Gus báo trước; Mei trước Jun (`past: 'job-second'`) thêm một câu; chuỗi làm sau cùng (`count`
   ba phi vụ b kia) thêm một câu về Shona. Để lại `hit:floor` / `hit:date`. **Người thị trấn: Max 6 câu** (chỉ khi đi cùng).
 - **4a "Ca đêm"** (`act2Night.ts`, 40 câu, sau `job-sale`, đồng hồ 'quarter'): xe tuần tra thật; không chờ được tới đêm game
-  nên giờ tuần tra được nói chứ không chờ; ghi sai giờ thì Gus quát; ca gác sai thì gặp người gác ở cửa; đèn sai thì Gus sửa;
+  nên giờ tuần tra được nói chứ không chờ; ghi giờ muộn thì Gus quát; ca gác sai thì gặp người gác ở cửa; đèn sai thì Gus sửa;
   5a trước 4a (`past: 'job-callin:watchman'`) thêm một câu; đi cùng: Tess hoặc Rico. Người thị trấn: 0.
 - **4b "Cửa nước"** (`act2Water.ts`, 40 câu, sau `job-night`, đồng hồ 'half'): xuồng thật từ cầu tàu tới cửa nước kho 15;
   nghe lén tài xế Bayline và Shona ở cầu tàu cạnh chòi Gus (không thêm người mới: anh họ Shona chỉ được nhắc); đi cùng: Odile

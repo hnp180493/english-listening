@@ -15,7 +15,7 @@ import {
 } from '../../core/benchmark';
 import type { DiffUnit } from '../../core/dictation/diff';
 import { PHENOMENON_INFO } from '../../core/phenomena';
-import { MIN_TREND_CHECKUPS, SCORE_NOISE, scoreClearGap } from '../../core/progressReport';
+import { MIN_TREND_CHECKUPS, SCORE_CLEAR_FEW, SCORE_NOISE } from '../../core/progressReport';
 import { PHENOMENA, type Annotation, type Phenomenon } from '../../core/types';
 import type { BenchmarkForm, BenchmarkFormId, BenchmarkPool, BenchmarkQuestion, BenchmarkSentence } from '../../data/benchmarkTypes';
 import { getLang, tl, tr } from '../../i18n';
@@ -61,6 +61,22 @@ export function pointsPerQuestion(total: number): number {
 export function beginTest(s: TestState, now: number): TestState {
   if (s.part !== 'intro') return s;
   return { ...s, part: 'dictation', index: 0, startedAt: now };
+}
+
+/** "Tạm dừng": the time from here to continueTest is not part of the test. */
+export function pauseTest(s: TestState, now: number): TestState {
+  return { ...s, pausedAt: now };
+}
+
+/**
+ * Back in the test: the time away is counted out of its duration. `leftAt` = when a test that was not paused was left
+ * (the page was closed: the last save of its draft). Returns `s` itself when it was never left.
+ */
+export function continueTest(s: TestState, now: number, leftAt?: number): TestState {
+  const { pausedAt, ...rest } = s;
+  const from = pausedAt ?? leftAt;
+  if (from === undefined) return s;
+  return { ...rest, pausedMs: (s.pausedMs ?? 0) + Math.max(0, now - from) };
 }
 
 export type CurrentItem =
@@ -270,6 +286,8 @@ export function resumeDraft(draft: CheckupDraft | null, forms: readonly Benchmar
     dictation,
     comprehension,
     ...(form.id === DRAWN_FORM ? { items: { s: form.sentences.map((x) => x.id), q: form.questions.map((x) => x.id) } } : {}),
+    ...(draft.pausedMs ? { pausedMs: draft.pausedMs } : {}),
+    ...(draft.pausedAt ? { pausedAt: draft.pausedAt } : {}),
   };
 }
 
@@ -345,7 +363,8 @@ export function comparisonSummary(info: { cmp: CheckupComparison; first: Checkup
   const from = first.score;
   const to = cmp.latest.score;
   let s: string;
-  const gap = scoreClearGap(count);
+  // one test against one test, however many were taken (the smaller gap from 4 tests on is for two means)
+  const gap = SCORE_CLEAR_FEW;
   if (Math.abs(d) <= gap)
     s =
       count < MIN_TREND_CHECKUPS
@@ -359,6 +378,8 @@ export function comparisonSummary(info: { cmp: CheckupComparison; first: Checkup
     s += p.score > 0 ? tl` So với lần trước thì cao hơn ${p.score} điểm.` : tl` So với lần trước thì thấp hơn ${-p.score} điểm.`;
   }
   if (count < MIN_TREND_CHECKUPS && Math.abs(d) > gap) s += tl` Mới có ${count} lần, cần khoảng ${MIN_TREND_CHECKUPS} lần mới chắc được xu hướng.`;
+  // only the first test had another voice (against the previous one the page has its own caveat)
+  if (cmp.firstVoiceDiffers) s += tr(' Giọng đọc đã đổi giữa các lần, nên so sánh có thể lệch.');
   // once only: the first test used the older standard reading, the previous one already the connected one
   if (cmp.firstAudioModeDiffers) s += tr(' Lần đầu dùng giọng đọc chuẩn (rõ từng từ, dễ hơn), nên so với lần đầu chỉ để tham khảo.');
   // once only: the first test was a fixed short form, the previous one already drawn

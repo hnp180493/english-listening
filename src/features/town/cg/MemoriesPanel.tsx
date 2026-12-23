@@ -104,7 +104,7 @@ export default function MemoriesPanel(_props: ActivityPanelProps) {
 }
 
 /** The scene's lines as they were played, each English one with its ▶; the CG's own line marked. */
-function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
+export function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
   // "Nghe cả đoạn": the line playing (null: none); a new run or a stop makes an older run end at its next line
   const [playing, setPlaying] = useState<number | null>(null);
   const run = useRef(0);
@@ -181,7 +181,9 @@ function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
               <p className="town-chat-narr">{fillVi(line.vi)}</p>
             ) : (
               <>
-                <span className="town-chat-who">{name(line)}</span>
+                <span className="town-chat-who" data-vi={line.who === 'you' || line.who === 'kid' ? '' : undefined}>
+                  {name(line)}
+                </span>
                 {line.en && (
                   <p className="town-chat-en" lang="en">
                     {fillLine(line.en, you, kid?.name ?? '')}

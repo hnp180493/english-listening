@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crewTri, evalCond, gradeHits, saidNow, wellFormed, type CondState, type JobDoc, type WorldCheck } from './jobDoc';
+import { crewTri, evalCond, factRight, gradeHits, saidNow, wellFormed, type CondState, type JobDoc, type WorldCheck } from './jobDoc';
 
 const state = (picks: Record<string, { right: boolean; early?: boolean; late?: boolean; value?: string }>, flags: string[] = [], hits: string[] = []): CondState => ({
   note: (k) => ({ value: picks[k]?.value, right: picks[k]?.right ?? false, early: !!picks[k]?.early, late: !!picks[k]?.late }),
@@ -281,5 +281,48 @@ describe("Act III's engine pieces", () => {
     };
     const p = wellFormed(bad, WORLD);
     for (const m of ['as not a speaker: nobody (w1)', 'pick why for no wrong clip: l3', 'pick why for no wrong clip: zz', 'flag not a name: End Best', 'heat condition out of range', 'grade condition of no job: warehouse']) expect(p).toContain(m);
+  });
+});
+
+describe('what was heard right (the review cards, the speech level)', () => {
+  const doc: JobDoc = {
+    ...GOOD,
+    facts: [
+      { id: 'time', label: 'Mấy giờ', line: 'l1', consequence: 'late', early: 'early' },
+      { id: 'place', label: 'Ở đâu', line: 'l3', consequence: 'door', byAction: true },
+      { id: 'want', label: 'Muốn gì', line: 'l2', consequence: 'want', byAction: true },
+    ],
+    steps: [
+      {
+        kind: 'notebook',
+        call: ['l1', 'l3'],
+        entries: [
+          { key: 'time', label: 'Mấy giờ', line: 'l1', answer: '', options: [] },
+          { key: 'place', label: 'Ở đâu', line: 'l3', answer: 'kiosk', options: [] },
+        ],
+      },
+    ],
+  };
+  const [time, place, want] = doc.facts;
+  const run = (picks: Record<string, string>, hits: string[]) => ({ minute: 1125, picks, hits });
+
+  it('arriving late with the time written right is not a line missed', () => {
+    expect(factRight(time, doc, run({ time: '1125' }, ['late']))).toBe(true);
+    expect(factRight(time, doc, run({ time: '1155' }, ['late']))).toBe(false);
+    expect(factRight(time, doc, run({ time: '1095' }, ['early']))).toBe(false);
+  });
+
+  it('two facts with one consequence: the one written right is not missed with the other', () => {
+    const l3 = { ...place, byAction: false, consequence: 'late' };
+    const r = run({ time: '1125', place: 'square' }, ['late']);
+    expect(factRight(time, doc, r)).toBe(true);
+    expect(factRight(l3, doc, r)).toBe(false);
+  });
+
+  it('a fact shown by what the learner did, or never written, goes by its consequence', () => {
+    expect(factRight(place, doc, run({ place: 'kiosk' }, ['door']))).toBe(false);
+    expect(factRight(want, doc, run({}, []))).toBe(true);
+    expect(factRight(want, doc, run({}, ['want']))).toBe(false);
+    expect(factRight(time, doc, run({}, ['late']))).toBe(false);
   });
 });

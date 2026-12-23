@@ -13,12 +13,11 @@ import './romance.css';
 import { tl } from '../../../i18n';
 
 export interface RegistryPanelProps {
-  sound: boolean;
   onClose: () => void;
   onReward?: (r: { label: string }) => void;
 }
 
-export default function RegistryPanel({ sound, onClose, onReward }: RegistryPanelProps) {
+export default function RegistryPanel({ onClose, onReward }: RegistryPanelProps) {
   const life = useTownLife();
   const [step, setStep] = useState<'talk' | 'decide' | 'done'>('talk');
   const [note, setNote] = useState<string | null>(null);
@@ -42,7 +41,7 @@ export default function RegistryPanel({ sound, onClose, onReward }: RegistryPane
   if (step === 'talk') {
     return (
       <div className="town-love">
-        <DramaFlow scene={REGISTRY_FILE} partner="penrose" them="Bà Penrose" you={life.profile.name} playerGender={life.profile.gender} autoplay={sound} onDone={() => setStep('decide')} />
+        <DramaFlow scene={REGISTRY_FILE} partner="penrose" them="Bà Penrose" you={life.profile.name} playerGender={life.profile.gender} onDone={() => setStep('decide')} />
       </div>
     );
   }

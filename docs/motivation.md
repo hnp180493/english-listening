@@ -25,13 +25,15 @@ Quy tắc chung vẫn như docs/town.md: phần thưởng nào cũng đến từ
 - Hiện trong danh sách nhiệm vụ với nhãn "Nhờ việc"; bấm là đi tới người đó rồi mở bảng chép chính tả
   (features/town/activities/RequestPanel.tsx), đọc bằng giọng của người đó khi có file.
 - Chép đúng hết (không bấm xem đáp án) được `REQUEST_XU` = 4 xu và `REQUEST_FRIEND` = 10 điểm thân, mỗi người một lần
-  một ngày (`helped` trong DAILY_SETS, dùng chung mọi trình duyệt). Sai thì làm lại tới khi đúng.
+  một ngày (`helped` trong DAILY_SETS, dùng chung mọi trình duyệt). Sai thì làm lại tới khi đúng. Mở trước nửa đêm mà
+  chép xong sau nửa đêm thì vẫn trả, tính cho ngày được nhờ.
 
 ## §3 Chuỗi ngày và thời tiết
 
 - Xong mục tiêu ngày (core/goals todayProgress) thì thị trấn nắng tới hết ngày; hôm qua không học (mà trước đó có học)
   thì hôm nay mưa nhẹ, xong mục tiêu là tạnh (`studySkyOf`, core/town/studySky.ts). Không bao giờ giông bão vì lỡ học.
-- Chỉ đổi thời tiết của hôm nay (`studyLeanOn`): `townToday` (worldStore) và `skyNow` dùng nó.
+- Chỉ đổi thời tiết của hôm nay (`studyLeanOn`): `townToday` (worldStore), `skyNow` và bản tin Bay FM
+  (radioStore) dùng nó.
 - Ô thời tiết (SkyChip) hiện số ngày học liền (core/stats activeDays) và lý do trời nắng hay mưa.
 
 ## §4 Đúng sai có cảm giác

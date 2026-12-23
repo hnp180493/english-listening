@@ -90,9 +90,9 @@ export function wordPay(takings: number, right: boolean): number {
 export const gameDayOf = (ms: number): number => Math.floor(ms / GAME_DAY_MS);
 export const wordId = (gameDay: number): string => `dp-word-${gameDay}`;
 
-/** Whether this game day's word waits: not heard yet, and the real day's allowance not used up. */
-export function wordDue(heardToday: readonly string[], now: number): boolean {
-  if (heardToday.includes(wordId(gameDayOf(now)))) return false;
+/** Whether a game day's word (this one's by default) waits: not heard yet, and the real day's allowance not used up. */
+export function wordDue(heardToday: readonly string[], now: number, gameDay = gameDayOf(now)): boolean {
+  if (heardToday.includes(wordId(gameDay))) return false;
   return heardToday.filter((id) => id.startsWith('dp-word-')).length < WORDS_PAID_A_DAY;
 }
 

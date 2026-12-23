@@ -800,7 +800,7 @@ const assimilation: Lesson = {
         },
         {
           type: 'text',
-          md: 'Tiếng Việt có sẵn "ch", "gi", "s" nên bạn **nói** được dễ dàng. Cái khó là **nghe ngược lại**: nghe "chu" bạn nghĩ đến "chew" hoặc một từ lạ, chứ không nghĩ "t + you".',
+          md: 'Tiếng Việt có sẵn "ch", "s" nên bạn **nói** được dễ dàng. Cái khó là **nghe ngược lại**: nghe "chu" bạn nghĩ đến "chew" hoặc một từ lạ, chứ không nghĩ "t + you".',
         },
         {
           type: 'examples',

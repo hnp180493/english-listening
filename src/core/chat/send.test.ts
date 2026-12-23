@@ -103,6 +103,137 @@ describe('sendChatMessage', () => {
     expect(system).toContain('Nam has an exam on Friday and is nervous.');
   });
 
+  it('"Quên hết" while the answer is on its way: what it remembers from before stays forgotten, the messages are kept', async () => {
+    const { send, store } = await load();
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    store.rememberTurn('park', [], 'Nam has an exam.', T0, () => 'note-x', 'They met at the park.');
+    const memory = { notes: [{ kind: 'fact', text: 'has an exam on Friday', weight: 2 }], summary: 'Nam has an exam and is nervous.', story: 'They met at the park. Nam has an exam.' };
+    const answer = () => geminiStream(`Good luck!\n@@REVIEW@@\n${JSON.stringify({ mood: 'happy', memory })}`);
+    mockChat(() => {
+      store.forgetAll('park', T0 + 1500);
+      return answer();
+    });
+    const clock = (...at: number[]) => () => (at.length > 1 ? at.shift()! : at[0]);
+    await send.sendChatMessage(ctx, 'Hello there', { now: clock(T0 + 1000, T0 + 2000) });
+    expect(store.loadChatMemory().people.park).toMatchObject({ notes: [], summary: null, story: null });
+    expect(store.loadChatThreads().threads.park.msgs.map((m) => m.from)).toEqual(['me', 'them']);
+    // the next message is remembered as usual
+    mockChat(answer);
+    await send.sendChatMessage(ctx, 'I have an exam', { now: clock(T0 + 3000, T0 + 4000) });
+    expect(store.loadChatMemory().people.park).toMatchObject({ notes: [{ text: 'has an exam on Friday' }], summary: { text: memory.summary }, story: { text: memory.story } });
+  });
+
+  it('"Quên hết" and "Xóa đoạn chat" by a clock that is behind take what is there, and the next talk is kept', async () => {
+    const { send, store } = await load();
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    const AHEAD = T0 + 300_000; // the other machine's clock is five minutes ahead
+    store.rememberTurn('park', [{ kind: 'fact', text: 'Has a dog', weight: 2 }], 'You talked about dogs.', AHEAD, () => 'note-x', 'You met at the park.');
+    store.appendMessages('park', [{ id: 'old-1', at: AHEAD, from: 'me', text: 'hi' }]);
+    store.forgetAll('park', T0);
+    store.clearChat('park', T0);
+    expect(store.loadChatMemory().people.park).toMatchObject({ notes: [], summary: null, story: null });
+    expect(store.loadChatThreads().threads.park.msgs).toEqual([]);
+    const memory = { notes: [{ kind: 'fact', text: 'has an exam on Friday', weight: 2 }], summary: 'Nam has an exam.', story: 'Nam has an exam on Friday.' };
+    const answer = () => geminiStream(`Good luck!\n@@REVIEW@@\n${JSON.stringify({ mood: 'happy', memory })}`);
+    mockChat(answer);
+    await send.sendChatMessage(ctx, 'I have an exam', { now: () => T0 + 1000 });
+    const kept = () => store.loadChatMemory().people.park;
+    expect(kept()).toMatchObject({ notes: [{ text: 'has an exam on Friday' }], summary: { text: memory.summary }, story: { text: memory.story } });
+    expect(store.loadChatThreads().threads.park.msgs.map((m) => m.text)).toEqual(['I have an exam', 'Good luck!']);
+    // forgotten again within those minutes, also while an answer is on its way
+    mockChat(() => {
+      store.forgetAll('park', T0 + 1500);
+      return answer();
+    });
+    for (const before of ['something', 'nothing']) {
+      await send.sendChatMessage(ctx, 'I have an exam', { now: () => T0 + 1400 });
+      expect(kept(), before + ' was remembered').toMatchObject({ notes: [], summary: null, story: null });
+    }
+  });
+
+  it('after a "Xóa đoạn chat" that is ahead of this clock, what is said now is kept and in its order', async () => {
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    const { send, store } = await load();
+    store.appendMessages('park', [{ id: 'old-1', at: T0 + 300_000, from: 'them', text: 'How are you?' }]);
+    store.clearChat('park', T0);
+    let n = 0;
+    mockChat(() => geminiStream(`Answer ${++n}\n@@REVIEW@@\n{"mood":"happy"}`));
+    for (const k of [1, 2, 3]) await send.sendChatMessage(ctx, `Message ${k}`, { now: () => T0 + k * 1000 });
+    // what they write first is kept as well (features/chat/partnerTexts.ts)
+    store.appendMessages('park', [{ id: 'own-1', at: T0 + 60_000, from: 'them', text: 'Still there?' }]);
+    expect(store.loadChatThreads().threads.park.msgs.map((m) => m.text)).toEqual(['Message 1', 'Answer 1', 'Message 2', 'Answer 2', 'Message 3', 'Answer 3', 'Still there?']);
+    // once this clock is past it, every message has its own time again
+    await send.sendChatMessage(ctx, 'Message 4', { now: () => T0 + 400_000 });
+    expect(store.loadChatThreads().threads.park.msgs.slice(-2).map((m) => [m.at, m.said])).toEqual([[T0 + 400_000, undefined], [T0 + 400_001, undefined]]);
+  });
+
+  it('no clear in the way: every message keeps its own time, whatever is there', async () => {
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    const { store } = await load();
+    const two = [{ id: 'old-1', at: T0 + 300_000, from: 'them' as const, text: 'How are you?' }, { id: 'new-1', at: T0, from: 'me' as const, text: 'Hi' }];
+    for (const m of two) store.appendMessages('park', [m]);
+    expect(store.loadChatThreads().threads.park.msgs).toEqual([two[1], two[0]]);
+  });
+
+  it('after a "Xóa đoạn chat" that is ahead of this clock, an insult is felt at once, an apology ends it for good, and a reaction is told', async () => {
+    const { send, store } = await load();
+    const mood = await import('../town/moodStore');
+    const { waitsForReply, threadBusy } = await import('./partnerText');
+    const { quietLine } = send;
+    const { saidAt } = await import('./threads');
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    const MIN = 60_000;
+    store.clearChat('park', T0 + 5 * MIN);
+    const answer = (face: string) => mockChat(() => geminiStream(`Answer\n@@REVIEW@@\n{"mood":"${face}"}`));
+    answer('angry');
+    const r = await send.sendChatMessage(ctx, 'You are stupid', { now: () => T0 + MIN });
+    expect(mood.moodNow('park', T0 + MIN + 1000)).toMatchObject({ why: 'texts', decline: 'texts' });
+    store.reactTo('park', r.them!.id, 'heart', T0 + MIN + 20_000);
+    const { turns } = answer('hurt');
+    const s = await send.sendChatMessage(ctx, 'I am so sorry', { now: () => T0 + 2 * MIN });
+    expect(JSON.stringify(turns[0].body)).toContain('on your text');
+    mood.noteSorry('park', 'ok', s.at + 1);
+    for (const m of [2.1, 8, 60]) expect(mood.moodNow('park', T0 + m * MIN), String(m)).toMatchObject({ mood: 'happy', why: 'made-up', decline: null });
+    // how long ago, and whether they already wait for an answer, go by when it was said
+    const msgs = () => store.loadChatThreads().threads.park.msgs;
+    expect(quietLine(saidAt(msgs().at(-1)!), T0 + 60 * MIN)).toBe(quietLine(T0 + 2 * MIN, T0 + 60 * MIN));
+    store.appendMessages('park', [{ id: 'own-1', at: T0 + 4.5 * MIN, from: 'them', text: 'Still there?' }]);
+    expect(msgs().at(-1)).toMatchObject({ id: 'own-1', said: T0 + 4.5 * MIN });
+    expect(waitsForReply(msgs())).toBe(true);
+    expect(threadBusy({ me: saidAt(msgs().find((m) => m.text === 'I am so sorry')!) }, T0 + 13 * MIN)).toBe(false);
+  });
+
+  it('a note deleted soon after a "Quên hết" that is ahead of this clock stays deleted', async () => {
+    const { store } = await load();
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    store.rememberTurn('park', [{ kind: 'fact', text: 'Has a dog', weight: 2 }], '', T0 + 300_000, () => 'note-x');
+    store.forgetAll('park', T0);
+    store.rememberTurn('park', [{ kind: 'fact', text: 'Has an exam on Friday', weight: 2 }], '', T0 + 1000, () => 'note-y');
+    store.forgetNote('park', 'note-y', T0 + 2000);
+    expect(store.loadChatMemory().people.park.notes.filter((n) => !n.gone)).toEqual([]);
+  });
+
+  it('"Xóa đoạn chat" while the answer is on its way: the message and its answer stay together, in order', async () => {
+    const T0 = Date.UTC(2026, 11, 20, 12);
+    // (the last clear is by another machine whose clock is ahead)
+    for (const cleared of [T0 + 1500, T0 + 1999, T0 + 9000]) {
+      stubStorage();
+      const { send, store } = await load();
+      store.appendMessages('park', [{ id: 'old-1', at: T0, from: 'me', text: 'hi' }]);
+      mockChat(() => {
+        store.clearChat('park', cleared);
+        return geminiStream(JSON.stringify({ reaction: 'none', reply: 'Yes!\nWhere?', mood: 'happy', forgive: 'no', memory: { notes: [], summary: '', story: '' }, photo: '' }));
+      }, () => found());
+      const at = [T0 + 1000, T0 + 2000];
+      const r = await send.sendChatMessage(ctx, 'I go to park with Pip yesterday', { now: () => (at.length > 1 ? at.shift()! : at[0]) });
+      await r.reviewed;
+      const { msgs } = store.loadChatThreads().threads.park;
+      expect(msgs.map((m) => m.text), String(cleared)).toEqual(['I go to park with Pip yesterday', 'Yes!', 'Where?']);
+      expect(msgs.map((m) => m.id)).toEqual([r.me.id, ...r.parts.map((m) => m.id)]);
+      expect(msgs[0].review?.mistakes).toHaveLength(1);
+    }
+  });
+
   it('a broken memory part changes nothing', async () => {
     const { send, store } = await load();
     mockChat(() => geminiStream('Nice!\n@@REVIEW@@\n{"mood":"happy","memory":"oops"}'));
@@ -114,6 +245,14 @@ describe('sendChatMessage', () => {
     const { send, store } = await load();
     mockChat(() => gemini(turn()), () => found({ fixed: 'Hi Lily!', mistakes: [] }));
     const r = await send.sendChatMessage(ctx, 'hi lily');
+    expect(await r.reviewed).toEqual({ note: null, enrolled: false });
+    expect(store.loadWritingNotes().notes).toHaveLength(0);
+  });
+
+  it('a contraction the AI calls a mistake is none anywhere: no note, no card', async () => {
+    const { send, store } = await load();
+    mockChat(() => gemini(turn()), () => found({ fixed: "you're so kind to me today", mistakes: [{ wrong: 'you are', right: "you're", cat: 'grammar', kind: 'error', why: 'x' }] }));
+    const r = await send.sendChatMessage(ctx, 'you are so kind to me today');
     expect(await r.reviewed).toEqual({ note: null, enrolled: false });
     expect(store.loadWritingNotes().notes).toHaveLength(0);
   });

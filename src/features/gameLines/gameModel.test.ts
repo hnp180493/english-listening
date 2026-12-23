@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardId } from '../../core/review/types';
-import { countGameLines, GAME_ROUND_SIZE, gameGroups, gameRound } from './gameModel';
+import { countGameLines, GAME_ROUND_SIZE, gameGroups, gameRound, leftEarly } from './gameModel';
 
 const NOW = 1_000_000;
 const e = (id: string, availableAt: number) => ({ id: id as CardId, availableAt });
@@ -25,6 +25,17 @@ describe('gameGroups', () => {
       { who: 'Max', ids: ['talk:c', 'talk:e'], total: 2, due: 0, nextAt: NOW + 1 },
       { who: 'Tess', ids: ['talk:a', 'write:b'], total: 2, due: 0, nextAt: NOW + 5 },
     ]);
+  });
+});
+
+describe('leftEarly', () => {
+  it('× stops a round only while lines are left; skipped ones behind do not count', () => {
+    const queue = ['talk:a', 'talk:b', 'talk:c'] as CardId[];
+    expect(leftEarly({ queue, pos: 1, results: { 0: true } })).toBe(true);
+    expect(leftEarly({ queue, pos: 1, results: { 0: true, 1: false } })).toBe(true);
+    expect(leftEarly({ queue, pos: 2, results: { 0: true } })).toBe(true);
+    // line b skipped, the last one answered: played to its end
+    expect(leftEarly({ queue, pos: 2, results: { 0: true, 2: true } })).toBe(false);
   });
 });
 

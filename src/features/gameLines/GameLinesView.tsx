@@ -28,7 +28,7 @@ import { dictionariesFor, type Resolver } from '../review/resolve';
 import { Gone } from '../review/ReviewSession';
 import { readResolver, resolverFor } from '../review/sessionPlan';
 import { ITEM_KEYS } from '../review/shortcuts';
-import { countGameLines, gameGroups, gameRound } from './gameModel';
+import { countGameLines, gameGroups, gameRound, leftEarly } from './gameModel';
 import '../dictation/dictation.css';
 import '../review/review.css';
 
@@ -43,6 +43,8 @@ interface Round {
   /** Bumped by "Làm lại" to remount the line on screen. */
   nonce: number;
   ended: boolean;
+  /** Left with × while lines were left. */
+  early: boolean;
 }
 
 /** Lines practised on this visit: the next round takes the others first. */
@@ -79,7 +81,7 @@ export default function GameLinesView() {
     const queue = gameRound(entries, Date.now(), { done: practised });
     if (queue.length === 0) return;
     setReturning(true);
-    setRound({ queue, pos: 0, results: {}, states: Object.fromEntries(entries.map((e) => [e.id, e.state])), resolver: r, nonce: 0, ended: false });
+    setRound({ queue, pos: 0, results: {}, states: Object.fromEntries(entries.map((e) => [e.id, e.state])), resolver: r, nonce: 0, ended: false, early: false });
     window.scrollTo({ top: 0 });
   };
 
@@ -202,7 +204,7 @@ function GameRound({ round, loading, setRound }: { round: Round; loading: boolea
   // × in the middle: answers are saved already. No answer yet: just back to the list.
   const onExit = () => {
     stopSpeaking();
-    setRound((r) => (r && Object.keys(r.results).length > 0 ? { ...r, ended: true } : null));
+    setRound((r) => (r && Object.keys(r.results).length > 0 ? { ...r, ended: true, early: leftEarly(r) } : null));
   };
 
   const keys = ITEM_KEYS[item?.kind === 'write' ? 'write' : 'talk'];
@@ -247,9 +249,9 @@ function RoundDone({ round, now, more, onMore, onList }: { round: Round; now: nu
     });
   const town = { href: hrefFor('town'), label: 'Vào thị trấn' };
   return (
-    <SessionScreen title="Câu trong game" onExit={onList} steps={{ total: round.queue.length, done: answered.length }}>
+    <SessionScreen title="Câu trong game" onExit={onList} steps={{ total: round.queue.length, done: round.early ? answered.length : round.queue.length }}>
       <EndScreen
-        title={answered.length < round.queue.length ? 'Đã dừng lượt luyện' : 'Xong lượt luyện'}
+        title={round.early || answered.length === 0 ? 'Đã dừng lượt luyện' : 'Xong lượt luyện'}
         fig={right > 0 ? { value: `${right}/${answered.length}`, label: 'câu đúng ngay' } : null}
         lines={[answered.length === 0 ? 'Bạn chưa luyện câu nào.' : right === 0 && tl`Bạn đã luyện ${answered.length} câu. Chúng sẽ quay lại để bạn nghe quen hơn.`]}
         missed={missed}

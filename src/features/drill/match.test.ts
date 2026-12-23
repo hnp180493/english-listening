@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { citationText, isGuessCorrect, splitHighlight } from './match';
+import { CHUNKS } from '../../data/chunks';
+import { citationText, compact, isGuessCorrect, splitHighlight } from './match';
 
 describe('isGuessCorrect', () => {
   const wantTo = { written: 'want to', spoken: 'wanna' };
@@ -98,5 +99,63 @@ describe('splitHighlight: robustness', () => {
   it('handles empty input', () => {
     expect(splitHighlight('', ['want to'])).toBeNull();
     expect(splitHighlight('I want to go.', ['', '  '])).toBeNull();
+  });
+});
+
+describe('isGuessCorrect: an ending dropped, added or changed is a word heard wrong, as in dictation', () => {
+  const chunk = (written: string) => CHUNKS.find((c) => c.written === written)!;
+  it.each([
+    ['supposed to', 'suppose to'],
+    ['need to', 'needs to'],
+    ['last night', 'last nights'],
+    ['give me', 'gives me'],
+    ['kind of', 'kinds of'],
+  ])('%s is not %s', (written, guess) => {
+    expect(isGuessCorrect(guess, chunk(written))).toBe(false);
+  });
+  it.each([
+    ["what's going on", 'whats go in on'],
+    ["what's going on", "what's go in on"],
+    ['I had to', 'ai hat to'],
+    ['as far as I know', 'as far a zai know'],
+    ['this year', 'thi cheer'],
+    ["wasn't it", 'wa za nid'],
+    ["what's up", 'what sub'],
+    ['put it on', 'pud di don'],
+    ['what is it', 'whad di zit'],
+    ["how's it going", 'hows zit goh in'],
+  ])('%s typed as it sounds, one letter off (%s), stays right though a piece of it looks like an ending', (written, guess) => {
+    expect(isGuessCorrect(guess, chunk(written))).toBe(true);
+  });
+  // Each of these is one letter from the respelling, so only the rule on endings refuses it.
+  it.each([
+    ['kind of like', 'kinda likes'],
+    ['sort of thing', 'sorta things'],
+    ['last night', 'las nights'],
+    ['first time', 'firs times'],
+    ['pretty good', 'priddy goods'],
+    ["I don't think so", 'ai dohn thinks so'],
+    ['of course', 'av courses'],
+    ['by the way', 'bai tha ways'],
+  ])('%s is not %s: the word that sounds as it is written has another ending', (written, guess) => {
+    expect(isGuessCorrect(guess, chunk(written))).toBe(false);
+  });
+  it('for every word of every phrase, unless it is the respelling ("an then", "ged it")', () => {
+    const passed: string[] = [];
+    for (const c of CHUNKS) {
+      const words = c.written.split(' ');
+      words.forEach((w, i) => {
+        const bare = w.replace(/[.,!?]+$/, '');
+        const forms = [`${bare}s`, `${bare}d`, `${bare}ed`, ...(/[sd]$/.test(bare) ? [bare.slice(0, -1)] : []), ...(/[sdt]$/.test(bare) ? [...'sdt'].filter((e) => e !== bare.slice(-1)).map((e) => bare.slice(0, -1) + e) : [])];
+        for (const f of forms) {
+          const guess = words.map((x, k) => (k === i ? f : x)).join(' ');
+          if (compact(guess) !== compact(c.spoken) && isGuessCorrect(guess, c)) passed.push(`${c.written} / ${guess}`);
+        }
+      });
+    }
+    expect(passed).toEqual([]);
+  });
+  it('the phrase as written and as it sounds stay right', () => {
+    for (const c of CHUNKS) for (const g of [c.written, c.spoken, c.written.replace(/ /g, '')]) expect(isGuessCorrect(g, c), `${c.written} / ${g}`).toBe(true);
   });
 });

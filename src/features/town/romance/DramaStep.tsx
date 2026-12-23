@@ -19,11 +19,10 @@ interface Props {
   /** The partner's name. */
   name: string;
   profile: PlayerProfile;
-  sound: boolean;
   onDone: (result: DramaResult) => void;
 }
 
-export default function DramaStep({ step, name, profile, sound, onDone }: Props) {
+export default function DramaStep({ step, name, profile, onDone }: Props) {
   const [face, setFace] = useState<PortraitMood | null>(null);
   const [wear, setWear] = useState<Outfit | null>(null);
   const [pose, setPose] = useState<Pose | null>(null);
@@ -42,7 +41,7 @@ export default function DramaStep({ step, name, profile, sound, onDone }: Props)
         </span>
         <h3 className="town-love-title">{step.label}</h3>
       </div>
-      <DramaFlow scene={drama} partner={step.placeId} them={name} you={profile.name} third={third} playerGender={profile.gender} autoplay={sound} onFace={setFace} onOutfit={setWear} onPose={setPose} onSpeaker={step.group ? setSpeaker : undefined} onDone={onDone} />
+      <DramaFlow scene={drama} partner={step.placeId} them={name} you={profile.name} third={third} playerGender={profile.gender} onFace={setFace} onOutfit={setWear} onPose={setPose} onSpeaker={step.group ? setSpeaker : undefined} onDone={onDone} />
     </div>
   );
 }

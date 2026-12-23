@@ -26,7 +26,7 @@ export interface SpeakIn {
   error: string | null;
   /** Start listening after what the box holds now (`before`), or stop when listening. */
   toggle: (before: string) => void;
-  /** Stop at once, dropping what was not heard yet (sending, leaving). */
+  /** Stop at once, dropping what was not heard yet (sending, leaving, the box edited by hand). */
   cancel: () => void;
 }
 

@@ -468,6 +468,8 @@ export interface CallResult {
   /** Answered and its places heard (a stolen call before it was answered was never heard). */
   answered: boolean;
   stolen: boolean;
+  /** Picked up and heard out (a call Bayline then took: kept waiting too long, not unanswered). */
+  heard: boolean;
   /** Sent right the first time and never asked again: "nghe 1 lần là đúng", honestly. */
   once: boolean;
   asks: number;
@@ -498,6 +500,7 @@ export function callResult(c: ShiftCall): CallResult {
     id: c.call.id,
     answered,
     stolen: c.state === 'stolen',
+    heard: c.heardAt !== null,
     once: answered && !fromWrong && !toWrong && c.asks === 0,
     asks: c.asks,
     fromWrong,

@@ -129,8 +129,8 @@ export interface RomanceScene {
   choices?: readonly ChatChoice[];
   /** A later date that is played only when this flag is set (Suitor.moreDates)… */
   if?: string;
-  /** …or only when it is not (two versions of one date). */
-  unless?: string;
+  /** …or only when it is not (two versions of one date); a list: when none of them is. */
+  unless?: string | readonly string[];
   /**
    * Wedding-day photo reel (docs/portraits/cg.md): CG ids shown as a short cinema slideshow after the lines,
    * then kept in "Kỷ niệm". Same scene may list several CGs; the dialogue's own `cg:` (if any) stays separate.

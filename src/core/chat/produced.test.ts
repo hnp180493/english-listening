@@ -85,6 +85,11 @@ describe('one turn, one count', () => {
   it('clean is only what was looked at and found clean', async () => {
     expect((await send({ fixed: 'I go home yesterday', mistakes: [] })).today().text).toMatchObject({ n: 1, judged: 1, bad: 0 });
   });
+  it('a contraction called an error is no error: looked at, and clean', async () => {
+    const { x, today } = await send({ fixed: "I'm home now", mistakes: [{ ...err('grammar'), wrong: 'I am', right: "I'm" }] }, 'I am home now');
+    expect(x.failed).toBeUndefined();
+    expect(today().text).toMatchObject({ n: 1, judged: 1, bad: 0 });
+  });
   it.each([
     ['a review that failed', undefined, 'I go home yesterday', true],
     ['a list of broken entries', { fixed: '', mistakes: [{ oops: 1 }, 'go'] }, 'I go home yesterday', true],
@@ -95,6 +100,8 @@ describe('one turn, one count', () => {
     ['an error whose fix was refused', { fixed: 'I went', mistakes: [err()] }, 'I go to the market yesterday with my mother', true],
     ['an error beside a fix that changes nothing', { fixed: 'I go home yesterday', mistakes: [err()] }, 'I go home yesterday', true],
     ['an error lost, only a suggestion left', { fixed: 'I go home last night', mistakes: [err(), { ...soft, wrong: 'yesterday', right: 'last night' }] }, 'I go home yesterday', true],
+    // (the contraction is no error left of that answer: the one it did see is gone)
+    ['an error misquoted beside a contraction called an error', { fixed: "I'm sure she went home yesterday", mistakes: [{ ...err('grammar'), wrong: 'I am', right: "I'm" }, { ...err(), wrong: 'she goes', right: 'she went' }] }, 'I am sure she go home yesterday', true],
     ['Vietnamese', { fixed: '', mistakes: [] }, 'Hôm nay tôi mệt quá', undefined],
   ])('%s: sent, no verdict', async (_name, review, text, failed) => {
     const { x, today } = await send(review, text);

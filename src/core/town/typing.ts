@@ -12,7 +12,7 @@ import { align } from '../dictation/align';
 import { checkBlank, isBlankCorrect } from '../dictation/cloze';
 import { makeHint } from '../dictation/hint';
 import { heardOnce, totalListens, type ListenTally } from '../dictation/listens';
-import { canonicalize, editDistance, splitWords } from '../dictation/normalize';
+import { canonicalize, editDistance, isEndingSwap, splitWords } from '../dictation/normalize';
 import type { Annotation, DecodeResult, Phenomenon } from '../types';
 import type { LineOutcome, TownLine, TypedMark } from './types';
 
@@ -160,8 +160,9 @@ export interface TypedJudge {
   hint: string;
 }
 
-/** A dropped or added ending: "like" / "liked", "work" / "works". */
+/** A dropped or added ending: "like" / "liked", "work" / "works"; or one for another in a longer word: "liked" / "likes". */
 function endingPair(a: string, b: string): boolean {
+  if (a.length >= 4 && isEndingSwap(a, b)) return true;
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (!short || !long.startsWith(short)) return false;
   const tail = long.slice(short.length);

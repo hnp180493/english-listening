@@ -815,9 +815,11 @@ dock, the page nothing else:
   end screen), a line for `originalDone / original`, "Phiên này còn {n}" (live region; "Còn {n} mục gặp lại" once only the
   items answered 'Lại' are left), ⋯ "Tùy chọn" with "Không ôn mục này nữa" (stored kinds only), "Phím tắt".
 - The item, keyed by `${id}:${pos}`. Above the question one muted line: `contextLineVi(entry, now)`, or for the item after a
-  suspended one "Đã bỏ mục vừa rồi khỏi Ôn tập." + "Hoàn tác" (`suspendCard(id, false)` + `restoreItem`).
+  suspended one "Đã bỏ mục vừa rồi khỏi Ôn tập." + "Hoàn tác" (`suspendCard(id, false)` + `restoreItem`); on the end screen
+  when it was the last one. Suspending also drops the item's later copy from the session (`suspendItem`).
 - After grading, a muted line under the answer: `growthLineVi(entry.state, current, now)`; for a requeued `again`: "Gặp lại
-  cuối phiên này". A self-graded card (phrase, word, write) goes straight on: its buttons already say when it comes back.
+  cuối phiên này". A self-graded card (phrase, word, write) goes straight on: its buttons already say when it comes back
+  ("giữ lịch" when the grade does not move it: D7, a word missed earlier in the session).
 
 Items (all get `autoPlay` true, including the first: "Bắt đầu" supplies the gesture):
 - **dict / media** — `<Exercise sentence autoPlay focusOnMount onChecked onNext onRetry onSkip>`.
@@ -835,8 +837,8 @@ Items (all get `autoPlay` true, including the first: "Bắt đầu" supplies the
   `<Quiz embedded lesson={{ ...lesson, quiz: idx.map(i => lesson.quiz[i]) }} onFinish onExit>`.
   - Above it a muted line: "Câu 1/4 · bài {order}: {title}".
   - `onFinish(outcomes)`: `score = correct / outcomes.length`; `recordReview(gradeLessonScore(score), ctx 'review')`;
-    `recordAttempt` per question (`module 'lesson'`, `itemId: \`${lessonId}:${idx[k]}\``, seen/missed via
-    `itemPhenomena`); then the result (`ItemResult`: "Đúng {c}/{n} câu", "Thẻ tiếp") and
+    `recordAttempt` per question (`module 'lesson'`, `review: true` so it does not change the course being studied,
+    `itemId: \`${lessonId}:${idx[k]}\``, seen/missed via `itemPhenomena`); then the result (`ItemResult`: "Đúng {c}/{n} câu", "Thẻ tiếp") and
     a quiet link "Xem lại bài" → `navigate('lessons', { id })`.
   - Never requeued. Do **not** call `recordLessonResult`.
 - **chunk** — `<DrillCard chunk state kind options showIpa autoPlay onGrade>` (kind/options as in DrillPage).
@@ -846,7 +848,8 @@ Items (all get `autoPlay` true, including the first: "Bắt đầu" supplies the
 **The end** (`EndScreen.tsx`, also of a round of "Câu trong game"):
 - `h2` "Xong phiên ôn!", or "Đã dừng phiên ôn" when ended early; one figure ("14/18 mục bạn nhớ"); per-kind scores in one muted
   line when there was more than one kind; the next review ("Ngày mai: {n} mục", or `formatDueVi(nextAt, now)`).
-- "Chưa nhớ, sẽ gặp lại": the missed items (6 at most, then "và {n} mục nữa"), each with the day it comes back.
+- "Chưa nhớ, sẽ gặp lại": the missed items (6 at most, then "và {n} mục nữa"), each with the day it comes back to
+  Ôn tập (a phrase studied today: tomorrow); a suspended one is left out.
 - The honey button: "Ôn tiếp {k} mục" when more is due, else the next open item of Hôm nay's plan (`nextToday.ts`), or "Về
   nông trại" when the session was opened from the town.
 

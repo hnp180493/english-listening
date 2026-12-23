@@ -1,6 +1,7 @@
 // Memoised, crash-proof access to the decoder for the dictation page.
 
 import { decode } from '../../core/decoder';
+import { writtenWords } from '../../components/bigSentenceParts';
 import { clozeTokens } from '../../core/dictation/cloze';
 import { splitWords } from '../../core/dictation/normalize';
 import { connectedText, sayOf, segmentSpeech, type PlaybackPlan } from '../../core/playback';
@@ -49,9 +50,9 @@ export function hasCloze(text: string): boolean {
   return clozeTokens(safeDecode(text)).length > 0;
 }
 
-/** Written tokens of the sentence (decoder tokens, or a whitespace split as fallback). */
+/** Written words of the sentence (one per decoder token, or a whitespace split as fallback). */
 export function targetTokens(decoded: DecodeResult, text: string): string[] {
-  return decoded.tokens.length ? decoded.tokens.map((t) => t.raw) : splitWords(text);
+  return decoded.tokens.length ? writtenWords(decoded) : splitWords(text);
 }
 
 /** Fallback chunks when the decoder gives no segments: split at punctuation, max 4 words. */
@@ -100,12 +101,19 @@ export function mergeShortChunks(chunks: readonly string[]): string[] {
 
 /**
  * Sound-chunks for "Từng cụm" playback: each segment's speakable (connected) form, else its words, with one-short-
- * word chunks joined to a neighbour (mergeShortChunks).
+ * word chunks joined to a neighbour (mergeShortChunks). A free "&" or "%" is in no segment but in the answer: it is
+ * said with the word writtenWords prints it with ("& me", "50 %"). A token has no space, so a sign with a space
+ * between it and the word is one of these.
  */
 export function chunksOf(decoded: DecodeResult, words: readonly string[]): string[] {
+  const written = writtenWords(decoded);
   const segs = decoded.segments
     .filter((s) => s.written && /[\p{L}\p{N}]/u.test(s.written))
-    .map((s) => segmentSpeech(s))
+    .map((s) => {
+      const before = /^(?:[^\p{L}\p{N}\s]+\s+)+/u.exec(written[s.from] ?? '')?.[0] ?? '';
+      const after = /(?:\s+[^\p{L}\p{N}\s]+)+$/u.exec(written[s.to] ?? '')?.[0] ?? '';
+      return before + segmentSpeech(s) + after;
+    })
     .filter((w) => /[\p{L}\p{N}]/u.test(w));
   return mergeShortChunks(segs.length ? segs : fallbackChunks(words));
 }

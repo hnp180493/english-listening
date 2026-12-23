@@ -177,4 +177,25 @@ describe('buying and furnishing through the store', () => {
     expect(home.inviteGuest('shop', TUE + 1000)).toBe(false);
     expect(home.inviteGuest('shop', TUE + DAY)).toBe(true);
   });
+
+  it('somebody cross with the learner is no guest and does not drop in: the day is kept for another', async () => {
+    vi.resetModules();
+    const { addFriendPoints } = await import('./friendship');
+    const life = await import('./lifeStore');
+    const home = await import('./homeStore');
+    const { moodNow } = await import('./moodStore');
+    const store = await import('./store');
+    // Emma, dating and three golden hearts close, and the only one who close
+    const close = addFriendPoints({ ...emptyTownProgress(), bought: [HOME_ID] }, 'cafe', 1300, DEVICE).progress;
+    map.set(STORAGE_PREFIX + KEYS.town, JSON.stringify(close));
+    map.set(STORAGE_PREFIX + KEYS.townLife, JSON.stringify(withStep(man(), 'cafe', 'dating', SAT - 30 * DAY)));
+    const due = [TUE, TUE + DAY].find((t) => home.dropIn(store.loadTownProgress(), life.loadTownLife(), t))!;
+    expect(due).toBeTruthy();
+    // a present for Mia
+    expect(life.noteJealousy('friend', 'gift', due - 1000)).toBe(true);
+    expect(moodNow('cafe', due).decline).toBe('texts');
+    expect(home.dropIn(store.loadTownProgress(), life.loadTownLife(), due)).toBeNull();
+    expect(home.inviteGuest('cafe', due)).toBe(false);
+    expect(home.inviteGuest('friend', due + 1000)).toBe(true);
+  });
 });

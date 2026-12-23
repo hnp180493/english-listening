@@ -2,6 +2,7 @@
 // "send this sentence to dictation". No DOM, no storage access here.
 
 import { hrefFor } from '../../core/nav';
+import { normalizeToken } from '../../core/dictation/normalize';
 import type { DecodeResult } from '../../core/types';
 import {
   addCustom,
@@ -194,6 +195,23 @@ export function decodeLines(text: string, decode: (line: string) => DecodeResult
 }
 
 /**
+ * Around the gap after token `i` (-1: before the first): where a part that stops there ends, where one that goes on from
+ * there starts. A free sign that is read as a word is in no token: it stays on its own line, else "&" goes with the word
+ * after it and "%" with the number before it (as writtenWords prints them). Any other sign of the gap is in neither part.
+ */
+function edgesAt(r: DecodeResult, i: number): { end: number; start: number } {
+  const before = r.tokens[i];
+  const after = r.tokens[i + 1];
+  const from = before?.end ?? 0;
+  const gap = r.input.slice(from, after?.start ?? r.input.length);
+  const signs = [...gap.matchAll(/\S+/g)].filter((m) => normalizeToken(m[0]).length > 0);
+  const line = gap.indexOf('\n');
+  const next = !after ? undefined : !before ? signs[0] : signs.find((m) => (line >= 0 ? m.index > line : /[&＆]/.test(m[0])));
+  const last = signs.filter((m) => !next || m.index < next.index).at(-1);
+  return { end: from + (last ? last.index + last[0].length : 0), start: from + (next ? next.index : gap.length) };
+}
+
+/**
  * The decoded text cut into its sentences (and its lines, when pasted with line breaks), each a result of its own:
  * tokens, segments and annotations counted from its first word, annotation ids kept. Never cuts through a group the
  * decoder joined. One sentence: the result itself.
@@ -210,12 +228,12 @@ export function sentencesOf(r: DecodeResult): DecodeResult[] {
   if (cuts.length === 0) return [r];
   return [...cuts, n - 1].map((to, k) => {
     const from = k === 0 ? 0 : cuts[k - 1] + 1;
-    const start = r.tokens[from].start;
+    const { start } = edgesAt(r, from - 1);
     const moved = <T extends { from: number; to: number }>(list: readonly T[]): T[] =>
       list.filter((x) => x.from >= from && x.to <= to).map((x) => ({ ...x, from: x.from - from, to: x.to - from }));
     const segments = moved(r.segments);
     return {
-      input: r.input.slice(start, r.tokens[to].end),
+      input: r.input.slice(start, edgesAt(r, to).end),
       tokens: r.tokens.slice(from, to + 1).map((t, i) => ({ ...t, index: i, start: t.start - start, end: t.end - start })),
       annotations: moved(r.annotations),
       segments,

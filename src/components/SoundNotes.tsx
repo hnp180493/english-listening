@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { PHENOMENON_INFO } from '../core/phenomena';
-import { annotationPlayback, CAREFUL_RATE, citationText, contradictsShown, snippetBrowserText } from '../core/playback';
+import { annotationPlayback, CAREFUL_RATE, citationText, contradictsShown, naturalRate, snippetBrowserText } from '../core/playback';
 import { useSettings } from '../core/settings';
 import type { Annotation, SpokenSegment } from '../core/types';
 import { Icon } from './Icon';
@@ -77,7 +77,7 @@ export default function SoundNotes({ notes, segments, openId, onOpen, onPlay, ex
               text={speech}
               browserText={snippetBrowserText(speech, a.spoken)}
               mode="connected"
-              rate={0.85}
+              rate={0.85 * naturalRate()}
               variant={variant}
               label={shown}
               ariaLabel={tl`Nghe ${a.spoken}, như trong câu`}

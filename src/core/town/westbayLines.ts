@@ -57,9 +57,6 @@ export interface WestbayClipLine {
   voice: CastVoice;
 }
 
-/** The text a dispatch line is said as (features/town/dispatch/dispatchVoice playback: no authored spelling). */
-export const dispatchLineText = (text: string, level: number): string => lineText({ text }, level);
-
 let cache: WestbayClipLine[] | null = null;
 
 /** Every fixed Westbay line, by group (built once: every line decoded, about a second). */
@@ -102,17 +99,17 @@ function walk(decoded: boolean): WestbayClipLine[] {
     for (const [k, l] of Object.entries(PHONE_LINES)) if (!l.text.includes('{time}')) add('city-jobs', `phone-${k}-${from}`, cityLineText({ text: l.text }, 2), cityVoice(from));
   }
 
-  // ── city-dispatch
+  // ── city-dispatch (features/town/dispatch/dispatchVoice playback: no authored spelling)
   for (const call of DISPATCH_CALLS) {
     const v = callerVoice(call);
-    add('city-dispatch', call.id, dispatchLineText(call.text, call.level), v);
-    add('city-dispatch', `${call.id}#again`, dispatchLineText(call.again.text, call.level), v);
-    CROSS_LINES.forEach((l, i) => add('city-dispatch', `${call.id}#cross${i}`, dispatchLineText(l.text, call.level), v));
+    add('city-dispatch', call.id, cityLineText({ text: call.text }, call.level), v);
+    add('city-dispatch', `${call.id}#again`, cityLineText({ text: call.again.text }, call.level), v);
+    CROSS_LINES.forEach((l, i) => add('city-dispatch', `${call.id}#cross${i}`, cityLineText({ text: l.text }, call.level), v));
   }
   for (const [who, kinds] of Object.entries(DRIVER_LINES)) {
-    for (const [kind, lines] of Object.entries(kinds)) lines.forEach((l, i) => !/\{\w+\}/.test(l.text) && add('city-dispatch', `drv-${who}-${kind}-${i}`, dispatchLineText(l.text, 2), cityVoice(who)));
+    for (const [kind, lines] of Object.entries(kinds)) lines.forEach((l, i) => !/\{\w+\}/.test(l.text) && add('city-dispatch', `drv-${who}-${kind}-${i}`, cityLineText({ text: l.text }, 2), cityVoice(who)));
   }
-  OPEN_LINES.forEach((l, i) => add('city-dispatch', `drv-rico-open-${i}`, dispatchLineText(l.text, 2), cityVoice('rico')));
+  OPEN_LINES.forEach((l, i) => add('city-dispatch', `drv-rico-open-${i}`, cityLineText({ text: l.text }, 2), cityVoice('rico')));
 
   // ── city-shifts
   for (const sh of CITY_SHIFTS) for (const o of sh.orders) add('city-shifts', o.id, cityLineText(o, o.level), customerVoice(o));
@@ -142,8 +139,8 @@ function walk(decoded: boolean): WestbayClipLine[] {
   // ── city-radio
   for (const s of [...RADIO_SCENES, ...RADIO_CALLS, ...PIRATE_SEGMENTS]) sceneLines('city-radio', s.id, s.level, s.lines);
 
-  // ── city-scanner (already the connected text the player sends)
-  for (const l of scannerClipLines()) add('city-scanner', l.ref, l.text, l.voice);
+  // ── city-scanner (decoded: already the connected text the player sends)
+  for (const l of scannerClipLines(decoded ? 'decoded' : 'written')) add('city-scanner', l.ref, l.text, l.voice);
 
   return out;
 }

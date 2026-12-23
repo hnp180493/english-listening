@@ -58,6 +58,13 @@ function goodInterval(card: CardState): number {
   return clampInterval(Math.max(card.interval + 1, card.interval * card.ease));
 }
 
+/** `days` calendar days after `now`, at the same clock time (a day with a clock change is 23 or 25 hours long). */
+function daysLater(now: number, days: number): number {
+  const d = new Date(now);
+  d.setDate(d.getDate() + days);
+  return d.getTime();
+}
+
 /** Apply a grade and return the new card state (the input is not mutated). */
 export function grade(card: CardState, g: Grade, now: number): CardState {
   const graduated = isGraduated(card);
@@ -80,11 +87,11 @@ export function grade(card: CardState, g: Grade, now: number): CardState {
       }
       const ease = clampEase(card.ease - 0.15);
       const interval = clampInterval(card.interval * 1.2);
-      return { ...card, ease, interval, reps: card.reps + 1, due: now + interval * DAY, lastGrade: g };
+      return { ...card, ease, interval, reps: card.reps + 1, due: daysLater(now, interval), lastGrade: g };
     }
     case 'good': {
       const interval = goodInterval(card);
-      return { ...card, interval, reps: card.reps + 1, due: now + interval * DAY, lastGrade: g };
+      return { ...card, interval, reps: card.reps + 1, due: daysLater(now, interval), lastGrade: g };
     }
     case 'easy': {
       const good = goodInterval(card);
@@ -94,7 +101,7 @@ export function grade(card: CardState, g: Grade, now: number): CardState {
         ease: clampEase(card.ease + 0.15),
         interval,
         reps: card.reps + 1,
-        due: now + interval * DAY,
+        due: daysLater(now, interval),
         lastGrade: g,
       };
     }
@@ -133,7 +140,10 @@ export function formatInterval(ms: number): string {
 /** Label shown under each grade button: when the card would come back. */
 export function previewIntervals(card: CardState, now: number): Record<Grade, string> {
   const out = {} as Record<Grade, string>;
-  for (const g of GRADES) out[g] = formatInterval(grade(card, g, now).due - now);
+  for (const g of GRADES) {
+    const next = grade(card, g, now);
+    out[g] = formatInterval(next.interval >= 1 ? next.interval * DAY : next.due - now);
+  }
   return out;
 }
 

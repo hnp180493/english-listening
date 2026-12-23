@@ -229,7 +229,7 @@ T@worried {key} | I read it. I didn't ask. I should've asked. | Anh đã đọc.
 - c {pts=0 act=leave} | | Nói: tối nay đừng gọi em. Rồi tắt máy. | Say: don't call me tonight. Then hang up.
 > N | Bạn tắt máy. Radio vẫn bật, nhạc thế chỗ cho giọng anh. Vài phút sau, Kit nhắn: anh ấy đang ngồi một mình trong bóng tối. | You hang up. The radio plays on, music where his voice was. A few minutes later Kit texts: he is sitting alone in the dark.
 
-== again marcus-again-1 {if=marcus-date-8-c} | Anh ngồi trong bóng tối | He sat in the dark | Sáng hôm sau, bạn tới phòng thu. Kit mở cửa, khẽ gật đầu về phía cuối hành lang. Marcus ngồi bên bàn điều khiển, đèn tắt. | The next morning you go to the studio. Kit opens the door and nods quietly towards the end of the corridor. Marcus sits at the board with the lights off.
+== again marcus-again-1 {if=marcus-date-8-c unless=marcus-date-9} | Anh ngồi trong bóng tối | He sat in the dark | Sáng hôm sau, bạn tới phòng thu. Kit mở cửa, khẽ gật đầu về phía cuối hành lang. Marcus ngồi bên bàn điều khiển, đèn tắt. | The next morning you go to the studio. Kit opens the door and nods quietly towards the end of the corridor. Marcus sits at the board with the lights off.
 T | Good morning. I haven't switched the light on. I wasn't sure I should. | Chào buổi sáng. Anh chưa bật đèn. Anh không chắc mình nên bật. | Good morning. I haven't switched the light on. I wasn't sure I should.
 Y | You sat in the dark last night. Kit told me. | Tối qua anh ngồi trong bóng tối. Kit kể em rồi. | You sat in the dark last night. Kit told me.
 N | Bạn kéo một cái ghế lại ngồi cạnh anh. Anh không nhìn bạn, nhưng anh dịch người nhường chỗ. | You pull a chair up beside him. He doesn't look at you, but he shifts to make room.

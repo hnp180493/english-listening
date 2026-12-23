@@ -149,8 +149,9 @@ export function gistFollowUp(mode: 'new' | 'relisten', right: boolean): string |
   return mode === 'relisten' ? 'Đọc lại cả đoạn bên dưới. Ngày mai nghe lại lần nữa nhé.' : 'Nghe từng câu sẽ rõ hơn.';
 }
 
-/** When the episode comes back: "ngày mai", "sau 3 ngày", or never again. */
-export function nextListenText(resident: string, daysToNext: number | null): string {
+/** When the episode comes back: "ngày mai", "sau 3 ngày", or never again (`gold`: a golden one comes back twice only). */
+export function nextListenText(resident: string, daysToNext: number | null, gold = false): string {
+  if (daysToNext === null && gold) return tl`Bạn đã nghe lại chuyện này đủ hai lần. ${resident} sẽ không kể lại nữa.`;
   if (daysToNext === null) return tl`Bạn đã nghe lại chuyện này đủ bốn lần. ${resident} sẽ không kể lại nữa.`;
   if (daysToNext <= 0) return tl`${resident} sẽ kể lại chuyện này hôm nay.`;
   if (daysToNext === 1) return tl`${resident} sẽ kể lại chuyện này ngày mai để bạn nghe lại.`;

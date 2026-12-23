@@ -12,6 +12,7 @@
 //
 // Imports specific core/review files, never the barrel (docs/review-system.md §11).
 
+import { isCustomId, sanitizeCustom } from '../dictation/custom';
 import { firstListenOutcome, type ListenTally } from '../dictation/listens';
 import type { DictMode } from '../dictation/modes';
 import { updateProgress, type ProgressMap } from '../dictation/progress';
@@ -23,7 +24,7 @@ import { makeCardId } from '../review/ids';
 import type { CardId, ReviewCard, ReviewContext } from '../review/types';
 import type { Grade } from '../srs';
 import { recordAttempt } from '../stats';
-import { KEYS, saveJSON } from '../storage';
+import { KEYS, loadJSON, saveJSON } from '../storage';
 import type { Phenomenon } from '../types';
 
 /** What the exercise saw when the learner checked the answer. */
@@ -158,7 +159,7 @@ export function recordTypedCheck(place: PracticePlace, check: TypedCheck, now: n
   if (plan.sentenceId !== undefined) {
     const id = plan.sentenceId;
     bestEffort(() => {
-      progress = updateProgress(stored, id, check.score, now, check.hinted);
+      progress = updateProgress(stored, id, check.score, scoreTime(id, now, stored[id]?.lastAt), check.hinted);
       saveJSON(KEYS.dictation, progress);
     });
   }
@@ -204,6 +205,17 @@ export function recordTypedCheck(place: PracticePlace, check: TypedCheck, now: n
   }
 
   return { correct, review, progress };
+}
+
+/**
+ * When a dictation score counts as made: never before the words it is for. A sentence of the learner's own may have been
+ * edited on a machine whose clock is ahead, and a score older than the words is dropped at the next merge (core/syncMerge).
+ * Until this clock has caught up, each check is still later than the one before (`last`): core/dictation/modes compares them.
+ */
+function scoreTime(id: string, now: number, last = 0): number {
+  if (!isCustomId(id)) return now;
+  const words = sanitizeCustom(loadJSON<unknown>(KEYS.customSentences, [])).find((c) => c.id === id)?.textAt ?? 0;
+  return words > now ? Math.max(words, last + 1) : now;
 }
 
 function bestEffort(step: () => void): void {

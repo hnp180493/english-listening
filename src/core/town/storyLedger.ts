@@ -10,7 +10,7 @@ import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage
 import { deviceId } from '../history';
 import { GAME_DAY_MS } from './clockMath';
 import { gameNow } from './gameClock';
-import { ledgerClock, parseStoryLedger, setStoryClock, storyAhead, withGameDay, type StoryClock, type StoryLedger } from './storyClock';
+import { ledgerClock, mergeStoryLedgers, parseStoryLedger, setStoryClock, storyAhead, withGameDay, type StoryClock, type StoryLedger } from './storyClock';
 
 /** How often the timer looks for a new game day (real ms). */
 const TICK_MS = 5000;
@@ -31,6 +31,12 @@ function forget(): void {
   version += 1;
   cache = null;
 }
+
+/**
+ * Read the ledger again: this module read it at the app's start, before the account sync wrote the other machines' days
+ * straight into storage (main.tsx). Without it the next game day saves the old one over them.
+ */
+export const reloadStoryDays = (): void => forget();
 
 /** Game days this browser's story days run ahead of its game clock (./storyClock storyAhead; device-local). */
 let ahead: number | null = null;
@@ -81,11 +87,13 @@ const LIVE: StoryClock = {
 export function tickStoryDays(real: number = Date.now()): boolean {
   const before = load();
   const was = loadJSON<unknown>(KEYS.storyAhead, null);
-  const { ledger } = liveLedger(real);
+  const { ledger: live } = liveLedger(real);
   // (read before the writes below: each write makes this module forget what it holds)
   const now = loadAhead();
   if (now !== was && !(now === 0 && was === null)) saveJSON(KEYS.storyAhead, now);
-  if (ledger === before) return false;
+  if (live === before) return false;
+  // with the days in storage now: the account sync writes straight into it, and what it brought must stay
+  const ledger = mergeStoryLedgers(parseStoryLedger(loadJSON<unknown>(KEYS.storyDays, null)), live);
   const isStart = !before.dev[deviceId()];
   stored = ledger;
   saveJSON(KEYS.storyDays, ledger);

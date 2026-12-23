@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GOLD_RELISTEN_DAYS, RELISTEN_DAYS } from '../../core/town/episodes';
 import { storyLinePlayback } from '../../core/town/storyAudio';
 import type { TownEpisodeResult, TownEpisodeTurn } from '../../core/town/store';
 import { voiceOf } from '../../core/town/voices';
@@ -75,7 +76,11 @@ describe('words', () => {
     expect(nextListenText('Emma', 1)).toBe('Emma sẽ kể lại chuyện này ngày mai để bạn nghe lại.');
     expect(nextListenText('Emma', 7)).toBe('Emma sẽ kể lại chuyện này sau 7 ngày để bạn nghe lại.');
     expect(nextListenText('Emma', 0)).toBe('Emma sẽ kể lại chuyện này hôm nay.');
-    expect(nextListenText('Emma', null)).toMatch(/không kể lại nữa/);
+    expect(nextListenText('Emma', null)).toBe('Bạn đã nghe lại chuyện này đủ bốn lần. Emma sẽ không kể lại nữa.');
+    // a golden episode comes back twice only
+    expect(RELISTEN_DAYS).toHaveLength(4);
+    expect(GOLD_RELISTEN_DAYS).toHaveLength(2);
+    expect(nextListenText('Emma', null, true)).toBe('Bạn đã nghe lại chuyện này đủ hai lần. Emma sẽ không kể lại nữa.');
   });
 });
 

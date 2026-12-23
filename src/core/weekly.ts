@@ -6,7 +6,7 @@
 //   { version: 1, weeks: { [weekMonday]: { best, at } } }
 // - best: the best score of that week, 0 … 100. at: when it was reached (ms).
 // Merge (core/syncMerge mergeWeekly): per week the larger best wins (equal: the earlier time), the newest
-// WEEKS_KEEP weeks kept; idempotent, commutative and associative.
+// WEEKS_KEEP weeks and the best week ever kept; idempotent, commutative and associative.
 //
 // A challenge is a test, not practice: its answers are not recorded as attempts (the daily goal, the measurements and
 // the progress report stay as they were). It pays nothing but the statue.
@@ -16,7 +16,7 @@ import type { Sentence } from './types';
 export const WEEKLY_VERSION = 1;
 /** Sentences in one week's challenge. */
 export const WEEKLY_SIZE = 8;
-/** Weeks kept. */
+/** Newest weeks kept (the best week ever is kept besides them). */
 export const WEEKS_KEEP = 26;
 
 export interface WeekBest {
@@ -113,8 +113,13 @@ export function emptyWeekly(): WeeklyStore {
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
+/** The newest WEEKS_KEEP weeks, and the week of the best score ever (the statue; a tie: the later week). */
 function newest(weeks: Record<string, WeekBest>): Record<string, WeekBest> {
-  const keep = Object.keys(weeks).sort().slice(-WEEKS_KEEP);
+  const all = Object.keys(weeks).sort();
+  const keep = all.slice(-WEEKS_KEEP);
+  let top = all[0];
+  for (const k of all) if (weeks[k].best >= weeks[top].best) top = k;
+  if (top !== undefined && !keep.includes(top)) keep.unshift(top);
   const out: Record<string, WeekBest> = {};
   for (const k of keep) out[k] = weeks[k];
   return out;

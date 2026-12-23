@@ -60,9 +60,12 @@ function head(raw: unknown): RowHead | null {
   return { key: r.key, rev, updatedAt: Number.isNaN(t) ? 0 : t, ...(device ? { device } : {}) };
 }
 
-export function restStore(cfg: CloudConfig, accessToken: () => Promise<string>, fetchFn: FetchFn): CloudStore {
-  const call = async (path: string, init: RequestInit = {}): Promise<unknown> => {
-    const token = await accessToken();
+const oddAnswer = () => new CloudError('server', 'Đồng bộ tài khoản gặp lỗi không mong muốn. Sẽ thử lại sau.');
+
+/** `accessToken(refused)`: another token than `refused`, which the server no longer takes (the same one: there is none). */
+export function restStore(cfg: CloudConfig, accessToken: (refused?: string) => Promise<string>, fetchFn: FetchFn): CloudStore {
+  const call = async (path: string, init: RequestInit = {}, refused?: string): Promise<unknown> => {
+    const token = await accessToken(refused);
     let res: Response;
     try {
       res = await fetchFn(`${cfg.url}/rest/v1/${path}`, {
@@ -82,11 +85,15 @@ export function restStore(cfg: CloudConfig, accessToken: () => Promise<string>, 
     try {
       json = await res.json();
     } catch {
+      // a 200 cut off on the way: never "nothing there" (an empty list would delete this browser's data)
+      if (res.ok) throw new CloudError('network', 'Không kết nối được máy chủ (đang ngoại tuyến?).');
       json = null;
     }
     if (res.ok) return json;
     const code = json && typeof json === 'object' ? String((json as Record<string, unknown>).code ?? '') : '';
     if (res.status === 401 || code === 'PGRST301' || code === 'PGRST303') {
+      // over for the server, not yet by this machine's clock (it runs slow): one new token, one more try
+      if (refused === undefined) return call(path, init, token);
       throw new CloudError('auth', 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
     }
     // 42P01 / 42883 / PGRST202 / PGRST205: the table or the function does not exist yet (migration not run)
@@ -99,13 +106,14 @@ export function restStore(cfg: CloudConfig, accessToken: () => Promise<string>, 
   return {
     async list() {
       const json = await call('nna_sync?select=key,rev,updated_at,device&order=key');
-      return Array.isArray(json) ? json.map(head).filter((r): r is RowHead => r !== null) : [];
+      if (!Array.isArray(json)) throw oddAnswer();
+      return json.map(head).filter((r): r is RowHead => r !== null);
     },
     async fetch(keys) {
       const ok = keys.filter((k) => ROW_KEY_PATTERN.test(k));
       if (!ok.length) return [];
       const json = await call(`nna_sync?select=key,rev,updated_at,value&key=in.(${ok.map((k) => `"${k}"`).join(',')})`);
-      if (!Array.isArray(json)) return [];
+      if (!Array.isArray(json)) throw oddAnswer();
       const out: Row[] = [];
       for (const raw of json) {
         const h = head(raw);

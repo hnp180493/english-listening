@@ -122,6 +122,9 @@ export interface PlaceView {
   centre: { x: number; z: number };
 }
 
+/** From this much night on the sun casts no shadow: weak moon / sun maps crawl as "đèn giật" on walls (owner 2026-12-11). */
+const NO_SHADOW_NIGHT = 0.55;
+
 const UP = (o: Object3D, cast: boolean) => {
   o.traverse((c) => {
     if (c instanceof Mesh) {
@@ -209,6 +212,7 @@ export class TownScene {
   private fireflies: Points;
   private glowTex: CanvasTexture | null;
   private night = 0;
+  /** Shadows on for this level. Only the sun reads it: what stands always casts, so a level raised later finds it so. */
   private castShadows = true;
   /** "Đồ họa" (core/town/graphics.ts): the colour grade, the sea landmarks and the share of trees drawn. */
   private gfxGrade = true;
@@ -425,7 +429,7 @@ export class TownScene {
         obj.add(lines);
       }
       if (obj.children.length === 0) return null;
-      UP(obj, cast && this.castShadows);
+      UP(obj, cast);
       this.dynamicGroup.add(obj);
       const b: Built = {
         obj,
@@ -462,13 +466,13 @@ export class TownScene {
       }
     }
     if (lotTrees.length > 0) {
-      this.lotTrees = this.asSeen(buildTrees(lotTrees, this.mats, this.castShadows, this.lift, this.city));
+      this.lotTrees = this.asSeen(buildTrees(lotTrees, this.mats, true, this.lift, this.city));
       this.dynamicGroup.add(this.lotTrees.group);
     }
     const sg = stones.build();
     if (sg) {
       const m = new Mesh(sg, this.mats.std);
-      m.castShadow = this.castShadows;
+      m.castShadow = true;
       m.receiveShadow = true;
       this.dynGeos.push(sg);
       this.dynamicGroup.add(m);
@@ -673,7 +677,7 @@ export class TownScene {
 
   /** A cluster of trees rising with its step: its own few instanced meshes, under one object that grows up out of the ground. */
   private addGrove(g: { x: number; z: number; spots: TreeSpot[] }, pop: string, index: number): Built {
-    const nature = this.asSeen(buildTrees(g.spots, this.mats, this.castShadows, this.lift, this.city));
+    const nature = this.asSeen(buildTrees(g.spots, this.mats, true, this.lift, this.city));
     this.risingTrees.push(nature);
     const y = this.lift(g.x, g.z);
     const obj = new Group();
@@ -803,7 +807,7 @@ export class TownScene {
   /** Shadows off on a weak device (the sun still lights). */
   setShadows(on: boolean, size = 2048): void {
     this.castShadows = on;
-    this.sun.castShadow = on;
+    this.sun.castShadow = on && this.night < NO_SHADOW_NIGHT;
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose();
@@ -829,8 +833,8 @@ export class TownScene {
     this.sun.color.set(rig.sunColor);
     this.sunBase = rig.sun * (this.city ? 1.1 : 1);
     this.sun.intensity = this.sunBase * this.sunStrength;
-    // night: kill sun shadows — weak moon/sun maps crawl as "đèn giật" on walls (owner 2026-12-11)
-    if (this.castShadows) this.sun.castShadow = k < 0.55;
+    // night: kill sun shadows (NO_SHADOW_NIGHT)
+    if (this.castShadows) this.sun.castShadow = k < NO_SHADOW_NIGHT;
     this.mats.setNight(k);
     this.mats.shared.cityLight.k.value = this.mats.shared.cityLight.at.value.w > 0 ? cityLightStrength(k, this.city) : 0;
     // the lamps' lights, the halos and the fireflies stay in the scene day and night, only their strength changes:
@@ -1089,7 +1093,7 @@ export class TownScene {
     const want: Material = on ? this.mats.faded : this.mats.std;
     if (b.body.material !== want) {
       b.body.material = want;
-      b.body.castShadow = !on && this.castShadows;
+      b.body.castShadow = !on;
     }
   }
 

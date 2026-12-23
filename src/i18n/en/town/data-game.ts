@@ -6,7 +6,7 @@ const dataGame: Record<string, string> = {
   'Quý': 'Epic',
   'Huyền thoại': 'Legendary',
   'Cá Nối': 'Linkfish',
-  'Phụ âm cuối dính sang nguyên âm đầu của từ sau: “turn it off” nghe như “tơ-ni-đóp”.': 'A final consonant joins the first vowel of the next word: “turn it off” sounds like “tơ-ni-đóp”.',
+  'Phụ âm cuối dính sang nguyên âm đầu của từ sau: “turn it off” nghe như “tur-ni-doff”.': 'A final consonant joins the first vowel of the next word: “turn it off” sounds like “tur-ni-doff”.',
   'Cá Lướt': 'Glidefish',
   'Từ nhỏ như to, for, and, can bị nói lướt thành một âm /ə/ rất ngắn.': 'Small words like to, for, and, can are said so lightly they become a very short /ə/.',
   'Cá Bật Lưỡi': 'Flickfish',
@@ -186,6 +186,7 @@ const dataGame: Record<string, string> = {
   'Tháp đồng hồ': 'Clock tower',
   'Hiểu 150 câu ngay lần nghe đầu.': 'Understand 150 lines on the first listen.',
   'Người giữ nhịp': 'Timekeeper',
+  'Tai nhanh': 'Quick ear',
 };
 
 export default dataGame;

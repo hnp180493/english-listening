@@ -9,13 +9,13 @@ import { chatSystem, type ChatRelation } from '../../core/chat/prompt';
 import { memoryForPrompt } from '../../core/chat/send';
 import { liveMemory, memoryOf, type ChatMemory } from '../../core/chat/memory';
 import type { ChatThreads } from '../../core/chat/types';
-import { threadOf } from '../../core/chat/threads';
+import { saidAt, threadOf } from '../../core/chat/threads';
 import { clockMinutes, GAME_DAY_MS } from '../../core/town/clockMath';
 import { affectionTarget, declineOf, declineUntil, type DeclineWhy } from '../../core/town/affection';
 import { heartCap } from '../../core/town/drama';
 import { episodeBlock, blockOverview, type EpisodeBlock } from '../../core/town/episodeBlock';
 import { friendTitle, friendView, withHeartCap } from '../../core/town/friendship';
-import { aheadAt, gameDayNumber, shownAt, type Shift } from '../../core/town/gameClock';
+import { aheadAt, gameDayNumber, heldShift, shownAt, type Shift } from '../../core/town/gameClock';
 import { eventId, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { AGAIN_AFTER_DAYS, bruised, CODE, D3_DAYS, d3Pending, exposedOther, leftOverExposure, MAX, maxAgainWait, maxClosedDaysLeft, maxShopNow, nameOfPerson, s8Facts, SHOP_CLOSED_AFTER_S8, ZOE, type MaxClock } from '../../core/town/maxDrama';
 import { moodCauses, personMood, type MoodCause, type PersonMood } from '../../core/town/mood';
@@ -62,7 +62,7 @@ export interface StateInput {
 
 /** The game's time now and its day number, from the stored clock (what `gameNow` / `gameDay` would say there). */
 export function gameTimeOf(c: GameClockRaw, real: number): { game: number; day: number; hour: string } {
-  const game = shownAt(real, c.shift) - c.heldTotal;
+  const game = shownAt(real, heldShift(c.shift, c.heldTotal)) - c.heldTotal;
   const base = c.dayBase ?? Math.floor(game / GAME_DAY_MS) - gameDayNumber(c.shift) + 1;
   const m = Math.floor(clockMinutes(game));
   return { game, day: 1 + Math.floor(game / GAME_DAY_MS) - base, hour: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` };
@@ -427,7 +427,7 @@ export function explainPerson(i: StateInput): StateView {
   const mem = memoryOf(i.memory, who);
   const withMem = ctx ? { ...ctx, memory: memoryForPrompt(mem, ctx.since, now) } : null;
   const thread = threadOf(i.threads, who);
-  const lastText = thread.msgs.length ? thread.msgs[thread.msgs.length - 1].at : null;
+  const lastText = thread.msgs.length ? saidAt(thread.msgs[thread.msgs.length - 1]) : null;
 
   const guide = withHeartCap((id, at) => heartCap(life, id, at), () => guideOf(i, clock));
 
@@ -461,7 +461,7 @@ export function explainPerson(i: StateInput): StateView {
       hour: time.hour,
       heldTotal: i.clock.heldTotal,
       sleepDays: i.clock.shift?.days ?? 0,
-      slept: aheadAt(now, i.clock.shift) > 0,
+      slept: aheadAt(now, heldShift(i.clock.shift, i.clock.heldTotal)) > 0,
       awayFrom: i.clock.awayFrom,
       stamped: Object.keys(i.stamps).length,
       unstamped: Object.values(life.events).filter((e) => (e.kind === 'dating' || e.kind === 'scene' || e.kind === 'broke-up') && i.stamps[eventId(e.kind, e.who, e.at)] === undefined).length,

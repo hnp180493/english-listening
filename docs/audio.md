@@ -236,7 +236,12 @@ into one clip per line. Westbay over-splits at `--bundle 20`; start at 5.
 - **`--limit` with `--bundle`** caps TTS **requests**, not clips: each pack, each half of a refused pack, a single
   line and (with `--no-halt-on-pack-fail`) each one-by-one line counts one; what does not fit waits for the next run.
 - **`--raw`** (with `--bundle`): only speak. Each reply is saved whole as `<work>/packs/<time>-<voice>-<n>.wav` + `.json`
-  (its keys and texts) and nothing is cut; a later `--raw` run does not ask again for lines waiting there.
+  (its keys and texts) and nothing is cut; a later `--raw` run does not ask again for lines waiting there. It writes no manifest and
+  reads what is waiting before it reads the clips (and once more after), so a `--cut-packs` run may work meanwhile. **Several `--raw` runs at the same time** (one per key): each reads what is
+  waiting only at its start, so give each its own lines, else the same pack is asked for twice: `--who` with different
+  Westbay people (add `--source all` for their optional lines), or `--only` with groups that have no line in common
+  (`study-spots` and `study-pairs`; not `town-scenes` and `city-romance`, which share some). `--source` and `--limit`
+  do not separate runs: `--source` only adds a group to all the required missing clips, so both start with the same packs.
 - **`--cut-packs`**: no key, no request. Cuts every pack waiting in `<work>/packs` with the splitter and the checks
   above: a pack kept moves to `packs/done`, a pack refused (with its reason in the `.json`) to `packs/left`, and its
   lines are missing again for the next `--raw` run. So one session can speak (with the key) and another cut.
@@ -334,7 +339,8 @@ its old files move back and it counts as failed (exit 3). Without a key, with an
 nothing moves. Not with `--bundle` / `--raw` / `--cut-packs` / `--only` / `--part` / `--who` / `--source`. One
 request per key: on a free key that is one of the day's ~10. To go back to an old take, copy it from
 `.audio-gen/replaced/` over `public/audio/<key>.mp3` and run `npm run audio:generate` with no key (it rebuilds the
-manifest from the files).
+manifest from the files; it may still end with "Thiếu GEMINI_API_KEY" when other clips are missing). A file put over
+an old one that is longer or shorter by more than 100 ms gets its own duration there, hence a new URL.
 
 ```
 set GEMINI_API_KEY=<your key>
@@ -533,7 +539,8 @@ to listen to (`<work>/bundle-halt.json`).
   response's field names, and the next run reads the job again. Clips of jobs still pending at `--max-wait-hours`
   wait the same way.
 - `manifest.json` is written every 10 clips and at the end (temp file with a unique name + rename; writes are
-  serialized). Ctrl+C saves it too. Temp files left by a run cut short are removed at the start of the next run.
+  serialized). Ctrl+C saves it too. Temp files left by a run cut short are removed at the start of the next run,
+  once they are 5 minutes old (a newer one may belong to a run at work in the same folder).
 - `.audio-gen/generate.log` has one line per clip, plus waits and errors. `.audio-gen/failed.json` lists clips that
   failed twice, with the reason. **`.audio-gen/` is not in `.gitignore` yet. Add it.**
 
@@ -645,7 +652,7 @@ to listen to a few clips and calibrate before the full batch.
   - a finished job with unreadable results kept for the next run (exit 4, no full-price regeneration);
   - a create call whose answer is lost (503) found again by display name, not resubmitted;
   - a create recorded but never made, dropped and submitted again;
-  - temp files from a run cut short removed;
+  - temp files from a run cut short removed, one written just now kept;
   - a daily quota stopping the run with exit 2;
   - speakers of their own: the request body per clip (voice, accent in the style), an unknown voice refused before
     any request, a key made for another voice refused as a stale inventory, a batch job and a sequential run whose
@@ -700,7 +707,7 @@ Owner: "mỗi nhân vật là khác nhau, câu nào generate rồi thì cứ đ�
 
 ### A pack that stops mid-sound (2026-12-18)
 
-`--cut-packs` refuses the LAST line of a pack whose final 10 ms is still loud (`packEndsAbruptly`: louder than −34 dB under the pack's peak): Gemini ended the reply in the middle of a sound, so the last word has no tail. With `--per-line` the other lines of the pack are still kept. Measured on the 2,156 packs in `.audio-gen/packs`: only 3 stop like that (Despina-9 of 12-09, Zephyr-1 of 12-09, Achernar-7 of 12-11), none among the 592 clips of 008695f8. The 42 "suspects" of that run (chars/second above 20 or below 8) are fast or slow lines, not cuts: Whisper hears every word of all 42 (a few respellings aside: "gonna", "getting").
+`--cut-packs` (and a `--bundle` run without `--raw`) refuses the LAST line of a pack whose final 10 ms is still loud (`packEndsAbruptly`: louder than −34 dB under the pack's peak): Gemini ended the reply in the middle of a sound, so the last word has no tail. With `--per-line` the other lines of the pack are still kept. Measured on the 2,156 packs in `.audio-gen/packs`: only 3 stop like that (Despina-9 of 12-09, Zephyr-1 of 12-09, Achernar-7 of 12-11), none among the 592 clips of 008695f8. The 42 "suspects" of that run (chars/second above 20 or below 8) are fast or slow lines, not cuts: Whisper hears every word of all 42 (a few respellings aside: "gonna", "getting").
 
 ## The 42 clips that may be cut short (2026-12-22)
 

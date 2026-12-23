@@ -67,7 +67,20 @@ export interface EntryForm {
   url: string; // raw input text
   understood: Understood | null;
   subtitles: SubtitleMode | null;
-  day: string; // 'YYYY-MM-DD'
+  day: string; // 'YYYY-MM-DD'; '' in Ghi nhanh until a day is picked (entryDay)
+}
+
+/** The day Ghi nhanh shows: today, or yesterday when that was picked. The page may stay open over midnight. */
+export function entryDay(picked: string, today: string): string {
+  return picked === addDays(today, -1) ? picked : today;
+}
+
+/**
+ * The day Ghi nhanh saves. The page's `shown` day is up to a minute behind the clock: a day that was picked is saved as
+ * the select showed it, else it is `today` at the moment of saving.
+ */
+export function saveDay(picked: string, shown: string, today: string = localDay(Date.now())): string {
+  return picked && entryDay(picked, shown) === picked ? picked : today;
 }
 
 export interface FormErrors {

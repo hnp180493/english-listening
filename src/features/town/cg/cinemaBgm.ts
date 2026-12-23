@@ -5,6 +5,8 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let timer: number | null = null;
 let stopped = true;
+/** How many times it was stopped: a start still waiting for the sound to wake up knows it was. */
+let stops = 0;
 
 const MASTER = 0.045;
 const STEP = 0.55;
@@ -67,11 +69,14 @@ export async function startCinemaBgm(soundOn = true): Promise<void> {
   const acx = ac();
   if (!acx) return;
   if (acx.state === 'suspended') {
+    const run = stops;
     try {
       await acx.resume();
     } catch {
       return;
     }
+    // (the show was closed meanwhile)
+    if (run !== stops) return;
   }
   if (!master) {
     master = acx.createGain();
@@ -86,6 +91,7 @@ export async function startCinemaBgm(soundOn = true): Promise<void> {
 /** Cut the bed when the cinema closes. */
 export function stopCinemaBgm(): void {
   stopped = true;
+  stops++;
   if (timer != null) {
     window.clearTimeout(timer);
     timer = null;
@@ -100,8 +106,8 @@ export function stopCinemaBgm(): void {
     } catch {
       /* ignore */
     }
-    window.setTimeout(() => {
-      if (stopped && master) master.gain.value = MASTER;
-    }, 400);
+    // the notes are scheduled up to four bars ahead: this output never opens again, the next show makes its own
+    master = null;
+    window.setTimeout(() => g.disconnect(), 400);
   }
 }

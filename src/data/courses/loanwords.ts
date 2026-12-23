@@ -485,7 +485,7 @@ const usUk: Lesson = {
         },
         {
           type: 'tip',
-          md: 'Cột cách đọc là giọng Mỹ; ghi chú "Anh – Anh" cho biết người Anh đọc khác chỗ nào. Nút nghe dùng giọng bạn chọn trong Cài đặt. Muốn nghe giọng Anh: vào Cài đặt → Giọng đọc, chọn một giọng en-GB (nếu máy bạn có) rồi bấm nghe lại các từ này.',
+          md: 'Cột cách đọc là giọng Mỹ; ghi chú "Anh – Anh" cho biết người Anh đọc khác chỗ nào. Nút nghe dùng giọng bạn chọn trong Cài đặt. Muốn nghe giọng Anh: vào Cài đặt → Giọng đọc, đổi "Đọc bằng" sang giọng trình duyệt, chọn một giọng en-GB (nếu máy bạn có) rồi bấm nghe lại các từ này.',
         },
       ],
     },

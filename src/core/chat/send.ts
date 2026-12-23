@@ -15,7 +15,7 @@ import { splitReply } from './rhythm';
 import { noteAgo } from './ago';
 import { storyDaysOld } from '../town/storyClock';
 import { liveMemory, memoryOf, memoryRefs, notesToShow, parseMemoryOps, tidyNote, type PersonMemory } from './memory';
-import { chatWindow, MESSAGE_MAX, newMsgId } from './threads';
+import { chatWindow, MESSAGE_MAX, newMsgId, saidAt } from './threads';
 import { faceWords } from './face';
 import { threadTurns, type TurnStore } from './turns';
 import { UPSET_MOODS } from '../town/mood';
@@ -105,6 +105,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   if (!text) throw new Error(CHAT_UNUSABLE);
   const clock = opts.now ?? Date.now;
   const sentAt = clock();
+  const forgotten = memoryOf(loadChatMemory(), ctx.who).cleared;
   const face = ctx.medium === 'face';
   // (an errand is acted out, ./task: a real quarrel is not in it, and nothing said in it is kept as true)
   const task = face ? ctx.task : undefined;
@@ -114,7 +115,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const refs = memoryRefs(memoryOf(loadChatMemory(), ctx.who));
   // (the texts they sent before the learner's first message in the window: chatMessages leaves them out)
   const opened = openingTexts(window);
-  const quiet = face ? null : quietLine(window[window.length - 1]?.at, sentAt);
+  const quiet = face || !window.length ? null : quietLine(saidAt(window[window.length - 1]), sentAt);
   // whether they may answer this with no text at all, and whether it closes the talk (./reactions; docs/chat.md §14)
   const ending: Ending = { wordless: face ? 'no' : wordlessFor(text, window, ctx.feeling), closing: closingOf(text, window) };
   // an old mistake is no matter for somebody who is cross or badly hurt, or for a goodbye (./returning)
@@ -195,12 +196,13 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   // (no text: nothing of theirs is stored, the learner's message says how it ended)
   const them: ChatMsg | null = !texts.length ? null : { id: newMsgId(last), at: last, from: 'them', text: texts[texts.length - 1], mood: turn.mood, ...(photo ? { photo } : {}), ...(turn.voice ? { voice: { open: 0 } } : {}) };
   if (them) parts.push(them);
-  const mine = opts.upset ? [...turns.all(ctx.who).filter((m) => m.from === 'me' && m.at > opts.upset!.since).map((m) => m.text), text] : [];
+  const mine = opts.upset ? [...turns.all(ctx.who).filter((m) => m.from === 'me' && saidAt(m) > opts.upset!.since).map((m) => m.text), text] : [];
   const mend = opts.upset ? mendOf(turn.forgive, opts.upset.strength, mine) : null;
   turns.keep(ctx.who, [me, ...parts]);
   countTurn(face ? 'face' : 'text', text, sentAt);
-  // the notes and summary of this answer (a missing or broken part: nothing changes)
-  if (tail && !task) {
+  // the notes and summary of this answer (a missing or broken part: nothing changes; "Quên hết" pressed since "Gửi": nothing
+  // either, they were written from what is now forgotten)
+  if (tail && !task && memoryOf(loadChatMemory(), ctx.who).cleared === forgotten) {
     const { ops, summary, story } = parseMemoryOps(tail.memory, refs);
     if (ops.length || summary || story) rememberTurn(ctx.who, ops, summary, at, (k) => newMsgId(at + k), story);
   }

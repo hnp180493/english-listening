@@ -630,6 +630,7 @@ export const SUITOR: Suitor = {
       title: 'Anh ngồi trong bóng tối',
       scene: 'Sáng hôm sau, bạn tới phòng thu. Kit mở cửa, khẽ gật đầu về phía cuối hành lang. Marcus ngồi bên bàn điều khiển, đèn tắt.',
       if: 'marcus-date-8-c',
+      unless: 'marcus-date-9',
       lines: [
         { who: 'them', en: 'Good morning. I haven\'t switched the light on. I wasn\'t sure I should.', vi: 'Chào buổi sáng. Anh chưa bật đèn. Anh không chắc mình nên bật.' },
         { who: 'you', en: 'You sat in the dark last night. Kit told me.', vi: 'Tối qua anh ngồi trong bóng tối. Kit kể em rồi.' },

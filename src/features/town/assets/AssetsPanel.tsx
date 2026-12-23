@@ -4,7 +4,7 @@
 // day's takings, each one wrong loses part. The rules are core/town/assets.ts, the IO core/town/assetsStore.ts. One
 // primary button: "Nghe báo cáo" of the asset this panel was opened for (else the first report waiting).
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Turtle, Volume2, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { CAREFUL_LABEL } from '../../../core/playback';
@@ -128,6 +128,8 @@ export default function AssetsPanel({ focus = null, sound, onReward }: AssetsPan
   const xu = useMemo(() => balance(loadTownProgress()), [version]);
   const lead = focus && reports.has(focus) ? focus : ([...reports.keys()][0] ?? null);
   const [note, setNote] = useState<string | null>(null);
+  // a report being said stops with the panel
+  useEffect(() => () => stopSpeaking(), []);
   const buy = (id: AssetId) => {
     const r = buyAsset(id);
     if (r.ok) {

@@ -219,4 +219,44 @@ describe('REST store', () => {
       ),
     ).toBe('network');
   });
+
+  it('an answer that cannot be read is never an empty account', async () => {
+    const cut = () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            c.enqueue(new TextEncoder().encode('[{"key":"less'));
+            c.error(new TypeError('network error'));
+          },
+        }),
+        { status: 200 },
+      );
+    const store = (res: () => Response) => restStore(cfg, async () => 'T', async () => res());
+    await expect(store(cut).list()).rejects.toMatchObject({ kind: 'network' });
+    await expect(store(cut).fetch(['stats'])).rejects.toMatchObject({ kind: 'network' });
+    await expect(store(cut).write([], 'd')).rejects.toMatchObject({ kind: 'network' });
+    await expect(store(() => json(200, { message: 'x' })).list()).rejects.toMatchObject({ kind: 'server' });
+    await expect(store(() => json(200, null)).fetch(['stats'])).rejects.toMatchObject({ kind: 'server' });
+    expect(await store(() => json(200, [])).list()).toEqual([]);
+  });
+
+  it('a refused access token is replaced once, then the request is repeated; a second refusal ends the session', async () => {
+    const run = async (accepted: string) => {
+      const asked: (string | undefined)[] = [];
+      const sent: string[] = [];
+      const token = async (refused?: string) => {
+        asked.push(refused);
+        return refused ? 'NEW' : 'OLD';
+      };
+      const store = restStore(cfg, token, async (_url, init) => {
+        const t = (init!.headers as Record<string, string>).Authorization.slice(7);
+        sent.push(t);
+        return t === accepted ? json(200, []) : json(401, { code: 'PGRST303' });
+      });
+      const out = await store.list().catch((e: CloudError) => e.kind);
+      return { asked, sent, out };
+    };
+    expect(await run('NEW')).toEqual({ asked: [undefined, 'OLD'], sent: ['OLD', 'NEW'], out: [] });
+    expect(await run('none')).toEqual({ asked: [undefined, 'OLD'], sent: ['OLD', 'NEW'], out: 'auth' });
+  });
 });

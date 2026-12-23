@@ -598,7 +598,10 @@ cosy game:
     click, so the tap is told by the lift). *In the page* a quick drag up or down scrolls, if the page can; any other drag,
     or a held finger, is the stick.
   - The walk is asked for again every `HOLD_MS` while the finger is down (a panel just closing, a dip to dark), a lost
-    focus does not end it, and fingers whose lift never came are forgotten when the browser counts fewer.
+    focus does not end it, and fingers whose lift never came are forgotten when the browser counts fewer. Where the town
+    refuses it (a dip, a room, cinema) the pull is let go of: the lift is not told then, and the player walked off by itself after.
+  - *A talk asked for with a key or the stick still held* is walked to all the same: what was held steers no more
+    (`engine3d.dropSteering`); a key pressed anew, or the stick lifted and pulled again, gives the talk up.
   - **Not checked on a real phone.** The owner's held finger worked "lúc được lúc không"; that was never seen on an
     emulated one, so the palm and the low buttons are the likely causes found in the code, not proven ones.
 - **The body** turns toward where it will really go at `PLAYER_TURN` 16 rad/s (90° in about 0.1 s), and the walk goes
@@ -2055,7 +2058,8 @@ whatever the schedule says.
   the lower half of "New: Deliveries for Emma" and hid its buttons. The rules now: a card at the bottom (Leo's welcome,
   a tour card, how a delivery ended: TownPage `bottomCard`) makes the ride's buttons, the vehicle's radio and a keeper's
   shout wait; on a stage ≤ 720 px the ride row stands level with the minimap above the main button (two lines of a
-  phone's main button fit under it), never wider than the room beside the minimap: a long label ends in "…" and the
+  phone's main button fit under it; a job's strip in Westbay stands above the main button and the ride row waits, or,
+  with no main button, above the ride row, a vehicle in reach or not: `skin.css`, 2026-12-23, not seen), never wider than the room beside the minimap: a long label ends in "…" and the
   pair "Lấy luôn" / "Thuê" wraps upward. At the top, the quest followed and the order carried share one column
   (`.town-topleft`: the chip under the quest; it sat on the quest card before), the passing toast sits above both (on
   a phone it was drawn under the quest card) and waits while a celebration's card is up. Seen at 375 × 812 (EN light,
@@ -2568,7 +2572,7 @@ after-story. Three optional `Suitor` fields carry it, every other suitor unchang
 - `story`: 26 chapters of married life. The day's talk tells the next chapter not heard yet (also a `scene` event),
   before the rotating `daily` (12 for her); married life's own steps (a meeting set, the birthday told, a cool day)
   still come first on their days. A chapter marked `kid: 'none'` is told only before a child, one marked `'some'` waits
-  for one and names the youngest (`{kid}`).
+  for one and names the youngest (`{kid}`). A child of an earlier marriage of the same two counts.
 - `baby`: her own scene for the first child of the two, in place of the children's first scene.
 
 A line may remember an earlier choice: `ChatLine.if` / `unless` (an option id), resolved when the step is worked out
@@ -3069,7 +3073,7 @@ content `data/cases/`, contract `core/town/caseTypes.ts`):
   the fountain's coins (level 1), Emma's recipe notebook (level 2), the unsigned notes on the notice board (level 3,
   where the detail is easy to mishear: thirteen / thirty, can / can't, a correction mid-sentence).
 - A chapter: three residents each say 2–3 lines in their own voices, with nothing to read. Once all three were heard,
-  a Vietnamese question appears whose answer is a detail said by exactly one of them; a wrong pick names whom to
+  a Vietnamese question appears whose answer is a detail said by exactly one of them (a click or its number key); a wrong pick names whom to
   hear again. The fifth chapter asks who did it.
 - Solved: 3 stars for the first pick with every witness heard once, 2 with a replay, 1 after a wrong pick; 4 xu + 2 a
   star, once. Then the lines show with their connected-speech reveal, "Nghe" and "Rõ từng từ", the clue goes into
@@ -3356,7 +3360,7 @@ he promises nothing: the ear is trained by hours. Yuki is a learner like the lis
 a shift is data. The learner hears a request in the browser's voice and sets two or three things right before the
 patience runs out; ten requests a shift (levels 1,1,1,2,2,2,2,3,3,3), three misses end it; points (10 × level, speed,
 +5 heard once, a combo), a best score, xu = score / 20 capped at 16 a day for each shift; missed requests come back
-and are shown decoded at the end. Five shifts, 40 requests each: `taxi` at Rico's (pick-up, drop-off, when),
+and are shown decoded at the end. The patience and its bar run from the caller's first word, however long the clip loads. Five shifts, 40 requests each: `taxi` at Rico's (pick-up, drop-off, when),
 `flowers` at Nora's (flower, colour, how many), `desk` at Hana's (who the message is for, what, when), `kitchen` at
 Gianna's (dish, change, table), `pharmacy` at Nell's (how much, how often, when: a pharmacist's instructions). The
 content test checks that every request SAYS its answer and that an easy one never names a wrong option. Offered
@@ -4124,7 +4128,7 @@ changes it, and the player is not sat down or got off). The learner drives on wh
 (`stageHeld`) and its frame carries `data-floating` (not a sheet for `stageKeys`), so the arrows / W A S D / Shift / E
 and clicks on the ground still reach the town; Enter / Space / 1–3 stay the panel's. Getting off closes it
 (`useRadioOffWhenParked`); in Westbay the streets and the hours go on under it, a police stop or a fare set down
-replaces it. `core/town/radioStore.ts radioScene`: a bulletin and a
+replaces it, and it goes off before a job's people speak (`useCityJob` `radio`; its pill is not offered meanwhile). `core/town/radioStore.ts radioScene`: a bulletin and a
 written segment (`radioNow`, as before) take turns, the bulletin first, always the bulletin while news waits (the turn
 is counted in memory).
 
@@ -4605,7 +4609,8 @@ clip group `city-scanner` (`scannerClips.ts`). A line whose clip is made plays i
 says so); a line without a clip stays the browser's voice, never the paid AI voice. None of those clips are made yet.
 A storm that cuts the call sign stays the browser's. The pill "Bộ đàm" (`Scanner.tsx`) sits under the heat pill while a search is on or a bulletin is
 fresh; a bulletin is said once as it comes; opened, it has "Nghe lại" / "Nghe chậm" (the shared practice keys) and,
-folded, the words with their meaning. Generated lines: no review cards, listening time not logged.
+folded, the words with their meaning. Generated lines: no review cards, listening time not logged. While a job's people
+speak (`CityJob.voice`) an ordinary bulletin waits for them, and one being said ends; a job's own lines are never held.
 
 **Stopped** (`StopPanel.tsx`): the officer says what was done and asks one of three questions (why I stopped you / whose
 is it / where are you off to); the learner answers by intent (keys 1–3). The answer to the question asked: three quarters
@@ -4621,6 +4626,18 @@ heat and the ordinary search wait while it drives. Dev hook `window.__jobPolice`
 may be `by: 'bayline'`: Bayline's guard car, the same car with no lamps (`traffic.ts setPatrol` `guard`), its lines said by
 Bayline's people on the job strip at their seconds (never on the scanner pill, and never in the scanner's voices:
 `wellFormed` checks). Act II's three patrols use it.
+
+**A job at the wheel** (2026-12-23). In a job's `ride` step the vehicle drives itself: a red light or a bump on that way
+is no offence and the police wait (`StreetsWorld.driven`), but a crash hurts all the same (owner, 2026-12-12). There is no
+getting off by hand meanwhile; put off it by a crash, a wreck, the ambulance or the map, the learner is sent on from where
+they stand (`jobs/carry.ts`), and the strip has "Bỏ phi vụ" (the car then stands where it is: `stopWalk`). A person's
+scene, a chapter, an outing or a get-together does not open over a job under way (`CityPage.tsx jobHolds`, asked as the
+walk arrives: the arrow in Bạn bè, "Tới nghe", a pin on the map, a quest card); a visit owed to the hospital does. NOT
+asked, so these still open over one: Hẹn hò (Chơi → Hẹn hò: a date moves the learner and speaks), the benches and radios
+(`openThing`), and the panels of work (a shift, the taxi, the dispatch office, the assets, the hideout). The police also
+wait behind a job's own panels (notebook, password, phone). A job's appointment, its grace, the passenger's patience and
+a missed call's deadline are kept in REAL minutes (`core/town/job.ts inGameMinutes`): a shorter game day did not make
+them shorter.
 
 **Engine hooks** (a few lines): `engine3d.addExtra` (something driven each frame: `three/scene/stageExtra.ts`), the
 stage handle's `addExtra`, `rideLook()` (the vehicle ridden and its colour), `TownSim.extraBodies`.
@@ -4656,7 +4673,8 @@ tumble (`TUMBLE_CHANCE` 1; it was one in three until 2026-12-12). Not once a day
 `hospital-seen-<n>`). While a visit is owed the learner cannot ride at all (`RideButton hurt`, engine `setRideLock`:
 "Đang bị thương"; owner: "vậy bị thương không được đi xe chứ?"). Never while a
 scene, a sheet, the map, a police stop or a taxi ride is up, or a visit is already owed (`features/town/streets/tumble.ts`,
-the page's `tumbleFree` gate).
+the page's `tumbleFree` gate). A visit opened before midnight and finished after it is billed and paid as the visit of
+the day it was opened on.
 **The town has no accidents**: it has no traffic to hit, and Kim's clinic belongs to the town's stories.
 
 **2026-12-18, owner: "lái xe ở thành phố có khắc nghiệt quá không? … gta cũng phải móp xe … mới vậy". The CAR takes the damage,
@@ -4937,9 +4955,12 @@ guess until somebody plays it.
      hideout's rest of the hour (real time: the jump back could otherwise lock it for hours). Tested.
    - Admin: `debugSky(hour, sky, wet)` still holds any hour for a picture, on top of all this.
    - **Talks and being away** (`gameClock.ts holdGameClock / releaseGameClock`): away from the town (or with the app
-     shut) the game's time stands still; while a conversation or an episode is open it runs at HALF speed (`TALK_HELD`;
+     shut, or the machine asleep: no beat for `SEEN_GAP_MS`) the game's time stands still; while a conversation or an episode is open it runs at HALF speed (`TALK_HELD`;
      owner 2026-12-14: "lúc nghe thì thời gian trôi chậm lại một nửa"; it stood still from 2026-12-13). Tested in
-     `gameClockHold.test.ts`.
+     `gameClockHold.test.ts`. A sleep's moved clock lasts as much longer as the clock stood still since (`Shift.held`,
+     read with `liveShift`), so leaving the town does not undo it. Two tabs share one hold: each save counts up to its
+     own time and the other tab goes on from it, and a tab outside the town writes nothing while one in the town beats,
+     so the time played in one is never taken back by the other (`gameClockPages.test.ts`).
 6. **The HUD** (`SkyChip.tsx`): after the hour, the rules in force in a word or two ("Đường trơn", "Mưa át tiếng",
    "Radio rè"; `rulesNow`), what each does in the pill's title. No new pill. The pill is hidden under 560 px, so a phone
    does not show the words.
@@ -5289,7 +5310,8 @@ Owner: "10 tim là max à", then "làm tiếp sau 10 tim".
   disliked gift, a quarrel) still does. `heartsOf` stays 0..10, so every rule that asks for hearts is as it was. Points
   already counted above 1000 (episodes, re-listens) show as gold at once, with no celebration.
 - **3 golden hearts, they drop in** (`GOLD_VISIT`, `home.visitorToday`): town residents only, one a day in turns, nobody
-  two days running; never the one who lives in the house nor somebody still upset. A toast says so once a day on a
+  two days running; never the one who lives in the house nor somebody still upset or cross for any reason (`moodNow().decline`; the
+  same person asked round says no, and the day's guest is not spent). A toast says so once a day on a
   browser (`townUi.visitTold`); in the house they walk in a moment after the learner, bring a present (never one that
   gives their own tastes away; its price is covered, so the xu do not move) and sit down to one of their street talks.
   Apart from the day's guest asked round: both may come. Without the house nobody comes.
@@ -5311,7 +5333,8 @@ Owner: "clear data game … để tao chơi lại, nhớ clear game chứ đừn
   `mergeData` `dropPreReset`): town-progress, town-cases, town-cafe, town-city, town-shifts, town-jobs, town-home,
   town-hideout, town-life, town-cg, chat-threads, chat-memory. Fish, farm, eggs, wardrobe, garage, achievements,
   friendship and the episodes all live inside town-progress; courtship and marriage inside town-life.
-- **Cleared on this browser** (device-local): game-clock, town-spot, town-heat, town-phone, and in town-ui only the
+- **Cleared on this browser** (device-local): game-clock, game-hold (the day starts at 1 again; `forgetGameClock` drops
+  the copy in memory, or the reload would write it back), town-spot, town-heat, town-phone, and in town-ui only the
   game's memory (Play-menu unlocks and tour, welcome, greetings said, ride, house hint): sound, greetings on/off,
   avatars and voices stay. Another machine clears its own once at its next start after it has the marker
   (`applyGameResetHere` in `main.tsx`, device-local `game-reset-seen`).
@@ -5883,6 +5906,8 @@ so a clock set back by any other cause (an admin speed lost at a reload) cannot 
 Waits shown to the learner count down in the HUD's days (`coldShoulderDaysToGo`, `maxDaysToGo`): angry on day 7 for
 seven days is "7 more days" on day 7, "3" on day 11, "1 more day" on day 13 and "the rest of today" on day 14; the rule
 itself still ends at the exact time. A wait already recorded while the clock was frozen counts from when it thaws.
+The ledger is read again after the boot sync (`reloadStoryDays` in `main.tsx`), and a new day is merged into what is
+stored: the copy read at import had written the other machine's new days away.
 
 Not seen or played by a person; the two-machine case is tested only by unit tests (no live sync).
 

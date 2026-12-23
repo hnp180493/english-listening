@@ -49,7 +49,8 @@ export function payReport(id: AssetId, gameDay: number, wrong: number, now: numb
     if (!a) return 0;
     const progress = loadTownProgress();
     const day = townDay(now);
-    if (!progress.bought.includes(a.id) || !reportDue(a, scenesHeard(progress, day), now) || gameDay !== gameDayOf(now)) return 0;
+    // the day it was given for, not the day it is now: the game's day may turn while the panel is open
+    if (!progress.bought.includes(a.id) || !reportDue(a, scenesHeard(progress, day), now, gameDay) || gameDay > gameDayOf(now)) return 0;
     const xu = assetPay(a.takings, wrong);
     const device = townDevice();
     let next = updateDaily(progress, day, device, (d) => ({ ...d, heard: [...(d.heard ?? []), reportId(a, gameDay)] }), true);

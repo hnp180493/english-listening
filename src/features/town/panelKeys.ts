@@ -26,6 +26,19 @@ export function escClosesPanel(target: EventTarget | null, box: HTMLElement | nu
 }
 
 /**
+ * The keyboard to what `find` gives once the sheet just closed is gone: the dock's buttons are not drawn while one is up
+ * (skin/skin.css `.is-building`), and a focus() on something not drawn does nothing. Focus that went somewhere real
+ * meanwhile (the town, another panel) stays there.
+ */
+export function focusOnceClosed(find: () => HTMLElement | null | undefined): void {
+  requestAnimationFrame(() => {
+    const a = document.activeElement;
+    if (a && a !== document.body && a !== document.documentElement) return;
+    find()?.focus({ preventScroll: true });
+  });
+}
+
+/**
  * Close the sheet in `box` with Esc wherever the keyboard is (escClosesPanel), and bring the keyboard back into the
  * sheet when a button that had it disappears (focus left to nowhere).
  */

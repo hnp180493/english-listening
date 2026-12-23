@@ -136,6 +136,9 @@ export function HomeArrange({ hooks, owned, married, kids, sound, back }: Props)
       if (!k.has || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      // Enter on a button that says something else (put away, cancel, back, ✕, another thing's row) presses it; the row
+      // of the thing held and the arrows keep the keyboard after a press, and there Enter still sets the thing down
+      if (e.key === 'Enter' && t?.closest('button') && !t.closest('[data-held], .home-move[role="group"]')) return;
       const dir: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
       if (dir[e.key]) k.move(...dir[e.key]);
       else if (e.key === 'r' || e.key === 'R') k.rotate();
@@ -194,7 +197,7 @@ export function HomeArrange({ hooks, owned, married, kids, sound, back }: Props)
       )}
       <ul className="home-shop">
         {plan.pieces.map((p) => (
-          <li key={p.id} className={'home-shop-row' + (pick?.id === p.id ? ' is-picked' : '')}>
+          <li key={p.id} className={'home-shop-row' + (pick?.id === p.id ? ' is-picked' : '')} data-held={pick?.id === p.id || undefined}>
             <span className="home-shop-name">{pieceName(p.id)}</span>
             <button type="button" className="btn btn-sm" onClick={() => choose(p.id)} aria-pressed={pick?.id === p.id}>
               Dời
@@ -202,7 +205,7 @@ export function HomeArrange({ hooks, owned, married, kids, sound, back }: Props)
           </li>
         ))}
         {plan.away.map((id) => (
-          <li key={id} className="home-shop-row">
+          <li key={id} className="home-shop-row" data-held={pick?.id === id || undefined}>
             <span className="home-shop-text">
               <span className="home-shop-name">{pieceName(id)}</span>
               <span className="home-note">Trong kho</span>

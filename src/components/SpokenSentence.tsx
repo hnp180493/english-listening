@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Annotation, DecodeResult, SpokenSegment } from '../core/types';
 import { PHENOMENON_INFO } from '../core/phenomena';
-import { segmentPlayback, segmentTapPlayback, snippetBrowserText } from '../core/playback';
+import { naturalRate, segmentPlayback, segmentTapPlayback, snippetBrowserText } from '../core/playback';
 import { useSettings } from '../core/settings';
 import { speak, stopSpeakingIfOwner } from '../core/tts';
 import { X } from 'lucide-react';
 import { Icon } from './Icon';
+import { spaceAfter, writtenWords } from './bigSentenceParts';
 import './SpokenSentence.css';
 import { tl, tr } from '../i18n';
 
@@ -29,7 +30,7 @@ export interface SpokenSentenceProps {
   tapToHear?: boolean;
 }
 
-/** A block said on its own: a little slower than normal (a short chunk heard alone), still the connected form. */
+/** A block said on its own: a little slower than the learner's rate (a short chunk heard alone), still the connected form. */
 const SEGMENT_RATE = 0.9;
 
 type ColorStyle = CSSProperties & { '--ss-color'?: string };
@@ -45,6 +46,13 @@ function getSegments(result: DecodeResult): SpokenSegment[] {
     annotationIds: [],
   }));
 }
+
+/** The block's words as written (`all`: writtenWords, a free "&" with them): no space inside "well-known", which is two tokens. */
+const writtenOf = (r: DecodeResult, all: readonly string[], seg: SpokenSegment): string => {
+  const words = all.slice(seg.from, seg.to + 1);
+  if (words.length < 2 && (words[0] ?? '') === (r.tokens[seg.from]?.raw ?? '')) return seg.written;
+  return words.map((w, k) => w + (k < words.length - 1 && spaceAfter(r, seg.from + k) ? ' ' : '')).join('');
+};
 
 /** Two aligned rows per segment: written words on top, spoken respelling below, colored by phenomenon. */
 export default function SpokenSentence({
@@ -64,7 +72,7 @@ export default function SpokenSentence({
   // (2026-11-29, "fə-rə" for "for a"); another chunk or any other playback stops it
   const hear = (i: number, text: string) => {
     setSaying(i);
-    void speak(text, { rate: SEGMENT_RATE, owner, mode: 'connected', browserOnly: true, browserText: snippetBrowserText(text, segments[i]?.spoken ?? '') }).then(() => setSaying((s) => (s === i ? -1 : s)));
+    void speak(text, { rate: SEGMENT_RATE * naturalRate(), owner, mode: 'connected', browserOnly: true, browserText: snippetBrowserText(text, segments[i]?.spoken ?? '') }).then(() => setSaying((s) => (s === i ? -1 : s)));
   };
   useEffect(
     () => () => {
@@ -93,6 +101,7 @@ export default function SpokenSentence({
   const byId = new Map<string, Annotation>();
   for (const a of result.annotations) byId.set(a.id, a);
   const segments = getSegments(result);
+  const words = writtenWords(result);
 
   return (
     <div className={'ss' + (compact ? ' ss--compact' : '')} role="group" aria-label="Câu khi nói tự nhiên">
@@ -108,8 +117,9 @@ export default function SpokenSentence({
         // compare without punctuation: "TV." and "TV" sound the same
         const plain = (s: string) => s.replace(/[^\p{L}\p{N}'\s-]/gu, '').trim().toLowerCase();
         const sameSound = plain(seg.spoken) === plain(seg.written);
+        const written = writtenOf(result, words, seg);
         const ariaLabel = [
-          seg.written,
+          written,
           sameSound ? null : tl`đọc là ${seg.spoken}`,
           labels.length ? labels.join(', ') : null,
         ]
@@ -124,7 +134,7 @@ export default function SpokenSentence({
 
         const inner = (
           <>
-            <span className="ss-written">{seg.written}</span>
+            <span className="ss-written">{written}</span>
             <span className="ss-spoken">{seg.spoken}</span>
             {ipaAnn && <span className="ss-ipa">{ipaAnn.ipa}</span>}
             {anns.length > 1 && (

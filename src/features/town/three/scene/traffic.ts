@@ -382,12 +382,13 @@ export class TrafficLayer {
 
   /** The patrol car (null: no search), its lamps taking turns, an officer in the seat; `guard`: Bayline's guard car, the same car with no lamps. */
   setPatrol(p: { x: number; y: number; heading: number; guard?: boolean } | null, dt: number, night: number): void {
+    // (the ambulance's lamps go by this clock too: it runs with no police car out)
+    this.t += dt;
     this.patrol.visible = !!p && !this.ctx.inRoom();
     if (!p) {
       this.parkDriver(this.patrolDriver);
       return;
     }
-    this.t += dt;
     this.patrol.position.set(p.x, this.ctx.lift(p.x, p.y), p.y);
     this.patrol.rotation.y = -p.heading;
     const on = Math.floor(this.t * 4) % 2 === 0;

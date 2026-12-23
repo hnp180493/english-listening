@@ -1,11 +1,12 @@
 // Bay FM's generated bulletins (./radio): every claim about the sky agrees with skyAt at the times it names, every
 // bulletin reads as a whole, the questions are answered by the same state, today's events are the data's.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decode, speakableFor } from '../decoder';
 import { LONE_APOSTROPHE, SAPI_MISREAD } from '../decoder/sapiMisread';
 import { CITY_EVENTS } from '../../data/city/events';
 import { CITY_EVENT_LINES, TOWN_EVENT_LINES } from '../../data/scenes/radioLive';
 import { bulletinAt, forecastAt, GAME_MINUTE_MS, HORIZON_MIN, isLiveId, liveId, spokenTime, whenSaid, type BulletinInput } from './radio';
+import { gameNow, resetHoldForTests, resumeAwayHold, setShiftForTests, setTownHold } from './gameClock';
 import { clearRadioNews, markRadioNewsAired, pendingRadioNews, queueRadioNews } from './radioNews';
 import { radioHeard, radioScene, resetRadioTurns } from './radioStore';
 import { sceneKindOf, scenePay, TOWN_EVENTS } from './world';
@@ -99,6 +100,47 @@ describe('Bay FM: the forecast agrees with the sky', () => {
     }
     expect(asked).toBeGreaterThan(40);
   }, 120_000);
+});
+
+describe('Bay FM: the times are those of the clock the learner sees', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    setShiftForTests(null);
+    resetHoldForTests();
+  });
+  const said = (t: number) => spokenTime(gameMinutes(t));
+
+  it('after time away the clock stands behind the shared one: the hours named are its own', () => {
+    let named = 0;
+    for (const [i, now] of times(40).entries()) {
+      vi.useFakeTimers({ now });
+      resetHoldForTests();
+      const left = now - (3 + i) * 61_000;
+      resumeAwayHold(left, true);
+      setTownHold(true, now);
+      expect(gameNow(now)).toBe(left);
+      const b = bulletinAt(input(now, shifting));
+      expect(b.scene.lines[1].text).toContain(spokenTime(Math.round(gameMinutes(now) / 5) * 5).en);
+      for (const t of [...b.forecast.changes.map((c) => c.at), ...(b.forecast.stays === null ? [] : [b.forecast.stays])]) {
+        named++;
+        const m = gameMinutes(t);
+        expect(Math.min(m % 5, 5 - (m % 5))).toBeLessThan(0.01);
+        // a full hour is named by its word, any other time as the clock is read
+        if (Math.round(m) % 60 !== 0) expect(whenSaid(t, now)).toEqual(said(t));
+        else if (Math.round(m) % 720 !== 0) expect(whenSaid(t, now).en).toContain(said(t).en.replace(" o'clock", ''));
+      }
+    }
+    expect(named).toBeGreaterThan(40);
+  });
+
+  it('with only whole days skipped for good left of a sleep, the forecast looks as far ahead as ever', () => {
+    for (const now of times(20)) {
+      const fc = forecastAt(now, () => 'clear');
+      setShiftForTests({ offset: GAME_DAY_MS / 3, until: now - 60_000, slept: now - 600_000, days: 2, skip: GAME_DAY_MS });
+      expect(forecastAt(now, () => 'clear')).toEqual(fc);
+      setShiftForTests(null);
+    }
+  });
 });
 
 describe('Bay FM: times said aloud', () => {

@@ -9,6 +9,7 @@ import BigSentence from '../../components/BigSentence';
 import { SoundMap } from '../../components/SoundNotes';
 import { decode } from '../../core/decoder';
 import { PHENOMENON_INFO } from '../../core/phenomena';
+import { naturalRate } from '../../core/playback';
 import { useSettings } from '../../core/settings';
 import { ttsSupported } from '../../core/tts';
 import PlayButton from '../../components/PlayButton';
@@ -34,7 +35,7 @@ const WORDS_SHOWN = 8;
 const BESIDE_CHARS = 20;
 /** The big phrase: one line or two on a phone. Longer ones take the size of a sentence. */
 const HERO_CHARS = 24;
-/** A group said on its own: a little slower than normal, still the connected form (as in BigSentence). */
+/** A group said on its own: a little slower than the learner's rate, still the connected form (as in BigSentence). */
 const GROUP_RATE = 0.9;
 
 function Spans({ spans }: { spans: MdSpan[] }) {
@@ -133,7 +134,7 @@ function Reasons({ target: { reasons, label } }: { target: Target }) {
           {!whole && (
             <p className="lessons-why-head" style={{ '--c': PHENOMENON_INFO[r.anns[0].type]?.color } as CSSProperties}>
               {r.say && ttsSupported() && (
-                <PlayButton variant="bare" text={r.say.text} browserText={r.say.browserText} mode="connected" rate={GROUP_RATE} browserOnly ariaLabel={tl`Nghe riêng cụm “${r.original.replace(/[.!?,;:]+$/, '')}”`} />
+                <PlayButton variant="bare" text={r.say.text} browserText={r.say.browserText} mode="connected" rate={GROUP_RATE * naturalRate()} browserOnly ariaLabel={tl`Nghe riêng cụm “${r.original.replace(/[.!?,;:]+$/, '')}”`} />
               )}
               <SoundMap a={{ original: r.original, spoken: r.spoken }} />
             </p>

@@ -93,9 +93,10 @@ export const JOB_FAY_1: JobDoc = {
     { id: 'third', label: 'Về ba', line: a('c04'), consequence: 'third' },
   ],
   consequences: {
-    first: { name: 'Ghi sai con về nhất: người khác tới nhận giải', rejoin: 'Hal nhận ra là nhầm, giải vẫn về đúng vé.' },
-    second: { name: 'Ghi sai con về nhì', rejoin: 'Fay thấy tận mắt và sửa lại.' },
-    third: { name: 'Ghi sai con về ba', rejoin: 'Sol nhận ra vịt của mình vẫn đang trôi.' },
+    // true for either wrong number: who claims a prize depends on the one noted
+    first: { name: 'Ghi sai con về nhất', rejoin: 'Giải nhất vẫn về đúng vé số bốn mốt.' },
+    second: { name: 'Ghi sai con về nhì', rejoin: 'Giải nhì vẫn về đúng vé số mười ba.' },
+    third: { name: 'Ghi sai con về ba', rejoin: 'Giải ba vẫn về đúng vé số chín mươi.' },
   },
   steps: [
     { kind: 'goto', place: 'fay', label: 'Tới quầy vé vòng đu quay của Fay' },
@@ -114,10 +115,11 @@ export const JOB_FAY_1: JobDoc = {
       at: 'odile',
       who: ['fay', 'hal', 'poppy', 'sol'],
       lines: [
-        { line: a('w01'), if: { note: 'first', is: 'wrong' } },
+        // each of them quotes one wrong number: said only to who noted that one (Fay reads all three out after)
+        { line: a('w01'), if: F1('first', '40') },
         { line: a('w02'), if: F1('second', '14') },
-        { line: a('w03'), if: { note: 'second', is: 'wrong' } },
-        { line: a('w04'), if: { note: 'third', is: 'wrong' } },
+        { line: a('w03'), if: F1('second', '14') },
+        { line: a('w04'), if: F1('third', '19') },
         a('k01'),
       ],
     },
@@ -211,7 +213,7 @@ export const JOB_FAY_2: JobDoc = {
   consequences: {
     first: { name: 'Phát nhầm giải nhất', rejoin: 'Amira nói ra đúng giải: bữa tối ở quán Gianna.' },
     second: { name: 'Phát nhầm giải nhì', rejoin: 'Poppy nhắc: cá của Hal đã bán hết.' },
-    third: { name: 'Phát nhầm giải ba', rejoin: 'Jonah nhắc: là một vòng đu quay.' },
+    third: { name: 'Phát nhầm giải ba', rejoin: 'Giải ba vẫn là một vòng đu quay.' },
   },
   steps: [
     { kind: 'goto', place: 'fay', label: 'Tới quầy vé vòng đu quay của Fay' },
@@ -236,7 +238,7 @@ export const JOB_FAY_2: JobDoc = {
         { line: b('h04'), if: F2('second', 'lantern') },
         { line: b('h05'), if: { note: 'second', is: 'wrong' } },
         { line: b('h06'), if: F2('third', 'wheel') },
-        { line: b('h07'), if: { note: 'third', is: 'wrong' } },
+        { line: b('h07'), if: F2('third', 'ferry') },
         b('k01'),
       ],
     },
@@ -328,8 +330,8 @@ export const JOB_FAY_3: JobDoc = {
   ],
   consequences: {
     ward: { name: 'Mang tiền nhầm khoa', rejoin: 'Bridget chuyển sang khoa bảy.' },
-    hat: { name: 'Ghi sai mũ của con thắng', rejoin: 'Bé gái ở khoa vẽ đúng con mũ xanh.' },
-    winner: { name: 'Ghi sai số của con vô địch', rejoin: 'Bridget gọi hỏi Fay.' },
+    hat: { name: 'Ghi sai mũ của con thắng', rejoin: 'Con thắng vẫn là con đội mũ xanh lá.' },
+    winner: { name: 'Ghi sai số của con vô địch', rejoin: 'Con vô địch vẫn là số mười bảy.' },
   },
   steps: [
     { kind: 'goto', place: 'fay', label: 'Tới quầy vé vòng đu quay của Fay' },
@@ -353,8 +355,8 @@ export const JOB_FAY_3: JobDoc = {
         { line: c('b02'), if: F3('ward', '11') },
         { line: c('b03'), if: F3('ward', '6') },
         { line: c('b04'), if: F3('winner', '17') },
-        { line: c('b05'), if: { note: 'winner', is: 'wrong' } },
-        { line: c('b06'), if: { note: 'hat', is: 'wrong' } },
+        { line: c('b05'), if: F3('winner', '70') },
+        { line: c('b06'), if: F3('hat', 'none') },
       ],
     },
   ],

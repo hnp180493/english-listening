@@ -26,6 +26,7 @@ import {
 import { clampGoal, GOAL_MAX, GOAL_MIN, GOAL_STEP } from '../../core/goals';
 import { clearAiDeviceData, clearTtsCache, useAiStatus } from '../../core/ai';
 import { clearAiTaskCache } from '../../core/aiTasks';
+import { clearPhotos } from '../../core/chat/photos';
 import { cloudAvailable, flushCloudSync, useCloudSync } from '../../core/cloud/cloudController';
 import { navigate, useRoute } from '../../core/nav';
 import { REVIEW_MINUTES_OPTIONS } from '../../core/review/constants';
@@ -491,6 +492,9 @@ function DataSection() {
     window.location.reload();
   };
 
+  /** Data kept outside localStorage (IndexedDB) goes too; never more than 2 s of waiting. */
+  const within2s = (work: Promise<unknown>) => Promise.race([work.catch(() => undefined), new Promise((r) => window.setTimeout(r, 2000))]);
+
   const onRestore = () => {
     if (!pending || !storage) return;
     setBusy(true);
@@ -524,7 +528,8 @@ function DataSection() {
       resetGame(storage, freshGameTownUi);
       setConfirmGame(false);
       setStatus({ kind: 'ok', text: 'Đã xóa phần chơi ở thị trấn. Đang tải lại…' });
-      void syncThenReload(500);
+      // the residents' photos go with their texts
+      void within2s(clearPhotos()).then(() => syncThenReload(500));
     } catch {
       setBusy(false);
       setStatus({ kind: 'error', text: 'Không xóa được phần chơi ở thị trấn. Hãy thử lại.' });
@@ -537,12 +542,12 @@ function DataSection() {
     try {
       clearAllData(storage);
       // AI key/usage (separate device prefix), the cached AI answers (sessionStorage: explanations quote what
-      // the learner typed) and the cached AI voice clips (IndexedDB) go too.
+      // the learner typed) and the cached AI voice clips and the photos of Nhắn tin (IndexedDB) go too.
       clearAiDeviceData();
       clearAiTaskCache();
-      const ttsCleared = Promise.race([clearTtsCache().catch(() => undefined), new Promise((r) => window.setTimeout(r, 2000))]);
+      const cachesCleared = within2s(Promise.all([clearTtsCache().catch(() => undefined), clearPhotos()]));
       setStatus({ kind: 'ok', text: 'Đã xóa toàn bộ dữ liệu. Đang tải lại…' });
-      void ttsCleared.then(() => syncThenReload(500));
+      void cachesCleared.then(() => syncThenReload(500));
     } catch {
       setBusy(false);
       setStatus({ kind: 'error', text: 'Không xóa được dữ liệu. Hãy thử lại.' });

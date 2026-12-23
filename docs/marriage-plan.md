@@ -238,7 +238,8 @@ Số là để bàn. "Ngày có vào" = ngày người chơi mở thị trấn h
 | Chơi với con | +2 | | Đã có |
 
 Ấm bắt đầu 70 sau cưới, kẹp 0–100, chỉ 14 ngày gần nhất tính vào. Tin bắt đầu 70, mỗi sự kiện mờ đi một nửa sau 30 ngày.
-Tuần trăng mật: 7 ngày đầu không có cãi nhau, không có ghen.
+Tuần trăng mật: 7 ngày đầu không có cãi nhau, không có ghen; những ngày ấy, và những ngày ở riêng hay chờ đơn, cũng không
+tính là bỏ bê. Chuyện ghen từ hồi còn hẹn hò không thành trận cãi nhau sau cưới.
 
 ## 5. Mọi thứ có context liên quan nhau
 
@@ -497,7 +498,7 @@ hiển thị, viết lại phần điều phối nhỏ hơn.
 | **Níu kéo, ba ngày cân nhắc** | Điều người kia cần nghe ẩn trong lời buồn | `listen` + `intent` | Đáp lạc: họ không rút đơn (khi họ nộp), hoặc không có gì thêm (khi người chơi nộp) | Câu chính |
 | **Hàn gắn** (tái hôn với người cũ) | Người cũ nhắc một chuyện cũ có trong facts, không nói thẳng là chuyện gì | `listen` + 1 câu hỏi "họ đang nhắc chuyện gì" (3 chuyện có thật trong facts của hai người) | Sai: họ "chưa sẵn sàng", mở lại sau 3 ngày (không "sai, làm lại" ngay) | Câu nhắc |
 
-Ở mức lời nói 1–2 (`core/town/difficulty.ts`), các bước `threads` phát lần lượt từng luồng (như phi vụ bây giờ), nên cãi nhau
+Ở mức lời nói 1–2 (`core/town/difficulty.ts`), các bước `threads` phát lần lượt từng luồng (như phi vụ bây giờ; chỉ hiện tên luồng đang nghe, không có nút chuyển), nên cãi nhau
 "chồng tiếng" chỉ thật sự chồng từ mức 3. Đúng ý thang độ khó; ghi ra để không ai bất ngờ.
 
 **Thẻ ôn**: mỗi câu drama có id riêng `dr-<người>-<cảnh>-<n>` (cư dân thị trấn, giọng Gemini) hoặc `drc-<người>-…` (người

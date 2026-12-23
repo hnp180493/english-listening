@@ -7,7 +7,7 @@
 //  - `undoPersonSwaps` puts the learner's own pronouns back into a fix (the whole message, or one mistake's "right");
 //  - a mistake left with nothing to change is then dropped by the sanitizer (./prompt sanitizeChatTurn).
 // A wrong FORM of the same person stays a mistake ("I like she" → "her", "me and him went" → "he"). He ↔ she stays one
-// only when the message itself names who it is about ("my sister, he is…" → "she").
+// only when the message itself names who it is about ("my sister, he is…" → "she"), and it ↔ they always (one or more things).
 // And `rejectedFixes`: what the learner dismissed ("Bỏ lỗi này", already synced in `writing-notes`) is told to the model
 // and, for a phrase of two words or more, never shown again.
 
@@ -50,7 +50,47 @@ export function changesWho(from: string, to: string, text: string): boolean {
     const cue = b === 'she' ? FEMALE : MALE;
     return !said.some((w) => cue.has(w));
   }
+  // "new shoes, it is nice" → "they are": one thing or more of them, a slip of number, not somebody else
+  if ((a === 'it' && b === 'they') || (a === 'they' && b === 'it')) return false;
   return true;
+}
+
+/** Pronouns that can be the subject of a verb. */
+const SUBJECT = new Set(['i', 'you', 'u', 'he', 'she', 'it', 'we', 'they']);
+/** Forms of one verb: with I, with he / she / it, with the others. */
+const FORMS: readonly (readonly [string, string, string])[] = [
+  ['am', 'is', 'are'],
+  ['was', 'was', 'were'],
+  ['have', 'has', 'have'],
+  ['do', 'does', 'do'],
+  ["aren't", "isn't", "aren't"],
+  ["wasn't", "wasn't", "weren't"],
+  ["haven't", "hasn't", "haven't"],
+  ["don't", "doesn't", "don't"],
+];
+/** Before a subject these make a question ("does he like"): the verb after it has no ending of its own. */
+const INVERTED = new Set([...FORMS.flat(), 'did', "didn't", 'can', "can't", 'could', "couldn't", 'will', "won't", 'would', "wouldn't", 'should', "shouldn't", 'shall', 'may', 'might', 'must']);
+/** What may stand between a subject and its verb. */
+const BETWEEN = /^(?:always|never|just|also|still|often|sometimes|even|already|[a-z]+ly)$/;
+
+/** The place in FORMS of what is said of `subject`. */
+const personOf = (subject: string) => (subject === 'i' ? 0 : subject === 'he' || subject === 'she' || subject === 'it' ? 1 : 2);
+/** Whether `verb` is the form of be, have or do that goes with `subject`; `isBe`: of be only. */
+const goesWith = (subject: string, verb: string) => FORMS.some((f) => f[personOf(subject)] === verb);
+const isBe = (subject: string, verb: string) => /^(?:am|is|are|was|were)/.test(verb) && goesWith(subject, verb);
+
+/**
+ * The fix's verb `b`, said of `was` there, in the form that goes with `subject`; null when it stays as it is. Be, have and do
+ * are known by the fix's own form, whatever the learner's verb `a` was: a fix may change the tense too ("I am" → "you were" is
+ * "I was"). Any other verb only when `a` is the same one ("likes" / "like").
+ */
+function agreeing(subject: string, was: string, a: string, b: string): string | null {
+  const person = personOf(subject);
+  const forms = FORMS.find((f) => f[personOf(was)] === b);
+  if (forms) return forms[person];
+  const [base, long] = a.length < b.length ? [a, b] : [b, a];
+  if (long !== `${base}s` && long !== `${base}es` && long !== `${base.replace(/y$/, '')}ies`) return null;
+  return person === 1 ? long : base;
 }
 
 /** Index pairs of the longest common run of equal words (an LCS: messages are short). */
@@ -74,7 +114,7 @@ function lcs(a: readonly string[], b: readonly string[]): [number, number][] {
 /** `orig`'s word in place of the word inside `tok` (its punctuation kept; a capital first letter kept). */
 function restore(tok: string, orig: string): string {
   const core = /[\p{L}\p{N}'’]+/u.exec(tok);
-  const src = /[\p{L}\p{N}'’]+/u.exec(orig)?.[0] ?? orig;
+  const src = /[\p{L}\p{N}'’]+(?: not$)?/u.exec(orig)?.[0] ?? orig;
   if (!core) return tok;
   const cap = /^\p{Lu}/u.test(core[0]) && !/^\p{Lu}/u.test(src) ? src.charAt(0).toUpperCase() + src.slice(1) : src;
   return tok.slice(0, core.index) + cap + tok.slice(core.index + core[0].length);
@@ -82,7 +122,8 @@ function restore(tok: string, orig: string): string {
 
 /**
  * `fixed` with the learner's own pronouns put back wherever the fix only swapped who is meant ("my feet" → "your feet"
- * becomes "my feet" again). Words are paired where the two texts differ by the same number of words in the same gap; the
+ * becomes "my feet" again), and the verb said of them put back with them ("I am" → "you are" is "I am" again, never "I
+ * are"). Words are paired where the two texts differ by the same number of words in the same gap; the
  * rest of the fix is left as it is. `from` is what the learner wrote (the whole message, or a mistake's "wrong"); `text` is
  * the whole message (for the he ↔ she cue). Pronouns that only moved, the same people on both sides ("me and him" → "he and
  * I"), stay as the fix has them.
@@ -99,23 +140,56 @@ export function undoPersonSwaps(fixed: string, from: string, text: string = from
   const oCount = count(oWords);
   const fCount = count(fWords);
   const moved = (a: string, b: string) => (fCount.get(WHO[b]) ?? 0) <= (oCount.get(WHO[b]) ?? 0) && (fCount.get(WHO[a]) ?? 0) >= (oCount.get(WHO[a]) ?? 0);
-  let changed = false;
+  /** For each word of the fix, the word of theirs it stands for. */
+  const theirs = new Map<number, number>(pairs.map(([i, j]) => [j, i]));
+  const undone: number[] = [];
   let pi = 0;
   let pj = 0;
   for (const [i, j] of [...pairs, [oWords.length, fWords.length] as [number, number]]) {
     // a gap of the same length on both sides: word for word
     if (i - pi === j - pj) {
       for (let k = 0; k < i - pi; k++) {
+        theirs.set(pj + k, pi + k);
         if (changesWho(oTok[pi + k], fTok[fIdx[pj + k]], text) && !moved(oWords[pi + k], fWords[pj + k])) {
           fTok[fIdx[pj + k]] = restore(fTok[fIdx[pj + k]], oTok[pi + k]);
-          changed = true;
+          undone.push(pj + k);
         }
       }
     }
     pi = i + 1;
     pj = j + 1;
   }
-  return changed ? fTok.join('') : fixed;
+  for (const j of undone) {
+    const who = oWords[theirs.get(j)!];
+    if (!SUBJECT.has(who) || !SUBJECT.has(fWords[j])) continue;
+    const their = (v: number) => oWords[theirs.get(v) ?? -1] ?? '';
+    const same = (v: number) => theirs.has(v) && their(v) === fWords[v];
+    const pause = (v: number) => /[.,!?;:]$/.test(fTok[fIdx[v]]);
+    const after = same(j + 1) && BETWEEN.test(fWords[j + 1]) ? j + 2 : j + 1;
+    // with a be of its own after it, the pronoun is asked nothing by the word before ("the problem is I am busy"), unless two
+    // questions run together ("where am I am I late": both verbs are said of it)
+    const own = !pause(j) && isBe(fWords[j], fWords[after]);
+    const asked = INVERTED.has(fWords[j - 1]) && !pause(j - 1) && (!own || isBe(who, their(j - 1)));
+    for (const v of !asked ? [after] : own ? [j - 1, after] : [j - 1]) {
+      if (v >= fWords.length || same(v)) continue;
+      const form = agreeing(who, fWords[j], their(v), fWords[v]);
+      if (!form) continue;
+      // "you and he are": said of the two, not of the one pronoun, so it stays. But "and" at the start or after a pause begins a
+      // clause of its own, and so it does before a verb for one ("…and he is"). After a comma their own verb for more than one,
+      // wrong with the pronoun alone, says it ends a list ("my mom, my dad, and I are")
+      const list = () => /,$/.test(fTok[fIdx[j - 2]]) && goesWith('they', their(v)) && !goesWith(who, their(v));
+      if (fWords[j - 1] === 'and' && j > 1 && (!pause(j - 2) || list()) && agreeing('they', fWords[j], their(v), fWords[v]) === fWords[v]) {
+        // a pronoun before it is the other of the two ("it" and the same person again are not: "I love it and I am happy");
+        // after any other word it is a new clause when their own verb went with their pronoun ("I go home and I am tired")
+        const other = fWords[j - 2];
+        if (SUBJECT.has(other) && other !== 'it' && other !== fWords[j]) continue;
+        if (form !== their(v) && !goesWith(who, their(v))) continue;
+      }
+      // "aren't I late?", but never "I aren't"
+      fTok[fIdx[v]] = restore(fTok[fIdx[v]], who === 'i' && form === "aren't" && v === after ? 'am not' : form);
+    }
+  }
+  return undone.length ? fTok.join('') : fixed;
 }
 
 /** One correction the learner dismissed. */

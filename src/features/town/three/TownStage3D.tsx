@@ -193,11 +193,9 @@ export default function TownStage3D({
         // a talk staged before the engine was there (a link), or by the one before it (a lost context): there at once
         const talk = l.talk;
         if (talk) {
-          const ready = talk.ready;
-          talk.ready = null;
           // (a private scene: framed in what the panel leaves free from the first frame)
           if (talk.alone) e.sceneBeat({ close: false, away: false });
-          e.talkAt(talk.placeId, talk.setting, { visitor: talk.visitor, instant: true, ...(talk.alone ? { alone: true } : {}) }, () => ready?.());
+          e.talkAt(talk.placeId, talk.setting, { visitor: talk.visitor, instant: true, ...(talk.alone ? { alone: true } : {}) }, () => talk.ready?.());
         }
         e.whenReady(() => {
           if (life.gone) return;
@@ -248,12 +246,15 @@ export default function TownStage3D({
         let swallowTimer = 0;
         // this touch is ours whole (onTouch): no click follows it, its tap is told by its lift
         let ours = false;
+        // a pen sends touches too, but walks and picks by its click, as the mouse does (cinema has nothing to pick)
+        let pen = false;
         // the click after a walk or a pinch, where the browser still makes one, is not a tap (nor a press of a button)
         let notTap = false;
         let notPress = false;
         let liftedAt = -Infinity;
         const onDown = (ev: PointerEvent) => {
           const p = local(ev);
+          pen = ev.pointerType === 'pen';
           if (ev.pointerType === 'touch') {
             if (latest.current.cinema) {
               if (ev.isPrimary) touches.clear();
@@ -391,7 +392,7 @@ export default function TownStage3D({
         // press (a menu, a selection) never cancels a finger held still. In the page it stays the browser's, or the page
         // could not be scrolled past the town.
         const onTouch = (ev: TouchEvent) => {
-          ours = ev.cancelable && (latest.current.full || latest.current.cinema);
+          ours = ev.cancelable && (latest.current.cinema || (latest.current.full && !pen));
           if (ours) ev.preventDefault();
           if (!latest.current.cinema) fingers.count(ev.touches.length, ev.timeStamp);
         };
@@ -416,7 +417,7 @@ export default function TownStage3D({
           // (features/town/stageKeys.ts: a greeting's bubble or an order's card is not a sheet and never stops a walk)
           const onControl = ev.target instanceof HTMLElement && ev.target !== document.body && ev.target !== canvas;
           if (!stageTakesKey({ code: ev.code, down, mod: ev.ctrlKey || ev.metaKey || ev.altKey, typing: down && isTypingTarget(ev.target), sheet: down && blockingOpen(), onControl, sidePanel: down && sidePanelOpen() })) return;
-          if (e.key(ev.code, down) && down) ev.preventDefault();
+          if (e.key(ev.code, down, ev.repeat) && down) ev.preventDefault();
         };
         const onBlur = () => e.releaseKeys();
         // the graphics card was taken away (a driver reset, too many contexts): stop drawing and wait for it; when it
@@ -569,9 +570,17 @@ export default function TownStage3D({
       talkAt: (placeId, setting, opts, ready) => {
         if (flatRef.current) return false;
         const e = engineRef.current;
-        latest.current.talk = { placeId, setting, visitor: opts.visitor ?? null, alone: !!opts.alone, ready: e ? null : ready };
+        // (`ready` is kept until it has run, then dropped: an engine made again while the two still walk runs it itself)
+        const talk = { placeId, setting, visitor: opts.visitor ?? null, alone: !!opts.alone, ready: null as (() => void) | null };
+        talk.ready = () => {
+          talk.ready = null;
+          ready();
+        };
+        latest.current.talk = talk;
         if (!e) return true;
-        return e.talkAt(placeId, setting, opts, ready);
+        const staged = e.talkAt(placeId, setting, opts, () => talk.ready?.());
+        if (!staged) talk.ready = null;
+        return staged;
       },
       endTalk: () => {
         latest.current.talk = null;
@@ -610,6 +619,9 @@ export default function TownStage3D({
       },
       passenger: (id, on) => {
         if (!flatRef.current) engineRef.current?.passenger(id, on);
+      },
+      stopWalk: () => {
+        if (!flatRef.current) engineRef.current?.sim.stopDead();
       },
       crowd: (except) => {
         if (!flatRef.current) engineRef.current?.crowd(except);

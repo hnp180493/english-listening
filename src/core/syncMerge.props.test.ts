@@ -33,16 +33,22 @@ import {
   mergeMood,
   mergeStoryDays,
   mergeValue,
+  restoreLost,
 } from './syncMerge';
+import { emptyTownProgress } from './town/progress';
 import { parseDrillStore, rollDaily } from '../features/drill/drillStore';
 
 const K = (k: string) => STORAGE_PREFIX + k;
 type Merger = (n: unknown, o: unknown) => unknown;
 
+// mulberry32: a full period. (The generator before it lost its low bits and came round again after 10,466 draws: 1,500 runs of
+// a law met as few as 13 different triples.)
 let seed = 20261107;
 const rnd = () => {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const ri = (n: number) => Math.floor(rnd() * n);
 const pick = <T,>(xs: readonly T[]): T => xs[ri(xs.length)];
@@ -59,7 +65,11 @@ const canon = (v: unknown): string =>
     return x;
   });
 
+/** The values each merger is tested on (the first set of each), for the laws of restoreLost below. */
+const gens = new Map<Merger, () => unknown>();
+
 function checkLaws(name: string, m: Merger, gen: () => unknown, runs = 1500, laws = { assoc: true }) {
+  if (!gens.has(m)) gens.set(m, gen);
   it(`${name}: commutative, idempotent${laws.assoc ? ', associative' : ''}`, () => {
     for (let i = 0; i < runs; i++) {
       const a = gen();
@@ -90,7 +100,7 @@ describe('merger laws', () => {
       .map((id, i) =>
         maybe(0.4)
           ? { id, text: 'orig ' + id, vi: '', level: 1, createdAt: T0 + i }
-          : { id, text: pick(['x', 'y', 'z']), vi: '', level: 1, createdAt: T0 + i, updatedAt: T0 + 10 + ri(3) },
+          : { id, text: pick(['x', 'y', 'z']), vi: '', level: 1, createdAt: T0 + i, updatedAt: T0 + 10 + ri(3), ...(maybe() ? { textAt: T0 + 10 } : {}) },
       ),
   );
 
@@ -102,8 +112,11 @@ describe('merger laws', () => {
         title: pick(['x', 'y']),
         createdAt: T0 + i,
         openedAt: T0 + ri(3),
+        // renamed / reset ("Làm lại") on some copies
+        ...(maybe() ? { titleAt: T0 + 1 + ri(3) } : {}),
+        ...(maybe() ? { resetAt: T0 + 1 + ri(2) } : {}),
         units: [],
-        progress: { unitIndex: ri(2), done: [ri(3)], scores: { [ri(3)]: ri(3) / 2 }, ...(maybe() ? { heard: [...new Set([ri(4), ri(4)])].sort((x, y) => x - y) } : {}) },
+        progress: { unitIndex: ri(12), done: [ri(3)], scores: { [ri(3)]: ri(3) / 2 }, ...(maybe() ? { heard: [...new Set([ri(4), ri(4)])].sort((x, y) => x - y) } : {}) },
       })),
     prefs: { speed: pick([0.75, 1]), autoLoop: maybe(), showSubs: true, mode: 'watch', changedAt: T0 + 1 + ri(4) },
   }));
@@ -362,6 +375,14 @@ describe('merger laws', () => {
       weeks: Object.fromEntries(['2026-12-07', '2026-12-14', '2026-12-21', 'bad', '__proto__'].filter(() => maybe(0.6)).map((w) => [w, pick<unknown>([{ best: pick([0, 55, 70, 90, 100, 140, -3]), at: pick([T0, T0 + 1, T0 + 5, 0]) }, 'x', null])])),
     };
   });
+  // more weeks than are kept, so the pruning (newest WEEKS_KEEP and the best ever) is under the laws too
+  const manyWeeks = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 0, 5 + 7 * i)).toISOString().slice(0, 10));
+  checkLaws(
+    'weekly challenge, pruned',
+    mergeWeekly,
+    () => ({ version: 1, weeks: Object.fromEntries(manyWeeks.filter(() => maybe(0.8)).map((w) => [w, { best: pick([60, 70, 80, maybe(0.1) ? 95 : 75]), at: T0 + ri(3) }])) }),
+    400,
+  );
   // chat-threads (docs/chat.md): per person the later clear time, messages a union by id, the newest kept
   checkLaws('chat threads', mergeChats, () => {
     if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { threads: 3 }]);
@@ -370,10 +391,12 @@ describe('merger laws', () => {
       at: T0 + i * 10,
       from: i % 2 ? 'them' : 'me',
       text: pick(['hi', 'Hey there', 'I go to park yesterday']),
+      ...(maybe(0.4) ? { said: pick<unknown>([T0 - 30, T0 + i * 10 - 5, 'x', -1]) } : {}),
       ...(maybe(0.6) ? { react: pick<unknown>([{ r: 'heart', at: T0 + 200 }, { r: 'laugh', at: T0 + 200 }, { r: '', at: T0 + 300 }, { r: 'like', at: T0 + 400 }, { r: 'party', at: T0 + 500 }, 'x']) } : {}),
       ...(i % 2 === 0 && maybe(0.3) ? { ended: pick<unknown>(['happy', 'sad', 'nope']) } : {}),
       ...(maybe(0.4) ? { voice: pick<unknown>([{ open: 0 }, { open: T0 + 60 }, { open: T0 + 80 }, { open: 'x' }, 3]) } : {}),
-      ...(i % 2 ? { mood: pick<unknown>(['happy', 'love', 'nope']) } : maybe(0.5) ? { review: { fixed: 'I went to the park yesterday.', mistakes: [{ wrong: 'go', right: 'went', cat: pick(['tense', 'bad']), kind: 'error', why: 'x' }] } } : {}),
+      ...(maybe(0.4) ? { photo: pick<unknown>([{ desc: 'a cat', dev: 'd-laptop01' }, { desc: 'the pond', dev: 'd-laptop01' }, { desc: 'no device' }]) } : {}),
+      ...(i % 2 ? (maybe(0.7) ? { mood: pick<unknown>(['happy', 'love', 'nope']) } : {}) : maybe(0.5) ? { review: { fixed: 'I went to the park yesterday.', mistakes: [{ wrong: 'go', right: 'went', cat: pick(['tense', 'bad']), kind: 'error', why: 'x' }] } } : {}),
     });
     return {
       version: 1,
@@ -528,6 +551,7 @@ describe('merger laws', () => {
   checkLaws('drill daily (two local days)', mergeDrill, () => ({
     version: 1,
     newPerDay: 10,
+    ...(maybe() ? { newPerDay: pick([5, 10, 20]), newPerDayAt: T0 + 1 + ri(3) } : {}),
     cards: {},
     daily: drillDaily(pick(days)),
     ...(maybe(0.3) ? { otherDaily: drillDaily(pick(days)) } : {}),
@@ -556,6 +580,121 @@ describe('merger laws', () => {
     notice: null,
     noticeSeenAt: 0,
   }));
+});
+
+// restoreLost(mine, theirs): someone wrote `theirs` over this browser's unchanged copy. Not commutative on purpose: what
+// theirs holds always wins, whatever the stamps say (it was written by a machine that had read mine).
+describe('restoreLost: only what theirs has no version of comes back', () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type Any = any;
+  const rows = (o: Any, f: (v: Any, id: string) => [string, unknown][]) => Object.entries(o ?? {}).flatMap(([id, v]) => f(v, id));
+  /** The parts of a value of which the merger keeps one version, as the merger reads them (null / undefined: none). */
+  const ONE: Record<string, [Merger, (v: Any) => [string, unknown][]]> = {
+    'town-life': [mergeLife, (v) => [['profile', v.profile]]],
+    'town-progress': [mergeTown, (v) => [['look', v.look.at ? v.look : null], ['ofNewer', v.ofNewer]]],
+    'town-jobs': [mergeJobs, (v) => [['auto', v.speech?.auto.at ? v.speech.auto : null], ['pin', v.speech?.pin.changedAt ? v.speech.pin : null]]],
+    'town-cafe': [mergeCafe, (v) => [['skill', v.skill]]],
+    'town-ear': [mergeEar, () => []],
+    'chat-memory': [mergeMemory, (v) => rows(v.people, (p, who) => [[who + ' summary', p.summary], [who + ' story', p.story], ...p.notes.map((n: Any) => [who + ' note ' + n.id, n])])],
+    'chat-threads': [mergeChats, (v) => rows(v.threads, (t, who) => t.msgs.flatMap((m: Any) => ['text', 'said', 'mood', 'photo', 'review', 'ended'].map((k) => [who + ' ' + m.id + k, m[k]])))],
+    'writing-notes': [mergeNotes, (v) => v.notes.flatMap((n: Any) => ['who', 'text', 'fixed', 'mistakes'].map((k) => [n.id + ' ' + k, n[k]]))],
+  };
+  /** Not brought back on purpose: a memory note (dropped at its cap), and what a "clear" made there covers. */
+  const letGo = (part: string, theirs: Any) => part.includes(' note ') || ((theirs.people ?? theirs.threads)?.[part.split(' ')[0]]?.cleared ?? 0) > 0;
+  /** `mine` as a copy that was read before theirs was written: no later "clear" (it only moves on), no later day played. */
+  const readBefore = (key: string, mine: Any, theirs: Any): string => {
+    if (key === 'town-progress') {
+      const newest = Object.keys((mergeTown(theirs, theirs) as Any).daily).sort().pop();
+      if (newest && mine.daily) mine = { ...mine, daily: Object.fromEntries(Object.entries(mine.daily).filter(([d]) => d <= newest)) };
+    }
+    return JSON.stringify(mine).replace(/"cleared":[^,}]+/g, '"cleared":0');
+  };
+
+  it.each(Object.keys(ONE))('%s', (key) => {
+    const [merge, one] = ONE[key];
+    const gen = gens.get(merge)!;
+    // parts mine would have won by its stamp, and parts only mine had
+    const met = { newer: 0, only: 0 };
+    for (let i = 0; i < (key === 'town-jobs' ? 1500 : key === 'town-life' ? 800 : 400); i++) {
+      const extra = () => (key === 'town-progress' && maybe() ? { version: 7, ofNewer: pick([9, 10, 'x']) } : {});
+      const value = () => Object.assign(gen() ?? {}, extra());
+      const wrote = value();
+      const mine = readBefore(key, value(), wrote);
+      const theirs = JSON.stringify(wrote);
+      expect(restoreLost(key, mine, mine), 'the same copy: nothing').toBeNull();
+      expect(restoreLost(key, mine, mergeValue(key, mine, theirs, true)), 'one that was merged with mine: nothing').toBeNull();
+      const lost = restoreLost(key, mine, theirs);
+      const after = lost === null ? theirs : mergeValue(key, lost, theirs, maybe());
+      // it settles: neither the machine that brought it back nor the one that wrote theirs has anything to add
+      expect(restoreLost(key, mine, after), 'settled here').toBeNull();
+      expect(restoreLost(key, theirs, after), 'settled there').toBeNull();
+      const read = (raw: string) => merge(JSON.parse(raw), JSON.parse(raw)) as Any;
+      const has = (v: unknown) => v !== null && v !== undefined;
+      const [own, said, held] = [new Map(one(read(mine))), new Map(one(read(theirs))), new Map(one(read(after)))];
+      const byStamps = new Map(one(JSON.parse(mergeValue(key, mine, theirs, true))));
+      for (const [part, v] of said) {
+        if (!has(v)) continue;
+        // (one time, two values: mine's own write, capped by an older build)
+        const capped = key === 'town-cafe' && (own.get(part) as Any)?.at === (v as Any).at;
+        expect(canon(held.get(part)), part).toBe(canon(capped ? byStamps.get(part) : v));
+        if (canon(byStamps.get(part)) !== canon(v)) met.newer++;
+      }
+      for (const [part, v] of own) {
+        if (!has(v) || has(said.get(part)) || letGo(part, read(theirs))) continue;
+        expect(canon(held.get(part)), 'only here: ' + part).toBe(canon(v));
+        met.only++;
+      }
+    }
+    if (key !== 'town-ear') for (const n of Object.values(met)) expect(n, 'the case is met at all').toBeGreaterThan(10);
+  }, 30_000);
+
+  it('a mark of an old mistake keeps the flag a build that does not know it dropped', () => {
+    const note = (back: object[]) => JSON.stringify({ version: 1, notes: [{ id: 'w1-aa', at: 10, who: 'park', text: 'I go', fixed: 'I went.', mistakes: [], back }] });
+    const lost = restoreLost('writing-notes', note([{ at: 20, ok: true, ai: true }]), note([{ at: 20, ok: true }, { at: 30, ok: false }]));
+    expect((JSON.parse(mergeValue('writing-notes', lost!, note([{ at: 20, ok: true }, { at: 30, ok: false }]), true)) as Any).notes[0].back).toEqual([
+      { at: 20, ok: true, ai: true },
+      { at: 30, ok: false },
+    ]);
+  });
+
+  it('a daily row dated later than any day they know of does not come back, nor one from before the days they keep', () => {
+    const day = (...days: string[]) => JSON.stringify({ ...emptyTownProgress(), daily: Object.fromEntries(days.map((d) => [d, { 'd-laptop01': { talks: 1, lines: 2, first: 1 } }])) });
+    const both = (mine: string, theirs: string) => Object.keys((JSON.parse(mergeValue('town-progress', restoreLost('town-progress', mine, theirs) ?? theirs, theirs, true)) as Any).daily);
+    expect(both(day('2026-12-20', '2026-12-25'), day('2026-12-21'))).toEqual(['2026-12-20', '2026-12-21']);
+    expect(both(day('2026-11-20', '2026-12-20'), day('2026-12-21'))).toEqual(['2026-12-20', '2026-12-21']);
+  });
+});
+
+// Dictation scores of a custom sentence whose words changed since are dropped before the merge (dropOldWordScores). Which
+// words a score was for is known only by its time, so three copies met in another order may differ by one old score: every
+// machine still takes the account's value, and that one is the same for all.
+describe('dictation scores of edited custom sentences (mergeData)', () => {
+  it('commutative, idempotent, and never a score from before the words that won', () => {
+    const sentence = (id: string, i: number) => {
+      const at = T0 + 10 + ri(4);
+      return { id, vi: '', level: 1, createdAt: T0 + i, ...pick<object>([{ text: 'orig ' + id }, { text: pick(['x', 'y']), updatedAt: at, textAt: at }, { text: 'x', updatedAt: at + 1, textAt: at }]) };
+    };
+    const copy = () => ({
+      [K('custom-sentences')]: JSON.stringify(ids.filter(() => maybe(0.8)).map(sentence)),
+      [K('dictation-progress')]: JSON.stringify(Object.fromEntries([...ids, 's001'].filter(() => maybe(0.7)).map((id) => [id, { best: ri(3) / 2, attempts: 1 + ri(3), lastAt: T0 + 8 + ri(8) }]))),
+    });
+    const read = (m: Record<string, string>) => canon(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, JSON.parse(v)])));
+    let dropped = 0;
+    for (let i = 0; i < 2000; i++) {
+      const [a, b] = [copy(), copy()];
+      const ab = mergeData(a, b, true);
+      expect(read(ab), 'commutative').toBe(read(mergeData(b, a, false)));
+      expect(read(mergeData(ab, ab, true)), 'idempotent').toBe(read(ab));
+      expect(read(mergeData(ab, b, false)), 'absorbs').toBe(read(ab));
+      const scores = JSON.parse(ab[K('dictation-progress')]) as Record<string, { lastAt: number }>;
+      for (const c of JSON.parse(ab[K('custom-sentences')]) as { id: string; textAt?: number }[]) {
+        if (scores[c.id]) expect(scores[c.id].lastAt).toBeGreaterThanOrEqual(c.textAt ?? 0);
+        else if (c.textAt && [a, b].some((x) => x[K('dictation-progress')].includes(c.id))) dropped++;
+      }
+      if ([a, b].some((x) => x[K('dictation-progress')].includes('s001'))) expect(scores).toHaveProperty('s001');
+    }
+    expect(dropped).toBeGreaterThan(100);
+  }, 30_000);
 });
 
 describe('settings, custom sentences, media prefs: decided by when THAT value changed', () => {

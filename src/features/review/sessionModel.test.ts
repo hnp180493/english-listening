@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { newCard } from '../../core/srs';
+import { nextLocalMidnight } from '../../core/review';
 import type { CardId } from '../../core/review/types';
 import {
   currentId,
   endSession,
   isGraded,
+  leaveSession,
+  missedAgain,
   nextItem,
   originalDone,
   recordResult,
@@ -12,6 +16,7 @@ import {
   startSession,
   restoreItem,
   summarizeSession,
+  suspendItem,
   wasRequeuedAt,
   type SessionResult,
 } from './sessionModel';
@@ -132,6 +137,62 @@ describe('sessionModel', () => {
     q = { ...q, queue: [...q.queue, c1] };
     q = skipItem(q);
     expect(restoreItem(q, d1)).toMatchObject({ queue: [d1, p1, d1, c1, d1], original: 2 });
+  });
+
+  it('a suspended item is never served again in the session: its copy at the end goes too', () => {
+    let s = startSession([d1, p1]);
+    s = recordResult(s, 0, res(d1, 'again'));
+    expect(s.queue).toEqual([d1, p1, d1]);
+    s = suspendItem(s);
+    expect(currentId(s)).toBe(p1);
+    expect(s.queue).toEqual([d1, p1]);
+    expect(s.original).toBe(2);
+    expect(remaining(s)).toBe(1);
+    // "Hoàn tác": back once, right after the item on screen, and not requeued a second time
+    s = restoreItem(s, d1);
+    expect(s.queue).toEqual([d1, p1, d1]);
+    s = recordResult(nextItem(s), 2, res(d1, 'again'));
+    expect(s.queue).toEqual([d1, p1, d1]);
+    // the last item, missed: nothing is left
+    const last = suspendItem(recordResult(startSession([d1]), 0, res(d1, 'again')));
+    expect(last.ended).toBe(true);
+    expect(suspendItem(last)).toBe(last);
+  });
+
+  it('× on the result of the last item: the session was finished, not stopped early', () => {
+    let s = recordResult(startSession([d1, p1]), 0, res(d1, 'good'));
+    expect(leaveSession(s)).toMatchObject({ early: true, state: { ended: true, pos: 1 } });
+    s = nextItem(s);
+    expect(leaveSession(s)).toMatchObject({ early: true, state: { ended: true, pos: 1 } });
+    const all = leaveSession(recordResult(s, 1, res(p1, 'good')));
+    expect(all).toMatchObject({ early: false, state: { ended: true } });
+    expect(originalDone(all.state)).toBe(2);
+    // missed: its second turn is still to come
+    expect(leaveSession(recordResult(s, 1, res(p1, 'again'))).early).toBe(true);
+  });
+
+  it('the missed list says when Ôn tập really serves each item again, and leaves out a suspended one', () => {
+    const NOW = new Date(2026, 11, 23, 9, 0).getTime();
+    const midnight = nextLocalMidnight(NOW);
+    let s = startSession([c1, d1, p1, l1]);
+    s = nextItem(recordResult(s, 0, res(c1, 'again')));
+    s = nextItem(recordResult(s, 1, res(d1, 'again')));
+    s = nextItem(recordResult(s, 2, res(p1, 'good')));
+    s = recordResult(s, 3, res(l1, 'again'));
+    // a phrase's own step is a minute, but one studied today waits for tomorrow in Ôn tập
+    const learning = { ...newCard('c001', NOW), due: NOW + 60_000 };
+    const live = { entries: [{ id: c1, availableAt: midnight }], store: { cards: { [d1]: { suspended: true as const } } } };
+    const latest = { [c1]: learning, [d1]: { ...learning, interval: 1, due: midnight }, [l1]: { ...learning, due: midnight + 5 } };
+    expect([...missedAgain(s, live, latest)]).toEqual([
+      [c1, midnight],
+      [l1, midnight + 5],
+    ]);
+    // no card was written for it
+    expect([...missedAgain(s, { entries: [], store: { cards: {} } }, {})]).toEqual([
+      [c1, null],
+      [d1, null],
+      [l1, null],
+    ]);
   });
 
   it('ends early', () => {

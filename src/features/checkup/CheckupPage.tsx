@@ -28,7 +28,7 @@ import { BENCHMARK_FORMS } from '../../data/benchmark';
 import { CHECKUP_POOL } from '../../data/benchmarkPool';
 import { testVoiceLabel } from './useCheckupAudio';
 import CheckupIntro from './CheckupIntro';
-import { beginTest, formOfTest, itemsDone, newTest, noteVoice, resumeDraft, stepLabel, type TestState } from './checkupModel';
+import { beginTest, continueTest, formOfTest, itemsDone, newTest, noteVoice, pauseTest, resumeDraft, stepLabel, type TestState } from './checkupModel';
 import CheckupResultView from './CheckupResultView';
 import CheckupTest from './CheckupTest';
 import { useVoiceName } from './useCheckupAudio';
@@ -46,7 +46,9 @@ const SHORTCUTS = [
 ];
 
 function initial(): { test: TestState | null; view: View } {
-  const test = resumeDraft(loadCheckupDraft(), BENCHMARK_FORMS, CHECKUP_POOL);
+  const draft = loadCheckupDraft();
+  const left = resumeDraft(draft, BENCHMARK_FORMS, CHECKUP_POOL);
+  const test = left && continueTest(left, Date.now(), draft?.savedAt);
   return { test, view: test ? { kind: 'test', resumed: true } : { kind: 'intro' } };
 }
 
@@ -94,7 +96,7 @@ export default function CheckupPage() {
   const [abandoned, setAbandoned] = useState(loadAbandoned);
   // the next test, drawn once per visit to the intro (the items heard least recently first)
   const [upcoming, setUpcoming] = useState(() => drawCheckup(CHECKUP_POOL, itemsLastHeard(results, abandoned, BENCHMARK_FORMS)));
-  const redraw = () => setUpcoming(drawCheckup(CHECKUP_POOL, itemsLastHeard(results, loadAbandoned(), BENCHMARK_FORMS)));
+  const redraw = (taken: readonly CheckupResult[]) => setUpcoming(drawCheckup(CHECKUP_POOL, itemsLastHeard(taken, loadAbandoned(), BENCHMARK_FORMS)));
 
   const start = () => {
     if (!upcoming) return;
@@ -112,6 +114,7 @@ export default function CheckupPage() {
       comprehension: s.comprehension,
       voiceName: s.voiceName ?? testVoiceLabel(voiceName, f.id === DRAWN_FORM),
       startedAt: s.startedAt,
+      pausedMs: s.pausedMs,
       now: Date.now(),
       seenBefore: wasAbandoned(abandoned, s.form, s.startedAt, s.items ? [...s.items.s, ...s.items.q] : undefined),
     });
@@ -120,7 +123,7 @@ export default function CheckupPage() {
     testRef.current = null;
     setTest(null);
     setView({ kind: 'result', id: result.id, justFinished: true, saveFailed: !ok });
-    redraw();
+    redraw([...results, result]); // `results` is this render's list, without the test just finished
   };
 
   const abandon = () => {
@@ -131,7 +134,7 @@ export default function CheckupPage() {
       recordAbandoned(cur.form, Date.now(), cur.items ? [...cur.items.s, ...cur.items.q] : undefined);
       setAbandoned(loadAbandoned());
     }
-    redraw();
+    redraw(results);
     clearCheckupDraft();
     testRef.current = null;
     setTest(null);
@@ -142,7 +145,10 @@ export default function CheckupPage() {
     return (
       <SessionScreen
         title="Kiểm tra định kỳ"
-        onExit={() => setView({ kind: 'intro' })}
+        onExit={() => {
+          update(pauseTest(testRef.current ?? test, Date.now()));
+          setView({ kind: 'intro' });
+        }}
         exitLabel="Tạm dừng"
         steps={{ total: form.sentences.length + form.questions.length, done: itemsDone(test, form) }}
         count={<span aria-live="polite">{stepLabel(test, form)}</span>}
@@ -182,7 +188,10 @@ export default function CheckupPage() {
         results={results}
         voiceName={testVoiceLabel(voiceName, upcoming.id === DRAWN_FORM)}
         onStart={start}
-        onResume={() => setView({ kind: 'test', resumed: false })}
+        onResume={() => {
+          if (testRef.current) update(continueTest(testRef.current, Date.now()));
+          setView({ kind: 'test', resumed: false });
+        }}
         onAbandon={abandon}
         onShowResult={(id) => setView({ kind: 'result', id, justFinished: false, saveFailed: false })}
       />

@@ -430,7 +430,12 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
     const byId = new Map(cands.map((c) => [c.id, c]));
     return placed.map((p) => ({ ...p, cand: byId.get(p.id)! }));
   }, [view, box, placeViews, state.sites, state.extraDecor, font, activitySpots, world]);
-
+  // the button that had the keyboard is gone (the card closed, a name dropped by a zoom): back to the map, whose keys
+  // are heard only from inside it
+  useEffect(() => {
+    const at = document.activeElement;
+    if (!at || at === document.body) rootRef.current?.focus({ preventScroll: true });
+  }, [picked, labels]);
 
   const places = placeViews;
   const travel = (mode: TravelMode = 'walk') => {

@@ -64,6 +64,7 @@ export function cleanAttempts(attempts: unknown): Attempt[] {
       seen: Array.isArray(a.seen) ? a.seen.filter(isPhenomenon) : [],
       missed: Array.isArray(a.missed) ? a.missed.filter(isPhenomenon) : [],
       ...(a.light === true ? { light: true } : {}),
+      ...(a.review === true ? { review: true } : {}),
     });
   }
   return out;

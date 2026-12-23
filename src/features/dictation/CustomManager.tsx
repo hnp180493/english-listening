@@ -137,7 +137,7 @@ export default function CustomManager({
       setError(null);
       firstFieldRef.current?.focus();
     } else {
-      const r = updateCustom(list, form.id, { text, vi }, annotationCount);
+      const r = updateCustom(list, form.id, { text, vi }, annotationCount, Date.now(), progress[form.id]?.lastAt);
       if (r.error) {
         setError(CUSTOM_ERROR_TEXT[r.error]);
         return;

@@ -48,6 +48,11 @@ export function gameGroups(entries: readonly Pick<ReviewEntry, 'id' | 'available
     .sort((a, b) => b.due - a.due || b.total - a.total || (a.who < b.who ? -1 : 1));
 }
 
+/** × in a round: true while lines are left after the one on screen (or it is unanswered). Lines skipped before do not count. */
+export function leftEarly(r: { queue: readonly CardId[]; pos: number; results: Readonly<Record<number, boolean>> }): boolean {
+  return (r.pos in r.results ? r.pos + 1 : r.pos) < r.queue.length;
+}
+
 /**
  * The next round: due lines first (longest due first), then the others (soonest due first), so a round never waits
  * on the schedule. Lines practised earlier on this visit (`done`) come after every other line; lines the page cannot

@@ -321,3 +321,39 @@ describe('a store that cannot be written never blocks the others', () => {
     expect((await record(page({ memory }), PERFECT)).progress?.[ID].attempts).toBe(1);
   });
 });
+
+describe('a sentence of your own whose words were changed on a machine with a faster clock', () => {
+  const EDITED = NOW + 5 * 60_000;
+  const own = (o: object) => map.set(P + 'custom-sentences', JSON.stringify([{ id: 'u-1', text: 'New words', vi: '', level: 1, createdAt: NOW - HOUR, ...o }]));
+
+  it('the score of the new words is not older than they are, so the next merge keeps it', async () => {
+    own({ updatedAt: EDITED, textAt: EDITED });
+    await record(page({ id: 'u-1' }), PERFECT);
+    expect(progress('u-1')).toMatchObject({ best: 1, lastAt: EDITED, cleanAt: EDITED });
+    const { mergeData } = await import('../syncMerge');
+    const here = Object.fromEntries(map);
+    const there = { [P + 'custom-sentences']: map.get(P + 'custom-sentences')!, [P + 'dictation-progress']: JSON.stringify({ 'u-1': { best: 0.5, attempts: 3, lastAt: NOW - HOUR } }) };
+    for (const m of [mergeData(here, there, true), mergeData(there, here, false)]) expect(JSON.parse(m[P + 'dictation-progress'])['u-1']).toMatchObject({ best: 1, attempts: 1 });
+    expect(last()?.at).toBe(NOW); // the attempt itself has the clock's time
+  });
+
+  it('a check after it is later still: clean, then needing the hint, reads in that order', async () => {
+    own({ updatedAt: EDITED, textAt: EDITED });
+    await record(page({ id: 'u-1' }), PERFECT);
+    await record(page({ id: 'u-1' }), { ...PERFECT, hinted: true }, NOW + 60_000);
+    const p = progress('u-1') as { cleanAt: number; hintAt: number };
+    expect(p.hintAt).toBeGreaterThan(p.cleanAt);
+  });
+
+  it('the plain time otherwise', async () => {
+    own({ updatedAt: NOW - 5, textAt: NOW - 5 });
+    await record(page({ id: 'u-1' }), PERFECT);
+    expect(progress('u-1')).toMatchObject({ lastAt: NOW });
+    own({ updatedAt: EDITED, textAt: NOW - 5 }); // only the meaning was changed there
+    await record(page({ id: 'u-1' }), PERFECT, NOW + 1);
+    expect(progress('u-1')).toMatchObject({ lastAt: NOW + 1 });
+    own({});
+    await record(page({ id: 'u-1' }), PERFECT, NOW + 1);
+    expect(progress('u-1')).toMatchObject({ lastAt: NOW + 1 });
+  });
+});

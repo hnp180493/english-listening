@@ -13,8 +13,9 @@
 //     heard back at the hideout (Jun's stall when the learner has none: notebook `via: 'tape'`), as often as wanted;
 //   - Mei's chain first (`past: 'job-second'`): Jun knows what to listen for (Kemp "keeps every word"), one line more;
 //     the last of the four chains (`count` of the other three b-jobs done is three): Shona has been round Jun's van;
-//   - the floor wrong: Claire has to ring Mr Ashby to ask (it shows their hand); the date wrong: Mrs Delaney books her
-//     inspection late and moves it. Kept as `hit:floor` / `hit:date` for "Kho 15".
+//   - the floor noted as fourteen thousand: Claire has had to ring Mr Ashby to ask; the day as the thirteenth: Mrs
+//     Delaney has to move her inspection. Another wrong figure gets no call, so the debrief tells of none and gives the
+//     right one. Kept as `hit:floor` / `hit:date` for "Kho 15".
 // Max is of the town ('phone'): his five lines are clips (connected only), the browser voice until the owner makes them.
 
 import { CREW_CUT } from '../../../core/town/crew';
@@ -117,8 +118,9 @@ const CALL = (suffix: string): NoteEntry[] => [
   },
 ];
 
-const WRONG_FLOOR = { any: [{ note: 'floor', is: 'wrong' as const }, { note: 'floor-t', is: 'wrong' as const }] };
-const WRONG_DATE = { any: [{ note: 'date', is: 'wrong' as const }, { note: 'date-t', is: 'wrong' as const }] };
+// each notebook's entry only with who opens it: the other one is never written. d01 and d03 quote one wrong figure
+// (fourteen thousand, the thirteenth): said only to who noted it; d02 and d04 take the figure as given: only when right
+const NOTED = (key: string, value: string) => ({ any: [{ all: [{ not: MAX }, { note: key, value }] }, { all: [MAX, { note: `${key}-t`, value }] }] });
 
 export const JOB_CROSSED: JobDoc = {
   id: 'job-crossed',
@@ -142,8 +144,8 @@ export const JOB_CROSSED: JobDoc = {
     early: { name: 'Ghi giờ sớm: ngồi chờ lâu trong xe, dễ bị để ý', rejoin: 'Cuộc gọi tới đúng giờ; bạn vẫn ở đó.' },
     where: { name: 'Ngồi nhầm chỗ: Jun phải gọi chỉ lại', rejoin: 'Bạn tới sau kho, kịp cuộc gọi.' },
     seen: { name: 'Xe gác của Bayline để ý chiếc xe đỗ', rejoin: 'Họ đi tiếp; bạn ngồi im hơn.' },
-    floor: { name: 'Ghi sai giá sàn: Claire phải gọi ông Ashby hỏi lại, lộ ý', rejoin: 'Claire có đúng con số, muộn một ngày.' },
-    date: { name: 'Ghi sai ngày họp: bà Delaney xếp lịch nhầm ngày rồi phải dời', rejoin: 'Buổi kiểm tra vẫn kịp trước ngày họp.' },
+    floor: { name: 'Ghi sai giá sàn', rejoin: 'Giá sàn là bốn mươi nghìn.' },
+    date: { name: 'Ghi sai ngày họp', rejoin: 'Hội đồng họp ngày ba mươi.' },
   },
   crew: {
     roles: [
@@ -170,7 +172,7 @@ export const JOB_CROSSED: JobDoc = {
     { kind: 'notebook', via: 'tape', call: [id('m02'), id('c01'), id('c02'), id('c03'), id('c04'), id('c05'), id('c06'), id('c07')], entries: CALL('-t'), patience: { after: 3, line: id('m05') }, if: MAX },
     { kind: 'phone', lines: [{ line: id('m03'), if: { all: [{ note: 'floor-t', is: 'right' }, { note: 'date-t', is: 'right' }] } }, { line: id('m04'), if: { any: [{ note: 'floor-t', is: 'wrong' }, { note: 'date-t', is: 'wrong' }] } }], if: MAX },
     // beat 4: what the figures do
-    { kind: 'phone', lines: [{ line: id('d01'), if: WRONG_FLOOR }, { line: id('d02'), if: { not: WRONG_FLOOR } }, { line: id('d03'), if: WRONG_DATE }, { line: id('d04'), if: { not: WRONG_DATE } }] },
+    { kind: 'phone', lines: [{ line: id('d01'), if: NOTED('floor', '14') }, { line: id('d02'), if: NOTED('floor', '40') }, { line: id('d03'), if: NOTED('date', '13') }, { line: id('d04'), if: NOTED('date', '30') }] },
   ],
   ending: { clean: [id('e1'), id('e4')], messy: [id('e2'), id('e4')], broken: [id('e3')] },
   news: { clean: [id('n1')], messy: [id('n1'), id('n2')], broken: [id('n2')] },

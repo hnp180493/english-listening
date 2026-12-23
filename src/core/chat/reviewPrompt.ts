@@ -11,7 +11,7 @@ import { plain } from './notes';
 import { OLD_SCHEMA, returningReview, type OldMistake } from './returning';
 import { doneSchema, taskReview, type TalkTask } from './task';
 import { isRejected, undoPersonSwaps, type RejectedFix } from './reviewGuard';
-import { MESSAGE_MAX, parseMistake } from './threads';
+import { MESSAGE_MAX, parseMistake, unContracted } from './threads';
 import { MISTAKE_CATS, type ChatMistake, type ChatMsg, type MessageReview } from './types';
 
 export interface ReviewAsk {
@@ -98,7 +98,7 @@ export function reviewMessages(a: ReviewAsk): ChatMessage[] {
 function reviewRules(you: string, en: boolean, rejected: readonly RejectedFix[], face: boolean): string[] {
   return [
     `- Look only at ${you}'s NEWEST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
-    '- "wrong": their exact words at that spot, copied from their message. "right": what to write there instead.',
+    '- "wrong": their exact words at that spot, copied from their message. "right": what to write there instead, never empty: for an extra word quote the word beside it too ("must to" → "must").',
     `- "cat": one of ${MISTAKE_CATS.join(', ')}.`,
     // owner 2026-12-21: "i know nothing about your parents" came back as a mistake ("I don't know anything about"),
     // while the comma splice in the same message was missed. Errors and suggestions are shown apart in the app.
@@ -147,6 +147,50 @@ function occurs(fragment: string, text: string): boolean {
   return !!f && ` ${plain(text)} `.includes(` ${f} `);
 }
 
+/** What makes two mistakes the same one. */
+const keyOf = (m: ChatMistake) => `${plain(m.wrong)}→${plain(m.right)}`;
+
+/**
+ * A mistake that only takes a word out ("to" → "") with the word beside it on both sides ("must to" → "must"), so there is
+ * something to show, to look for in the fix and to compare. The word before it, unless a pause parts them or the fix changed it
+ * too; then the one after. As it was when `fixed` does not take it out. A place told already (its `keyOf` in `told`) is passed
+ * over for the next one: "must to go to home" has two extra "to".
+ */
+function withNeighbour(m: ChatMistake, text: string, fixed: string, told: ReadonlySet<string>): ChatMistake {
+  const gone = plain(m.wrong);
+  if (!gone || plain(m.right)) return m;
+  const toks = text.split(/\s+/).filter((t) => plain(t));
+  const bare = (s: string) => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const n = gone.split(' ').length;
+  let first: ChatMistake | null = null;
+  for (let i = 0; i + n <= toks.length; i++) {
+    if (plain(toks.slice(i, i + n).join(' ')) !== gone) continue;
+    const before = i > 0 && !/[.,!?;:]$/.test(toks[i - 1]) ? { wrong: toks.slice(i - 1, i + n), right: toks[i - 1] } : null;
+    const after = i + n < toks.length ? { wrong: toks.slice(i, i + n + 1), right: toks[i + n] } : null;
+    for (const x of [before, after]) {
+      const wrong = x && bare(x.wrong.join(' '));
+      if (!x || !wrong || occurs(wrong, fixed) || (fixed && !occurs(x.right, fixed))) continue;
+      const found = { ...m, wrong, right: bare(x.right) };
+      if (!told.has(keyOf(found))) return found;
+      first ??= found;
+      break;
+    }
+  }
+  return first ?? m;
+}
+
+/** A mistake as it is kept: an extra word with its neighbour, their own pronouns back (./reviewGuard). */
+function asKept(m: ChatMistake, text: string, fixed: string, told: ReadonlySet<string>): ChatMistake {
+  const x = withNeighbour(m, text, fixed, told);
+  return { ...x, right: undoPersonSwaps(x.right, x.wrong, text) };
+}
+
+/** Whether it changes nothing. A contraction is no change ("I am" → "I'm"), whatever the model calls it: the thread drops it too (./threads). */
+const changesNothing = (m: ChatMistake) => unContracted(m.wrong) === unContracted(m.right);
+
+/** The fix with their own pronouns back ('' when none came). */
+const fixOf = (r: Record<string, unknown>, text: string): string => (typeof r.fixed === 'string' ? undoPersonSwaps(clip(r.fixed, 800), text) : '');
+
 /**
  * The model's answer made safe to keep: mistakes that point at words the learner really wrote (others are dropped: an AI that
  * misquotes is not trusted with that point), none that changes nothing, and a fix of the whole message. A mistake the fix does
@@ -159,22 +203,22 @@ export function sanitizeReview(raw: unknown, text: string, theirs = '', rejected
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.fixed !== 'string' && !Array.isArray(r.mistakes)) return null;
+  const fixedRaw = fixOf(r, text);
   const seen = new Set<string>();
   const mistakes: ChatMistake[] = [];
   for (const x of Array.isArray(r.mistakes) ? r.mistakes : []) {
-    const m = parseMistake(x);
-    if (!m || !m.wrong || !occurs(m.wrong, text)) continue;
+    const said = parseMistake(x);
+    if (!said || !said.wrong || !occurs(said.wrong, text)) continue;
     // their own pronouns back: a "mistake" that only changed who they mean is no mistake (./reviewGuard)
-    m.right = undoPersonSwaps(m.right, m.wrong, text);
-    if (plain(m.wrong) === plain(m.right)) continue;
-    if (isRejected(m, rejected)) continue;
-    const key = plain(m.wrong) + '→' + plain(m.right);
+    const m = asKept(said, text, fixedRaw, seen);
+    if (changesNothing(m)) continue;
+    const key = keyOf(m);
     if (seen.has(key)) continue;
     seen.add(key);
+    if (isRejected(m, rejected)) continue;
     mistakes.push(m);
     if (mistakes.length >= MAX_MISTAKES) break;
   }
-  const fixedRaw = typeof r.fixed === 'string' ? undoPersonSwaps(clip(r.fixed, 800), text) : '';
   // a "fix" that is the other person's words, empty, or not about their message at all is no fix
   const fixed = fixedRaw && isFixOf(fixedRaw, text, theirs) ? fixedRaw : clip(text, 800);
   // with a fix given, each mistake must be one it makes (none when it changes nothing)
@@ -190,21 +234,26 @@ export function sanitizeReview(raw: unknown, text: string, theirs = '', rejected
 /**
  * Whether the answer really says something about the message, so that "no mistakes" means clean (./produced counts it then). A
  * missing list does not; nor one with an error in it that sanitizeReview had to drop (broken, misquoted, or not made by the
- * fix) while no other error is left; nor a list of which nothing is left for such a reason; nor an empty one beside a rewrite
- * that did change something. A mistake the learner dismissed before, or one that changes nothing, is an answer.
+ * fix) while no other error is left; nor a list of which nothing is left for such a reason; nor an empty one, or one of entries
+ * that change nothing, beside a rewrite that did change something (a contraction is no change in either). A mistake the learner
+ * dismissed before is an answer.
  */
 export function saysSomething(raw: unknown, text: string, kept: MessageReview, rejected: readonly RejectedFix[] = []): boolean {
   const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   if (!Array.isArray(r.mistakes)) return false;
   if (kept.mistakes.some((m) => m.kind === 'error')) return true;
-  const key = (m: ChatMistake) => `${plain(m.wrong)}→${plain(m.right)}`;
-  const there = new Set(kept.mistakes.map(key));
-  const lost = r.mistakes.map(parseMistake).filter((m) => {
-    if (!m || !m.wrong) return true;
-    const x = { ...m, right: undoPersonSwaps(m.right, m.wrong, text) };
-    return !there.has(key(x)) && plain(x.wrong) !== plain(x.right) && !isRejected(x, rejected);
-  });
-  if (lost.some((m) => !m || m.kind === 'error') || (lost.length && !kept.mistakes.length)) return false;
-  if (r.mistakes.length) return true;
-  return typeof r.fixed !== 'string' || !r.fixed.trim() || plain(undoPersonSwaps(clip(r.fixed, 800), text)) === plain(text);
+  const there = new Set(kept.mistakes.map(keyOf));
+  const told = new Set<string>();
+  const fixed = fixOf(r, text);
+  // what it lists, without the entries that change nothing (null: a broken one)
+  const listed = r.mistakes.map(parseMistake).map((m) => {
+    if (!m || !m.wrong) return null;
+    const x = asKept(m, text, fixed, told);
+    told.add(keyOf(x));
+    return x;
+  }).filter((x) => !x || !changesNothing(x));
+  const lost = listed.filter((x) => !x || (!there.has(keyOf(x)) && !isRejected(x, rejected)));
+  if (lost.some((x) => !x || x.kind === 'error') || (lost.length && !kept.mistakes.length)) return false;
+  if (listed.length) return true;
+  return !fixed.trim() || unContracted(fixed) === unContracted(text);
 }

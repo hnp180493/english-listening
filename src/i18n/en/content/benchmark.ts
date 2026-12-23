@@ -201,6 +201,7 @@ const benchmark: Record<string, string> = {
   'Rút dây sạc ra rồi cắm lại': 'Unplug the charger and plug it in again',
   'Gọi bộ phận kỹ thuật đến sửa': 'Call technical support to fix it',
   'Chờ một chút, máy thường tự chạy lại': 'Wait a little, it usually recovers by itself',
+  'Sau khi pha xong': 'After the coffee is made',
 };
 
 export default benchmark;

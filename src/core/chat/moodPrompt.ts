@@ -34,7 +34,8 @@ const BECAUSE: Readonly<Record<MoodWhy, string>> = {
   'jealous-two': '{you} is seeing {other} too, and you half know it',
   confronted: 'you found out that {you} was dating somebody else at the same time, and you told them so to their face',
   texts: 'of what {you} wrote to you in this chat',
-  'left-by-you': '{you} broke up with you',
+  // (a break-up or a divorce)
+  'left-by-you': '{you} ended it with you',
   'left-by-them': 'it ended between you two',
   cool: 'you two have hardly talked lately',
   away: 'you have not seen {you} for {days} days',

@@ -8,6 +8,7 @@ import { makeCardId } from '../review/ids';
 import { jobPay, JOBS_PAID_A_DAY, type JobGrade } from './job';
 import { CITY_JOBS } from '../../data/city/jobs';
 import { addEarned, townDay, updateDaily } from './progress';
+import { loadTownJobs } from './jobsStore';
 import { commitTown, loadTownProgress, townDevice } from './store';
 import { scenesHeard } from './worldStore';
 import { splitPay } from './crew';
@@ -20,6 +21,12 @@ import { SPEECH_RULES, SPEECH_START, type SpeechLevel } from './difficulty';
 export function jobPaidToday(jobId: string, now: number = Date.now()): boolean {
   const today = scenesHeard(loadTownProgress(), townDay(now));
   return today.includes(jobId) || today.filter((id) => id.startsWith('job-')).length >= JOBS_PAID_A_DAY;
+}
+
+/** The job was done today already, paid or not (one past the day's allowance is not in the day's list: its last run is). */
+export function jobDoneToday(jobId: string, now: number = Date.now()): boolean {
+  const last = loadTownJobs().done[jobId]?.last;
+  return scenesHeard(loadTownProgress(), townDay(now)).includes(jobId) || (last !== undefined && townDay(last) === townDay(now));
 }
 
 /** A job's level (1 … 3; a harder job pays more: ./job.ts JOB_LEVEL_FACTOR); 2 when it is not known. */

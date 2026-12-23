@@ -32,14 +32,15 @@ import { kindOf } from './kindText';
 import { hashSeed, type Resolver } from './resolve';
 import {
   currentId,
-  endSession,
   isGraded,
+  leaveSession,
   nextItem,
   originalDone,
   recordResult,
   remaining,
   restoreItem,
   skipItem,
+  suspendItem,
   wasRequeuedAt,
   type SessionState,
 } from './sessionModel';
@@ -135,7 +136,7 @@ export default function ReviewSession({ run, now, loading, setRun, undo, setUndo
     if (!suspendCard(id, true)) return;
     stopSpeaking();
     setUndo(id);
-    advanceFrom(pos, 'skip');
+    setRun((r) => (r && r.state.pos === pos ? { ...r, state: suspendItem(r.state) } : r));
   };
 
   // × in the middle: what was answered is already saved, so there is nothing to ask. No answer yet: just back.
@@ -144,27 +145,20 @@ export default function ReviewSession({ run, now, loading, setRun, undo, setUndo
     setUndo(null);
     setRun((r) => {
       if (!r || Object.keys(r.state.results).length === 0) return null;
-      return { ...r, state: endSession(r.state), early: remaining(r.state) > 0 };
+      return { ...r, ...leaveSession(r.state) };
     });
   };
 
   // Why this item is here (a requeued item shows its state after the earlier miss).
   const shown: ReviewEntry | undefined = entry && latest ? { ...entry, state: latest, last: now, seenAt: now } : entry;
   const lead: ReactNode = undo ? (
-    <span role="status">
-      Đã bỏ mục vừa rồi khỏi Ôn tập.{' '}
-      <button
-        type="button"
-        className="rev-note-link"
-        onClick={() => {
-          // back in Ôn tập and back in this session, right after the item on screen
-          if (suspendCard(undo, false)) setRun((r) => (r ? { ...r, state: restoreItem(r.state, undo) } : r));
-          setUndo(null);
-        }}
-      >
-        Hoàn tác
-      </button>
-    </span>
+    <SuspendedNote
+      onUndo={() => {
+        // back in Ôn tập and back in this session, right after the item on screen
+        if (suspendCard(undo, false)) setRun((r) => (r ? { ...r, state: restoreItem(r.state, undo) } : r));
+        setUndo(null);
+      }}
+    />
   ) : shown ? (
     contextLineVi(shown, now)
   ) : undefined;
@@ -243,6 +237,18 @@ export default function ReviewSession({ run, now, loading, setRun, undo, setUndo
     >
       {view ?? <Gone title="Không mở được mục này" text="Nội dung của mục đã bị xóa." next="Mục tiếp" onNext={() => advanceFrom(pos, 'skip')} />}
     </SessionScreen>
+  );
+}
+
+/** After "Không ôn mục này nữa": over the next item, or on the end screen when it was the last one. */
+export function SuspendedNote({ onUndo }: { onUndo: () => void }) {
+  return (
+    <span role="status">
+      Đã bỏ mục vừa rồi khỏi Ôn tập.{' '}
+      <button type="button" className="rev-note-link" onClick={onUndo}>
+        Hoàn tác
+      </button>
+    </span>
   );
 }
 

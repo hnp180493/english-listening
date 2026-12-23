@@ -296,7 +296,16 @@ function ContentReview() {
                   <li key={i} className={'adm-line' + (playing === i ? ' is-live' : '')}>
                     <div className="adm-line-head">
                       <span className="adm-who">{nameOf(l.who)}</span>
-                      <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label="Nghe" onClick={() => void say(l, item.level, item.voice)}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm btn-icon"
+                        aria-label="Nghe"
+                        onClick={() => {
+                          // (a run of the whole scene ends here: it would go on over this line)
+                          stop();
+                          void say(l, item.level, item.voice);
+                        }}
+                      >
                         <Icon icon={Volume2} size={15} />
                       </button>
                     </div>

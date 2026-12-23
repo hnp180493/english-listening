@@ -9,6 +9,7 @@ function maskWord(raw: string): string {
       seenFirst = true;
     } else {
       out += ch; // keep apostrophes / punctuation so the shape is visible
+      if (/[-–—]/.test(ch)) seenFirst = false; // "well-known" is heard as two words
     }
   }
   return out;

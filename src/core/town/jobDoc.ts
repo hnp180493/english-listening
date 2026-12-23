@@ -78,7 +78,7 @@
 // for every job: data/city/jobs/jobs.test.ts) checks that each fact has its consequence and its rejoin, and that the
 // steps really play each one out. Pure: types and checks only.
 
-import type { JobGrade, JobLine, Junction, NoteEntry } from './job';
+import { noteAnswer, type JobGrade, type JobLine, type Junction, type NoteEntry } from './job';
 import { JOB_DEPOSITS, type JobNeeds } from './fame';
 
 /** When a line is said or a step plays (evaluated against the run: core/town/jobDoc evalCond). */
@@ -181,7 +181,7 @@ export type Step =
       place: string;
       /** At a noted place that is not the right one: who rings and what they say (then the way is shown). */
       wrongPlace: { lines: readonly Said[]; consequence: string };
-      /** Arriving after the appointment by more than `after` game minutes: the passenger has gone (fatal). */
+      /** Arriving after the appointment by more than `after` game minutes (./job.ts inGameMinutes): the passenger has gone (fatal). */
       gone?: { after: number; lines: readonly Said[]; consequence: string };
       /** Said on arrival, before anybody is asked (e.g. the consequence of a time written too early). */
       arrive?: readonly Said[];
@@ -413,6 +413,16 @@ export function gradeHits(hits: ReadonlySet<string>, doc: Pick<JobDoc, 'conseque
   if ([...hits].some((h) => doc.consequences[h]?.fatal)) return 'broken';
   const n = [...hits].filter((h) => Object.hasOwn(doc.consequences, h)).length;
   return n === 0 ? 'clean' : n <= 2 ? 'messy' : 'broken';
+}
+
+/**
+ * Whether a fact was heard right (its review card, the speech level). One written in a notebook goes by what was written:
+ * its consequence may be hit another way (arriving late with the time written right). Any other goes by its consequence.
+ */
+export function factRight(f: JobFact, doc: Pick<JobDoc, 'steps'>, run: { minute: number; picks: Readonly<Record<string, string>>; hits: readonly string[] }): boolean {
+  const e = f.byAction ? undefined : doc.steps.flatMap((s) => (s.kind === 'notebook' ? s.entries : [])).find((x) => x.line === f.line && run.picks[x.key] !== undefined);
+  if (e) return run.picks[e.key] === noteAnswer(e, run.minute);
+  return !run.hits.includes(f.consequence) && !(f.early && run.hits.includes(f.early));
 }
 
 // ───────────────────────── well formed ─────────────────────────

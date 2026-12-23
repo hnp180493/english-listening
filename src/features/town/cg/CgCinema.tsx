@@ -1,7 +1,7 @@
 // Wedding-day photo cinema (RomanceScene.cinema): auto slideshow after the vows with a short story line per
 // slide (data/cgCinema) and a soft Web Audio bed (./cinemaBgm). Marks every slide seen for "Kỷ niệm".
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CGS } from '../../../data/cg';
 import { cinemaStory } from '../../../data/cgCinema';
@@ -38,18 +38,30 @@ export default function CgCinema({ ids, onDone, sound = true }: CgCinemaProps) {
     return () => stopCinemaBgm();
   }, [sound]);
 
+  // the keyboard comes to the show once: the buttons keep it from one slide to the next
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus({ preventScroll: true });
+  }, []);
+
+  // read at the end only: the caller gives a new function whenever it is drawn, which must not start the slide's time again
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  }, [onDone]);
+
   useEffect(() => {
     if (!slides.length) {
-      onDone();
+      done.current();
       return;
     }
     if (i >= slides.length - 1) {
-      const t = window.setTimeout(onDone, SLIDE_MS);
+      const t = window.setTimeout(() => done.current(), SLIDE_MS);
       return () => window.clearTimeout(t);
     }
     const t = window.setTimeout(() => setI((n) => n + 1), SLIDE_MS);
     return () => window.clearTimeout(t);
-  }, [i, slides.length, onDone]);
+  }, [i, slides.length]);
 
   if (!cur) return null;
 
@@ -65,6 +77,8 @@ export default function CgCinema({ ids, onDone, sound = true }: CgCinemaProps) {
       aria-modal="true"
       aria-label={tr('Chiếu ảnh cưới')}
       onKeyDown={(e) => {
+        // Enter and Space on a button press that button
+        if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.closest('button')) return;
         if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
@@ -75,7 +89,7 @@ export default function CgCinema({ ids, onDone, sound = true }: CgCinemaProps) {
         }
       }}
       tabIndex={-1}
-      ref={(el) => el?.focus({ preventScroll: true })}
+      ref={box}
     >
       <div className="town-cg-cinema-scrim" aria-hidden="true" onClick={next} />
       <div className="town-cg-cinema-stage">

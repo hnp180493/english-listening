@@ -21,7 +21,7 @@ import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, annivers
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
 import { breakupMemory, breakupSceneOf } from './breakup';
-import { date3IsCold, leftOverExposure, maxAgainWait, maxFlags, maxSceneOf, maxZoeHold, MAX_HOST, realClock, ZOE, SCENE as MAX_SCENE, type MaxClock, type MaxPlayKey } from './maxDrama';
+import { date3IsCold, exposedOther, leftOverExposure, maxAgainWait, maxFlags, maxSceneOf, maxZoeHold, MAX_HOST, realClock, ZOE, SCENE as MAX_SCENE, type MaxClock, type MaxPlayKey } from './maxDrama';
 import { DATE_3_COLD } from '../../data/romance/cinema';
 import { isMakeUpDate, remembered, type RomanceScene, type StoryChapter, type Suitor } from './romanceTypes';
 import { BOND_LOW_FLAG, BOND_PART, heardRight, proposalEnding, routeBond, sceneOpen, setFlags, type SceneMemory } from './romanceBranch';
@@ -336,6 +336,15 @@ function courtDates(suitor: Suitor, again: boolean, flags: ReadonlySet<string> =
   return again ? [courtAgainDate(suitor, flags)] : [...suitor.dates, ...(suitor.moreDates ?? []).filter((d) => sceneOpen(d, flags))];
 }
 
+/**
+ * A date not heard that is passed over because one after it was: a make-up date (on a machine that did not know it), or
+ * one that waited on the story's job (ACT_GATES), done only later: the dates follow each other, none is told out of turn.
+ */
+function passedOver(dates: readonly RomanceScene[], i: number, heard: ReadonlySet<string>): boolean {
+  const d = dates[i];
+  return !heard.has(d.id) && (isMakeUpDate(d) || (!!d.if && ACT_GATES.includes(d.if))) && dates.slice(i + 1).some((x) => heard.has(x.id));
+}
+
 /** The one date of a second courtship of the same person: the suitor's own for it that opens (Suitor.again), else the first date. */
 export function courtAgainDate(suitor: Suitor, flags: ReadonlySet<string>): RomanceScene {
   return (suitor.again ?? []).find((d) => sceneOpen(d, flags)) ?? suitor.dates[0];
@@ -394,8 +403,8 @@ export function nextChapter(story: readonly StoryChapter[] | undefined, heard: R
   return null;
 }
 
-/** The children of this union (a child of version 1 has no union: the first one's). */
-const kidsOfUnion = (life: TownLife, u: Union): { id: string; kid: Kid }[] => kidsOf(life).filter(({ kid }) => !kid.union || kid.union === u.id);
+/** The children of the learner and `who`, an earlier marriage of the two included (a child of version 1 has no union: the first one's). */
+const kidsWith = (life: TownLife, unions: readonly Union[], who: string): { id: string; kid: Kid }[] => kidsOf(life).filter(({ kid }) => !kid.union || unions.some((x) => x.id === kid.union && x.who === who));
 
 function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: number, flags: ReadonlySet<string>): RomanceStep[] {
   const profile = life.profile;
@@ -464,17 +473,17 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
         // Max's drama: Zoe's third date is the cold one while he is cold; the three days after she was told, no date; the second go at her is heard once
         const zoeHold = placeId === ZOE ? maxZoeHold(life, facts.maxClock ?? realClock(now)) : null;
         const scene = again ? courtAgainDate(suitor, flags) : placeId === ZOE && n === 2 && date3IsCold(life) ? DATE_3_COLD : suitor.dates[n];
-        const once = again && scene.id === MAX_SCENE.again2 ? { heard: scene.id } : {};
+        // (its lines name the one she was left for: {other})
+        const once = again && scene.id === MAX_SCENE.again2 ? { heard: scene.id, other: exposedOther(life) ?? undefined } : {};
         return [{ kind: 'date', placeId, scene, label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold && !zoeHold, need: coldNeed ?? zoeHold ?? (steppedToday ? tomorrow : null), records: step, ...once }, breakUp];
       }
       // a longer courtship: the suitor's more dates, in order, one a day (written down as heard)
       const more = courtDates(suitor, again, flags).slice(3);
-      // (a make-up date is passed over once a date after it was heard, on a machine that did not know it)
-      const k = more.findIndex((d, i) => !heard.ids.has(d.id) && !(isMakeUpDate(d) && more.slice(i + 1).some((x) => heard.ids.has(x.id))));
+      const k = more.findIndex((d, i) => !heard.ids.has(d.id) && !passedOver(more, i, heard.ids));
       if (k >= 0) {
         const hold = placeId === ZOE ? maxZoeHold(life, facts.maxClock ?? realClock(now)) : null;
-        // (a make-up date has no number: the ones after it keep theirs)
-        const label = isMakeUpDate(more[k]) ? tl`Hẹn hò với ${name}` : tl`Hẹn hò lần ${4 + more.slice(0, k).filter((d) => !isMakeUpDate(d)).length}`;
+        // (a make-up date has no number, nor one passed over: the ones after it keep theirs)
+        const label = isMakeUpDate(more[k]) ? tl`Hẹn hò với ${name}` : tl`Hẹn hò lần ${4 + more.slice(0, k).filter((d, i) => !isMakeUpDate(d) && !passedOver(more, i, heard.ids)).length}`;
         return [{ kind: 'date', placeId, scene: more[k], label, ready: !steppedToday && !cold && !hold, need: coldNeed ?? hold ?? (steppedToday ? tomorrow : null), heard: more[k].id }, breakUp];
       }
       // nobody is ever engaged while still seeing somebody else
@@ -519,7 +528,8 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     if (p.apology) steps.push({ kind: 'apology', placeId, scene: null, drama: pack.arcs[p.apology].apology, cause: p.apology, label: 'Xin lỗi', ready: true, need: null });
     if (p.quarrel) steps.push({ kind: 'quarrel', placeId, scene: null, drama: pack.arcs[p.quarrel].quarrel, cause: p.quarrel, label: p.quarrel === 'gift' || p.quarrel === 'outing' ? tl`${name} có vẻ ghen` : tl`${name} có chuyện muốn nói`, ready: true, need: null });
     if (p.meet) {
-      const kept = rotate(pack.kept, day);
+      // (the kept scene is written for its promise: the one of the day it was set, not of the day it falls on)
+      const kept = rotate(pack.kept, dayIndex(p.meet.set));
       const drama = p.meet.ok ? kept : pack.arcs.missed.quarrel;
       if (drama) steps.push({ kind: 'meet', placeId, scene: null, drama, meetOk: p.meet.ok, label: 'Tới chỗ hẹn', ready: true, need: null });
     }
@@ -533,7 +543,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   if (anniv?.forgot && annivForgot) steps.push({ kind: 'anniv-forgot', placeId, scene: null, drama: annivForgot, anniv: anniv.forgot, label: tl`${name} có vẻ buồn`, ready: true, need: null });
   // the day's talk: a meeting set, the birthday told, a cool day's few words, the story's next chapter, or the usual
   const talked = talkedOn(life, storyDay(now), 'spouse');
-  const ours = kidsOfUnion(life, u);
+  const ours = kidsWith(life, rel.unions, placeId);
   if (u.stage === 'married') {
     const daily = (kind: RomanceKind, drama: DramaScene | null, scene: RomanceScene | null): RomanceStep => ({ kind, placeId, scene, drama: drama ?? undefined, label: tl`Trò chuyện với ${name}`, ready: !talked, need: talked ? 'Hôm nay đã trò chuyện rồi' : null });
     const annivTell = anniv?.tell ? anniversaryTellScene(placeId, anniv.tell.n, anniv.tell.offset) : null;
@@ -577,12 +587,12 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
  */
 export function homeQuarrelStep(life: TownLife, placeId: string, now: number): RomanceStep | null {
   const drama = dramaPackOf(placeId)?.home?.quarrel;
-  const rel = relationsOf(life, now);
-  if (!drama || !rel.active.some((u) => u.who === placeId && (u.stage === 'dating' || u.stage === 'engaged'))) return null;
-  const log = rel.unions.find((x) => x.who === placeId)?.log ?? [];
-  const last = [...log].reverse().find((e) => e.kind === 'quarrel' && e.o === 'home');
+  const u = relationsOf(life, now).active.find((x) => x.who === placeId && (x.stage === 'dating' || x.stage === 'engaged'));
+  if (!drama || !u) return null;
+  const last = [...u.log].reverse().find((e) => e.kind === 'quarrel' && e.o === 'home');
   if (last && storyDay(last.at) === storyDay(now)) return null;
-  if (last && !last.ok && !log.some((e) => e.kind === 'apology' && e.o === 'home' && e.ok && e.at > last.at)) return null;
+  // (mended as the dates see it: ./drama homeAngerOf)
+  if (homeAngerOf(u, now)) return null;
   return { kind: 'quarrel', placeId, scene: null, drama, cause: 'home', label: tl`${townPlace(placeId)?.resident ?? cityPerson(placeId)?.name ?? ''} có chuyện muốn nói`, ready: true, need: null };
 }
 
@@ -630,8 +640,9 @@ export function romanceStatus(life: TownLife, placeId: string, now: number = Dat
   if (u.stage === 'engaged') return 'Đã đính hôn';
   const again = rel.unions.some((x) => x.who === placeId && x !== u);
   const suitor = suitorOf(placeId);
-  const dates = suitor ? courtDates(suitor, again, sceneMemory(life, placeId, now, acts).flags).filter((d) => !isMakeUpDate(d)) : [];
   const heard = heardIn(u).ids;
+  const all = suitor ? courtDates(suitor, again, sceneMemory(life, placeId, now, acts).flags) : [];
+  const dates = all.filter((d, i) => !isMakeUpDate(d) && !passedOver(all, i, heard));
   const done = Math.min(datesDone(u.steps), again ? 1 : 3) + dates.slice(3).filter((d) => heard.has(d.id)).length;
   return tl`Đang hẹn hò · ${done}/${dates.length || (again ? 1 : 3)} buổi hẹn`;
 }

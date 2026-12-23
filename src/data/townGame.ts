@@ -82,7 +82,7 @@ export const FISH_SPECIES: readonly FishSpecies[] = [
     name: 'Cá Nối',
     tier: 'thuong',
     phenomenon: 'linking',
-    fact: 'Phụ âm cuối dính sang nguyên âm đầu của từ sau: “turn it off” nghe như “tơ-ni-đóp”.',
+    fact: 'Phụ âm cuối dính sang nguyên âm đầu của từ sau: “turn it off” nghe như “tur-ni-doff”.',
     pool: { from: 'chunks', phenomenon: 'linking', maxRank: 160 },
   },
   {

@@ -42,7 +42,8 @@ export default function RequestPanel({ onClose, onReward, focus }: ActivityPanel
 
   const onChecked = (info: CheckedInfo) => {
     if (done || !requestRight(info)) return;
-    const pay = settleRequest(request.placeId, info);
+    // paid for the day it was asked: midnight may pass while the panel is open
+    const pay = settleRequest(request.placeId, info, Date.now(), townDay(now));
     if (pay.xu > 0) {
       setPaid(true);
       onReward({ label: tl`${request.who} cảm ơn bạn`, xu: pay.xu });

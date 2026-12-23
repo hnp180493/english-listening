@@ -67,7 +67,7 @@ export default function WatchPanel({ text, decoded, showSubs, done, onToggleDone
           </button>
         </p>
       ) : why && changes.length > 0 ? (
-        <BigSentence result={decoded} size="sm" activeId={openId} onPick={pick} />
+        <BigSentence result={decoded} size="sm" activeId={openId} onPick={pick} onPlay={onQuiet} />
       ) : (
         <p className="say say--sm" lang="en">
           {text}

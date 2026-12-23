@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import BigSentence from '../../components/BigSentence';
+import { writtenWords } from '../../components/bigSentenceParts';
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
@@ -121,7 +122,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
     meterRef.current?.style.setProperty('--shadow-level', lv.toFixed(3));
   }, []);
   const words = result.tokens.length;
-  const targetRaw = useMemo(() => result.tokens.map((t) => t.raw), [result]);
+  const targetRaw = useMemo(() => writtenWords(result), [result]);
   const isComplete = useCallback((t: string) => transcriptCoversTarget(targetRaw, t), [targetRaw]);
   const rec = useShadowRecorder({
     maxMs: Math.min(40000, Math.max(10000, words * 1000 + 6000)),
@@ -247,6 +248,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
       clip.stop();
       return;
     }
+    setInterruptKey((k) => k + 1); // the steps would go on over it
     setHeardSelf(outcome);
     void playAB();
   };
@@ -255,6 +257,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
     stopAB();
     hush();
     if (was) return clip.stop();
+    setInterruptKey((k) => k + 1);
     setHeardSelf(outcome);
     void clip.play();
   };
@@ -339,9 +342,14 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
       Luyện từng cụm
     </button>
   );
+  // the recording is not the app's voice: a step does not cut it by speaking (not `quiet`, which stops the steps too)
+  const beforeStep = () => {
+    stopAB();
+    clip.stop();
+  };
   const steps = stepsOpen && (
     <div id="shadow-steps" className="sess-part">
-      <StepGuide result={result} interruptKey={interruptKey} disabled={busy} blind={hidden} />
+      <StepGuide result={result} interruptKey={interruptKey} disabled={busy} blind={hidden} onPlay={beforeStep} />
     </div>
   );
 
@@ -417,7 +425,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
             ) : (
               <>
                 <Verdict title="So với câu mẫu" />
-                <BigSentence result={result} activeId={activeAnn} onPick={pick} />
+                <BigSentence result={result} activeId={activeAnn} onPick={pick} onPlay={quiet} />
                 {gloss}
                 <p className="shadow-line">
                   {outcome.usedRecognition
@@ -524,7 +532,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
             <p className="shadow-hidden">Nghe trước, chữ sẽ hiện khi bạn bấm “Hiện chữ”.</p>
           ) : (
             <>
-              <BigSentence result={result} activeId={activeAnn} onPick={busy ? undefined : pick} tapToHear={!busy} />
+              <BigSentence result={result} activeId={activeAnn} onPick={busy ? undefined : pick} tapToHear={!busy} onPlay={quiet} />
               {gloss}
               {source.chunk && (
                 <p className="shadow-chunk">

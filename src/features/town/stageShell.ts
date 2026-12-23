@@ -154,9 +154,10 @@ function giveTownTheKeys(el: HTMLElement | null): void {
  *
  * Town ↔ Westbay remounts the stage (TownPage / CityPage). The browser drops full screen when that element goes away;
  * the session choice stays, the new stage puts the overlay back and asks for real full screen again (may need a tap
- * if the gesture from the bus ride has expired).
+ * if the gesture from the bus ride has expired). `stageKey`: the stage's own React key where the page remounts it while
+ * it stays open (Westbay, a new guest): what hangs on the stage's element is done again on the new one.
  */
-export function useFullStage(box: () => HTMLElement | null): { full: boolean; toggle: () => void } {
+export function useFullStage(box: () => HTMLElement | null, stageKey = ''): { full: boolean; toggle: () => void } {
   const [full, setFull] = useState(() => fullChosen ?? phoneScreen());
   const viaApi = useRef(false);
 
@@ -194,7 +195,7 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
     };
     state.id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(state.id);
-  }, [full, box]);
+  }, [full, box, stageKey]);
 
   // a phone in the overlay: its first tap on the town also asks the browser for real full screen (its own bars and the
   // phone's status bar go too); a browser only allows that from a tap, so it cannot happen when the page opens
@@ -208,7 +209,7 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
     };
     el.addEventListener('pointerup', onTap, { once: true });
     return () => el.removeEventListener('pointerup', onTap);
-  }, [full, box]);
+  }, [full, box, stageKey]);
 
   // the browser left its real full screen (Esc got through, or the lock was not ready): the overlay stays.
   // Esc closes a talk or a panel; F11 and the HUD button are what leave (owner, 2026-11-26, again 2026-12-12).
@@ -242,7 +243,7 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
     };
     el.addEventListener('pointerup', onTap);
     return () => el.removeEventListener('pointerup', onTap);
-  }, [full, box]);
+  }, [full, box, stageKey]);
 
   // F11 leaves full screen (Esc never does: it closes a talk or a panel, the game's own keys handle it)
   useEffect(() => {
@@ -269,7 +270,7 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
     const undo = inertOutside(el, document.body);
     giveTownTheKeys(el);
     return undo;
-  }, [full, box]);
+  }, [full, box, stageKey]);
 
   // leaving the page: unlock Esc. Do not force-exit or clear the choice while the learner still wants full screen —
   // the browser drops it when the element goes away; CityPage / TownPage restores from fullChosen.

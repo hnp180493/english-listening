@@ -522,7 +522,7 @@ export const CITY_SEASONS_B: readonly CitySeason[] = [
         ],
         questions: [
           { q: 'Priya đang loay hoay chuyện gì?', options: ['Viết thư xin nghỉ gửi ông Whitlock', 'Tìm cách mời Sarah nhận việc mới', 'Chọn quà sinh nhật cho Hana'], answer: 1 },
-          { q: 'Bốn năm trước Sarah nhận lời mời thế nào?', options: ['Qua một cuộc gọi lúc bốn giờ mười', 'Ngay trong cuộc họp thứ Hai', 'Qua một lá thư đánh máy không ai ký'], answer: 2 },
+          { q: 'Bốn năm trước Sarah được mời bằng cách nào?', options: ['Qua một cuộc gọi lúc bốn giờ mười', 'Ngay trong cuộc họp thứ Hai', 'Qua một lá thư đánh máy không ai ký'], answer: 2 },
           { q: 'Chuyện gì sắp xảy ra ở cuối?', options: ['Priya sắp nói chuyện thẳng với Sarah', 'Hana sẽ báo là Priya đang họp', 'Priya gửi bản nháp thứ bảy đi'], answer: 0 },
         ],
       },

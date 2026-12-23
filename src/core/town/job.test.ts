@@ -5,6 +5,8 @@ import {
   appointment,
   arrivedLate,
   chooseTurn,
+  dueAt,
+  notedAt,
   CLARITY_VOLUME,
   clockOf,
   fillLine,
@@ -90,12 +92,38 @@ describe('the appointment', () => {
   });
 
   it('knows how late the learner is, and the real time a minute of the game comes round', () => {
-    expect(minutesPast(600, at(610))).toBeCloseTo(10);
-    expect(minutesPast(600, at(590))).toBeCloseTo(-10);
-    expect(minutesPast(5, at(1435))).toBeCloseTo(-10);
-    expect(arrivedLate(600, at(603))).toBe(false);
-    expect(arrivedLate(600, at(620))).toBe(true);
-    expect(realTimeOf(700, at(600))).toBeCloseTo(at(700));
+    const due = dueAt(600, at(500));
+    expect(minutesPast(due, at(610))).toBeCloseTo(10);
+    expect(minutesPast(due, at(590))).toBeCloseTo(-10);
+    // (a time after midnight, seen from before it)
+    expect(minutesPast(dueAt(5, at(1435)), at(1435))).toBeCloseTo(-10);
+    expect(arrivedLate(due, at(603))).toBe(false);
+    expect(arrivedLate(due, at(620))).toBe(true);
+    expect(realTimeOf(dueAt(700, at(600)), at(600))).toBeCloseTo(at(700));
+  });
+
+  it('is as far off in REAL time as when a game day was 48 minutes: 2.5 minutes at least, 10 seconds of grace', () => {
+    for (let m = 0; m < 1440; m += 7) {
+      const now = at(m);
+      const due = dueAt(appointment(now), now);
+      expect(due - now).toBeGreaterThanOrEqual(2.5 * 60_000 - GAME_MINUTE_MS);
+      expect(due - now).toBeLessThan(3.5 * 60_000);
+      expect(arrivedLate(due, realTimeOf(due, now) + 9_500)).toBe(false);
+      expect(arrivedLate(due, realTimeOf(due, now) + 11_000)).toBe(true);
+    }
+  });
+
+  it('late stays late, more than half a game day after it too', () => {
+    const due = dueAt(600, at(500));
+    expect(arrivedLate(due, at(600 + 13 * 60))).toBe(true);
+    expect(arrivedLate(due, at(600 + 30 * 60))).toBe(true);
+  });
+
+  it('a time written wrong comes round as far from the appointment as it was written', () => {
+    const due = dueAt(5, at(1300));
+    expect(minutesPast(notedAt(1415, 5, due), at(1415))).toBeCloseTo(0);
+    expect((notedAt(35, 5, due) - due) / GAME_MINUTE_MS).toBeCloseTo(30);
+    expect(notedAt(5, 5, due)).toBe(due);
   });
 });
 

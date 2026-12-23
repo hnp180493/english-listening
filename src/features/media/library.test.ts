@@ -16,6 +16,7 @@ import {
   playWindow,
   recordScore,
   relativeDay,
+  renameItem,
   resetProgress,
   sanitizeLibrary,
   setDone,
@@ -153,6 +154,19 @@ describe('progress updates', () => {
     it = resetProgress(it);
     expect(averageScore(it)).toBeNull();
     expect(it.progress).toEqual({ unitIndex: 0, done: [], scores: {} });
+  });
+
+  it('a rename and a reset stamp the item, for account sync; the stamps survive storage', () => {
+    let it = renameItem(yt(), 'Mới', 5000);
+    expect(it).toMatchObject({ title: 'Mới', titleAt: 5000 });
+    expect(renameItem(it, 'Mới', 6000)).toBe(it);
+    expect(renameItem(it, 'Khác', 10).titleAt).toBe(5001); // a clock behind
+    it = resetProgress(it, 7000);
+    expect(it.resetAt).toBe(7000);
+    expect(resetProgress(it, 10).resetAt).toBe(7001);
+    const stored = sanitizeLibrary(JSON.parse(JSON.stringify({ items: [it], prefs: {} }))).items[0];
+    expect(stored).toMatchObject({ titleAt: 5000, resetAt: 7000 });
+    expect(sanitizeLibrary({ items: [{ ...it, titleAt: 'x', resetAt: -1 }] }).items[0]).not.toHaveProperty('titleAt');
   });
 
   it('markHeard remembers played lines; "Luyện lại từ đầu" keeps them; stored junk is repaired', () => {

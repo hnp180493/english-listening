@@ -56,6 +56,7 @@ import BuildSheet from './BuildSheet';
 import Conversation from './Conversation';
 import Episode from './Episode';
 import type { FishStagePhase, MapSnapshot, Near, TownStageHandle, TravelMode, TravelTarget } from './engine/stage';
+import { focusOnceClosed } from './panelKeys';
 import { narrowStage, useFullStage, useStageInsets, useTownTheme } from './stageShell';
 import MiniMap from './map/MiniMap';
 import { metInStreet, playerStand, type TalkSetting } from './engine/staging';
@@ -1170,9 +1171,10 @@ export default function TownPage() {
         c.visitorIn = true;
         setVisitorIn(true);
       } else if (how === 'again') {
-        // not in the room's cast (a guest holds the visitor's mark): the room again with them at the host's (a dip)
+        // not in the room's cast (a guest holds the visitor's mark): the room again with them at the host's (a dip),
+        // a guest who is in stays in
         homeIn.current = false;
-        enter({ spouse: cast.spouse, kids: cast.kids, guest: c.visitor }, () => {});
+        enter({ spouse: cast.spouse, kids: cast.kids, guest: c.visitor, together: c.visitorIn }, () => {});
       }
     };
     return {
@@ -1320,7 +1322,7 @@ export default function TownPage() {
         // history unavailable: harmless, the panel only reopens on a reload
       }
     }
-    if (activityFrom.current === 'hud') stage.current?.box()?.querySelector<HTMLButtonElement>('.town-play button')?.focus({ preventScroll: true });
+    if (activityFrom.current === 'hud') focusOnceClosed(() => stage.current?.box()?.querySelector<HTMLButtonElement>('.town-play button'));
     else stage.current?.focus();
   }, []);
   /** From the HUD's menu: walk there, then open it (at once when there is no way there). */
@@ -1413,7 +1415,7 @@ export default function TownPage() {
   }, []);
   const closeBuild = useCallback(() => {
     setBuild(null);
-    buildBtnRef.current?.focus({ preventScroll: true });
+    focusOnceClosed(() => buildBtnRef.current);
   }, []);
 
   // ───────────────────────── the map ─────────────────────────

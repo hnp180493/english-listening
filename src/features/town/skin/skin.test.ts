@@ -7,7 +7,8 @@ import { personColor } from './person';
 
 // The game's colours (skin.css): what is read on each ground can be read (WCAG 4.5:1), in the town and in Westbay.
 
-const css = (readFileSync(new URL('./skin.css', import.meta.url), 'utf8') as string).replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const read = (file: string) => (readFileSync(new URL(file, import.meta.url), 'utf8') as string).replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = read('./skin.css');
 
 /** The tokens of the first rule whose selector starts so. */
 function tokens(selector: string): Record<string, string> {
@@ -66,5 +67,116 @@ describe('the colours of the game', () => {
       return c && ratio(mix(rgb(c, {})), rgb(c, {})) < 4.5;
     });
     expect(bad).toEqual([]);
+  });
+});
+
+/** What the rule of exactly this selector (or a list with it in) says of `prop`, the last such rule of `sheet`; '' = nothing. */
+function said(sheet: string, selector: string, prop: string): string {
+  let out = '';
+  for (const m of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!m[1].split(/,\s*(?![^()]*\))/).some((s) => s.trim() === selector)) continue;
+    for (const d of m[2].split(';')) if (d.slice(0, d.indexOf(':')).trim() === prop) out = d.slice(d.indexOf(':') + 1).trim();
+  }
+  return out;
+}
+
+describe('the fields and the answers of the game', () => {
+  it('a hint in a field and the arrow of a list can be read on the cream, and the arrow is not painted away', () => {
+    expect(ratio(rgb('var(--game-ink-2)', town), rgb('var(--game-paper)', town))).toBeGreaterThanOrEqual(4.5);
+    for (const field of ['.town-stage .input', '.town-stage .select']) {
+      expect(said(css, field, '--text-subtle')).toBe('var(--game-ink-2)');
+      expect(said(css, field, '--text-muted')).toBe('var(--game-ink-2)');
+      expect(said(css, field, 'background-color')).toBe('var(--game-paper)');
+      expect(said(css, field, 'background')).toBe('');
+    }
+  });
+  it('a typed answer once checked is written in the ink of its new ground', () => {
+    const page = read('../town.css');
+    for (const [mark, ground] of [['is-ok', '--ok-bg'], ['is-bad', '--bad-bg']]) {
+      expect(said(page, `.input.town-type-input.${mark}`, 'background')).toBe(`var(${ground})`);
+      expect(said(page, `.input.town-type-input.${mark}`, 'color')).toBe('var(--text)');
+      for (const all of [town, bay, { ...town, ...paperOver }]) expect(unreadable(all, [['--text', ground]])).toEqual([]);
+    }
+  });
+  it('the hover look never takes the mark off the answer picked (a tap leaves the hover on)', () => {
+    for (const sheet of [css, read('../town.css')]) {
+      const hovers = [...sheet.matchAll(/[^{}]*\.town-reply[^{}]*:hover[^{}]*(?=\{)/g)].map((m) => m[0].trim());
+      expect(hovers.length).toBeGreaterThan(0);
+      expect(hovers.filter((h) => !h.includes(":not([aria-pressed='true'])"))).toEqual([]);
+    }
+  });
+});
+
+describe('the foot of the stage: nothing to press lies under something else', () => {
+  const phone = css.slice(css.indexOf('@media (max-width: 720px)', css.indexOf('.town-ride-shout')), css.indexOf('@media (max-width: 599px)', css.indexOf('.town-ride-shout')));
+  // (the phone's own rules come last in the sheet: only what stands before them)
+  const wide = css.slice(0, css.indexOf(phone));
+  const [big, small] = [wide, phone].map((sheet) => Object.fromEntries(['--game-foot', '--town-hud-pad', '--town-hud-row'].map((t) => [t, said(sheet, '.town-page .town-stage', t)])));
+  /** `bottom` in px from the foot of the stage, or `prop` from its own edge (a sum of lengths). */
+  const at = (sheet: string, selector: string, all: Record<string, string>, prop = 'bottom') => {
+    const v = said(sheet, selector, prop).replace(/var\((--[\w-]+)\)/g, (_, n: string) => all[n] ?? n);
+    expect(v, selector).toMatch(/^(calc\()?\d+px( \+ \d+px)*\)?$/);
+    return [...v.matchAll(/(\d+)px/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+  };
+  const PILL = 46;
+
+  it('a wide screen: the vehicle\'s radio stands over the ride button, both over the dock, the shout over them', () => {
+    const ride = at(wide, '.town-page .town-ride', big);
+    // the dock: 18px from the foot, 86px high at most
+    expect(ride).toBeGreaterThanOrEqual(104);
+    const radio = at(wide, '.town-page .town-carradio', big);
+    expect(radio).toBeGreaterThanOrEqual(ride + PILL);
+    expect(at(wide, '.town-page .town-ride-shout', big)).toBeGreaterThanOrEqual(radio + PILL);
+  });
+
+  it('a phone: the main button, the ride, the radio and the shout each have their own row', () => {
+    const rows = ['prompt', 'ride', 'carradio', 'ride-shout'].map((c) => at(phone, `.town-page .town-${c}`, small));
+    expect(rows[1]).toBeGreaterThanOrEqual(rows[0] + 56);
+    expect(rows[2]).toBeGreaterThanOrEqual(rows[1] + 44);
+    expect(rows[3]).toBeGreaterThanOrEqual(rows[2] + 44);
+  });
+
+  it('a phone: the card at the foot (welcome, job strip) stands over the main button, else over the ride and the radio', () => {
+    const card = (when: string, not = '') => at(phone, `.town-page .town-stage${when} .town-welcome${not}`, small);
+    expect(card(':has(.town-prompt)')).toBeGreaterThanOrEqual(at(phone, '.town-page .town-prompt', small) + 56);
+    const free = ':not(:has(.town-prompt)):has(.town-ride)';
+    const ride = at(phone, '.town-page .town-stage:has(.town-welcome) .town-ride', small);
+    const radio = at(phone, '.town-page .town-stage:has(.town-welcome) .town-carradio', small);
+    // over the dock (14px from the foot, 81px high)
+    expect(ride).toBeGreaterThanOrEqual(95);
+    expect(radio).toBeGreaterThanOrEqual(ride + 44);
+    expect(card(free, ':not(.job-junction)')).toBeGreaterThanOrEqual(ride + 44);
+    expect(card(`${free}:has(.town-ride-pair, .town-carradio)`, ':not(.job-junction)')).toBeGreaterThanOrEqual(radio + 44);
+    // a job's strip keeps that row with no vehicle in reach: walking past one does not move it (a stage of 448px or more)
+    const rest = said(phone, '.town-page .town-stage:not(:has(.town-prompt)) .job-strip:not(.job-junction)', 'bottom');
+    expect(rest).toBe('clamp(calc(var(--game-foot) + 26px), calc(100% - 290px), calc(var(--game-foot) + 66px))');
+    expect(card(free, ':not(.job-junction)')).toBe(at(phone, '.town-page .town-stage:has(.town-welcome) .town-carradio', small));
+    // with a main button, or an answer to pick in the card, the ride's row waits
+    expect(said(phone, '.town-page .town-stage:has(.town-welcome):has(.town-prompt) :is(.town-ride, .town-carradio)', 'display')).toBe('none');
+    expect(said(phone, '.town-page .town-stage:has(.job-junction) :is(.town-ride, .town-carradio)', 'display')).toBe('none');
+  });
+
+  it('a phone: what the learner\'s character says in a job stands over the strip', () => {
+    // a listening strip (108px) on its resting row, level with the radio's
+    expect(at(phone, '.town-page .job-mine', small)).toBeGreaterThanOrEqual(at(phone, '.town-page .town-stage:has(.town-welcome) .town-carradio', small) + 108);
+    expect(Number(said(phone, '.town-page .job-mine', 'z-index'))).toBeGreaterThanOrEqual(Number(said(css, '.town-page .town-welcome', 'z-index')));
+  });
+
+  it('a phone: the phone button, the heat under it and the scanner beside the heat are clear of each other', () => {
+    const top = (sel: string) => at(phone, sel, small, 'top');
+    const button = top('.town-page .phone-button');
+    // (pills of 44px)
+    expect(top('.town-page .job-heat')).toBeGreaterThanOrEqual(button + 44);
+    expect(at(phone, '.town-page .town-stage:has(.job-heat) .str-scanner', small, 'right')).toBeGreaterThanOrEqual(at(phone, '.town-page .job-heat', small, 'right') + 60);
+    // (opened, it is no wider than anywhere else)
+    expect(said(phone, '.town-page .town-stage:has(.job-heat) .str-scanner', 'max-width')).toContain('min(360px,');
+  });
+
+  it('full screen under a notch: whatever hangs from the top moves down with the HUD', () => {
+    const page = read('../town.css');
+    const rule = page.slice(0, page.indexOf('margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);'));
+    const moved = rule.slice(rule.lastIndexOf('}') + 1);
+    for (const c of ['town-hud', 'town-quest', 'phone-button', 'job-heat', 'str-scanner']) expect(moved, c).toContain(`.town-stage.is-full .${c},`);
+    expect(said(page, '.town-stage.is-full .str-fight', 'margin-top')).toBe('var(--town-safe-t)');
   });
 });
