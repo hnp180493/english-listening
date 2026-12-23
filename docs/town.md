@@ -583,13 +583,20 @@ cosy game:
   and letting go stops them where they are in `PLAYER_STOP` 0.07 s (no finishing the tile). Shift runs. Any key
   cancels a click walk at once.
 - **A finger held** (2026-11-25, owner: on a phone "phải click từng chút từng chút"): one finger held still `HOLD_MS`
-  220 ms, or dragged more than `DRAG_PX` 12 px (`TownStage3D`), steers the player towards the ground under it every
+  220 ms, or dragged more than `DRAG_PX` 12 px, steers the player towards the ground under it every
   frame, like the keys (`engine3d.holdAt / holdEnd`, `holdDirection` in `cameraRig.ts`: the ray through the finger met
   with the level the player stands on); farther than `HOLD_RUN` 4 tiles they run, within `HOLD_DEAD` 0.35 they stand.
   Lifting the finger stops them; a second finger ends it (a pinch); a quick tap still walks to what was tapped. In
   full screen the canvas is `touch-action: none` (any drag walks); in the page a vertical drag still scrolls it.
-  A press while the town takes no walking (a panel just closing, a dip to dark) is asked again every `HOLD_MS` while the
-  finger is down (2026-12-23), and the first finger of a gesture forgets any whose lift never came.
+  The hold is asked for again every `HOLD_MS` as long as the finger is down (2026-12-23: a panel just closing, a dip to
+  dark, a lost focus), and fingers whose lift never came are forgotten when the next press is alone on the glass. The logic
+  is `three/stageTouch.ts` (plain, tested).
+  *A phone's own long press* (2026-12-23, owner, on foot in the village: "bấm im chỗ khác nó không di chuyển, tao phải
+  click từng cái"): a phone's browser may take a still finger for its menu and cancel the pointer, although `contextmenu`
+  is prevented. In full screen (and cinema) the stage prevents `touchstart`, so the browser starts no long press; no click
+  follows such a touch, so the tap is told by the finger's lift. In the page, where a finger must still scroll, the touch
+  stays the browser's. An emulated phone fired its long press (`contextmenu`) 0.7 s into a hold before, none after. **Not
+  checked on a real phone:** the emulated finger was never cancelled, so the fault itself was not seen.
 - **The body** turns toward where it will really go at `PLAYER_TURN` 16 rad/s (90° in about 0.1 s), and the walk goes
   the way the body faces (no crab walk): within 60° of the way, full pace; a sharper turn is an arc at a lower pace; a
   half turn turns on the spot first (about 0.1 s). The drawn body follows the sim's turn closely (its spring is 38 for
