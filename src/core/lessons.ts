@@ -99,16 +99,16 @@ export function lessonsInCourse<T extends Ordered>(lessons: readonly T[], course
 }
 
 /**
- * Lesson id of the most recent lesson quiz attempt in the stats log (itemId "<lessonId>:<index>"), or null. Word
- * reviews of Ôn tập (itemId "word:<ref>", also module 'lesson') are no lesson activity and are skipped.
+ * Lesson id of the most recent lesson quiz attempt in the stats log (itemId "<lessonId>:<index>"), or null. Reviews
+ * in Ôn tập (`review`; words: itemId "word:<ref>", also module 'lesson') are no lesson activity and are skipped.
  * Accepts unknown input (stats come from storage).
  */
 export function lastLessonAttemptId(attempts: unknown): string | null {
   if (!Array.isArray(attempts)) return null;
   let best: { at: number; id: string } | null = null;
-  for (const a of attempts as { module?: unknown; itemId?: unknown; at?: unknown }[]) {
+  for (const a of attempts as { module?: unknown; itemId?: unknown; at?: unknown; review?: unknown }[]) {
     if (!a || a.module !== 'lesson' || typeof a.itemId !== 'string' || typeof a.at !== 'number') continue;
-    if (a.itemId.startsWith('word:')) continue;
+    if (a.review === true || a.itemId.startsWith('word:')) continue;
     const id = a.itemId.split(':')[0];
     if (id && (!best || a.at >= best.at)) best = { at: a.at, id };
   }

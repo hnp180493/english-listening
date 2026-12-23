@@ -3,7 +3,7 @@
 // One result per queue position. An 'again' on a non-lesson item is requeued once at the end of the
 // session; a second fire at the same position (retry, double click) never records again.
 
-import type { Grade } from '../../core/srs';
+import { availableAt, type CardState, type Grade } from '../../core/srs';
 import type { CardId, ReviewKind } from '../../core/review/types';
 
 export interface SessionResult {
@@ -74,6 +74,13 @@ export function skipItem(s: SessionState): SessionState {
   return nextItem(s);
 }
 
+/** "Không ôn mục này nữa": leave the item on screen; the copy a miss put at the end of the session goes too. */
+export function suspendItem(s: SessionState): SessionState {
+  const id = currentId(s);
+  if (!id) return s;
+  return nextItem({ ...s, queue: s.queue.filter((q, i) => i <= s.pos || q !== id) });
+}
+
 export function endSession(s: SessionState): SessionState {
   return s.ended ? s : { ...s, ended: true };
 }
@@ -82,9 +89,35 @@ export function remaining(s: SessionState): number {
   return Math.max(0, s.queue.length - s.pos);
 }
 
+/** × in the middle. On the result of an item that item is behind already: after the last one the session is finished. */
+export function leaveSession(s: SessionState): { state: SessionState; early: boolean } {
+  const at = isGraded(s, s.pos) ? nextItem(s) : s;
+  return { state: endSession(at), early: remaining(at) > 0 };
+}
+
 /** Positions of the original queue that are passed. */
 export function originalDone(s: SessionState): number {
   return Math.min(s.pos, s.original);
+}
+
+/**
+ * The missed items and when Ôn tập serves each again (null: no card), for the end screen. The live entry knows better
+ * than the card: a phrase studied today waits for tomorrow, whatever its own learning step says (core/review/queue).
+ * A suspended item does not come back.
+ */
+export function missedAgain(
+  s: SessionState,
+  live: { entries: readonly { id: CardId; availableAt: number }[]; store: { cards: Readonly<Record<string, { suspended?: true } | undefined>> } },
+  latest: Partial<Record<CardId, CardState>>,
+): Map<CardId, number | null> {
+  const served = new Map(live.entries.map((e) => [e.id, e.availableAt]));
+  const out = new Map<CardId, number | null>();
+  for (const { id, grade } of Object.values(s.results)) {
+    if (grade !== 'again' || live.store.cards[id]?.suspended) continue;
+    const card = latest[id];
+    out.set(id, served.get(id) ?? (card ? availableAt(card) : null));
+  }
+  return out;
 }
 
 export interface SessionSummary {

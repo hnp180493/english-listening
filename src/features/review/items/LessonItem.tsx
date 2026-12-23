@@ -36,10 +36,11 @@ export default function LessonItem({ item, state, graded, onGraded, onNext, lead
   const gradedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   // The quiz focuses the answer box of a typed question itself (a focus on the heading here once took it away, and the
-  // question could not be answered straight away); any other first question gets the heading.
+  // question could not be answered straight away); any other first question gets the heading. Also from the ⋯ of the bar,
+  // where "Không ôn mục này nữa" on the item before left the focus: the question's keys do nothing from there.
   useEffect(() => {
     const a = document.activeElement;
-    if (!a || a === document.body) rootRef.current?.querySelector<HTMLElement>('.sess-ask')?.focus({ preventScroll: true });
+    if (!a || a === document.body || a.closest('[data-popover]')) rootRef.current?.querySelector<HTMLElement>('.sess-ask')?.focus({ preventScroll: true });
   }, []);
 
   const onFinish = (outcomes: QuizOutcome[]) => {
@@ -63,6 +64,7 @@ export default function LessonItem({ item, state, graded, onGraded, onNext, lead
             correct: o.correct,
             seen,
             missed: o.correct ? [] : seen,
+            review: true,
           },
           { inReview: true },
         );

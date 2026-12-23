@@ -1,7 +1,7 @@
 // The end of a session of Ôn tập or a round of "Câu trong game": how many were remembered, the missed ones with the day
 // each comes back, and one honey button for what is next.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
@@ -27,6 +27,8 @@ export interface EndScreenProps {
   title: string;
   /** "14/18 mục bạn nhớ"; left out when there is nothing to be glad about yet. */
   fig?: { value: string; label: string } | null;
+  /** A notice over the lines (the undo of an item just switched off). */
+  note?: ReactNode;
   lines: readonly (string | null | undefined | false)[];
   missed: readonly Missed[];
   main: EndStep;
@@ -55,7 +57,7 @@ function Step({ step, main }: { step: EndStep; main?: boolean }) {
   );
 }
 
-export default function EndScreen({ title, fig, lines, missed, main, other }: EndScreenProps) {
+export default function EndScreen({ title, fig, note, lines, missed, main, other }: EndScreenProps) {
   const headRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     headRef.current?.focus({ preventScroll: true });
@@ -88,7 +90,10 @@ export default function EndScreen({ title, fig, lines, missed, main, other }: En
             <span>{fig.label}</span>
           </p>
         )}
-        <div className="rev-end-lines">{lines.map((line, i) => line && <p key={i}>{line}</p>)}</div>
+        <div className="rev-end-lines">
+          {note && <p>{note}</p>}
+          {lines.map((line, i) => line && <p key={i}>{line}</p>)}
+        </div>
         {missed.length > 0 && (
           <>
             <h3 className="rev-end-h">Chưa nhớ, sẽ gặp lại</h3>
