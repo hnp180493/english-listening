@@ -1,7 +1,7 @@
 // The blocks of a lesson part. A line of English is one row: ▶, the English, how it is said, a note. A tap on the row
 // chooses it, and the dock's keys then play it (LearnPart.tsx).
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import SwapLabel from '../../components/SwapLabel';
@@ -22,7 +22,7 @@ import RealClipsBlock from './RealClips';
 import RespellKey from './RespellKey';
 import { exampleId, extraNote, groupsSayable, type Target } from './sectionModel';
 import { tiedLines } from './ties';
-import { tl, tr } from '../../i18n';
+import { asIs, tl, tr } from '../../i18n';
 
 /** Text longer than this is clamped on phones, with "Xem thêm": the first line to hear stays near the fold. */
 const CLAMP_CHARS = 160;
@@ -286,19 +286,19 @@ function CompareBlock({ block, index }: { block: Extract<LessonBlock, { type: 'c
 export function MarkedWord({ word, parts, className }: { word: string; parts: MarkPart[]; className?: string }) {
   return (
     <span className={['lessons-marked', className].filter(Boolean).join(' ')} lang="en">
-      <span className="sr-only">{word}</span>
+      <span className="sr-only" lang="en">{word}</span>
       <span aria-hidden="true">
         {parts.map((p, i) =>
           p.kind === 'mark' ? (
-            <mark key={i} className="lessons-mark">
+            <mark key={i} className="lessons-mark" lang="en">
               {p.text}
             </mark>
           ) : p.kind === 'silent' ? (
-            <s key={i} className="lessons-silent">
+            <s key={i} className="lessons-silent" lang="en">
               {p.text}
             </s>
           ) : (
-            <Fragment key={i}>{p.text}</Fragment>
+            <span key={i} lang="en">{p.text}</span>
           ),
         )}
       </span>
@@ -317,7 +317,7 @@ function WordRow({ id, item, showIpa }: { id: string; item: WordItem; showIpa: b
       below={
         item.why && (
           <details className="lessons-story-of">
-            <summary aria-label={tl`Vì sao? Chuyện của từ ${item.word}`}>
+            <summary aria-label={tl`Vì sao? Chuyện của từ ${asIs(item.word)}`}>
               Vì sao?
               <Icon icon={ChevronDown} size={18} />
             </summary>

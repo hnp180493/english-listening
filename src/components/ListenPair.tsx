@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import PlayButton from './PlayButton';
 import { WordByWord } from './WordByWord';
 import './ListenPair.css';
-import { tl, tr } from '../i18n';
+import { asIs, tl, tr } from '../i18n';
 
 export interface ListenPairProps {
   /** The standard written text (what the careful button reads). */
@@ -42,7 +42,7 @@ export default function ListenPair({ text, decoded, say, size = 'sm', variant = 
   const fast = asWritten ? { text: writtenText(text, say), mode: undefined, rate } : connectedPlan(text, decoded, say, rate);
   const slow = carefulPlan(text, CAREFUL_RATE);
   return (
-    <div className={['listen-pair', className].filter(Boolean).join(' ')} role="group" aria-label={tl`Nghe: ${text}`}>
+    <div className={['listen-pair', className].filter(Boolean).join(' ')} role="group" aria-label={tl`Nghe: ${asIs(text)}`}>
       <PlayButton
         text={fast.text}
         rate={fast.rate}
@@ -89,8 +89,8 @@ export function RealVoiceLink({ phrase, className, iconOnly }: { phrase: string;
         href={youglishUrl(phrase)}
         target="_blank"
         rel="noopener noreferrer"
-        title={tl`Nghe người thật nói “${phrase}” trên YouGlish (mở tab mới)`}
-        aria-label={tl`Nghe người thật nói “${phrase}” trên YouGlish (mở tab mới)`}
+        title={tl`Nghe người thật nói “${asIs(phrase)}” trên YouGlish (mở tab mới)`}
+        aria-label={tl`Nghe người thật nói “${asIs(phrase)}” trên YouGlish (mở tab mới)`}
       >
         <Icon icon={Users} size={16} />
       </a>
@@ -102,7 +102,7 @@ export function RealVoiceLink({ phrase, className, iconOnly }: { phrase: string;
       href={youglishUrl(phrase)}
       target="_blank"
       rel="noopener noreferrer"
-      title={tl`Video thật trên YouGlish: “${phrase}” (mở tab mới)`}
+      title={tl`Video thật trên YouGlish: “${asIs(phrase)}” (mở tab mới)`}
     >
       <Icon icon={ExternalLink} size={14} />
       Nghe người thật nói

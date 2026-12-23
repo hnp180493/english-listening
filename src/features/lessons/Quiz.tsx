@@ -50,7 +50,7 @@ import type { Plan } from './sectionModel';
 import SpotSentence from './SpotSentence';
 import { useKeyboard } from './useKeyboard';
 import { usePlayKeys } from './usePlayKeys';
-import { tl, tr } from '../../i18n';
+import { asIs, tl, tr } from '../../i18n';
 import './lessons.css';
 
 /** The listen-choose prompt as one whole sentence per kind of option, so each has its own English (docs/i18n.md). */
@@ -540,7 +540,7 @@ function SilentLetters({ word, picked, onLetter, onCheck }: { word: string; pick
       <div
         className="lessons-letters"
         role="group"
-        aria-label={tl`Các chữ cái của từ ${word}`}
+        aria-label={tl`Các chữ cái của từ ${asIs(word)}`}
         lang="en"
         onKeyDown={(e) => {
           // Enter checks, as the dock says: the letter tapped last keeps the focus and would take its mark off (Space marks)

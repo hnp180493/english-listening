@@ -7,7 +7,7 @@ import { hrefFor } from '../../core/nav';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import type { DecodeResult, Phenomenon } from '../../core/types';
 import { scoreVerdict, type ShadowFeedback } from './feedback';
-import { tl } from '../../i18n';
+import { asIs, tl } from '../../i18n';
 
 const quoted = (words: readonly string[]): string => words.map((w) => `“${w}”`).join(', ');
 
@@ -64,7 +64,7 @@ export default function FeedbackView({ fb, result, vi, onPlay }: { fb: ShadowFee
           label="Vì sao máy chưa nhận ra?"
           extra={(a) => {
             const words = fb.classified.errors.filter((e) => e.annotationIds.includes(a.id)).map((e) => e.targetWord);
-            return words.length > 0 && <p className="shadow-line">{tl`Máy không nhận ra ${quoted(words)}. Khi nói, hãy nối cụm này thành “${a.spoken}”.`}</p>;
+            return words.length > 0 && <p className="shadow-line">{tl`Máy không nhận ra ${quoted(words)}. Khi nói, hãy nối cụm này thành “${asIs(a.spoken)}”.`}</p>;
           }}
         />
       )}

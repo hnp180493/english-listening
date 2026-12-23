@@ -8,6 +8,7 @@ import SoundNotes from '../components/SoundNotes';
 import SpokenSentence from '../components/SpokenSentence';
 import { decode } from '../core/decoder';
 import { FixList, FixWords } from '../features/chat/FixView';
+import { MarkedWord } from '../features/lessons/Blocks';
 import content from './en/content';
 import town from './en/town';
 import ui from './en/ui';
@@ -39,6 +40,19 @@ describe('English sentences in English mode', () => {
     expect(out).not.toMatch(/Hearts|a heart|Tmrw|Man</);
     // the labels beside them are still translated
     expect(out).toContain(tr('thừa'));
+  });
+
+  it('what a sound change is explained with is the words as they are', () => {
+    const rules = ['I told Tim about it.', 'Is Tim in?', 'Tim is a man.', 'Did Mai ask Tim?', 'Give Tim her Nam.'].flatMap((s) => decode(s).annotations.map((a) => a.rule));
+    expect(rules.some((r) => r.includes("'Tim'"))).toBe(true);
+    for (const r of rules) expect(r).not.toMatch(/Hearts|a heart|Tmrw|'Man'/);
+  });
+
+  it('a word printed in pieces (its stress, its silent letters) keeps every piece', () => {
+    expect(tr('con')).toBe('fish');
+    const parts = [{ text: 'e', kind: 'plain' as const }, { text: 'con', kind: 'mark' as const }, { text: 'con', kind: 'silent' as const }, { text: 'con', kind: 'plain' as const }];
+    const out = html(createElement(MarkedWord, { word: 'con', parts }));
+    expect(words(out)).toBe('coneconconcon');
   });
 
   it('the decoded blocks keep them, on screen and in what a screen reader says', () => {
