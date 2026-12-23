@@ -99,6 +99,8 @@ vi.mock('../../../core/tts', async (orig) => {
     },
   };
 });
+// (the button Tab went to: ../stageKeys.test.ts has the watching itself)
+vi.mock('../talkKeys', async (orig) => ({ ...(await orig<object>()), enterGoesOn: (t: unknown) => t !== TABBED }));
 vi.mock('react-dom', async (orig) => ({ ...(await orig<object>()), createPortal: (n: unknown) => n }));
 vi.mock('../../../components/useShortcuts', () => ({ useShortcuts: () => undefined }));
 vi.mock('../../../core/town/jobsStore', async (orig) => ({ ...(await orig<object>()), speechLevelNow: () => H.level }));
@@ -123,6 +125,7 @@ const text = (n: unknown): string => {
   return Array.isArray(p.labels) ? String(p.labels[p.show as number]) : text(p.children);
 };
 
+const TABBED = vi.hoisted(() => ({}));
 let keys = new Set<(e: unknown) => void>();
 
 /** A panel on the screen: its buttons are pressed by what they say. */
@@ -167,9 +170,9 @@ function open(Panel: (p: never) => unknown, more: object = {}) {
       now();
     },
     /** A key pressed; whether something took it. */
-    key: (k: string) => {
+    key: (k: string, target: unknown = null) => {
       let took = false;
-      keys.forEach((f) => f({ key: k, target: null, preventDefault: () => (took = true) }));
+      keys.forEach((f) => f({ key: k, target, preventDefault: () => (took = true) }));
       now();
       return took;
     },
@@ -250,6 +253,19 @@ describe('Phụ quầy cà phê: hearing an order again', () => {
     expect(H.said).toEqual([sound(changed)]);
     return p;
   };
+
+  it('Enter serves from anywhere but a button reached with Tab, which it presses', async () => {
+    H.orders = [plain];
+    const p = open(CafePanel as never);
+    p.press(p.main());
+    await p.voiceEnds();
+    p.press(p.buttons().find((b) => String(b.props.className).startsWith('town-cafe-tile')));
+    const served = () => p.shown().includes('Đúng') || p.shown().includes('Món đúng');
+    expect(p.key('Enter', TABBED)).toBe(false);
+    expect(served()).toBe(false);
+    expect(p.key('Enter')).toBe(true);
+    expect(served()).toBe(true);
+  });
 
   it('says both lines of a customer who changed their mind', async () => {
     const p = await missedAndReplayed();
@@ -409,6 +425,30 @@ describe('a scene of a courtship', () => {
     expect(onPick.mock.calls[0][0].id).toBe('o2');
     expect(p.key('1')).toBe(false);
   });
+
+  it('Enter goes on to the next line, before an answer and after it, except on a button reached with Tab', () => {
+    const says = (en: string) => ({ who: 'them', en, vi: 'x' });
+    const option = (id: string) => ({ id, en: 'Sure.', vi: 'Ừ', points: 0, reply: [says('Good.'), says('Come in.')], sub: undefined, then: [] });
+    const done = vi.fn();
+    const scene = { id: 'x', title: 'x', scene: 'x', lines: [says('Hi there.'), says('Stay?'), says('Bye.')], choice: { after: 1, q: 'Đáp sao?', options: [option('o1'), option('o2')] } };
+    const p = open(StoryChat as never, { scene, them: 'Emma', you: 'Nam', cast: { placeId: 'cafe' }, autoplay: false, onDone: done });
+    // (the foot as the DOM gives it)
+    const enter = (target?: unknown) => {
+      const foot = p.main();
+      const ref = foot?.props.ref as { current: unknown } | undefined;
+      if (ref) ref.current = { focus: () => undefined, click: () => (foot!.props.onClick as () => void)() };
+      const took = p.key('Enter', target);
+      if (ref) ref.current = null;
+      return took;
+    };
+    expect(enter(TABBED)).toBe(false);
+    expect(enter()).toBe(true);
+    expect(p.main(), 'the choice').toBeUndefined();
+    expect(enter()).toBe(false);
+    p.key('1');
+    for (let k = 0; k < 9 && !done.mock.calls.length; k++) expect(enter()).toBe(true);
+    expect(done).toHaveBeenCalledOnce();
+  });
 });
 
 describe('the words of a listening scene', () => {
@@ -485,6 +525,12 @@ describe('a work shift in Westbay: the patience of a caller', () => {
     const silent = shift();
     await silent.wait(40_000);
     expect(silent.shown()).toContain(LEFT);
+  });
+
+  it('Enter is left to a button reached with Tab', () => {
+    const p = shift();
+    expect(p.key('Enter', TABBED)).toBe(false);
+    expect(p.key('Enter')).toBe(true);
   });
 
   it('does not start once the panel is closed', async () => {

@@ -61,6 +61,7 @@ import { holdWeatherSound, playSfx } from '../sfx';
 import { setListeningScene } from '../../../core/ambientSpeech';
 import { useWakeLock } from '../useWakeLock';
 import { narrowStage, useFullStage, useStageInsets, useTownTheme } from '../stageShell';
+import { holdTownGraphics } from '../townGraphics';
 import TownStage3D from '../three/TownStage3D';
 import { SoftOffer } from '../softStage';
 import { softCheckFor, useStageMode } from '../softMode';
@@ -94,7 +95,7 @@ import TumblePanel from '../streets/TumblePanel';
 import LaneShout from '../streets/LaneShout';
 import FightPanel from '../streets/FightPanel';
 import { SheetWideButton } from '../SheetWide';
-import { townPlayKeyOf, useShortcutPrefs } from '../../../core/shortcuts';
+import { SKIP_AFTER_ANSWER, townPlayKeyOf, useShortcutPrefs } from '../../../core/shortcuts';
 import { clearTumble, setTumbleFree, useTumble } from '../streets/tumble';
 import { boardAmbulance, clearAmbulanceAsk, useAmbulanceAsk } from '../streets/ambulanceRide';
 import { healNow, visitOwed } from '../../../core/town/accidentStore';
@@ -184,6 +185,14 @@ type Sheet =
   | { kind: 'assets'; key: number; focus: AssetId | null }
   | { kind: 'event'; key: number; event: CityEvent };
 
+/**
+ * What a job under way keeps shut: people who speak as it opens (the two would cut each other's lines short), or work of its
+ * own. Not what is only read or bought, the garage and the hideout (the job's car, its heat), the hospital, or the vehicle's
+ * radio, which gives way to the job by itself.
+ */
+const overJob = (s: Sheet): boolean =>
+  s.kind === 'scene' ? !s.hospital : s.kind === 'thing' ? !listensOnTheMove(s.id) : ['event', 'talk', 'love', 'taxi', 'shift', 'dispatch', 'assets'].includes(s.kind);
+
 /** The town's panels that work in the city (Chơi here): none needs a place in the town. */
 const CITY_PLAY = ['journal', 'chat', 'love', 'memories', 'gifts', 'wardrobe', 'album', 'character'] as const satisfies readonly ActivityId[];
 type CityPlayId = (typeof CITY_PLAY)[number];
@@ -218,6 +227,7 @@ export default function CityPage() {
   const [ready, setReady] = useState(false);
   /** How many times the stage was made: again after a lost graphics context came back, `ready` true all along. */
   const [made, setMade] = useState(0);
+  useEffect(() => holdTownGraphics(), []);
   // the street spot remembered on this browser (townSpot.ts): a reload in Westbay comes back to it; ?with= (a friend on
   // the bus) arrives at the terminal
   const [startSpot, setStartSpot] = useState(() => spotToRestore(parseHash(window.location.hash).params, 'city'));
@@ -351,8 +361,8 @@ export default function CityPage() {
   // spot of its own (a tile, no place); `asks`: it has them ask who is near
   const jobOn = useRef<{ sentTo: string | null; elsewhere: boolean; asks: boolean } | null>(null);
   /**
-   * Asked before a person's scene, an outing or a get-together opens: over a job the two would cut each other's lines
-   * short (true = refused). The strip's words for a click on somebody (../jobs/useCityJob.tsx talk), but none to whoever
+   * Asked before a sheet of `overJob` opens (true = refused): a person's scene, an outing, a get-together and a talk ask it
+   * themselves (they walk there first), everything else goes through `openSheet`. The strip's words for a click on somebody (../jobs/useCityJob.tsx talk), but none to whoever
    * went to `id` because the job sent them there.
    */
   const jobHolds = useCallback((id?: string): boolean => {
@@ -361,6 +371,18 @@ export default function CityPage() {
     if (!id || on.elsewhere || (on.sentTo !== id && !on.asks)) setToast(tr('Đang dở phi vụ: làm cho xong đã, hoặc bấm "Bỏ phi vụ".'));
     return true;
   }, []);
+  /** Opens a sheet, unless a job under way keeps it shut. `over`: also in place of the one that is open. */
+  const openSheet = useCallback(
+    (next: Sheet, over = false) => {
+      if (overJob(next) && jobHolds()) {
+        // (the words are behind a sheet: a link in one of the panels)
+        if (over) closeSheet();
+        return;
+      }
+      setSheet((s) => (over ? next : (s ?? next)));
+    },
+    [jobHolds, closeSheet],
+  );
 
   const startScene = useCallback(
     (id: string) => {
@@ -430,7 +452,7 @@ export default function CityPage() {
   const talkPanel = useRef<TalkPanelHandle>(null);
   const startTalk = useCallback(
     (id: string) => {
-      if (sheet || !canTalkWith(id, loadTownCity().heard, aiReady)) return;
+      if (sheet || !canTalkWith(id, loadTownCity().heard, aiReady) || jobHolds(id)) return;
       const opens = ADMIN ? null : opensAt(id, skyNow().hour);
       if (opens !== null) {
         setToast(tl`${nameOf(id)} đang đóng cửa. Mở lúc ${hourLabel(opens)}.`);
@@ -442,7 +464,7 @@ export default function CityPage() {
       const staged = stage.current?.talkAt(id as PlaceId, { kind: 'outside', at: id as PlaceId }, {}, () => setArrived(key));
       if (!staged) setArrived(key);
     },
-    [sheet, aiReady],
+    [sheet, aiReady, jobHolds],
   );
   // nobody texts by themselves meanwhile
   const talkingTo = sheet?.kind === 'talk' ? sheet.id : null;
@@ -528,10 +550,10 @@ export default function CityPage() {
   // the love panel's links: the gift shop here (a bouquet, a ring), the character in the town
   const openFromLove = useCallback((id: ActivityId, focus?: string) => {
     if (id === 'gifts') setSheet((s) => ({ kind: 'shop', key: ++keys.current, back: s?.kind === 'love' ? s.focus : null }));
-    else if (id === 'love') setSheet({ kind: 'love', key: ++keys.current, focus: focus ?? null });
+    else if (id === 'love') openSheet({ kind: 'love', key: ++keys.current, focus: focus ?? null }, true);
     else if (isCityPlay(id)) setSheet({ kind: 'act', key: ++keys.current, id, focus: focus ?? null });
     else navigate('town', { activity: id });
-  }, []);
+  }, [openSheet]);
   // ?meet=<id> (the town's love panel, "Lên Westbay"): walk to them, then their panel
   const meetAsked = useRef(params.meet && cityPerson(params.meet) ? params.meet : null);
   useEffect(() => {
@@ -539,9 +561,9 @@ export default function CityPage() {
     if (!ready || !id) return;
     meetAsked.current = null;
     setWelcome(false);
-    const open = () => setSheet((s) => s ?? { kind: 'love', key: ++keys.current, focus: id });
+    const open = () => openSheet({ kind: 'love', key: ++keys.current, focus: id });
     if (!stage.current?.walkTo(id as PlaceId, open)) open();
-  }, [ready]);
+  }, [ready, openSheet]);
 
   const openThing = useCallback(
     (id: ActivitySpotId) => {
@@ -558,9 +580,9 @@ export default function CityPage() {
       }
       if (!thingKind(id) && (id as string) !== CAR_RADIO && (id as string) !== PIRATE_RADIO) return;
       setWelcome(false);
-      setSheet({ kind: 'thing', key: ++keys.current, id });
+      openSheet({ kind: 'thing', key: ++keys.current, id });
     },
-    [sheet],
+    [sheet, openSheet],
   );
   // the pirate station on the vehicle's radio (Act III: scenes/CarRadio, core/town/pirate.ts)
   const openPirate = useCallback(() => openThing(PIRATE_RADIO as ActivitySpotId), [openThing]);
@@ -613,12 +635,15 @@ export default function CityPage() {
       })),
     [world],
   );
+  // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
+  const [cinema, setCinema] = useState(false);
   const openMap = useCallback(() => {
-    if (flat || !ready || sheet) return;
+    // (under cinema nothing but the picture is drawn: the map would open unseen and hold the city still)
+    if (flat || !ready || sheet || cinema) return;
     setWelcome(false);
     setMapStart(stage.current?.mapSnapshot() ?? null);
     setMap('open');
-  }, [flat, ready, sheet]);
+  }, [flat, ready, sheet, cinema]);
   const closeMap = useCallback(() => {
     window.clearTimeout(mapTimer.current);
     setMap(null);
@@ -684,9 +709,7 @@ export default function CityPage() {
   const jobOpen = useCallback((d: JobDoc) => !flat && ready && (ADMIN || jobScenesOpen(d, (s) => Object.hasOwn(city.heard, s), townJobs)), [flat, ready, city, townJobs]);
   // Westbay's streets (../streets, docs/town.md §28): traffic, lights, offences, the police and their scanner
   const streetStop = useStreets().stop;
-  // the "Chơi" menu's key (F unless changed in Cài đặt → Phím tắt), only while walking (a fight's F punches first)
   const keyPrefs = useShortcutPrefs();
-  const cityPlayKey = ready && !sheet && !streetStop && !map && !welcome ? townPlayKeyOf(keyPrefs) : null;
   // the vehicle's radio (Bay FM, the pirate station: ../scenes/rideRadio.ts): its sheet stays at the side while the
   // learner drives on, the streets going on too (the police do not wait for a song); off the vehicle it goes off
   const radioOnTheMove = sheet?.kind === 'thing' && listensOnTheMove(sheet.id);
@@ -699,7 +722,8 @@ export default function CityPage() {
     jobs: CITY_JOBS,
     stage,
     isOpen: jobOpen,
-    free: ready && !sheet && !map && !welcome,
+    free: ready && !sheet && !map && !welcome && !cinema,
+    gone: flat,
     nearId: near?.kind === 'resident' ? near.placeId : null,
     sound: ui.sound,
     // (the job's people speak: the vehicle's radio goes off, as at a police stop)
@@ -709,6 +733,7 @@ export default function CityPage() {
   });
   const jobTo = job.active ? job.quests[0]?.target : null;
   // (the place is kept over a step that names none: the pier talk of job-water is heard at Gus's, after the jetty)
+  // (the list without 3D has no job: one the stage failed under ends there, `gone`)
   jobOn.current = job.active ? { sentTo: jobTo?.kind === 'place' ? jobTo.id : (jobOn.current?.sentTo ?? null), elsewhere: jobTo?.kind === 'tile', asks: !!job.prompt } : null;
   // (a job's own panel holds the learner too; while a job drives them, only the offences and the police wait: a crash on
   // the way still brings the ambulance)
@@ -780,15 +805,15 @@ export default function CityPage() {
     }
     if (q.id.startsWith(ASSETS_QUEST_PREFIX)) {
       const a = ASSETS.find((x) => x.id === q.id.slice(ASSETS_QUEST_PREFIX.length));
-      if (a) void stage.current?.walkTo(a.manager as PlaceId, () => setSheet((sh) => sh ?? { kind: 'assets', key: ++keys.current, focus: a.id }));
+      if (a) void stage.current?.walkTo(a.manager as PlaceId, () => openSheet({ kind: 'assets', key: ++keys.current, focus: a.id }));
       return;
     }
     if (q.id === DISPATCH_QUEST_ID) {
-      void stage.current?.walkTo(OFFICE_AT as PlaceId, () => setSheet((sh) => sh ?? { kind: 'dispatch', key: ++keys.current }));
+      void stage.current?.walkTo(OFFICE_AT as PlaceId, () => openSheet({ kind: 'dispatch', key: ++keys.current }));
       return;
     }
     if (q.id === 'taxi:fare') {
-      if (!sheet) setSheet({ kind: 'taxi', key: ++keys.current });
+      openSheet({ kind: 'taxi', key: ++keys.current });
       return;
     }
     if (q.id === 'taxi:ride' && q.target?.kind === 'resident') {
@@ -797,7 +822,7 @@ export default function CityPage() {
     }
     if (kind === 'shift') {
       const sh = CITY_SHIFTS.find((x) => x.id === key);
-      if (sh) void stage.current?.walkTo(sh.at as PlaceId, () => setSheet({ kind: 'shift', key: ++keys.current, id: sh.id }));
+      if (sh) void stage.current?.walkTo(sh.at as PlaceId, () => openSheet({ kind: 'shift', key: ++keys.current, id: sh.id }, true));
       return;
     }
     if (q.target?.kind === 'resident') {
@@ -817,12 +842,18 @@ export default function CityPage() {
     if (!ridingTo) return;
     const id = window.setInterval(() => {
       if (doorDistance(ridingTo) > TAXI_ARRIVE) return;
-      arriveTaxi();
+      const pay = arriveTaxi()?.result;
+      // a job taken on the way has the voice (closing the fare's panel cut its line): told in a line, no panel
+      if (jobOn.current) {
+        if (pay) onReward({ label: pay.late ? 'Tới nơi, hơi trễ' : 'Tới nơi đúng giờ!', xu: pay.xu });
+        closeTaxi();
+        return;
+      }
       // (the vehicle's radio, played on the way, gives way to the fare's panel)
       setSheet((s) => (s && !(s.kind === 'thing' && listensOnTheMove(s.id)) ? s : { kind: 'taxi', key: ++keys.current }));
     }, 300);
     return () => window.clearInterval(id);
-  }, [ridingTo, doorDistance]);
+  }, [ridingTo, doorDistance, onReward]);
   useEffect(() => () => dropTaxi(), []);
   const closeTaxiSheet = () => {
     closeSheet();
@@ -873,11 +904,18 @@ export default function CityPage() {
     [sfx],
   );
   const earned = useMemo(() => earnedTotal(progress), [progress]);
-  const growFree = ready && !flat && !sheet && !welcome && !map && !streetStop && !ridingTo && !owedVisit && !job.active;
+  const growFree = ready && !flat && !sheet && !welcome && !map && !cinema && !streetStop && !ridingTo && !owedVisit && !job.active;
   const growth = useTownGrow('city', earned, growFree, stage, onGrown);
   const stageState = useMemo(() => ({ ...state, grown: growth.grown, risen: growth.risen }), [state, growth.grown, growth.risen]);
   const tumble = useTumble();
   const tumbleVisit = tumble ? hospitalVisit(tumble.variant) : undefined;
+  // a panel that is not the page's own holds the learner: the job's (the phone, the notebook, the debrief; not the car
+  // taking its passenger: a sheet makes it wait), the police stop's, the tumble's
+  const held = (job.sheet && !job.carried) || !!streetStop || !!tumble;
+  // it came up under Cinema, where no panel is drawn: Cinema ends (Esc there also gave the job up, unseen)
+  if (cinema && held) setCinema(false);
+  // the "Chơi" menu's key (F unless changed in Cài đặt → Phím tắt), only while walking (a fight's F punches first)
+  const cityPlayKey = (ready || flat) && !sheet && !held && !map && !welcome ? townPlayKeyOf(keyPrefs) : null;
   // off the vehicle at once (it stays where it fell), the radio off with it
   useEffect(() => {
     if (!tumble) return;
@@ -976,8 +1014,6 @@ export default function CityPage() {
     const id = requestAnimationFrame(() => stage.current?.box()?.scrollIntoView({ block: 'start' }));
     return () => cancelAnimationFrame(id);
   }, [sheetShownKey, fullNow]);
-  // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
-  const [cinema, setCinema] = useState(false);
   // the ones dated at the same time stop the learner in the street, up here too (../romance/useAmbush): never in the
   // middle of a job, a ride, a street fight or with the police after the learner
   const searched = !!useStreets().search;
@@ -1016,6 +1052,7 @@ export default function CityPage() {
 
   const weekday = new Intl.DateTimeFormat(getLang() === 'en' ? 'en-US' : 'vi-VN', { weekday: 'long' }).format(now);
 
+  const playKeyName = townPlayKeyOf(keyPrefs)?.toUpperCase();
   return (
     <div className="stack-lg page-browse town-page is-bay">
       <PageHeader
@@ -1024,11 +1061,17 @@ export default function CityPage() {
         help={
           <ShortcutsHelp
             shared={hintOn ? ['replay', 'slow', 'hint', 'skip'] : ['replay', 'slow', 'skip']}
+            labels={SKIP_AFTER_ANSWER}
             aliases={false}
             items={[
-              { keys: ['← ↑ ↓ →'], text: 'Đi quanh thành phố (W A S D cũng được)' },
-              { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
-              { keys: ['E'], text: 'Bắt chuyện, hoặc dùng thứ ở chỗ đang đứng (Enter cũng được)' },
+              ...(flat
+                ? []
+                : [
+                    { keys: ['← ↑ ↓ →'], text: 'Đi quanh thành phố (W A S D cũng được)' },
+                    { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
+                    { keys: ['E'], text: 'Bắt chuyện, hoặc dùng thứ ở chỗ đang đứng (Enter cũng được)' },
+                  ]),
+              ...(playKeyName ? [{ keys: [playKeyName], text: 'Mở menu Chơi' }] : []),
               { keys: ['1–3'], text: 'Chọn câu trả lời' },
               { keys: ['Enter'], text: 'Câu tiếp (sau khi trả lời)' },
               { keys: ['Esc'], text: 'Đóng bảng đang mở / rời hội thoại' },
@@ -1050,6 +1093,12 @@ export default function CityPage() {
         }}
         onTalkCancel={closeSheet}
         onNear={setNear}
+        onActFirst={() => {
+          // the phone rings: E answers it, as the button says, whoever is near and whatever is ridden
+          if (!showPrompt || !job.prompt?.call) return false;
+          job.prompt.run();
+          return true;
+        }}
         onIdleAct={onIdleAct}
         onActivity={openThing}
         onReady={() => {
@@ -1149,7 +1198,7 @@ export default function CityPage() {
         )}
 
         {!flat && ready && !sheet && !welcome && !map && <QuestTracker quests={questList} current={quest} stage={stage} onPick={goQuest} deadline={job.active ? job.deadline : riding ? (taxiRide?.until ?? null) : rush && rush.id === quest?.id ? rush.until : null} />}
-        {!flat && ready && !sheet && !welcome && !map && !job.carried && <RideButton stage={stage} city hurt={!!owedVisit} onHeal={ADMIN ? adminHeal : undefined} />}
+        {!flat && ready && !sheet && !welcome && !map && !cinema && !job.carried && <RideButton stage={stage} city hurt={!!owedVisit} onHeal={ADMIN ? adminHeal : undefined} />}
         {!flat && ready && !sheet && !welcome && !map && !job.voice && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
         <div className="town-hud">
           <div className="town-level is-new" role="img" aria-label={tl`Westbay, ${weekday}`}>
@@ -1172,7 +1221,7 @@ export default function CityPage() {
             <div className="town-hud-btns">
               <TownSettingsButton city />
               {!flat && (
-                <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={() => setCinema(true)} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
+                <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={() => setCinema(true)} disabled={held} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
                   <Icon icon={Video} size={17} />
                 </button>
               )}
@@ -1210,7 +1259,7 @@ export default function CityPage() {
                   <PlayMenu
                     shown={playShown.map((a) => a.id)}
                     pinged={anyPing(chatPings) ? { chat: 'Có tin nhắn mới' } : undefined}
-                    disabled={!!sheet}
+                    disabled={!!sheet || held}
                     onPick={(id) => {
                       close();
                       openFromLove(id);
@@ -1225,6 +1274,7 @@ export default function CityPage() {
               className={'town-dock-btn' + (shownSheet?.kind === 'today' ? ' is-on' : '')}
               onClick={() => (sheet?.kind === 'today' ? closeSheet() : !sheet && setSheet({ kind: 'today', key: ++keys.current }))}
               aria-expanded={shownSheet?.kind === 'today'}
+              disabled={held && !sheet}
             >
               <GameIcon name="today" size={40} />
               <span className="town-dock-label">Hôm nay</span>
@@ -1235,6 +1285,7 @@ export default function CityPage() {
               className={'town-dock-btn' + (shownSheet?.kind === 'people' ? ' is-on' : '')}
               onClick={() => (sheet?.kind === 'people' ? closeSheet() : !sheet && setSheet({ kind: 'people', key: ++keys.current }))}
               aria-expanded={shownSheet?.kind === 'people'}
+              disabled={held && !sheet}
             >
               <GameIcon name="people" size={40} />
               <span className="town-dock-label">Bạn bè</span>
@@ -1272,10 +1323,10 @@ export default function CityPage() {
 
         {showPrompt && prompt && (
           <div className="town-prompt">
-            <button type="button" className="btn btn-primary btn-lg" onClick={prompt.run} aria-keyshortcuts="E">
-              {nearId && hasFace(nearId) && !job.active ? <Portrait placeId={nearId as PlaceId} size={42} shape="card" /> : <Icon icon={prompt.icon} size={20} />}
+            <button type="button" className="btn btn-primary btn-lg" onClick={prompt.run} aria-keyshortcuts={flat ? undefined : 'E'}>
+              {nearId && hasFace(nearId) && !job.active && !job.prompt ? <Portrait placeId={nearId as PlaceId} size={42} shape="card" /> : <Icon icon={prompt.icon} size={20} />}
               <span className="town-prompt-text">{prompt.text}</span>
-              <kbd className="game-key" aria-hidden="true">E</kbd>
+              {!flat && <kbd className="game-key" aria-hidden="true">E</kbd>}
             </button>
             {nearId && !job.active && canTalkWith(nearId, city.heard, aiReady) && (
               <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => startTalk(nearId)} aria-label={tl`Bắt chuyện với ${nameOf(nearId)}`} title={tl`Bắt chuyện với ${nameOf(nearId)}`}>
@@ -1284,13 +1335,13 @@ export default function CityPage() {
               </button>
             )}
             {nearShift && (
-              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'shift', key: ++keys.current, id: nearShift.id })} aria-label={tl`Vào ca: ${nearShift.name}`}>
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => openSheet({ kind: 'shift', key: ++keys.current, id: nearShift.id })} aria-label={tl`Vào ca: ${nearShift.name}`}>
                 <Icon icon={Briefcase} size={18} />
                 <span className="town-prompt-gift-label">Vào ca</span>
               </button>
             )}
             {courtable && nearId && (
-              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'love', key: ++keys.current, focus: nearId })} aria-label={tl`Hẹn hò với ${nameOf(nearId)}`}>
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => openSheet({ kind: 'love', key: ++keys.current, focus: nearId })} aria-label={tl`Hẹn hò với ${nameOf(nearId)}`}>
                 <Icon icon={Heart} size={18} />
                 <span className="town-prompt-gift-label">Hẹn hò</span>
               </button>
@@ -1308,7 +1359,7 @@ export default function CityPage() {
               </button>
             )}
             {(nearId as string) === OFFICE_AT && officeOpen && (
-              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'dispatch', key: ++keys.current })} aria-label="Văn phòng điều xe">
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => openSheet({ kind: 'dispatch', key: ++keys.current })} aria-label="Văn phòng điều xe">
                 <Icon icon={PhoneCall} size={18} />
                 <span className="town-prompt-gift-label">Văn phòng</span>
               </button>
@@ -1317,7 +1368,7 @@ export default function CityPage() {
               <button
                 type="button"
                 className="btn btn-lg town-prompt-gift"
-                onClick={() => !sheet && setSheet({ kind: 'assets', key: ++keys.current, focus: ASSETS.find((a) => a.manager === (nearId as string))?.id ?? null })}
+                onClick={() => openSheet({ kind: 'assets', key: ++keys.current, focus: ASSETS.find((a) => a.manager === (nearId as string))?.id ?? null })}
                 aria-label="Tài sản"
               >
                 <Icon icon={Store} size={18} />
@@ -1359,7 +1410,7 @@ export default function CityPage() {
         </p>
 
         {sceneUp && (
-          <CitySheet title={`${nameOf(sceneUp.at)} · ${cityPerson(sceneUp.at)?.role ?? 'lên Westbay'}`} onClose={closeSheet} talk>
+          <CitySheet title={`${nameOf(sceneUp.at)} · ${tr(cityPerson(sceneUp.at)?.role ?? 'lên Westbay')}`} onClose={closeSheet} talk>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
               {sceneUp.hospital && hospitalVisit(sceneUp.hospital) ? (
                 <HospitalPanel key={sceneUp.key} visit={hospitalVisit(sceneUp.hospital)!} sound={ui.sound} onReward={onReward} onSpeaking={setSpeaking} onClose={closeSheet} />
@@ -1409,7 +1460,7 @@ export default function CityPage() {
         {shownSheet?.kind === 'taxi' && (
           <CitySheet title="Chạy taxi cho Rico" onClose={closeTaxiSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-              <TaxiPanel key={shownSheet.key} sound={ui.sound} distanceTo={doorDistance} onReward={onReward} onClose={closeTaxiSheet} />
+              <TaxiPanel key={shownSheet.key} sound={ui.sound} distanceTo={doorDistance} onReward={onReward} onClose={closeTaxiSheet} held={() => jobHolds() && (closeTaxiSheet(), true)} />
             </Suspense>
           </CitySheet>
         )}

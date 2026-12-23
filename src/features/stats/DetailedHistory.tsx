@@ -232,7 +232,7 @@ function Recent({ recent, now }: { recent: Attempt[]; now: number }) {
                       <span className="respell-sep" aria-hidden="true">
                         →
                       </span>
-                      <span className="respell">{t.spoken}</span>
+                      <span className="respell" lang="en">{t.spoken}</span>
                     </>
                   )}
                 </span>

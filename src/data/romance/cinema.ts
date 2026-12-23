@@ -413,8 +413,8 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần bảy: Iris sẽ đến',
       scene: 'Suất cuối đã tan. Zoe ngồi một mình giữa rạp trống, đèn lối đi còn sáng xanh lạnh, màn hình lớn tối đen.',
       // branching (docs/romance-branching.md §8): the key line (7) turns on "I'd have" / "I'll": she would have hidden a
-      // year ago, not now; heard as "I'll say no", cheering her not to or taking her home is the miss, as warm as the
-      // right answers (going home has its second chance: she calls the learner back)
+      // year ago, not now; heard as "I'll say no", taking her home is the miss, as warm as the right answers (with its
+      // second chance: she calls the learner back). "Then don't say no this time" follows from what she said: only clumsy
       lines: [
         { who: 'them', en: 'When the house is empty, I can hear myself think. I hate it.', vi: 'Rạp trống thì em nghe thấy mình nghĩ. Em ghét cái đó.', mood: 'sad', cg: 'zoe-cg-empty-seats' },
         { who: 'you', en: 'What are you thinking about?', vi: 'Em đang nghĩ gì?' },
@@ -448,8 +448,9 @@ export const SUITOR: Suitor = {
             id: 'cinema-date-7-f',
             en: "Then don't say no this time. I'll be right next to you.",
             vi: 'Vậy lần này đừng từ chối. Anh sẽ ở ngay cạnh em.',
-            points: -5,
-            heard: false,
+            // it follows from what she said: clumsy, not misheard
+            points: 0,
+            heard: true,
             reply: [
               { who: 'them', en: "Who's saying no? Not me. Not this time.", vi: 'Ai từ chối đâu? Không phải em. Lần này thì không.', mood: 'pout' },
               { who: 'them', en: "A year ago, I'd have said no. Not now.", vi: 'Một năm trước thì em đã từ chối. Giờ thì không.', mood: 'gentle', careful: true },

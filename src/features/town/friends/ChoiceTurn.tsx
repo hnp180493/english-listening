@@ -16,7 +16,7 @@ import { storyLinePlayback } from '../../../core/town/storyAudio';
 import { NEXT_GUARD_MS } from '../../dictation/constants';
 import { safeDecode } from '../../dictation/decodeCache';
 import { SoundBars } from '../art';
-import { ignoredKeyTarget } from '../talkKeys';
+import { enterGoesOn, ignoredKeyTarget } from '../talkKeys';
 import { useLinePlayer } from '../useLinePlayer';
 import { pointsText } from './friendModel';
 import './friends.css';
@@ -72,7 +72,8 @@ export default function ChoiceTurn({ turn, episode, last, lastLabel, onPick, onS
         e.preventDefault();
         choose(Number(e.key) - 1);
       } else if (e.key === 'Enter' && option) {
-        if (e.target instanceof HTMLElement && e.target.closest('button, a, summary')) return;
+        // (even on a listen button that kept the focus: talkKeys enterGoesOn)
+        if (!enterGoesOn(e.target)) return;
         e.preventDefault();
         goNext();
       }

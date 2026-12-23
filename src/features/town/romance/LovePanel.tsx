@@ -606,7 +606,7 @@ function BabyForm({ onCancel, onDone }: { onCancel: () => void; onDone: (b: { na
       <h3 className="town-love-title">Có em bé</h3>
       <label className="town-me-field">
         <span>Tên bé</span>
-        <input className="input" value={name} maxLength={16} onChange={(e) => setName(e.target.value)} autoFocus />
+        <input className="input" value={name} maxLength={16} onChange={(e) => setName(e.target.value)} autoFocus data-esc-leaves="" />
       </label>
       <div className="town-me-row" role="radiogroup" aria-label="Bé trai hay bé gái">
         {(['girl', 'boy'] as const).map((g) => (

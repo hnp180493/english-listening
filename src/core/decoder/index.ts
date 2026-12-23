@@ -33,7 +33,7 @@ import {
   type ReductionEntry,
   type WeakInfo,
 } from './tables';
-import { tl, tr } from '../../i18n';
+import { asIs, tl, tr } from '../../i18n';
 
 type BKind = 'link' | 'rlink' | 'glide' | 'flap' | 'yod' | 'place' | 'hdrop' | 'elision';
 
@@ -443,7 +443,7 @@ function analyse(text: string): DecodeResult {
         to: i,
         original: cores[i],
         spoken: f,
-        rule: tl`Trong '${cores[i]}', âm /t/ nằm giữa hai nguyên âm và âm tiết sau không nhấn, nên giọng Mỹ đọc thành /ɾ/ nghe gần như 'd': '${f}'.`,
+        rule: tl`Trong '${asIs(cores[i])}', âm /t/ nằm giữa hai nguyên âm và âm tiết sau không nhấn, nên giọng Mỹ đọc thành /ɾ/ nghe gần như 'd': '${asIs(f)}'.`,
       });
       continue;
     }
@@ -457,7 +457,7 @@ function analyse(text: string): DecodeResult {
         to: i,
         original: cores[i],
         spoken: nt,
-        rule: tl`Trong '${cores[i]}', âm /t/ đứng ngay sau /n/ và trước âm tiết không nhấn, nên giọng Mỹ nói nhanh hay nuốt mất /t/: nghe thành '${nt}'.`,
+        rule: tl`Trong '${asIs(cores[i])}', âm /t/ đứng ngay sau /n/ và trước âm tiết không nhấn, nên giọng Mỹ nói nhanh hay nuốt mất /t/: nghe thành '${asIs(nt)}'.`,
       });
       continue;
     }
@@ -715,46 +715,46 @@ function analyse(text: string): DecodeResult {
     let ipa: string | undefined;
     switch (ev.kind) {
       case 'link':
-        rule = tl`Phụ âm cuối /${cIpa(ev.c)}/ của '${L}' nối sang nguyên âm đầu của '${R}', hai từ đọc liền như một: '${spoken}'.`;
+        rule = tl`Phụ âm cuối /${asIs(cIpa(ev.c))}/ của '${asIs(L)}' nối sang nguyên âm đầu của '${asIs(R)}', hai từ đọc liền như một: '${asIs(spoken)}'.`;
         break;
       case 'rlink':
-        rule = tl`Giọng Mỹ luôn phát âm /r/ cuối; /r/ của '${L}' nối thẳng sang nguyên âm của '${R}': '${spoken}'.`;
+        rule = tl`Giọng Mỹ luôn phát âm /r/ cuối; /r/ của '${asIs(L)}' nối thẳng sang nguyên âm của '${asIs(R)}': '${asIs(spoken)}'.`;
         break;
       case 'glide':
         rule =
           ev.glide === 'y'
-            ? tl`'${L}' kết thúc bằng âm /i/ nên khi gặp nguyên âm của '${R}' sẽ chèn âm /j/ (y) để nối: '${spoken}'.`
-            : tl`'${L}' kết thúc bằng âm /u/ nên khi gặp nguyên âm của '${R}' sẽ chèn âm /w/ để nối: '${spoken}'.`;
+            ? tl`'${asIs(L)}' kết thúc bằng âm /i/ nên khi gặp nguyên âm của '${asIs(R)}' sẽ chèn âm /j/ (y) để nối: '${asIs(spoken)}'.`
+            : tl`'${asIs(L)}' kết thúc bằng âm /u/ nên khi gặp nguyên âm của '${asIs(R)}' sẽ chèn âm /w/ để nối: '${asIs(spoken)}'.`;
         break;
       case 'flap':
         rule =
           ev.c === 't'
-            ? tl`/t/ cuối '${L}' kẹp giữa hai nguyên âm khi nối sang '${R}', giọng Mỹ đọc thành âm bật nhẹ /ɾ/ nghe như 'd': '${spoken}'.`
-            : tl`/d/ cuối '${L}' kẹp giữa hai nguyên âm nên được bật rất nhẹ /ɾ/ và nối luôn sang '${R}': '${spoken}'.`;
+            ? tl`/t/ cuối '${asIs(L)}' kẹp giữa hai nguyên âm khi nối sang '${asIs(R)}', giọng Mỹ đọc thành âm bật nhẹ /ɾ/ nghe như 'd': '${asIs(spoken)}'.`
+            : tl`/d/ cuối '${asIs(L)}' kẹp giữa hai nguyên âm nên được bật rất nhẹ /ɾ/ và nối luôn sang '${asIs(R)}': '${asIs(spoken)}'.`;
         ipa = '/ɾ/';
         break;
       case 'yod': {
         const res = ev.c === 't' ? 'tʃ' : ev.c === 'd' ? 'dʒ' : ev.c === 's' ? 'ʃ' : 'ʒ';
         const tail = spoken.split('-').pop() ?? spoken;
-        rule = tl`Âm /${ev.c}/ cuối '${L}' gặp /j/ của '${R}' nên hòa thành /${res}/ — nghe như '${tail}'.`;
+        rule = tl`Âm /${asIs(ev.c)}/ cuối '${asIs(L)}' gặp /j/ của '${asIs(R)}' nên hòa thành /${asIs(res)}/ — nghe như '${asIs(tail)}'.`;
         ipa = `/${ev.c}/ + /j/ → /${res}/`;
         break;
       }
       case 'place':
-        rule = tl`/n/ cuối '${L}' đứng trước âm môi /${words[b + 1][0]}/ nên môi khép sớm, /n/ biến thành /m/: '${spoken}'.`;
+        rule = tl`/n/ cuối '${asIs(L)}' đứng trước âm môi /${asIs(words[b + 1][0])}/ nên môi khép sớm, /n/ biến thành /m/: '${asIs(spoken)}'.`;
         ipa = '/n/ → /m/';
         break;
       case 'hdrop': {
         const h = H_FORMS[words[b + 1]];
-        rule = tl`'${R}' không nhấn nên mất âm /h/, phần còn lại '${h.spoken}' dính vào phụ âm cuối của '${L}': '${spoken}'.`;
+        rule = tl`'${asIs(R)}' không nhấn nên mất âm /h/, phần còn lại '${asIs(h.spoken)}' dính vào phụ âm cuối của '${asIs(L)}': '${asIs(spoken)}'.`;
         ipa = h.ipa;
         break;
       }
       case 'elision':
         rule =
           words[b] === 'and'
-            ? tl`'and' trước phụ âm đọc lướt thành 'ən': âm /d/ bị nuốt hẳn, nghe là '${spoken}'.`
-            : tl`Âm /${ev.c}/ cuối '${L}' bị kẹp giữa hai phụ âm (trước '${R}') nên gần như biến mất: '${spoken}'.` +
+            ? tl`'and' trước phụ âm đọc lướt thành 'ən': âm /d/ bị nuốt hẳn, nghe là '${asIs(spoken)}'.`
+            : tl`Âm /${asIs(ev.c)}/ cuối '${asIs(L)}' bị kẹp giữa hai phụ âm (trước '${asIs(R)}') nên gần như biến mất: '${asIs(spoken)}'.` +
               (/[^e]ed$/.test(words[b]) ? tr(' Đuôi -ed gần như không nghe thấy, hãy dựa vào ngữ cảnh để nhận ra thì quá khứ.') : '');
         break;
     }

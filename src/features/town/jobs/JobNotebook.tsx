@@ -36,12 +36,12 @@ export default function JobNotebook({ entries, options, picks, onPick, heard, pl
   const done = entries.every((e) => picks[e.key] !== undefined);
   return (
     // (a region, not a dialog: the shared practice keys work in it)
-    <aside ref={boxRef} className="town-build town-activity-sheet job-sheet" role="region" aria-label="Sổ tay" tabIndex={-1}>
+    <aside ref={boxRef} className="town-build town-activity-sheet job-sheet" role="region" data-holds-town="" aria-label="Sổ tay" tabIndex={-1}>
       <header className="town-build-head">
         <h2 className="town-build-title">
           <Icon icon={NotebookPen} size={18} /> Sổ tay
         </h2>
-        <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Bỏ phi vụ" title="Bỏ phi vụ (Esc)">
+        <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Bỏ phi vụ" title="Bỏ phi vụ">
           <Icon icon={X} size={18} />
         </button>
       </header>

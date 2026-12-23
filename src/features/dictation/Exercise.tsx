@@ -77,6 +77,8 @@ export interface ExerciseProps {
   secondVoice?: boolean;
   /** Never the paid AI voice (Ôn tập of a line of a Westbay job: the browser's voice, as in the city). */
   browserOnly?: boolean;
+  /** Inside a sheet that Esc closes (the town's "Nhờ việc"): Esc in the answer box is the sheet's. */
+  escLeaves?: boolean;
 }
 
 export default function Exercise({
@@ -97,6 +99,7 @@ export default function Exercise({
   voice,
   secondVoice,
   browserOnly,
+  escLeaves,
 }: ExerciseProps) {
   const decoded = useMemo(() => safeDecode(sentence.text), [sentence.text]);
   const targetRaw = useMemo(() => targetTokens(decoded, sentence.text), [decoded, sentence.text]);
@@ -225,6 +228,7 @@ export default function Exercise({
             }}
             onSubmit={() => check()}
             placeholder="Gõ lại những gì bạn nghe được"
+            escLeaves={escLeaves}
           />
           {hintShown && (
             <p className="dict-hint" aria-live="polite">
@@ -241,7 +245,14 @@ export default function Exercise({
           )}
           <div className="sess-links">
             {!hintShown && (
-              <button type="button" className="link-btn" onClick={showHint}>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  showHint();
+                  if (!isCoarsePointer()) inputRef.current?.focus({ preventScroll: true }); // this button is about to go, whoever pressed it
+                }}
+              >
                 <Icon icon={Lightbulb} size={18} />
                 Gợi ý
               </button>
@@ -254,7 +265,7 @@ export default function Exercise({
           {note && <p className="meta dict-note">{note}</p>}
         </SessionBody>
         <SessionDock>
-          <ListenKeys player={player} go={listenFirst} />
+          <ListenKeys player={player} go={listenFirst} box={() => inputRef.current} />
           <button type="button" className={'btn btn-lg dock-main ' + (typed ? 'btn-primary' : 'is-off')} onClick={() => check()} aria-keyshortcuts="Enter">
             Kiểm tra
           </button>

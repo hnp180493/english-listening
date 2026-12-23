@@ -259,6 +259,8 @@ export interface CityJobOptions {
   isOpen: (doc: JobDoc) => boolean;
   /** The stage is on the screen and nothing of the page's own is open over it. */
   free: boolean;
+  /** The 3D stage is gone (it failed): the run under way ends, as nothing of it is drawn any more. */
+  gone?: boolean;
   /** Who the player stands beside. */
   nearId: string | null;
   sound: boolean;
@@ -275,8 +277,8 @@ export interface CityJob {
   /** The quest cards: the job under way, else every open job (each picks and rings it). */
   quests: Quest[];
   deadline: number | null;
-  /** The one button, when the job wants it. */
-  prompt: { icon: LucideIcon; text: string; run: () => void } | null;
+  /** The one button, when the job wants it. `call`: the ringing phone, answered whoever is near. */
+  prompt: { icon: LucideIcon; text: string; run: () => void; call?: boolean } | null;
   /** Somebody clicked, or E beside them: true = the job took it. */
   talk: (id: string) => boolean;
   /** Ring the phone for a job (its quest card picked). */
@@ -292,7 +294,7 @@ export interface CityJob {
   node: ReactNode;
 }
 
-export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, radio = null, playerGender, onReward }: CityJobOptions): CityJob {
+export function useCityJob({ jobs, stage, isOpen, free, gone = false, nearId, sound, radio = null, playerGender, onReward }: CityJobOptions): CityJob {
   // the story's chain (core/town/jobProgress): a job opens once the one before it is done; done jobs can be replayed
   const progress = useTownJobs();
   const unlocked = useMemo(() => jobs.filter((d) => isOpen(d) && jobUnlocked(d, progress, ADMIN)), [jobs, isOpen, progress]);
@@ -956,10 +958,11 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, radio = n
           if (!there || !alive(tok)) return;
           await new Promise<void>((res) => {
             const ok = enterWarehouse(stage.current, { door, ...(st.host ? { host: st.host } : {}), ...(st.visitor ? { visitor: st.visitor } : {}), ...(st.more ? { more: st.more } : {}) }, () => res());
-            if (!ok) res();
-            else window.setTimeout(res, 6000);
+            if (!ok) return res();
+            // (from here on, not once inside: given up while it goes dark, the stage is told and nobody is left in there)
+            inRoomRef.current = true;
+            window.setTimeout(res, 6000);
           });
-          inRoomRef.current = true;
           return;
         }
         case 'leave': {
@@ -1127,7 +1130,8 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, radio = n
   const [ringFor, setRingFor] = useState<JobDoc | null>(null);
   /** A missed call being returned: nothing rings while the caller answers (which call: the `speech` it took). */
   const [returning, setReturning] = useState(0);
-  const offered = returning ? null : ui.kind === 'ringing' ? ringFor : free && !phoneOpen ? ringing : null;
+  // (nothing of it is drawn while the page is not free, Cinema say: a call nobody can see waits instead of being missed)
+  const offered = returning || !free ? null : ui.kind === 'ringing' ? ringFor : !phoneOpen ? ringing : null;
   // a job not answered: a missed call with the caller's voice message and a deadline by the game's clock
   const missJob = useCallback((jobId: string) => {
     const doc = jobs.find((d) => d.id === jobId);
@@ -1218,6 +1222,15 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, radio = n
     show({ kind: 'idle' });
     stage.current?.focus();
   }, [cancelAll, ringFor, show, stage, unpark]);
+  // the stage failed under it: no strip and no "Bỏ phi vụ" is drawn, but its people went on talking
+  const wasGone = useRef(gone);
+  useEffect(() => {
+    if (gone && !wasGone.current) {
+      setPhoneOpen(false);
+      quit();
+    }
+    wasGone.current = gone;
+  }, [gone, quit]);
   /** A missed call returned from the phone: in time the job starts; late, the caller says it is gone. */
   const returnCall = useCallback(
     async (entryId: string) => {
@@ -1324,7 +1337,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, radio = n
 
   // ── the one button ──
   let prompt: CityJob['prompt'] = null;
-  if (offered) prompt = { icon: PhoneIncoming, text: tl`Nghe máy: ${nameOf(offered.from)} đang gọi`, run: () => accept(offered) };
+  if (offered) prompt = { icon: PhoneIncoming, text: tl`Nghe máy: ${nameOf(offered.from)} đang gọi`, run: () => accept(offered), call: true };
   else if (nearId && (ui.askWho ?? []).includes(nearId) && (ui.kind === 'find' || ui.kind === 'overhear')) {
     const pwWho = run?.doc.steps.find((s): s is Extract<Step, { kind: 'password' }> => s.kind === 'password')?.who;
     const pw = nearId === pwWho && (ui.kind === 'overhear' || ui.askWho?.length === 1);

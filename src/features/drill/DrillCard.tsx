@@ -8,10 +8,12 @@ import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
 import AnswerField from '../../components/session/AnswerField';
 import ChoiceList from '../../components/session/ChoiceList';
+import { refocusAnswer } from '../../components/session/refocusAnswer';
 import SelfGrade from '../../components/session/SelfGrade';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import Verdict from '../../components/session/Verdict';
-import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
+import { inOpenPopover } from '../../components/popoverFocus';
+import { keepHeld, useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { WordByWord } from '../../components/WordByWord';
 import { GRADES, newCard, previewIntervals, type CardState, type Grade } from '../../core/srs';
 import { speakableFor } from '../../core/decoder';
@@ -26,7 +28,7 @@ import type { CardKind } from './choice';
 import { GRADE_LABEL } from './labels';
 import { citationText, isGuessCorrect, splitHighlight } from './match';
 import { phraseResult, phraseSize, slipMarks } from './phrase';
-import { tl, tr } from '../../i18n';
+import { asIs, tl, tr } from '../../i18n';
 
 type Outcome = 'correct' | 'wrong' | 'skipped';
 
@@ -55,11 +57,10 @@ function isTypingTarget(t: EventTarget | null): boolean {
 }
 
 /**
- * Keys pressed inside a popover (incl. its trigger, e.g. the shortcuts button), the app nav or any dialog
- * (e.g. the mobile nav drawer) are not drill shortcuts.
+ * Keys pressed inside an open popover, the app nav or any dialog (e.g. the mobile nav drawer) are not drill shortcuts.
  */
 function inPopover(t: EventTarget | null): boolean {
-  if (t instanceof Element && t.closest('[data-popover], nav, [role="dialog"]')) return true;
+  if (t instanceof Element && (inOpenPopover(t) || t.closest('nav, [role="dialog"]'))) return true;
   // A modal (e.g. the nav drawer) is open but focus has left it: the card is
   // behind the modal, so its shortcuts must not fire either.
   const modal = typeof document !== 'undefined' ? document.querySelector('[aria-modal="true"]') : null;
@@ -195,11 +196,15 @@ export default function DrillCard({ chunk, state, kind, options, extra = false, 
       }
       const idx = ['1', '2', '3', '4'].indexOf(e.key);
       if (idx < 0) return;
+      // stopped here, as Enter: a grade shows the next card at once, and its own listener would take the same digit
       if (revealed) {
         e.preventDefault();
+        e.stopPropagation();
+        keepHeld(e); // (held on, it is not typed into the next card)
         submitGrade(GRADES[idx]);
       } else if (choices?.[idx]) {
         e.preventDefault();
+        e.stopPropagation();
         choosePick(choices[idx]);
       }
     };
@@ -231,7 +236,7 @@ export default function DrillCard({ chunk, state, kind, options, extra = false, 
 
   if (!revealed) {
     return (
-      <div className="drill-ex" ref={rootRef}>
+      <div className="drill-ex" ref={rootRef} onClick={(e) => e.target instanceof Element && e.target.closest('.play-btn') && refocusAnswer()}>
         <SessionBody mid>
           {lead && <div className="sess-lab">{lead}</div>}
           <h2 className="sess-ask drill-ask" ref={askRef} tabIndex={-1}>
@@ -313,8 +318,8 @@ export default function DrillCard({ chunk, state, kind, options, extra = false, 
         />
         <BigSentence result={phrase} size={phraseSize(chunk.written)} marks={slip} markLabel={choose ? 'bạn chọn' : undefined} heard={outcome === 'correct' ? 'all' : undefined} />
         {showIpa && chunk.ipa && <p className="ipa drill-ipa">{chunk.ipa}</p>}
-        {outcome === 'wrong' && !slip && <p className="meta drill-said">{tl`Bạn gõ: “${answer}”`}</p>}
-        {picked && outcome === 'wrong' && picked.spoken !== picked.written && <p className="meta drill-said">{tl`“${picked.written}” thì đọc là “${picked.spoken}”.`}</p>}
+        {outcome === 'wrong' && !slip && <p className="meta drill-said">{tl`Bạn gõ: “${asIs(answer)}”`}</p>}
+        {picked && outcome === 'wrong' && picked.spoken !== picked.written && <p className="meta drill-said">{tl`“${asIs(picked.written)}” thì đọc là “${asIs(picked.spoken)}”.`}</p>}
         {chunk.meaning && <p className="sess-gloss">{chunk.meaning}</p>}
         {chunk.example && (
           // the example's own ▶ beside it (owner, 2026-12-20: "mấy chỗ này không nghe được câu ví dụ à?", on a "Câu ví

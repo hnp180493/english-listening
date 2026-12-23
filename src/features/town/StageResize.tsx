@@ -86,6 +86,7 @@ export function StageResize({ box }: { box: RefObject<HTMLDivElement | null> }) 
     apply(el, null);
   };
   const key = (ev: KeyboardEvent<HTMLButtonElement>) => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return; // Alt + ← goes back
     const el = box.current;
     const room = el && roomOf(el);
     if (!el || !room) return;

@@ -8,6 +8,7 @@ import OptionKey from '../../components/OptionKey';
 import PlayButton from '../../components/PlayButton';
 import AnswerField from '../../components/session/AnswerField';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import { inOpenPopover } from '../../components/popoverFocus';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { DRAWN_FORM } from '../../core/benchmark';
 import { sayOf } from '../../core/playback';
@@ -144,7 +145,7 @@ export default function CheckupTest({
       if (!item || isPlaying || !audio.canSpeak || left <= 0) return false;
       listen();
     },
-  });
+  }, { root: inputRef });
   const replayAria = useShortcutAria('replay');
 
   // Keys outside the answer field (it handles its own Enter): Enter = listen / next, 1–4 = pick an option.
@@ -153,7 +154,7 @@ export default function CheckupTest({
     keyRef.current = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target instanceof HTMLElement ? e.target : null;
-      if (t?.closest('[role="dialog"], [data-popover]')) return;
+      if (inOpenPopover(t) || t?.closest('[role="dialog"]')) return;
       if (t && (t instanceof HTMLTextAreaElement || t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t.isContentEditable)) return;
       if (e.key === 'Enter') {
         // a focused link / other button keeps its own Enter; the listen key and the options use "next"
@@ -193,6 +194,7 @@ export default function CheckupTest({
   };
   // Radio group keys: arrows move the selection (and focus) like native radios.
   const onOptionKey = (e: ReactKeyboardEvent<HTMLButtonElement>, k: number) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // Alt + ← goes back
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
       e.preventDefault();
       pickAt(k + 1, true);

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowRight, Lightbulb, RotateCcw, SkipForward } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import { refocusAnswer } from '../../components/session/refocusAnswer';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import { buildCloze, clozeBlanks, clozeDiff, gradeCloze, type ClozeOutcome } from '../../core/dictation/cloze';
 import { makeHint } from '../../core/dictation/hint';
@@ -67,6 +68,8 @@ export default function ClozeExercise({
   const { plays } = player;
 
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
+  /** The first blank still empty (all filled: the first). */
+  const emptyBlank = () => inputsRef.current[Math.max(0, answers.findIndex((a) => !normalizeText(a)))];
   useEffect(() => {
     if (focusOnMount && !isCoarsePointer()) inputsRef.current[0]?.focus();
   }, [focusOnMount]);
@@ -147,7 +150,7 @@ export default function ClozeExercise({
             {units.map((u) => {
               if (u.kind === 'text') {
                 return (
-                  <span key={`t${u.index}`} className={'dict-cz-word' + (u.glued ? ' is-glued' : '')}>
+                  <span key={`t${u.index}`} className={'dict-cz-word' + (u.glued ? ' is-glued' : '')} lang="en">
                     {u.raw}
                   </span>
                 );
@@ -193,7 +196,16 @@ export default function ClozeExercise({
           )}
           <div className="sess-links">
             {!hintShown && (
-              <button type="button" className="link-btn" onClick={() => setHintShown(true)}>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={(e) => {
+                  setHintShown(true);
+                  refocusAnswer(emptyBlank());
+                  // pressed by key: this button is about to go, on to the first blank still empty
+                  if (e.detail === 0 && !isCoarsePointer()) emptyBlank()?.focus({ preventScroll: true });
+                }}
+              >
                 <Icon icon={Lightbulb} size={18} />
                 Gợi ý chữ cái đầu
               </button>
@@ -206,7 +218,7 @@ export default function ClozeExercise({
           {note && <p className="meta dict-note">{note}</p>}
         </SessionBody>
         <SessionDock>
-          <ListenKeys player={player} go={listenFirst} />
+          <ListenKeys player={player} go={listenFirst} box={emptyBlank} />
           <button type="button" className={'btn btn-lg dock-main ' + (typed ? 'btn-primary' : 'is-off')} onClick={() => check()} aria-keyshortcuts="Control+Enter">
             Kiểm tra
           </button>

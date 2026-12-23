@@ -50,6 +50,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MToonMaterial, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
+import { keepForStages } from './materials';
 import type { BodyMeasures, Dressed, RestRig } from './vrmGarments';
 import { folds, type WeddingRole } from './wedding';
 
@@ -675,6 +676,7 @@ function getTextures(): Textures | null {
       for (let k = 0; k < 26; k++) g.fillRect(r() * 128, r() * 128, 1.6, 1.6);
     }
     textures = { lace: texOf(L[0], true), satin: texOf(S[0], false), bodice: texOf(B[0], false), veil: texOf(V[0], false), tulle: texOf(T[0], true) };
+    for (const t of Object.values(textures)) keepForStages(t);
   } catch {
     textures = null;
   }

@@ -7,7 +7,7 @@
 //    children's play, here) and the sofa / table ("Mời khách": a resident from 3 hearts, one a day, who tells one of
 //    their street talks in the room). "Sắm đồ" buys the things. Nothing here is a measure of anything.
 
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Armchair, CassetteTape, Home, KeyRound, MoonStar, Move, Paintbrush, Radio, Shirt, ShoppingBag, Sunrise, Users, UtensilsCrossed } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { balance } from '../../../core/town/economy';
@@ -65,6 +65,8 @@ export interface HomeHooks {
   stand?: (itemId: string) => void;
   /** Who is home has changed while the learner is in (the game's hour, a sleep): the room follows, without a dip if it can. */
   refresh?: (cast: HomeCast) => void;
+  /** Somebody in the room changes into a scene's date clothes, or back into home clothes. */
+  wear?: (id: string, outfit: 'date' | 'home') => void;
   /** Arranging: the room built again as kept now, the thing picked up drawn where it would go (green fits, red not). */
   redraw?: (pick: HomeFurnish['pick']) => void;
   /** Arranging: a click on the stage comes here first (true = taken); null to stop. */
@@ -142,6 +144,15 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
     onReward({ label: to === 'evening' ? 'Ngủ một giấc tới tối.' : 'Ngủ một giấc tới sáng.' });
   });
   const tape = useMemo(() => (view === 'tape' ? tapeLines(homeTape(now)) : []), [view, now]);
+  // a scene of the two told in the house: in the clothes it calls for (an anniversary: the date dress), home clothes after it
+  // (the same two while the panel is up: the page makes its hooks again when a synced life comes in, and the book ends the
+  // scene being told when it is given another onSceneEnd)
+  const homeRef = useRef(home);
+  useEffect(() => {
+    homeRef.current = home;
+  });
+  const onScene = useCallback<NonNullable<HomePanelProps['onScene']>>((s) => homeRef.current?.wear?.(s.placeId, s.wear ?? 'home'), []);
+  const onSceneEnd = useCallback<NonNullable<HomePanelProps['onSceneEnd']>>((s) => homeRef.current?.wear?.(s.placeId, 'home'), []);
 
   if (!owned) {
     const have = balance(progress);
@@ -266,7 +277,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
       <div className="home">
         {back}
         <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-          <LovePanel focus={family.spouse} sound={sound} onReward={onReward} onClose={() => setView('main')} onOpen={onOpen} />
+          <LovePanel focus={family.spouse} sound={sound} onReward={onReward} onClose={() => setView('main')} onOpen={onOpen} onScene={onScene} onSceneEnd={onSceneEnd} />
         </Suspense>
       </div>
     );

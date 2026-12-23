@@ -325,7 +325,7 @@ export default function DecoderPage() {
       : '';
 
   // The shared practice keys, only while a decoded result is shown: the same as ListenPair's "Nghe" (connected) and
-  // "Rõ từng từ" (the written sentence, slowly). They work in the textarea too (Ctrl combos).
+  // "Rõ từng từ" (the written sentence, slowly). They work in the textarea too (the root lets the plain Esc in).
   useShortcuts({
     replay: () => {
       if (!trimmed || !hasTokens) return false;
@@ -337,7 +337,7 @@ export default function DecoderPage() {
       const slow = carefulPlan(query, CAREFUL_RATE);
       void speak(slow.text, { rate: slow.rate, mode: slow.mode });
     },
-  });
+  }, { root: textareaRef });
 
   const showHistory = !hasInput && history.length >= HISTORY_MIN;
   const recent = allHistory ? history : history.slice(0, HISTORY_SHOWN);

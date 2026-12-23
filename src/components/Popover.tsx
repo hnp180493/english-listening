@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Icon } from './Icon';
+import { focusAfterClose, focusNow } from './popoverFocus';
 import { shiftInto } from './popoverPlace';
 
 export interface PopoverProps {
@@ -15,7 +16,7 @@ export interface PopoverProps {
   triggerClassName?: string;
   /** Visible heading of the panel; also names the dialog. */
   title: string;
-  /** Panel content. A function receives `close` (returns focus to the trigger). */
+  /** Panel content. A function receives `close` (focus goes back to where it was before the popover opened). */
   children: ReactNode | ((close: () => void) => ReactNode);
   /** Optional row of buttons at the bottom of the panel. */
   footer?: ReactNode | ((close: () => void) => ReactNode);
@@ -36,6 +37,12 @@ export interface PopoverProps {
 }
 
 const PHONE_QUERY = '(max-width: 599px)';
+
+/**
+ * Where the keyboard was before the popover of this trigger opened: it goes back there. By trigger, not a ref: `close`
+ * is handed to render-prop children.
+ */
+const openedFrom = new WeakMap<Element, Element | null>();
 
 /** Room kept between the panel and the edge it is kept inside. */
 const EDGE = 8;
@@ -66,9 +73,9 @@ function isTypingTarget(t: EventTarget | null): boolean {
 
 /**
  * Shared popover: a trigger button plus a non-modal dialog panel. Focus moves into the panel on open; Esc and
- * the close button return focus to the trigger; an outside click or tabbing out closes it. Under 600px the panel
- * is a bottom sheet over a backdrop (body scroll locked). The wrapper carries `data-popover`, and the panel is
- * role="dialog", so page-level key handlers can ignore events from inside it.
+ * the close button return focus to where it was before (popoverFocus.ts); an outside click or tabbing out closes it.
+ * Under 600px the panel is a bottom sheet over a backdrop (body scroll locked). The wrapper carries `data-popover`,
+ * and the panel is role="dialog", so page-level key handlers can ignore events from inside it (inOpenPopover).
  */
 export default function Popover({
   trigger,
@@ -105,10 +112,15 @@ export default function Popover({
     onOpenChangeRef.current?.(open);
   }, [open]);
 
+  // A press of the mouse moves the focus to the trigger before the click opens anything, so what had it is read as the
+  // mouse goes down.
+  const pressed = useRef<{ from: Element | null } | null>(null);
+
   // Looks the trigger up by id (not by ref) so `close` can be handed to render-prop children.
   const close = useCallback(() => {
     setOpen(false);
-    document.getElementById(triggerId)?.focus({ preventScroll: true });
+    const button = document.getElementById(triggerId);
+    if (button) focusAfterClose(button, openedFrom.get(button) ?? null);
   }, [triggerId]);
 
   // Optional page-wide hotkey (e.g. "?").
@@ -121,8 +133,9 @@ export default function Popover({
       // Hidden trigger (e.g. ShortcutsHelp on touch devices): nothing to anchor to.
       if (!buttonRef.current || buttonRef.current.offsetParent === null) return;
       e.preventDefault();
-      if (panelRef.current?.contains(document.activeElement)) close();
-      else setOpen((o) => !o);
+      if (panelRef.current) return close();
+      openedFrom.set(buttonRef.current, focusNow());
+      setOpen(true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -230,7 +243,15 @@ export default function Popover({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen((o) => !o)}
+        onPointerDown={(e) => {
+          pressed.current = e.pointerType === 'mouse' ? { from: focusNow() } : null;
+        }}
+        onClick={(e) => {
+          if (open) return close();
+          // a key press (detail 0) or a tap: back to the trigger. A tap never brings the phone's keyboard up again.
+          openedFrom.set(e.currentTarget, e.detail > 0 && pressed.current ? pressed.current.from : e.currentTarget);
+          setOpen(true);
+        }}
       >
         {trigger}
       </button>

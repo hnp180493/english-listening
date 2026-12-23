@@ -10,7 +10,7 @@ export function FixWords({ text, fixed }: { text: string; fixed: string }) {
   const parts = useMemo(() => changedWords(text, fixed), [text, fixed]);
   return (
     <p className="chat-fix-text" lang="en" data-copy={fixed}>
-      {parts.map((p, i) => (p.changed ? <strong key={i}>{p.text}</strong> : <span key={i}>{p.text}</span>))}
+      {parts.map((p, i) => (p.changed ? <strong key={i} lang="en">{p.text}</strong> : <span key={i} lang="en">{p.text}</span>))}
     </p>
   );
 }
@@ -27,11 +27,11 @@ export function FixList({ mistakes, soft }: { mistakes: readonly ChatMistake[]; 
             {m.kind === 'style' ? (
               <>
                 {!onlySuggestions && <span className="chat-fix-tag">Gợi ý</span>}
-                {m.wrong} → <b>{m.right}</b>
+                <span lang="en">{m.wrong}</span> → <b lang="en">{m.right}</b>
               </>
             ) : (
               <>
-                <s>{m.wrong}</s> → <b>{m.right}</b>
+                <s lang="en">{m.wrong}</s> → <b lang="en">{m.right}</b>
               </>
             )}
           </span>

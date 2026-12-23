@@ -27,6 +27,7 @@ import type { Object3D } from 'three';
 import { cutoutOf, pictureColor, type BodyMeasures, type Dressed, type RestRig } from './vrmGarments';
 import { liftOver, panelTurn, type LegPoint } from './clothClear';
 import { outfitFor, type OutfitStyle, type SceneOutfit } from './outfits';
+import { keepForStages } from './materials';
 import { drawable, scratch } from './scratch';
 import {
   H,
@@ -75,7 +76,7 @@ function make(key: string, w: number, h: number, draw: (g: CanvasRenderingContex
     t.colorSpace = SRGBColorSpace;
     t.wrapS = t.wrapT = RepeatWrapping;
     t.anisotropy = 4;
-    cache.set(key, t);
+    cache.set(key, keepForStages(t));
     return t;
   } catch {
     return null;

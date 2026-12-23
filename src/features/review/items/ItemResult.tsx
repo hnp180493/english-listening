@@ -6,8 +6,9 @@ import { ArrowRight } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { SessionBody, SessionDock } from '../../../components/session/SessionScreen';
 import Verdict from '../../../components/session/Verdict';
+import { useShortcuts } from '../../../components/useShortcuts';
 import { tl } from '../../../i18n';
-import { clickTooSoon } from '../../dictation/constants';
+import { clickTooSoon, tooSoonAfterCheck } from '../../dictation/constants';
 import { useEnter } from './useEnter';
 
 export interface ItemResultProps {
@@ -28,6 +29,12 @@ export default function ItemResult({ correct, total, detail, back, onNext, links
     window.scrollTo({ top: 0 });
   }, []);
   useEnter(true, since, onNext);
+  // (the list still names it here; there is nothing to play)
+  useShortcuts({
+    skip: () => {
+      if (!tooSoonAfterCheck(since, Date.now())) onNext();
+    },
+  });
   return (
     <div className="rev-item">
       <SessionBody>

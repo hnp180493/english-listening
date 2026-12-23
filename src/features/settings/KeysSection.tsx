@@ -77,6 +77,8 @@ export default function KeysSection() {
   };
 
   const onRecordKey = (e: KeyboardEvent<HTMLButtonElement>, action: ShortcutAction) => {
+    // the keys just recorded, held on a little (Ctrl+Space): the repeats would press this button again
+    if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) return e.preventDefault();
     if (recording !== action) return;
     if (e.key === 'Tab') {
       setRecording(null);
@@ -138,7 +140,11 @@ export default function KeysSection() {
                         className={'btn set-keys-key' + (rec ? ' is-recording' : '') + (c ? '' : ' is-empty')}
                         aria-describedby={`${uid}-${a}`}
                         aria-pressed={rec}
-                        onClick={() => {
+                        onMouseDown={(e) => {
+                          if (rec) e.preventDefault(); // Safari would blur it here, and the click record again instead of cancelling
+                        }}
+                        onClick={(e) => {
+                          e.currentTarget.focus(); // Safari gives a clicked button no focus: it would hear no key
                           setError(null);
                           setRecording(rec ? null : a);
                         }}
@@ -238,7 +244,11 @@ export default function KeysSection() {
                 className={'btn set-keys-key' + (recPlay ? ' is-recording' : '') + (playKey ? '' : ' is-empty')}
                 aria-describedby={`${uid}-play`}
                 aria-pressed={recPlay}
-                onClick={() => {
+                onMouseDown={(e) => {
+                  if (recPlay) e.preventDefault(); // (Safari, as above)
+                }}
+                onClick={(e) => {
+                  e.currentTarget.focus(); // (Safari, as above)
                   setPlayError(null);
                   setRecPlay(!recPlay);
                 }}

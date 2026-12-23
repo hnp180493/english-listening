@@ -719,7 +719,8 @@ export const mergeNotes: Merger = (newer, older) => mergeWritingNotes(parseNotes
 
 /**
  * chat-memory ("Nhắn tin": what each person remembers about the learner, core/chat/memory): per person the later "Quên
- * hết" time, notes a union by id (the later update wins, a deletion stays), the later summary.
+ * hết" time, notes a union by id (the later update wins, a deletion stays), the later summary and story of the copies that
+ * know that "Quên hết".
  */
 export const mergeMemory: Merger = (newer, older) => mergeChatMemory(parseMemory(newer), parseMemory(older));
 
@@ -837,7 +838,7 @@ const over = <T extends { id: string }>(own: readonly T[], held: readonly T[], l
 
 /**
  * chat-memory: never a note (one a machine let go at its cap, MEMORY_MAX, has no tombstone). A "Quên hết" made there is the
- * merger's to honour: a story of after it, dropped by a build that knows no story, does come back.
+ * merger's to honour: a story written here without knowing it does not come back.
  */
 const memoryLost = (m: ChatMemory, t: ChatMemory): ChatMemory => ({
   ...m,

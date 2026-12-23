@@ -7,7 +7,7 @@ import { ACTIVITIES, type ActivityId, type ActivityInfo } from '../activities/ty
 import Bust from './Bust';
 import { GameIcon } from './GameIcon';
 import { ACTIVITY_ICON } from './iconOf';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
 
 /** Each game's own tile. The colours are measured with cream words on them (≥ 4.5:1). */
 const GAME_TILE: Partial<Record<ActivityId, string>> = { delivery: 'is-clay', case: 'is-plum', fish: 'is-sea', farm: 'is-leaf' };
@@ -48,7 +48,7 @@ export default function PlayMenu({ shown, on = null, fresh, pinged, disabled = f
   });
   const more = (id: ActivityId) => (
     <span id={`game-menu-d-${id}`} className="sr-only">
-      {pinged?.[id] ? `${pinged[id]}. ${info(id).blurb}` : fresh?.includes(id) ? tl`Mới mở. ${info(id).blurb}` : info(id).blurb}
+      {pinged?.[id] ? `${tr(pinged[id])}. ${tr(info(id).blurb)}` : fresh?.includes(id) ? tl`Mới mở. ${info(id).blurb}` : info(id).blurb}
     </span>
   );
   const dot = (id: ActivityId) => (fresh?.includes(id) || !!pinged?.[id]) && <span className="game-dot" aria-hidden="true" />;

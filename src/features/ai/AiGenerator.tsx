@@ -315,6 +315,8 @@ export default function AiGenerator({
                     <input
                       type="checkbox"
                       checked={!unchecked.has(it.text)}
+                      // Enter would send the form: "Tạo lại", another paid request in place of the sentences being chosen
+                      onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
                       onChange={(e) =>
                         setUnchecked((cur) => {
                           const next = new Set(cur);

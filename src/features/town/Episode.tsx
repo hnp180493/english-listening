@@ -35,7 +35,7 @@ import GiftGive from './friends/GiftGive';
 import { useCanGift } from './friends/useCanGift';
 import { answerMood, endMood, pointsHearts, pointsText, type GiftReactionView } from './friends/friendModel';
 import { Turn } from './Conversation';
-import { enterGoesOn, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
+import { enterGoesOn, escLeavesTalk, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
 import { episodeFace, episodeHeading, episodeOutfit, episodePose, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, storyItems, visitorPresent } from './episodeModel';
 import type { Verdict } from './shellModel';
 import { stopSfx } from './sfx';
@@ -279,11 +279,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   // ───── keys: Esc leaves (capture, before shared Esc=nghe lại); 1–3 gist; Enter next; shared replay/slow/skip ─────
   const footRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || ignoredKeyTarget(e.target)) return;
-      e.preventDefault();
-      onLeave();
-    };
+    const onKey = (e: KeyboardEvent) => escLeavesTalk(e, onLeave);
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onLeave]);

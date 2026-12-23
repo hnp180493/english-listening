@@ -8,6 +8,8 @@ import { waiting } from '../../../core/town/phone';
 import { PHONE_LINES } from '../../../data/city/phoneLines';
 import { JOB_FERRY } from '../../../data/city/jobs/ferry';
 import { JOB_JONAH_1 } from '../../../data/city/jobs/sideJonah';
+import { JOB_WAREHOUSE } from '../../../data/city/jobs/act2Warehouse';
+import { W15_DOORS } from '../../../data/city/warehouses';
 import { CITY_PLACES } from '../../../data/cityWorld';
 import { leaveVoicemail, missCall, phoneState, resetPhone } from '../phone/phoneStore';
 import { sayScan } from '../streets/scannerVoice';
@@ -304,6 +306,20 @@ describe('the phone', () => {
     expect(p.job().prompt?.text).toContain('Nghe máy');
   });
 
+  it('a job picked from its card rings only while its call can be seen: under Cinema or a sheet it is not missed, it rings after', async () => {
+    const p = play(doc);
+    p.job().start(doc.id);
+    expect(p.job().prompt?.text).toContain('Nghe máy');
+    p.opts.free = false;
+    await p.wait(60_000);
+    expect(p.job().prompt).toBeNull();
+    expect(phoneState().log).toEqual([]);
+    p.opts.free = true;
+    expect(p.job().prompt?.text).toContain('Nghe máy');
+    await p.wait(31_000);
+    expect(phoneState().log.some((e) => e.kind === 'missed')).toBe(true);
+  });
+
   it('a voice message played is no longer waiting', async () => {
     const p = play(doc);
     const id = leaveVoicemail(doc.id, 'rico', ['job-ferry-r01'], Date.now()).id;
@@ -384,6 +400,90 @@ describe('a click on somebody who is not part of the job', () => {
     p.job().talk('kit');
     await p.wait(2000);
     expect(p.shown()).toContain('Tới gần rồi bấm nút.');
+  });
+});
+
+describe('the 3D stage failed under a job', () => {
+  const fail = (p: ReturnType<typeof play>) => {
+    p.opts.gone = true;
+    return p.job();
+  };
+
+  it('the run ends as "Bỏ phi vụ" ends it: nothing more is said, nothing is recorded, no debrief comes', async () => {
+    const reward = vi.fn();
+    const p = play({ ...JOB_FERRY, steps: [step(JOB_FERRY, 'phone')] }, { onReward: reward });
+    p.job().prompt!.run();
+    await p.wait(1500);
+    expect(p.job().active).toBe(true);
+    expect(fail(p).active).toBe(false);
+    const said = H.said.length;
+    await p.wait(60_000);
+    expect(H.said).toHaveLength(said);
+    expect(reward).not.toHaveBeenCalled();
+    expect(p.panel('onAgain')).toBeUndefined();
+  });
+
+  it('the phone, no longer drawn, does not stay open', async () => {
+    const p = play(JOB_FERRY);
+    (p.panel('onOpen')!.onOpen as () => void)();
+    expect(p.job().sheet).toBe(true);
+    expect(fail(p).sheet).toBe(false);
+  });
+
+  it('a call being returned starts no job', async () => {
+    missCall(JOB_FERRY.id, JOB_FERRY.from);
+    const p = play({ ...JOB_FERRY, steps: [step(JOB_FERRY, 'phone')] });
+    void p.dev().returnCall(phoneState().log[0].id);
+    await p.wait(100);
+    fail(p);
+    await p.wait(20_000);
+    expect(p.job().active).toBe(false);
+  });
+});
+
+describe('into warehouse fifteen', () => {
+  const doc = { ...JOB_WAREHOUSE, crew: undefined, needs: undefined, afterAll: undefined, steps: (['front', 'water'] as const).map((d) => ({ ...step(JOB_WAREHOUSE, 'enter'), door: d, if: undefined }) as Step) };
+  /** At its black door, the stage going dark: it takes the learner in (`takes`), and they are inside from `dark()` on. */
+  const atTheDoor = async (takes = true) => {
+    Object.assign(at, W15_DOORS.front);
+    const on = { dark: () => {}, out: 0 };
+    Object.assign(stage.current, { enterOwnRoom: (_room: string, _door: unknown, _out: number, ready: () => void) => ((on.dark = ready), takes), endTalk: () => void on.out++ });
+    const p = play(doc);
+    p.job().prompt!.run();
+    await p.wait(500);
+    const press = (name: string) => (elements(p.job().node).find((e) => e.type === 'button' && (e.props['aria-label'] === name || text(e) === name))!.props.onClick as () => void)();
+    return { p, on, press };
+  };
+  afterEach(() => {
+    const o = stage.current as unknown as Record<string, unknown>;
+    delete o.enterOwnRoom;
+    delete o.endTalk;
+  });
+
+  it('given up while the stage goes dark, the stage hears of it: nobody is left in there without a job', async () => {
+    const { p, on, press } = await atTheDoor();
+    press('Bỏ phi vụ');
+    expect(on.out).toBe(1);
+    // (nor is anything held after it: the next call put off does not end a talk that is not the job's)
+    await p.wait(7000);
+    p.job().start(doc.id);
+    press('Để sau');
+    expect(on.out).toBe(1);
+  });
+
+  it('given up once inside, the learner is brought out', async () => {
+    const { p, on, press } = await atTheDoor();
+    on.dark();
+    await p.wait(100);
+    press('Bỏ phi vụ');
+    expect(on.out).toBe(1);
+  });
+
+  it('a stage that takes nobody in has nothing to end', async () => {
+    const { p, on, press } = await atTheDoor(false);
+    await p.wait(100);
+    press('Bỏ phi vụ');
+    expect(on.out).toBe(0);
   });
 });
 

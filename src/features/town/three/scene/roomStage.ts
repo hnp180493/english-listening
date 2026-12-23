@@ -236,6 +236,11 @@ export class RoomStage {
     return p;
   }
 
+  /** Date or home clothes for somebody in here (null: their everyday ones), as `cast.wear` when the room is made. */
+  wear(id: string, outfit: SceneOutfit | null): void {
+    this.people.get(id)?.ch.setSceneOutfit?.(outfit);
+  }
+
   /**
    * Put somebody in the room at another anchor (the learner's own house: by the bed, the radio, on the sofa): there at
    * once, turned, sitting if it is a seat. False = nobody of that id here.

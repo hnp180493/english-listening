@@ -72,6 +72,7 @@ const media: Record<string, string> = {
   'Câu trước': 'Previous sentence',
   '{} · {} câu': '{0} · {1} {1|sentence|sentences}',
   'Phím chữ và mũi tên không dùng được khi đang gõ.': 'Letter and arrow keys don’t work while you’re typing.',
+  'Phím chữ và mũi tên không dùng được khi đang gõ. Vừa bấm vào video thì bấm ra ngoài một lần để dùng phím.': 'Letter and arrow keys don’t work while you’re typing. After clicking the video, click outside it once to use the keys.',
   'Mục này chưa lưu được vào trình duyệt (bộ nhớ đầy hoặc chế độ ẩn danh): tiến độ sẽ mất khi tải lại trang. Hãy xoá bớt video cũ trong thư viện rồi thêm lại.': 'This item couldn’t be saved in the browser (storage full or private mode): progress will be lost when the page reloads. Delete some old videos from the library, then add it again.',
   'Chưa lưu được tiến độ mới vào trình duyệt (bộ nhớ có thể đã đầy). Bạn vẫn luyện tiếp được, nhưng tải lại trang có thể mất phần vừa làm.': 'Couldn’t save your latest progress in the browser (its storage may be full). You can keep practising, but reloading the page may lose what you just did.',
   'Bạn đã xong cả': 'You’ve finished all',

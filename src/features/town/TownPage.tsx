@@ -96,13 +96,7 @@ import { castLook, playerLookKey, profileLook, setPlayerLook, subscribePlayerLoo
 import { kidsOf, partnerOf, relationsOf } from '../../core/town/life';
 import type { SceneSpot } from '../../data/romance/places';
 import type { StageKid } from './engine/sim';
-import { disposeHats } from './three/chars/hats';
-import { disposeSharedMaterials } from './three/chars/materials';
-import { disposePortraits } from './three/chars/portrait';
-import { disposeLootAvatar } from './three/chars/lootAvatar';
-import { disposeProps } from './three/chars/props';
-import { disposeOffscreen } from './three/offscreen';
-import { disposeThumbs } from './three/thumbs';
+import { holdTownGraphics } from './townGraphics';
 import TownStage3D from './three/TownStage3D';
 import { SoftOffer } from './softStage';
 import { softCheckFor, useStageMode } from './softMode';
@@ -137,7 +131,7 @@ import type { DeclineWhy } from '../../core/town/affection';
 import { AFFECTION_SAY_MS } from './affection/AffectionSay';
 import { AffectionSay, type AffectionSaySpeech } from './affection/AffectionSay';
 import { affectionPeople, useAffectionKey, usePartnerNear } from './affection/affectionModel';
-import { townPlayKeyOf, useShortcutPrefs } from '../../core/shortcuts';
+import { SKIP_AFTER_ANSWER, townPlayKeyOf, useShortcutPrefs } from '../../core/shortcuts';
 import CarRadio from './scenes/CarRadio';
 import { CAR_RADIO } from './scenes/things';
 import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rideRadio';
@@ -189,27 +183,6 @@ type Talk =
  * heaviest moment of the page, and then it never lands in the same frame as the camera's first step.
  */
 const PANEL_DELAY_MS = 150;
-
-/** Town pages on screen now (a quick visit away and back can mount the next before the last one's clean-up ran). */
-let townPages = 0;
-
-/**
- * Leaving the town: what was drawn off the stage (portraits, thumbnails, loot) lets its renderer go, and the shared
- * character materials, hats and props are freed. After the stage's own clean-up (engine.destroy), and only when no
- * other town page has come up meanwhile.
- */
-function releaseTownGraphics(): void {
-  window.setTimeout(() => {
-    if (townPages > 0) return;
-    disposePortraits();
-    disposeLootAvatar();
-    disposeThumbs();
-    disposeOffscreen();
-    disposeSharedMaterials();
-    disposeHats();
-    disposeProps();
-  }, 0);
-}
 
 /** The golden episode asked for (docs/town.md §45): `preview` writes nothing (the admin's, the replay), `rel` forces a version. */
 export interface GoldPlay {
@@ -354,13 +327,7 @@ export default function TownPage() {
   const [failed, setFailed] = useState(false);
   const flat = failed || stageMode !== 'stage';
   const [drawn, setDrawn] = useState(false);
-  useEffect(() => {
-    townPages += 1;
-    return () => {
-      townPages -= 1;
-      releaseTownGraphics();
-    };
-  }, []);
+  useEffect(() => holdTownGraphics(), []);
   // the street spot remembered on this browser (townSpot.ts), put back once when the town is first drawn; the address wins
   const [startSpot, setStartSpot] = useState(() => spotToRestore(parseHash(window.location.hash).params, 'town'));
   const onStageReady = useCallback(() => {
@@ -1141,6 +1108,14 @@ export default function TownPage() {
       const now = Date.now();
       return { owned: new Set(loadTownProgress().bought), married: atHome(life, now, gameHour(now)).married, kids: kidsOf(life).length, look: loadTownHome(), pick };
     };
+    /**
+     * At home, in home clothes: the spouse, a guest brought home (docs/town.md "Đồ hẹn hò và đồ ở nhà"); the room made at the
+     * dark takes them. `own`: somebody in a scene's clothes instead.
+     */
+    const dress = (own: Record<string, 'date' | 'home'> = {}) => {
+      const at = [homeCast.current.host, homeCast.current.visitor].filter((w): w is string => !!w);
+      stage.current?.dressFor?.({ ...Object.fromEntries(at.map((w) => [w, 'home' as const])), ...own });
+    };
     const enter: HomeHooks['enter'] = (cast, ready) => {
       // already in (back from a guest's talk): nothing to enter again
       if (homeIn.current) {
@@ -1153,9 +1128,7 @@ export default function TownPage() {
       const cast2 = castOf(cast);
       const ok = !!stage.current?.enterOwnRoom(HOME_ROOM_ID, HOME_SITE.door, 0, ready, cast2);
       if (ok) {
-        // at home, in home clothes: the spouse, a guest brought home (docs/town.md "Đồ hẹn hò và đồ ở nhà"); the room made at the dark takes them
-        const at = [cast2.host, cast2.visitor].filter((w): w is string => !!w);
-        stage.current?.dressFor?.(Object.fromEntries(at.map((w) => [w, 'home' as const])));
+        dress();
         homeIn.current = true;
         homeCast.current.visitorIn = together;
       }
@@ -1180,6 +1153,10 @@ export default function TownPage() {
     return {
       enter,
       refresh,
+      // (not on the way out: what is worn there goes with the room)
+      wear: (id, outfit) => {
+        if (homeIn.current) dress({ [id]: outfit });
+      },
       led: () => ledHome.current,
       guestComes: () => {
         homeCast.current.visitorIn = true;
@@ -1348,6 +1325,11 @@ export default function TownPage() {
     },
     [openActivity],
   );
+  /** "Nhờ việc": to the resident, then their request opens. */
+  const goRequest = (id: PlaceId) => {
+    setRequestFor(id);
+    if (!stage.current?.walkTo(id, () => openActivity('request', 'hud'))) openActivity('request', 'hud');
+  };
   /** Open the Sổ tay at a resident: from a conversation, the talk ends first (its answered lines are saved). */
   const journalFromTalk = useCallback(
     (placeId: string) => {
@@ -1427,9 +1409,12 @@ export default function TownPage() {
   /** Where focus goes back to when the map closes: the HUD's button when it was opened from there. */
   const mapTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(mapTimer.current), []);
+  // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
+  const [cinema, setCinema] = useState(false);
   const openMap = useCallback(
     () => {
-      if (flat || !townReady) return;
+      // (under cinema nothing but the picture is drawn: the map would open unseen and hold the town still)
+      if (flat || !townReady || cinema) return;
       // in a conversation the map waits; a talk still being walked to is given up
       if (talk && arrived === talk.key) return;
       if (talk) {
@@ -1443,7 +1428,7 @@ export default function TownPage() {
       setMapStart(stage.current?.mapSnapshot() ?? null);
       setMap('open');
     },
-    [flat, townReady, talk, arrived, dropTalk],
+    [flat, townReady, cinema, talk, arrived, dropTalk],
   );
   const closeMap = useCallback(() => {
     window.clearTimeout(mapTimer.current);
@@ -1602,8 +1587,6 @@ export default function TownPage() {
   const showWelcome = townReady && !flat && !ui.welcomed && !hasPlayed && !talk && !build && !activity && !map;
   const stageBox = useCallback(() => stage.current?.box() ?? null, []);
   const fullStage = useFullStage(stageBox);
-  // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
-  const [cinema, setCinema] = useState(false);
   useEffect(() => {
     if (!cinema) return;
     const onKey = (e: KeyboardEvent) => {
@@ -1662,7 +1645,9 @@ export default function TownPage() {
     return () => window.clearInterval(t);
   }, [townReady, flat, partnerKey, life, minute]);
   const affPeople = profile ? affectionPeople(life, partnerNear, overview.places.find((p) => p.place.id === partnerNear)?.place.resident ?? cityPerson(partnerNear ?? '')?.name ?? '', kids, minute) : [];
-  const canAffect = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && affPeople.length > 0;
+  // nothing hides or holds the town: what comes by itself, or by a key of the page, may (under cinema it would be unseen)
+  const streetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && !cinema;
+  const canAffect = streetFree && affPeople.length > 0;
   const [wheel, setWheel] = useState(false);
   const keyPrefs = useShortcutPrefs(); // the "Chơi" menu's key (F unless changed in Cài đặt → Phím tắt)
   const wheelOpen = wheel && canAffect;
@@ -1679,10 +1664,11 @@ export default function TownPage() {
   const tourDone = useRef(false);
   // on a phone every line of text above the town costs a row of the town
   const [narrow] = useState(narrowStage);
-  // (cards come one at a time: the tour waits while a celebration's card is up)
+  // (cards come one at a time: the tour waits while a celebration's card is up; under cinema neither it nor the toast
+  // naming what has just risen would be seen)
   const cheerPaused = !townReady || !!shownActivity || (narrow && !!shownTalk);
   const cheerUp = useTownCelebrations().length > 0 && !cheerPaused;
-  const tourFree = townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !deliveryEnded && !wheelOpen && !cheerUp;
+  const tourFree = townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !cinema && !deliveryEnded && !wheelOpen && !cheerUp;
   const tourNext = playMenu.tour;
   const besideSomething = !!near;
   useEffect(() => {
@@ -1740,7 +1726,7 @@ export default function TownPage() {
     return { chat: tl`${names.join(', ')} nhắn cho bạn` };
   }, [chatPings]);
   // a close friend drops in at the learner's house today (core/town/home visitorToday): said once a day on this browser
-  const dropFree = townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !toast;
+  const dropFree = townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !cinema && !toast;
   useEffect(() => {
     const now = Date.now();
     if (!dropFree || getTownUi().visitTold === townDay(now)) return;
@@ -1756,7 +1742,7 @@ export default function TownPage() {
   useAmbush(
     life,
     stage,
-    townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && !carried && !wheelOpen && !affSay,
+    streetFree && !carried && !wheelOpen && !affSay,
     useCallback(
       (who: string) => {
         sfx('wrong');
@@ -1767,7 +1753,7 @@ export default function TownPage() {
     ),
   );
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
-  const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
+  const greetFree = streetFree && ui.greet && ui.sound;
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => {
     stage.current?.act(id, 'wave');
     if (isGlad(moodNow(id))) stage.current?.emote(id, 'heart');
@@ -1776,7 +1762,7 @@ export default function TownPage() {
   useMaxDrama(
     life,
     stage,
-    townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && !carried && !wheelOpen && !affSay,
+    streetFree && !carried && !wheelOpen && !affSay,
     near?.kind === 'resident' && near.placeId === 'cinema',
     useCallback(
       (key, late, other) => {
@@ -1810,6 +1796,7 @@ export default function TownPage() {
     return { ...shownPlace, name };
   }, [talk, shownPlace, overview.places]);
 
+  const playKeyName = townPlayKeyOf(keyPrefs)?.toUpperCase();
   return (
     <div className="stack-lg page-browse town-page">
       <PageHeader
@@ -1818,17 +1805,27 @@ export default function TownPage() {
         help={
           <ShortcutsHelp
             shared={['replay', 'slow', 'skip']}
+            labels={SKIP_AFTER_ANSWER}
             aliases={false}
             items={[
-              { keys: ['← ↑ ↓ →'], text: 'Đi quanh thị trấn (W A S D cũng được)' },
-              { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
-              { keys: ['E'], text: 'Bắt chuyện, hoặc mở trò chơi ở chỗ đang đứng (Enter cũng được)' },
+              ...(flat
+                ? []
+                : [
+                    { keys: ['← ↑ ↓ →'], text: 'Đi quanh thị trấn (W A S D cũng được)' },
+                    { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
+                    { keys: ['E'], text: 'Bắt chuyện, hoặc mở trò chơi ở chỗ đang đứng (Enter cũng được)' },
+                  ]),
               { keys: ['1–3'], text: 'Chọn nghĩa của câu, hoặc ý chính của cả đoạn' },
               { keys: ['Enter'], text: 'Câu tiếp (sau khi trả lời; Enter ở ô gõ vẫn gửi)' },
-              { keys: ['M'], text: 'Mở / đóng bản đồ cả thị trấn' },
-              { keys: ['F'], text: 'Thân mật: ôm, hôn, nắm tay người thương hoặc con (khi đứng cạnh)' },
-              { keys: ['Ctrl', 'Lăn chuột'], text: 'Phóng to, thu nhỏ (đã bấm vào thị trấn thì chỉ cần lăn chuột)' },
-              { keys: ['Chuột trái', 'Kéo'], text: 'Xoay góc nhìn (nút giữa / phải cũng được; click một cái vẫn đi)' },
+              ...(flat ? [] : [{ keys: ['M'], text: 'Mở / đóng bản đồ cả thị trấn' }]),
+              ...(playKeyName ? [{ keys: [playKeyName], text: 'Mở menu Chơi' }] : []),
+              ...(flat
+                ? []
+                : [
+                    { keys: ['Q'], text: 'Thân mật: ôm, hôn, nắm tay người thương hoặc con (khi đứng cạnh)' },
+                    { keys: ['Ctrl', 'Lăn chuột'], text: 'Phóng to, thu nhỏ (đã bấm vào thị trấn thì chỉ cần lăn chuột)' },
+                    { keys: ['Chuột trái', 'Kéo'], text: 'Xoay góc nhìn (nút giữa / phải cũng được; click một cái vẫn đi)' },
+                  ]),
               { keys: ['Esc'], text: 'Rời cuộc trò chuyện, đóng bảng xây, bảng trò chơi, bản đồ' },
             ]}
           />
@@ -1900,10 +1897,7 @@ export default function TownPage() {
                   return;
                 }
                 if (q.id.startsWith('request:') && q.target?.kind === 'resident') {
-                  // "Nhờ việc": to the resident, then their request opens
-                  const id = q.target.id;
-                  setRequestFor(id);
-                  if (!stage.current?.walkTo(id, () => openActivity('request', 'hud'))) openActivity('request', 'hud');
+                  goRequest(q.target.id);
                   return;
                 }
                 if (q.id.startsWith('relisten:') && q.target?.kind === 'resident') {
@@ -1926,7 +1920,7 @@ export default function TownPage() {
             </Suspense>
           )}
         </div>
-        {!flat && townReady && !talk && !build && !activity && !map && !bottomCard && <RideButton stage={stage} />}
+        {!flat && townReady && !talk && !build && !activity && !map && !bottomCard && !cinema && <RideButton stage={stage} />}
         {!flat && townReady && !talk && !build && !activity && !map && !bottomCard && <CarRadio stage={stage} onOpen={() => { setListenAt(CAR_RADIO); openActivity('listen', 'hud'); }} />}
         <TownHud
           overview={overview}
@@ -1952,6 +1946,14 @@ export default function TownPage() {
             if (townReady && !talk) openEvent(id);
           }}
           story={townStory && townReady && !talk ? { text: townStory.text, onGo: () => openStory(townStory.id) } : undefined}
+          requests={
+            flat && !talk
+              ? quests.flatMap((q) => {
+                  const at = q.id.startsWith('request:') && q.target?.kind === 'resident' ? q.target.id : null;
+                  return at ? [{ id: q.id, text: q.title, onGo: () => goRequest(at) }] : [];
+                })
+              : undefined
+          }
           onBus={
             overview.places.some((p) => p.place.id === 'station' && p.built)
               ? () => {
@@ -1998,10 +2000,10 @@ export default function TownPage() {
         {((showPrompt && prompt) || canAffect || giftNearOk || giftHintOk) && !wheelOpen && !shownTour && (
           <div className="town-prompt">
             {showPrompt && prompt && (
-              <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts="E">
+              <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts={flat ? undefined : 'E'}>
                 {prompt.person && hasFace(prompt.id) ? <Portrait placeId={prompt.id as PlaceId} size={42} shape="card" /> : <Icon icon={prompt.icon} size={20} />}
                 <span className="town-prompt-text">{prompt.text}</span>
-                <kbd className="game-key" aria-hidden="true">E</kbd>
+                {!flat && <kbd className="game-key" aria-hidden="true">E</kbd>}
               </button>
             )}
             {showPrompt && prompt && nearResident && canLoveNear && nearResident !== visitor && near?.kind === 'resident' && prompt.id === nearResident && (

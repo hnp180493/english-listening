@@ -26,7 +26,7 @@ import { answerMood, endMood, pointsHearts, pointsText, type GiftReactionView } 
 import { useCanGift } from './friends/useCanGift';
 import { soundAlikeNote, talkSummary, typedVerdictOf, verdictOf, type Verdict } from './shellModel';
 import { stopSfx } from './sfx';
-import { enterGoesOn, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
+import { enterGoesOn, escLeavesTalk, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
 import type { StreetTalkView } from './streetModel';
 import { useLinePlayer, type LinePlay } from './useLinePlayer';
 import { quickChatVoice } from '../../core/town/storyAudio';
@@ -129,11 +129,7 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
 
   // Esc leaves (capture: before the shared "Nghe lại" Esc alias from Cài đặt → Phím tắt)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || ignoredKeyTarget(e.target)) return;
-      e.preventDefault();
-      onLeave();
-    };
+    const onKey = (e: KeyboardEvent) => escLeavesTalk(e, onLeave);
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onLeave]);
@@ -594,6 +590,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
                 e.preventDefault();
                 if (!answeredAt.current) check();
               }}
+              data-esc-leaves=""
               readOnly={!!result}
               maxLength={80}
               placeholder={judge && !result ? judge.hint : ''}

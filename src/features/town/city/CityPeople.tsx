@@ -11,7 +11,7 @@ import { CITY_SCENES } from '../../../data/city';
 import { cityPlace } from '../../../data/cityWorld';
 import { townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
 import { Portrait } from '../art';
 
 const DISTRICTS: readonly { id: CityDistrict; name: string }[] = [
@@ -42,7 +42,7 @@ function Row({ id, city, now, onGo }: { id: string; city: TownCity; now: number;
           {met || !person ? name : (cityPlace(id)?.name ?? name)}
           {own.length > 0 && met && <span className="city-who-count tabular">{tl`${heard}/${own.length}`}</span>}
         </p>
-        <p className="city-who-role">{person ? (met ? `${person.role}. ${person.tie}` : person.role) : 'Người thị trấn, hôm nay lên Westbay'}</p>
+        <p className="city-who-role">{person ? (met ? `${tr(person.role)}. ${tr(person.tie)}` : person.role) : 'Người thị trấn, hôm nay lên Westbay'}</p>
         {status && <p className={'city-who-status' + (s?.kind === 'new' || s?.kind === 'again' ? ' is-on' : '')}>{status}</p>}
       </div>
       {s && s.kind !== 'locked' && (

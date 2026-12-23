@@ -120,6 +120,7 @@ export default function SourcePicker({ history }: { history: ShadowState }) {
   }
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // Alt + ← goes back
     let next = -1;
     if (e.key === 'ArrowRight') next = (i + 1) % TABS.length;
     else if (e.key === 'ArrowLeft') next = (i - 1 + TABS.length) % TABS.length;

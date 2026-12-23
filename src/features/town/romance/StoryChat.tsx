@@ -31,6 +31,7 @@ import { cgOfLine } from '../../../core/town/cg';
 import CgInScene from '../cg/CgInScene';
 import CgCinema from '../cg/CgCinema';
 import { usePickNumber } from './usePickNumber';
+import { enterGoesOn, ignoredKeyTarget } from '../talkKeys';
 
 /** What a scene came to: every pick (each under its branch point's key) and whether an option ended it early. */
 export interface SceneDone {
@@ -169,8 +170,9 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
-    footRef.current?.focus({ preventScroll: true });
-  }, [finished]);
+    // (a new button once a choice is made)
+    if (!asking) footRef.current?.focus({ preventScroll: true });
+  }, [finished, asking]);
   const say = (line: ChatLine, slow = false) => {
     const p = line.en ? romancePlayback(line, cast, fillLine(line.en, you, kid, cast.other ? otherName(cast.other) : '')) : null;
     if (!p) return;
@@ -218,6 +220,18 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
     onPick?.(o);
   };
   const boxRef = useRef<HTMLDivElement>(null);
+  // Enter goes on wherever the keyboard is: a listen button that was clicked keeps it (talkKeys enterGoesOn)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const foot = footRef.current;
+      if (e.key !== 'Enter' || !foot || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (ignoredKeyTarget(e.target, boxRef.current) || !enterGoesOn(e.target)) return;
+      e.preventDefault();
+      foot.click();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const options = asking && path.ask ? path.ask.choice.options : [];
   usePickNumber(options.length, (i) => pick(options[i]), boxRef);
   const name = (line: ChatLine) => (line.who === 'them' ? them : line.who === 'you' ? you : line.who === 'kid' ? kid || 'Bé' : line.who === 'other' ? otherName(line.as) : '');

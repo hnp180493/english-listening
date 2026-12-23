@@ -414,7 +414,7 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
           >
             <p className="town-chat-q">{tl`Gõ lại vài chữ ${them} vừa nói lúc trách bạn`}</p>
             {tries > 0 && <p className="town-build-hint">{tl`Gợi ý: ${judgeTyped(block.chunk, '').hint}`}</p>}
-            <input className="input" lang="en" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus autoComplete="off" spellCheck={false} aria-label="Cụm từ bạn nghe được" />
+            <input className="input" lang="en" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus data-esc-leaves="" autoComplete="off" spellCheck={false} aria-label="Cụm từ bạn nghe được" />
             <div className="town-talk-foot">
               <button type="button" className="btn btn-ghost" onClick={() => void sayAll([block.line], ++alive.current)}>
                 <Icon icon={Volume2} size={16} />

@@ -48,6 +48,7 @@ const park: Record<string, string> = {
   'Ông Dunne, mười phút nữa. Không phải mười phút trước. Mười phút từ giờ.': 'Mr Dunne, ten minutes. Not ten minutes ago. Ten from now.',
   'Mẹ ơi, sao cái ghế lại động đậy?': 'Mummy, why is the bench moving?',
   'Một. Hai.': 'One. Two.',
+  'Ba.': 'Three.',
   'Đứng yên! Chúng đang rối. Chúng sẽ đáp xuống. Đứng yên.': 'Stand still! They\'re confused. They\'ll land. Stand still.',
   'Đứng im, thở chậm': 'Stand still, breathe slowly',
   'Tôi đang đứng im. Thở chậm.': 'I\'m standing still. Slow breaths.',

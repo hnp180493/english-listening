@@ -164,6 +164,13 @@ describe('translateProps (the JSX step)', () => {
     expect(translateProps(props)).toBe(props);
   });
 
+  it('leaves the text inside an element marked lang="en" as written, its label not', () => {
+    english({ Tim: 'Hearts', 'Lưu': 'Save' });
+    const props = { lang: 'en', children: ['Tim', ['Tim']], 'aria-label': 'Lưu' };
+    expect(translateProps(props)).toEqual({ ...props, 'aria-label': 'Save' });
+    expect(translateProps({ lang: 'vi', children: 'Lưu' })).toEqual({ lang: 'vi', children: 'Save' });
+  });
+
   it('leaves an element marked data-vi as written', () => {
     english({ 'Lưu': 'Save' });
     const props = { 'data-vi': '', children: 'Lưu' };

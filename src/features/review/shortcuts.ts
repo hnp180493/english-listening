@@ -2,12 +2,14 @@
 
 import type { Shortcut } from '../../components/ShortcutsHelp';
 import type { ReviewKind } from '../../core/review';
-import type { ShortcutAction } from '../../core/shortcuts';
+import { SKIP_AFTER_ANSWER, type ShortcutAction } from '../../core/shortcuts';
 import { DRILL_SHARED, DRILL_SHORTCUTS } from '../drill/labels';
+import { quizShared } from '../lessons/shortcuts';
 import { PAIRS_SHARED, PAIRS_SHORTCUTS } from '../pairs/shortcuts';
 
 export interface ItemKeys {
   shared: readonly ShortcutAction[];
+  labels?: Partial<Record<ShortcutAction, string>>;
   items: readonly Shortcut[];
   note?: string;
 }
@@ -32,9 +34,11 @@ export const ITEM_KEYS: Readonly<Record<ReviewKind, ItemKeys>> = {
     ],
     note: 'Phím số không dùng được khi đang gõ.',
   },
-  pair: { shared: PAIRS_SHARED, items: PAIRS_SHORTCUTS },
+  pair: { shared: PAIRS_SHARED, labels: SKIP_AFTER_ANSWER, items: PAIRS_SHORTCUTS },
   lesson: {
-    shared: ['replay', 'slow', 'careful', 'skip'],
+    shared: quizShared('connected'),
+    // both kinds of question come in one card: a typed one can be skipped, one to pick from cannot
+    labels: { skip: 'Bỏ qua câu phải gõ; câu tiếp (sau khi trả lời)' },
     items: [
       { keys: ['1–4'], text: 'Chọn đáp án' },
       { keys: ['R'], text: 'Nghe lại' },

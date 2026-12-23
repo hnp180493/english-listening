@@ -11,6 +11,8 @@ import { sanitizeCustom } from '../../core/dictation/custom';
 import { buildReviewQueue, estimateMinutes, reviewBudgetSec, type CardId, type ReviewSnapshot } from '../../core/review';
 import { localDay } from '../../core/stats';
 import { KEYS, loadJSON } from '../../core/storage';
+import { getLang } from '../../i18n';
+import { hasDictionary } from '../../i18n/load';
 import { annotationCount } from '../dictation/decodeCache';
 import { sanitizeLibrary } from '../media/library';
 import { createResolver, type Resolver } from './resolve';
@@ -55,11 +57,16 @@ export function readResolver(): Resolver {
   return createResolver({ customs, media, notes });
 }
 
-let resolverCache: { version: number; resolver: Resolver } | null = null;
+let resolverCache: { key: string; resolver: Resolver } | null = null;
 
-/** Resolver for a snapshot version (custom sentences and the media library are snapshot inputs). */
+/**
+ * Resolver for a snapshot version (custom sentences and the media library are snapshot inputs). A resolver keeps the
+ * texts it has made (a forged line's speaker, a meaning with a time filled in), so another language, or a dictionary
+ * that has arrived since, needs a new one.
+ */
 export function resolverFor(version: number): Resolver {
-  if (!resolverCache || resolverCache.version !== version) resolverCache = { version, resolver: readResolver() };
+  const key = [version, getLang(), hasDictionary('town'), hasDictionary('city')].join('|');
+  if (resolverCache?.key !== key) resolverCache = { key, resolver: readResolver() };
   return resolverCache.resolver;
 }
 

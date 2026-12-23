@@ -29,6 +29,7 @@ import { pickedVehicle } from './garagePick';
 import { rideGate, takeRide } from './rideDeal';
 import ShoutBubble from './ShoutBubble';
 import { useTownUi } from './townUi';
+import { blockingOpen } from './stageKeys';
 import { RIDES } from './three/scene/vehicles3d';
 import { tl, tr } from '../../i18n';
 import './rideButton.css';
@@ -109,7 +110,7 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
     if (!mine && !state.riding) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'g' && e.key !== 'G') return;
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || blockingOpen()) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (state.riding) {
@@ -153,7 +154,7 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
   if (mine && !state.riding && isWrecked(mineWear) && (!kind || state.own === mine.id)) {
     const tow = () => {
       const { fee } = towCar(mine.id);
-      stage.current?.float('player', fee > 0 ? tl`−${fee} xu · xe về gara` : 'Xe về gara');
+      stage.current?.float('player', fee > 0 ? tl`−${fee} xu · xe về gara` : tr('Xe về gara'));
     };
     return (
       <>

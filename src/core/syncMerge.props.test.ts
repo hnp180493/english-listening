@@ -405,7 +405,8 @@ describe('merger laws', () => {
       ),
     };
   });
-  // chat-memory (docs/chat.md §8): per person the later clear, notes a union by id (later update wins, deletions stay), the later summary
+  // chat-memory (docs/chat.md §8): per person the later clear, notes a union by id (later update wins, deletions stay), the later
+  // summary and story of the copies that know that clear. A note's first time never changes: one id, one time
   checkLaws('chat memory', mergeMemory, () => {
     if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { people: 1 }]);
     const note = (id: string) => ({
@@ -413,8 +414,8 @@ describe('merger laws', () => {
       kind: pick<unknown>(['fact', 'feeling', 'thread', 'odd']),
       text: pick(['sister Mai', 'exam Friday', 'passed 6.5']),
       weight: pick<unknown>([1, 2, 3, 7]),
-      at: T0,
-      up: pick<unknown>([T0, T0 + 5, T0 + 9, 'x']),
+      at: { 'n1-aa': T0, 'n2-aa': T0 + 5 }[id] ?? T0 + 9,
+      up: pick<unknown>([T0, T0 + 5, T0 + 9, T0 + 12, 'x']),
       ...(maybe(0.25) ? { gone: pick<unknown>([T0 + 6, T0 + 20]) } : {}),
     });
     return {

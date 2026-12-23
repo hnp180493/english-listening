@@ -140,6 +140,34 @@ describe('the story so far', () => {
   });
 });
 
+describe('"Quên hết" and a machine that had not seen it yet', () => {
+  const start = withTurnMemory(emptyMemory(), 'park', [op('her cat died')], 'You talked about the cat.', T0, ids('a'), 'You met Lily. Her cat died.');
+  const cleared = withMemoryCleared(start, 'park', T0 + 100);
+  const id = liveMemory(memoryOf(start, 'park'))[0].id;
+  // the other machine talks on: it extends the story it still holds, updates the note it still shows and adds one
+  const talked = withTurnMemory(start, 'park', [{ ...op('the cat is still missed'), id }, op('bought a bike')], 'You talked about the cat and a bike.', T0 + 200, ids('b'), 'You met Lily. Her cat died. You bought a bike.');
+
+  it('what it held from before does not come back, in the story, the summary or a note it updated; a new note stays', () => {
+    for (const m of [mergeChatMemory(cleared, talked), mergeChatMemory(talked, cleared)]) {
+      const p = memoryOf(m, 'park');
+      expect([p.story, p.summary, liveMemory(p).map((n) => n.text)]).toEqual([null, null, ['bought a bike']]);
+    }
+  });
+
+  it('what the machine that knows it said since is kept, however late the other one talked', () => {
+    const since = withTurnMemory(cleared, 'park', [op('likes rain')], 'You talked about rain.', T0 + 150, ids('c'), 'You two talked about rain.');
+    for (const m of [mergeChatMemory(since, talked), mergeChatMemory(talked, since)]) {
+      const p = memoryOf(m, 'park');
+      expect([p.story?.text, p.summary?.text, liveMemory(p).map((n) => n.text).sort()]).toEqual(['You two talked about rain.', 'You talked about rain.', ['bought a bike', 'likes rain']]);
+    }
+  });
+
+  it('once it has seen it, what it writes counts again', () => {
+    const later = withTurnMemory(mergeChatMemory(talked, cleared), 'park', [], 'Back to the bike.', T0 + 300, ids('d'), 'You bought a bike.');
+    expect(memoryOf(mergeChatMemory(cleared, later), 'park')).toMatchObject({ story: { text: 'You bought a bike.' }, summary: { text: 'Back to the bike.' } });
+  });
+});
+
 describe('"Quên hết" and a deleted note, whatever order the copies meet in', () => {
   const note = (text: string, up: number, gone?: number) => ({ id: 'n1-aa', kind: 'fact' as const, text, weight: 2 as const, at: T0, up, ...(gone ? { gone } : {}) });
   const mem = (cleared: number, n: ReturnType<typeof note>) => parseMemory({ version: 1, people: { park: { cleared, notes: [n] } } });

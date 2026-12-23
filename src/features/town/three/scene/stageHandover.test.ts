@@ -10,6 +10,23 @@ import { TownEngine3D } from './engine3d';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const bare = (own: object): any => Object.assign(Object.create(TownEngine3D.prototype), { ready: true, still: false, room: null, world: TOWN_WORLD, fade: new DipFade(), pull: null, keys: { up: false, down: false, left: false, right: false } }, own);
 
+describe('E, Enter or Space', () => {
+  it('does what the page asks first (a ringing phone) before who is near or the vehicle under the player', () => {
+    for (const riding of [-1, 0]) {
+      let ringing = true;
+      const did: string[] = [];
+      const e = bare({ paused: false, cinema: false, riding, extras: new Set(), busy: () => false, nearRide: () => -1, nearNow: () => ({ kind: 'resident', placeId: 'cafe' }), dismount: () => did.push('off'), cb: { onActFirst: () => ringing && !!did.push('answer'), onTalk: () => did.push('talk') } });
+      expect(e.key('KeyE', true)).toBe(true);
+      ringing = false;
+      // held down after the answer: one press does one thing
+      expect(e.key('KeyE', true, true)).toBe(true);
+      expect(did).toEqual(['answer']);
+      e.key('KeyE', true);
+      expect(did).toEqual(['answer', riding < 0 ? 'talk' : 'off']);
+    }
+  });
+});
+
 describe('leaving a room', () => {
   const inCafe = () => {
     const sim = new TownSim(TOWN_WORLD, () => 0.5, undefined, { life: false });

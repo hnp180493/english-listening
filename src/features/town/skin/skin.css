@@ -649,6 +649,50 @@
   bottom: 26px;
   z-index: 2;
 }
+/* Up to four things stand there (a talk, a gift, the family), and they lay over "Chơi", "Việc hôm nay" and "Xây", which
+   took no click. Where they do not fit in the middle they keep between the minimap and the dock, in rows from the foot
+   up; on a narrower stage they stand over both. (A phone's own places are further down.) */
+@media (min-width: 721px) {
+  @container town (min-width: 860px) and (max-width: 1130px) {
+    .town-page .town-prompt {
+      flex-wrap: wrap-reverse;
+      padding: 0 345px 0 170px;
+    }
+  }
+  @container town (min-width: 860px) and (max-width: 1320px) {
+    .town-page .town-prompt:has(> :nth-child(2)) {
+      flex-wrap: wrap-reverse;
+      padding: 0 345px 0 170px;
+    }
+  }
+  @container town (min-width: 860px) and (max-width: 1760px) {
+    .town-page .town-prompt:has(> :nth-child(3)) {
+      flex-wrap: wrap-reverse;
+      padding: 0 345px 0 170px;
+    }
+  }
+  @container town (max-width: 859px) {
+    .town-page .town-prompt {
+      flex-wrap: wrap-reverse;
+      bottom: calc(var(--town-hud-pad) + var(--game-foot) + 62px);
+    }
+    /* (the car radio stood where the row is now: it sits beside the ride's button meanwhile) */
+    .town-page .town-stage:has(.town-prompt) .town-carradio {
+      right: calc(var(--town-hud-pad) + 176px);
+      bottom: calc(var(--town-hud-pad) + var(--game-foot));
+    }
+  }
+}
+/* (while the phone rings or a job speaks the main button is the job's: the others wait, their second row would lie under
+   its card) */
+.town-page .town-stage:has(.job-strip) .town-prompt > :not(.btn-primary) {
+  display: none;
+}
+@container town (min-width: 1131px) {
+  .town-page .town-stage:has(.job-strip) .town-prompt {
+    padding: 0 var(--space-3);
+  }
+}
 .town-page .town-prompt > .btn {
   min-height: 58px;
   border-radius: 18px;
@@ -679,6 +723,43 @@
 .town-page .town-welcome {
   bottom: 104px;
   z-index: 3;
+}
+/* (over the row of buttons, and over its second and third row) */
+@media (min-width: 721px) {
+  @container town (min-width: 860px) and (max-width: 1320px) {
+    .town-page .town-stage:has(.town-prompt > :nth-child(2)) .town-welcome:not(.job-strip) {
+      bottom: 175px;
+    }
+  }
+  @container town (min-width: 860px) and (max-width: 1760px) {
+    .town-page .town-stage:has(.town-prompt > :nth-child(3)) .town-welcome:not(.job-strip) {
+      bottom: 175px;
+    }
+  }
+  @container town (min-width: 860px) and (max-width: 1130px) {
+    .town-page .town-stage:has(.town-prompt > :nth-child(3)) .town-welcome:not(.job-strip) {
+      bottom: 242px;
+    }
+  }
+  /* (a vehicle to rent has two buttons, wide enough to reach under the strip) */
+  @container town (min-width: 860px) and (max-width: 1040px) {
+    .town-page .town-stage:has(.town-ride-pair) .job-strip:not(.job-junction) {
+      bottom: calc(var(--town-hud-pad) + var(--game-foot) + 54px);
+    }
+  }
+  @container town (max-width: 859px) {
+    .town-page .town-stage:has(.town-prompt) .town-welcome {
+      bottom: calc(var(--town-hud-pad) + var(--game-foot) + 130px);
+    }
+    /* (never past the top of a phone on its side) */
+    .town-page .town-stage:has(.town-prompt > :nth-child(2)) .town-welcome:not(.job-strip) {
+      bottom: min(calc(var(--town-hud-pad) + var(--game-foot) + 196px), calc(100% - 130px - var(--town-safe-b, 0px)));
+    }
+    /* with nobody near: over the minimap, the ride's button and the radio */
+    .town-page .town-stage:not(:has(.town-prompt)) .town-welcome:not(.job-junction, .town-tour) {
+      bottom: calc(var(--town-hud-pad) + var(--game-foot) + 104px);
+    }
+  }
 }
 /* the ride's own buttons, the car radio, a keeper's shout: over the dock, each a row higher */
 .town-page .town-ride {
@@ -723,7 +804,8 @@
   .town-dock .popover-panel {
     top: auto;
     bottom: calc(100% + 18px);
-    max-height: min(560px, calc(100dvh - 260px));
+    /* (by the stage, which cuts what goes past its top: the title and ✕ were gone on a low window) */
+    max-height: min(560px, calc(var(--stage-h) - var(--game-foot) - 28px));
     overflow-y: auto;
   }
 }
@@ -1875,6 +1957,10 @@
   }
   .town-page .town-prompt {
     bottom: calc(var(--game-foot) + 28px);
+  }
+  /* (beside the family there is no room for a hint that is no button: the main button's own words were gone) */
+  .town-page .town-prompt:has(> :nth-child(4)) > .town-prompt-gift-hint {
+    display: none;
   }
   .town-page .town-prompt > .btn-primary {
     display: flex;

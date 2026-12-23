@@ -24,6 +24,8 @@ describe('what the dock plays for a chosen line', () => {
   it('a word: itself or its sentence, and the same slower', () => {
     expect(wordTarget('x', { word: 'hope', sound: 'hohp' })).toMatchObject({ fast: { text: 'hope' }, slow: { text: 'hope', rate: 0.6 } });
     expect(wordTarget('x', { word: 'read', sound: 'red', say: 'I read it yesterday.' }).fast.text).toBe('I read it yesterday.');
+    // a slow playback, capped by the learner's own speed (core/playback slowRate)
+    expect(wordTarget('x', { word: 'hope', sound: 'hohp' }).slow).toMatchObject({ slow: true });
   });
   it('a compare block: the natural side, with the clear side as "Rõ từng từ"', () => {
     const { list } = targetsOf(section('weak-form', 2), true);

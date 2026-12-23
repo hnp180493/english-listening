@@ -32,7 +32,7 @@ import { setVoiceMessagesOn, useHears, useVoiceMessagesOn } from './voiceOn';
 import ChatThread from './ChatThread';
 import { visitTally, type ChatVisit } from './visit';
 import './chat.css';
-import { tl, tr } from '../../i18n';
+import { getLang, tl, tr } from '../../i18n';
 
 export default function ChatPanel({ focus }: ActivityPanelProps) {
   const status = useAiStatus();
@@ -207,13 +207,14 @@ function ContactList({ people, now, onOpen, partners, active = null }: { people:
   );
 }
 
-/** "14:05" today, "Hôm qua", else "3/12". */
+/** "14:05" today, "Hôm qua", else "3/12" (English: "Dec 3", never a day that reads as a month). */
 function shortWhen(at: number, now: number): string {
   const d = new Date(at);
   const n = new Date(now);
   if (d.toDateString() === n.toDateString()) return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const y = new Date(now - 86_400_000);
   if (d.toDateString() === y.toDateString()) return tr('Hôm qua');
+  if (getLang() === 'en') return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   return `${d.getDate()}/${d.getMonth() + 1}`;
 }
 

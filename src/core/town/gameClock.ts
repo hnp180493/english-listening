@@ -367,6 +367,13 @@ function pendingShut(real: number): number {
   return from === null ? 0 : Math.max(0, real - from);
 }
 
+/** Real ms a stored hold has held at `real`, for a reader that is not its page: its total and the time shut since. */
+export function storedHeldAt(raw: unknown, real: number): number {
+  const h = parseHold(raw);
+  const from = shutFrom(h, real);
+  return h.total + (from === null ? 0 : Math.max(0, real - from));
+}
+
 /**
  * The machine slept with this page open in the town: real ms from its last beat to `real`, once that beat is longer ago
  * (at `now`) than SEEN_GAP_MS. Read as well as counted (`count`), so what reads the clock on waking before the first

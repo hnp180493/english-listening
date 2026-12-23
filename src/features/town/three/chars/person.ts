@@ -448,7 +448,8 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
       if (!point) anim.setLook(null);
     },
     setNight(amount) {
-      setNightTint(amount);
+      // (the tint is the whole town's: somebody made for a picture never sets it, ../offscreen.ts paint lifts it meanwhile)
+      if (!opts.studio) setNightTint(amount);
     },
     setWedding,
     get wedding() {

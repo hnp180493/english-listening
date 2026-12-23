@@ -64,7 +64,7 @@ export function usePartnerNear(stage: RefObject<TownStageHandle | null>, ids: re
   return enabled ? near : null;
 }
 
-/** The key that opens the wheel (and closes it): F, when the keyboard is on the stage. */
+/** The key that opens the wheel (and closes it): Q, when the keyboard is on the stage. */
 export function useAffectionKey(enabled: boolean, toggle: () => void): void {
   const fn = useRef(toggle);
   useEffect(() => {

@@ -11,7 +11,7 @@ import type { Annotation, SpokenSegment } from '../core/types';
 import { Icon } from './Icon';
 import PlayButton from './PlayButton';
 import './SoundNotes.css';
-import { tl, tr } from '../i18n';
+import { asIs, tl, tr } from '../i18n';
 
 export interface SoundNotesProps {
   notes: readonly Annotation[];
@@ -42,14 +42,14 @@ export function SoundMap({ a }: { a: Pick<Annotation, 'original' | 'spoken'> }) 
   const same = said.length === were.length ? said.map((w, i) => w.toLowerCase() === were[i]) : [];
   return (
     <span className="snd-map" lang="en">
-      <span>{from}</span>
+      <span lang="en">{from}</span>
       <span className="snd-arrow" aria-hidden="true">
         →
       </span>
       <span className="sr-only">{tr('đọc là')}</span>
       <span>
         {said.map((w, i) => (
-          <span key={i} className={same[i] ? undefined : 'snd-c'}>
+          <span key={i} className={same[i] ? undefined : 'snd-c'} lang="en">
             {i > 0 && ' '}
             {w}
           </span>
@@ -80,7 +80,7 @@ export default function SoundNotes({ notes, segments, openId, onOpen, onPlay, ex
               rate={0.85 * naturalRate()}
               variant={variant}
               label={shown}
-              ariaLabel={tl`Nghe ${a.spoken}, như trong câu`}
+              ariaLabel={tl`Nghe ${asIs(a.spoken)}, như trong câu`}
               title="Nghe như trong câu"
               onPlay={onPlay}
             />
@@ -98,7 +98,7 @@ export default function SoundNotes({ notes, segments, openId, onOpen, onPlay, ex
             {open && (
               <div className="snd-body">
                 {speech !== null && (
-                  <div className="snd-pair" role="group" aria-label={tl`So sánh hai cách đọc “${words}”`}>
+                  <div className="snd-pair" role="group" aria-label={tl`So sánh hai cách đọc “${asIs(words)}”`}>
                     {/\s/.test(words) && (
                       <PlayButton text={citationText(words)} mode="careful" rate={CAREFUL_RATE} label="Rõ từng từ" title="Đọc rõ từng từ" onPlay={onPlay} />
                     )}

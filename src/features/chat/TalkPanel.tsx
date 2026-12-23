@@ -284,7 +284,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
           <p className="talk-old">
             <span>Lỗi cũ</span>{' '}
             <span lang="en">
-              <s>{oldError.wrong}</s> → <b>{oldError.right}</b>
+              <s lang="en">{oldError.wrong}</s> → <b lang="en">{oldError.right}</b>
             </span>
             {': '}
             {talk.old?.verdict === 'right'

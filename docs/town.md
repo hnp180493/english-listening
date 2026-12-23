@@ -929,7 +929,7 @@ draws) the page starts as the list and offers "Vẫn thử vẽ 3D" (§40); some
 at all, and there the list is all there is. There the page keeps everything that does not need the world instead of a
 second, flat renderer: a calm note in the stage ("Máy này chưa vẽ được thị trấn 3D" and why, and that talking,
 episodes, building and the games all work) and the residents as a list (portrait, name, where they live, the episode
-waiting; the suggested one first). A row opens the conversation or episode at once (nothing walks: `walkTo` says there
+waiting; the suggested one first). The day's "Nhờ việc", elsewhere a quest card, is a row of "Việc hôm nay". A row opens the conversation or episode at once (nothing walks: `walkTo` says there
 is no way, so the page goes straight on); the HUD's "Chơi" opens every activity, "Xây" the build panel; the main
 button still offers "Tới gặp Leo · Tập 1". Leo's welcome bubble (about walking up to people) is not shown. Portraits,
 thumbnails and loot pictures still draw where WebGL exists at all (they are small, one offscreen renderer); with no
@@ -1011,7 +1011,8 @@ door, `album` the notice board. Clicking the thing (`pick3d.ts` Hit 'activity'),
 then open) or E at the spot (Near 'activity'; the main button then names it) opens `PANELS[id]` in `ActivityHost`:
 the build panel's frame (side sheet ≥ 720 px, bottom sheet below), its name as title, ✕ and Esc to close (Esc heard
 on the window while a sheet is open, `panelKeys.ts`: a button that re-renders or goes away under the click no longer
-leaves the keyboard on the page's body, where Esc did nothing; the keyboard is put back into the sheet), focus into
+leaves the keyboard on the page's body, where Esc did nothing; the keyboard is put back into the sheet; a field the screen itself puts the
+cursor in, marked `data-esc-leaves`, closes too: at once when empty, else the first Esc only leaves the field), focus into
 it and back to the canvas (or to "Chơi" when opened from there), the camera centred in what it leaves, the stage's
 input paused, the town living on. A panel gets `onClose`, `sound` and `onReward({ label, xu })`: a toast, and with xu
 "+N" over the player, coins flying to the xu counter and the coin sound (the store pays; this is only the show).
@@ -1521,7 +1522,10 @@ the web build (`three-*.js`, 580 kB, 146 kB gzipped; `vite.config.ts` groups it,
 (`BUILD.lazy`, stamped by `swBuildManifest`): it is cached on first use and copied into the next deploy's cache when
 unchanged, so a learner who never opens the town never downloads it, and the town needs one online visit before it
 works offline. The portable HTML has it inlined (about 3.0 MB in all) and needs no folder for the town. Leaving the
-page frees the stage's context, the offscreen renderer, the shared character materials, hats and props.
+page frees the stage's context, the offscreen renderer, the shared character materials, hats and props (what else is drawn by one stage after
+another goes through `keepForStages` in `chars/materials.ts`, or it holds the dead renderer in memory; three's own lookup
+texture is found by `keepLookupOf` for the same reason); the town and
+Westbay count as one page here (`townGraphics.ts`), so the bus between them frees only the stage.
 
 What the stage offers the shell (`engine/stage.ts`, `TownStageHandle` / props): `talkAt`, `endTalk`, `emote`, `act(target, 'yes'
 | 'no' | 'wave')`, `burst`, `walkTo`, `pointOf` (the top of a head), `float(target, text)`, `celebrate(id)` (a place:
@@ -2704,7 +2708,7 @@ The owner first said text was enough, then: "mỗi người nên một giọng v
 Owner: "thêm các wheel thân mật vào đi … ôm hun hít". Beside the one the learner is with (dating, engaged, married;
 within 1.3 tiles, read from the stage a few times a second: `affection/affectionModel.ts usePartnerNear`) or with a child
 walking along, a "Thân mật" button beside the main one (and the key Q: F until 2026-12-19, when F became the "Chơi" menu's key, changeable in Cài đặt → Phím tắt) opens a wheel of acts round them
-(`affection/AffectionWheel.tsx`; 1–7 pick, Esc / F close; with several, the name in the middle switches who).
+(`affection/AffectionWheel.tsx`; 1–7 pick, Esc / Q close; with several, the name in the middle switches who).
 
 - **Rules** (`core/town/affection.ts`, tested): partner: Ôm, Hôn má, Hôn (engaged / married), Nắm tay, Tựa vai, Bế bổng
   (married), Đập tay; child: Ôm, Bế lên (baby / toddler), Xoa đầu, Đập tay, Tung lên (toddler). An ex or anybody else has
@@ -2947,7 +2951,8 @@ Sửa sau khi xem lại (2026-12-18, chỉ xem trên ảnh tĩnh dựng bằng p
 **Nối vào cảnh thật (2026-12-18, chủ app OK).** Một đường duy nhất: `TownStageHandle.dressFor(who)` (`engine/stage.ts`;
 `engine3d.wearScene`): `{ placeId: 'date' | 'home' }`, gọi SAU lời gọi dựng cảnh (`talkAt` / `meet` / `enterOwnRoom`, vì dựng
 cảnh mới thì cởi đồ cảnh cũ), tới `endTalk` / `endListen` / cảnh khác thì về đồ thường. Người nào không có bộ đó (Westbay,
-Leo, Max…) thì giữ đồ thường (`hasOutfit`). Trong phòng thì `RoomStage` mặc cho host và visitor lúc dựng phòng (`cast.wear`).
+Leo, Max…) thì giữ đồ thường (`hasOutfit`). Trong phòng thì `RoomStage` mặc cho host và visitor lúc dựng phòng (`cast.wear`);
+phòng đang mở sẵn thì họ thay ngay (`RoomStage.wear`), còn lúc đi ra thì giữ nguyên tới khi tối màn.
 Cô nào mặc gì, lúc nào:
 - **Cảnh hẹn của sổ tình yêu (`LovePanel` → `onScene({ wear })`, theo `stepWear(kind)` trong `core/town/outfit.ts`, đúng cái
   bức vẽ chân dung đang hiện):** `date`, `proposal`, `anniversary` → đồ date; `daily`, `kid`, `baby` → đồ home; cưới, tỏ tình,
@@ -2957,7 +2962,7 @@ Cô nào mặc gì, lúc nào:
   phòng thì mặc từ lúc dựng phòng, ngoài trời thì thay khi hai người gặp nhau. Chưa theo từng dòng (`outfit:` của dòng
   thoại chỉ đổi tranh chân dung, đồ 3D theo cả cảnh).
 - **Nhà riêng (`homeHooks.enter`):** vợ/chồng ở nhà và người được dắt về nhà (khách ở lại) mặc đồ home. Cảnh kỷ niệm ngày
-  cưới giữ ở nhà thì đồ date thắng (bữa tối kỷ niệm).
+  cưới giữ ở nhà thì đồ date thắng (bữa tối kỷ niệm), mở từ bảng nhà cũng vậy (`homeHooks.wear`), xong cảnh thì về đồ home.
 - Không đổi: ngoài đời, trong quán / chỗ làm, cảnh nghe, tập thường (tập vàng của bạn bè), cô nào chưa có bộ. Lily vẫn y như
   cũ (bộ của cô được mặc đúng lúc đúng chỗ như năm cô kia).
 Chưa nhìn: cảnh thật chạy bằng tay (chỉ ảnh tĩnh dựng bằng phần mềm), đổi đồ giữa chừng khi avatar chưa tải xong (có nhớ
@@ -4632,9 +4637,13 @@ is no offence and the police wait (`StreetsWorld.driven`), but a crash hurts all
 getting off by hand meanwhile; put off it by a crash, a wreck, the ambulance or the map, the learner is sent on from where
 they stand (`jobs/carry.ts`), and the strip has "Bỏ phi vụ" (the car then stands where it is: `stopWalk`). A person's
 scene, a chapter, an outing or a get-together does not open over a job under way (`CityPage.tsx jobHolds`, asked as the
-walk arrives: the arrow in Bạn bè, "Tới nghe", a pin on the map, a quest card); a visit owed to the hospital does. NOT
-asked, so these still open over one: Hẹn hò (Chơi → Hẹn hò: a date moves the learner and speaks), the benches and radios
-(`openThing`), and the panels of work (a shift, the taxi, the dispatch office, the assets, the hideout). The police also
+walk arrives: the arrow in Bạn bè, "Tới nghe", a pin on the map, a quest card); a visit owed to the hospital does. Nor does
+anything else that speaks as it opens or is work of its own (`overJob`, all through `openSheet`): Hẹn hò, the benches, the
+radio of the square, the bus, a shift, the taxi (the next passenger too; a fare set down then is paid and told in a toast, no panel), the dispatch office, the assets; the toast says why.
+When the 3D stage fails under a job its run ends as "Bỏ phi vụ" ends it (`gone`). A ringing phone is answered by E whoever is
+near and whatever is ridden, as the main button says (`onActFirst`).
+Still open over one: what is only read or bought, the garage, the hideout, and the vehicle's radio, which goes off by itself as
+the job speaks. The police also
 wait behind a job's own panels (notebook, password, phone). A job's appointment, its grace, the passenger's patience and
 a missed call's deadline are kept in REAL minutes (`core/town/job.ts inGameMinutes`): a shorter game day did not make
 them shorter.
@@ -5734,7 +5743,7 @@ Ten golden hearts (2000 points, §36c) now open **one private episode per reside
 - **Versions:** `goldRelation()` = friend / dating / engaged / married / ex (`rel:*` virtual facts; `rel:lover` = the three). A line's `when` (`'a'`, `'!a'`, `'a&b'`, a list = any of) decides if it is there; a learner's pick is a fact for the lines after it (an unpicked choice counts as its first option, so the whole listen plays a full story).
 - **Player:** `startGoldEpisode(placeId, rel, preview)` in `store.ts` over the same run as `startTownEpisode`. Hidden lines (`hid`) show only a hint ("♪ …") until answered. Resume is derived (gist answered, first turn with no saved line): nothing new is stored. Pays +40 xu at the finish (`GOLD_FINISH_XU`), +5 first-listen gist, per line as usual; re-listens on day 7 and 21.
 - **Staging:** a `beat` per line (`close` / `away`) goes to `stage.sceneBeat` as the break-up scenes do (§42); each line's `mood` is the speaker's face.
-- **Admin:** `#/town?gold=<place>&rel=<friend|dating|engaged|married|ex>` (admin only) plays any of them as a preview that writes nothing (list in the admin page, "Chuyện riêng").
+- **Admin:** `#/town?gold=<place>&rel=<friend|dating|engaged|married|ex>` (admin only) plays any of them as a preview that writes nothing (list in the admin page while the mode is on, "Chuyện riêng").
 - **Voices:** the cast in its own voices from clips (`audioInventory addGold`, both modes), the learner in Puck and, on a woman's route (as a lover or ex), in Callirrhoe; guests (new people) in the browser voice (or a Westbay person's own: `StoryGuest.city`). Lines without a clip fall back to the browser voice until the clips are generated.
 - **What stays in the world:** `GoldMeta.world` = words the town says afterwards (each said 3 times at most per browser, in the greeting slot: `goldGreetingNow`), and `kept` = a line in the Sổ tay page. Visible props on the 3D stage (cards, bushes) are **not** drawn yet: only the audible and written parts.
 
@@ -5934,7 +5943,7 @@ small and grow as the learner earns xu; each new step comes up out of the ground
   those of before and fewer while the town is small. A step reached during the visit is drawn apart (its own few
   meshes) until the next visit.
 - **The showing** (`TownEngine3D.grow`, `features/town/growUi.ts`): once the learner is free (no talk, panel, map,
-  card, job or fare) for 1.5 s, the camera goes over to the new step, the step rises out of the ground (y scale only,
+  card, job, fare or cinema) for 1.5 s, the camera goes over to the new step, the step rises out of the ground (y scale only,
   ease-out-back, a little dust), the build sound plays and a toast names it with the next milestone. The new pieces are
   held under the ground before the new state reaches the stage (the same order as a house bought), so nothing flashes
   in first. In the village, a new Westbay step reached while away is told once ("Đi xe buýt số 9 lên xem nhé!") when

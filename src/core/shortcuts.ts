@@ -29,6 +29,9 @@ export const SHORTCUT_LABELS: Readonly<Record<ShortcutAction, string>> = {
   skip: 'Bỏ qua, sang câu tiếp',
 };
 
+/** `skip` where the learner must pick one (no "Bỏ qua" there): only the second half of it. */
+export const SKIP_AFTER_ANSWER: Partial<Record<ShortcutAction, string>> = { skip: 'Câu tiếp (sau khi trả lời)' };
+
 /** One line under each label in Cài đặt → Phím tắt. */
 export const SHORTCUT_HINTS: Readonly<Record<ShortcutAction, string>> = {
   replay: 'Esc cũng được.',
@@ -36,7 +39,7 @@ export const SHORTCUT_HINTS: Readonly<Record<ShortcutAction, string>> = {
   chunks: 'Chép chính tả: từng cụm âm, có ngắt nghỉ.',
   careful: 'Câu viết đọc chậm. Chép chính tả: chỉ sau khi kiểm tra.',
   hint: 'Chép chính tả: hiện chữ cái đầu.',
-  skip: 'Trước khi kiểm tra: bỏ qua. Sau đó: sang câu tiếp.',
+  skip: 'Trước khi kiểm tra: bỏ qua, ở câu bỏ qua được. Sau đó: sang câu tiếp.',
 };
 
 /** A key combination, stored as text: "Ctrl+Shift+Space" (modifiers in this order, then a KeyboardEvent.code). */

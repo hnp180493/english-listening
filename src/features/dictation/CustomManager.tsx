@@ -26,7 +26,7 @@ import { PHENOMENON_INFO } from '../../core/phenomena';
 import AiGenerator from '../ai/AiGenerator';
 import type { GeneratedItem } from '../../core/aiTasks';
 import { useAiStatus } from '../../core/ai';
-import { tl, tr } from '../../i18n';
+import { asIs, tl, tr } from '../../i18n';
 import LoadMore from '../../components/LoadMore';
 
 type Form = { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'bulk' } | { kind: 'ai' } | null;
@@ -131,7 +131,7 @@ export default function CustomManager({
         return;
       }
       onChange(r.list);
-      setFlash(tl`Đã thêm: “${r.added[0]?.text ?? ''}”`);
+      setFlash(tl`Đã thêm: “${asIs(r.added[0]?.text ?? '')}”`);
       setText('');
       setVi('');
       setError(null);
@@ -394,7 +394,7 @@ export default function CustomManager({
                 ].filter(Boolean);
                 return (
                   <li key={c.id} className={'dict-mgr-item' + (editing === c.id ? ' is-editing' : '')}>
-                    <PlayButton text={listPlayback(c).text} mode="connected" variant="bare" ariaLabel={tl`Nghe câu: ${c.text}`} title={CONNECTED_TITLE} />
+                    <PlayButton text={listPlayback(c).text} mode="connected" variant="bare" ariaLabel={tl`Nghe câu: ${asIs(c.text)}`} title={CONNECTED_TITLE} />
                     <div className="dict-mgr-item-main">
                       <p className="dict-mgr-text" lang="en">
                         {c.text}
@@ -422,7 +422,7 @@ export default function CustomManager({
                           type="button"
                           className="btn btn-sm btn-ghost btn-icon"
                           onClick={() => openForm({ kind: 'edit', id: c.id })}
-                          aria-label={tl`Sửa câu: ${c.text}`}
+                          aria-label={tl`Sửa câu: ${asIs(c.text)}`}
                           title="Sửa"
                         >
                           <Icon icon={Pencil} size={15} />
@@ -431,7 +431,7 @@ export default function CustomManager({
                           type="button"
                           className="btn btn-sm btn-ghost btn-icon dict-mgr-del"
                           onClick={() => setConfirmId(c.id)}
-                          aria-label={tl`Xóa câu: ${c.text}`}
+                          aria-label={tl`Xóa câu: ${asIs(c.text)}`}
                           title="Xóa"
                         >
                           <Icon icon={Trash2} size={15} />

@@ -25,7 +25,7 @@ const home: Record<string, string> = {
   '8 câu khó, còn {} ngày': '8 hard sentences, {0} {0|day|days} left',
   'Điểm cao nhất tuần này: {}': 'Best this week: {0}',
   'Bài học hôm nay góp {} xu cho thị trấn': 'Today’s study earned the town {0} {0|coin|coins}',
-  'AI thấy ở {} tin nhắn trong 30 ngày · Viết lại trong Câu trong game': 'The AI saw it in {0} messages in 30 days · Rewrite in Game lines',
+  'AI thấy ở {} tin nhắn trong 30 ngày · Viết lại trong Câu trong game': 'The AI saw it in {0} {0|message|messages} in 30 days · Rewrite in Game lines',
   'Vừa nghe trên YouGlish? Bạn rời app khoảng {} phút': 'Just listened on YouGlish? You were away about {0} min',
   'App không biết bạn nghe bao lâu. Nghe ít hơn thì sửa trong Nhật ký nghe.': 'The app can’t tell how long you listened. If it was less, fix it in the Listening log.',
   'Ghi {} phút': 'Log {0} min',

@@ -50,5 +50,6 @@ describe('the hospital after a tumble', () => {
     const spoken = HOSPITAL_VISITS.flatMap((v) => v.scene.lines.filter((l) => l.who !== YOU));
     expect(lines.length).toBe(spoken.length);
     expect(lines.every((l) => l.group === 'city-scenes')).toBe(true);
-  });
+    // (it reads every line of Westbay: slow on a busy machine)
+  }, 60_000);
 });

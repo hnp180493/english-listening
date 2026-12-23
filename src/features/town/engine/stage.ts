@@ -81,6 +81,8 @@ export interface EngineCallbacks {
   onTalk?: (placeId: PlaceId, inPerson: boolean) => void;
   onLot?: (placeId: PlaceId) => void;
   onNear?: (near: Near) => void;
+  /** Enter / E / Space, before who or what is near and the vehicle ridden: true = the page did what its button says. */
+  onActFirst?: () => boolean;
   /** Enter / E / Space with nobody beside the player. */
   onIdleAct?: () => void;
   /** The player got to an activity's spot after clicking it (or pressed E there). */
@@ -268,6 +270,8 @@ export interface TownStageProps {
   onLot?: (placeId: PlaceId) => void;
   /** Who the player now stands next to (null = nobody): lets the shell offer "Nói chuyện" / "Xây". */
   onNear?: (near: Near) => void;
+  /** Enter / E / Space was pressed: asked before anything of the stage's own (true = done: a ringing phone answered). */
+  onActFirst?: () => boolean;
   /** Enter / E / Space was pressed with nobody beside the player. */
   onIdleAct?: () => void;
   /** The player reached an activity's spot after clicking it, or pressed E there. */

@@ -1,7 +1,7 @@
 // The few materials every character shares (one program for all of them): soft toon shading with a lifted shadow
 // side (no harsh terminator, no specular), vertex colours, a faint rim light so figures read against the ground.
 
-import { Color, DataTexture, LinearFilter, MeshToonMaterial, RedFormat, type Material, type Texture } from 'three';
+import { Color, DataTexture, LinearFilter, MeshToonMaterial, RedFormat, type Material, type Mesh, type Object3D, type Texture } from 'three';
 import { faceAtlas } from './face';
 
 let ramp: DataTexture | null = null;
@@ -93,11 +93,45 @@ export function setNightTint(amount: number): void {
   rimUniform.value = RIM_DAY * (1 - 0.8 * k);
 }
 
-/** Free the shared materials and textures (only when no character is left, e.g. leaving the town page). */
-export function disposeSharedMaterials(): void {
+/** What else a stage draws and leaves for the next one (cloth painted once, a worn car's panels, a horse's parts). */
+const kept = new Set<{ dispose: () => void }>();
+
+/** `x` is made once and drawn by one stage after another: let go of with the shared materials (letGoSharedMaterials). */
+export function keepForStages<T extends { dispose: () => void }>(x: T): T {
+  kept.add(x);
+  return x;
+}
+
+/** three's texture for its standard materials (DFG_LUT): one for the page and out of reach in the library. */
+let lookup: Texture | null = null;
+
+/**
+ * Finds that texture through a material of `scene` that `renderer` drew, before the scene is disposed. It holds on to every
+ * renderer that drew it as ours did, and with each to its page's canvases: let go of with the shared materials.
+ */
+export function keepLookupOf(renderer: { properties: { get: (m: object) => unknown } }, scene: Object3D): void {
+  if (lookup) return;
+  scene.traverse((o) => {
+    for (const m of [(o as Mesh).material ?? []].flat()) lookup ??= (renderer.properties.get(m) as { uniforms?: { dfgLUT?: { value: Texture | null } } } | undefined)?.uniforms?.dfgLUT?.value ?? null;
+  });
+  if (lookup) keepForStages(lookup);
+}
+
+/**
+ * A renderer is done with (the stage closed): each one that drew these listens on them for as long as they live, and that
+ * keeps the dead renderer in memory. They stay as they are: the next to draw them sends them to the GPU again.
+ */
+export function letGoSharedMaterials(): void {
+  ramp?.dispose();
+  for (const x of kept) x.dispose();
   if (!shared) return;
   for (const m of shared.all) m.dispose();
+  faceAtlas().dispose();
+}
+
+/** Free the shared materials and textures (only when no character is left, e.g. leaving the town page). */
+export function disposeSharedMaterials(): void {
+  letGoSharedMaterials();
   shared = null;
-  ramp?.dispose();
   ramp = null;
 }

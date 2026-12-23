@@ -29,6 +29,8 @@ export interface TaxiPanelProps {
   distanceTo: (placeId: string) => number;
   onReward: (r: { label: string; xu?: number }) => void;
   onClose: () => void;
+  /** Asked before the next passenger gets in (true = none now: a job taken on the way has the voice). */
+  held?: () => boolean;
 }
 
 
@@ -42,7 +44,7 @@ function sayFare(fare: TaxiFare, careful = false): Promise<void> {
   return speak(text, { mode: 'connected', voice: westbaySpeakVoice(customerVoice(fare), text, voice), browserOnly: true });
 }
 
-export default function TaxiPanel({ sound, distanceTo, onReward, onClose }: TaxiPanelProps) {
+export default function TaxiPanel({ sound, distanceTo, onReward, onClose, held }: TaxiPanelProps) {
   const ride = useTaxiRide();
   // a passenger is waiting as the panel opens (the one under way stays)
   useEffect(() => {
@@ -72,6 +74,7 @@ export default function TaxiPanel({ sound, distanceTo, onReward, onClose }: Taxi
   if (!ride) return <p className="town-build-hint">Đang gọi khách…</p>;
   const { fare } = ride;
   const next = () => {
+    if (held?.()) return;
     stopSpeaking();
     dropTaxi();
     takeFare();

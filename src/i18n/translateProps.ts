@@ -26,14 +26,16 @@ function child(c: unknown, before?: unknown): unknown {
  * English mode: the text of a host element (its string children and its text attributes) goes through the
  * dictionary on its way to React, so a Vietnamese label written anywhere above it (JSX, a table of labels, a
  * `vi` field of the content) is shown in English without a call at each site. `data-vi` on the element keeps it
- * as written (the learner's own text, a Vietnamese example).
+ * as written (the learner's own text, a Vietnamese example). `lang="en"` says its text is English (a sentence, what the
+ * learner typed): that text is no label either, a "Tim" in it is not the key 'Tim'; the attributes still are. An element
+ * inside does not know its parent's mark, so each one that prints a word alone carries its own.
  */
 export function translateProps(props: unknown): unknown {
   if (getLang() === 'vi' || !props || typeof props !== 'object') return props;
   const p = props as Props;
   if (p['data-vi'] !== undefined) return props;
   let out: Props | null = null;
-  if ('children' in p) {
+  if ('children' in p && p.lang !== 'en') {
     const next = child(p.children);
     if (next !== p.children) {
       out = { ...p };

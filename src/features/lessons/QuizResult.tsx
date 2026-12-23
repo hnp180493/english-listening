@@ -14,7 +14,7 @@ import { NoBreakRespell } from './LessonBits';
 import { isPass, itemSummary, letterGroups, optionLabels, percent, summaryIsEnglish, type QuizOutcome } from './logic';
 import { resultPlayback } from './quizPlayback';
 import { useDesk } from './useDesk';
-import { getLang, tl } from '../../i18n';
+import { getLang, tl, tr } from '../../i18n';
 
 export interface QuizResultProps {
   lesson: Lesson;
@@ -173,7 +173,7 @@ export default function QuizResult({ lesson, outcomes, score, best, firstPass, n
   // One review line: the lesson card's note, then (after a pass) its word cards (docs/review-system.md §13.2).
   const words = passed ? lessonWordIds(lesson).length : 0;
   const review = [
-    reviewNote,
+    reviewNote && tr(reviewNote), // glued below: the whole is no dictionary key
     words > 0 &&
       (reviewNote
         ? tl`${words} từ trong bài được ôn riêng, vài từ mỗi ngày.`

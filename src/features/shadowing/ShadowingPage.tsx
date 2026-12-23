@@ -18,7 +18,7 @@ import { SENTENCES } from '../../data/sentences';
 import PracticePanel from './PracticePanel';
 import PrivacyNote from './PrivacyNote';
 import { newestAttempt, shouldEnrolTake } from './reviewHook';
-import { SHADOW_SHARED, SHADOW_SHORTCUTS } from './shortcuts';
+import { shadowKeys } from './shortcuts';
 import SourcePicker from './SourcePicker';
 import { nextItemId, resolveSource, suggestSentence } from './sources';
 import { loadShadowing, type ShadowState } from './store';
@@ -110,6 +110,7 @@ export default function ShadowingPage() {
   }, [blind]);
 
   if (source) {
+    const keys = shadowKeys({ speak: ttsSupported(), record: microphoneSupported() || speechRecognitionSupported(), next: !!nextId });
     return (
       <SessionScreen
         title="Nói nhại"
@@ -131,7 +132,7 @@ export default function ShadowingPage() {
             </button>
           )
         }
-        help={<ShortcutsHelp look="text" shared={SHADOW_SHARED} items={SHADOW_SHORTCUTS} />}
+        help={<ShortcutsHelp look="text" {...keys} />}
       >
         <PracticePanel
           key={`${source.itemId}|${source.text}`}

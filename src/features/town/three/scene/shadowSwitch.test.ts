@@ -3,6 +3,7 @@ import type { DirectionalLight, Mesh, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { TOWN_WORLD } from '../../../../data/townWorld';
 import type { StageState } from '../../engine/sim';
+import { TownEngine3D } from './engine3d';
 import { TownScene } from './world3d';
 
 const STATE: StageState = { built: ['square', 'cafe'], decorations: [], lit: {}, marker: {}, theme: 'day' };
@@ -38,5 +39,37 @@ describe('shadows switched while the town stands', { timeout: 30_000 }, () => {
     t.setShadows(false, 1024);
     t.setNight(0.1);
     expect(inside(t).sun.castShadow).toBe(false);
+  });
+});
+
+describe('the level changed again while the shaders of the first change still compile', () => {
+  /** The engine's switch without a renderer: `pick` a level's shadows, `settle` every compile asked for so far. */
+  const stage = (on: boolean) => {
+    const waits: (() => void)[] = [];
+    const drawn = { town: on };
+    const e = Object.create(TownEngine3D.prototype) as { flipShadows(to: boolean): void } & Record<string, unknown>;
+    const renderer = { shadowMap: { enabled: on }, compileAsync: () => new Promise<void>((r) => waits.push(r)) };
+    Object.assign(e, { renderer, running: true, stats: { shadows: on }, gfx: { shadows: on, shadowSize: 2048 }, camera: {}, town: { scene: {}, setShadows: (v: boolean) => void (drawn.town = v) } });
+    const pick = (shadows: boolean) => {
+      e.gfx = { shadows, shadowSize: 2048 };
+      e.flipShadows(shadows);
+    };
+    const settle = async () => {
+      for (const w of waits.splice(0)) w();
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    return { pick, settle, shown: () => [renderer.shadowMap.enabled, drawn.town] };
+  };
+
+  it('the last choice is what is drawn', async () => {
+    for (const first of [true, false]) {
+      for (const picks of [[!first], [!first, first], [!first, first, !first]]) {
+        const s = stage(first);
+        for (const p of picks) s.pick(p);
+        await s.settle();
+        const last = picks[picks.length - 1];
+        expect(s.shown(), `${first} → ${picks.join(' → ')}`).toEqual([last, last]);
+      }
+    }
   });
 });

@@ -36,7 +36,10 @@ import { hiddenFromCamera, meetSpot } from '../../engine/meetSpot';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { setDressPace } from '../chars/dressPace';
+import { disposeHats } from '../chars/hats';
 import { whileDrawing } from '../chars/lean';
+import { keepLookupOf, letGoSharedMaterials } from '../chars/materials';
+import { disposeProps } from '../chars/props';
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
 import { lighterMotion, motionFor, OFF_EVERY, type PeopleLod } from '../detail';
 import { InPicture } from './inPicture';
@@ -1092,6 +1095,7 @@ export class TownEngine3D {
 
   destroy(): void {
     this.stop();
+    keepLookupOf(this.renderer, this.town.scene);
     for (const x of this.extras) x.dispose();
     this.extras.clear();
     for (const r of this.rides) {
@@ -1125,6 +1129,11 @@ export class TownEngine3D {
     this.hoverMesh.geometry.dispose();
     (this.hoverMesh.material as MeshBasicMaterial).dispose();
     this.town.dispose();
+    // what the people share outlives this stage (the portraits, the other map after a bus ride): each would hold on to its
+    // renderer until told; the next one sends them to the GPU again
+    letGoSharedMaterials();
+    disposeHats();
+    disposeProps();
     this.renderer.dispose();
     // free the context at once (a browser keeps only a few): the next visit makes a new one (a lost one is gone already)
     if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
@@ -1408,14 +1417,22 @@ export class TownEngine3D {
    * (a new staging ends the old clothes first).
    */
   wearScene(who: Readonly<Record<string, SceneOutfit>> | null): void {
-    this.undressScene();
-    for (const [id, o] of Object.entries(who ?? {})) {
-      if (!hasOutfit(id, o)) continue;
-      this.sceneWear[id] = o;
+    // the room they are in is there already (made at once under reduced motion; a scene kept at home): its people change
+    // too. Not one being left or not come to yet: that one goes at the dark as it is, the next is made in these clothes
+    const room = this.staged?.phase === 'room' ? this.room : null;
+    const put = (id: string, o: SceneOutfit | null): void => {
       (this.people.get(id)?.ch as Partial<Character3DPlus> | undefined)?.setSceneOutfit?.(o);
-    }
+      room?.wear(id, o);
+    };
+    const next = Object.fromEntries(Object.entries(who ?? {}).filter(([id, o]) => hasOutfit(id, o)));
+    // only who is in no clothes of the scene any more goes back to their own: an avatar's outfit is sewn again each time
+    // it is put on (a stop of a third of a second and more), and one asked for again while it is worn costs nothing
+    for (const id of Object.keys(this.sceneWear)) if (!next[id]) put(id, null);
+    for (const [id, o] of Object.entries(next)) put(id, o);
+    this.sceneWear = next;
   }
 
+  /** (The people of a room keep theirs: it goes at the dark, and nobody changes in sight on the way out.) */
   private undressScene(): void {
     for (const id of Object.keys(this.sceneWear)) (this.people.get(id)?.ch as Partial<Character3DPlus> | undefined)?.setSceneOutfit?.(null);
     this.sceneWear = {};
@@ -2904,7 +2921,10 @@ export class TownEngine3D {
       return true;
     }
     if (code === 'Enter' || code === 'Space' || code === 'KeyE') {
-      if (down) {
+      // (held down it does one thing: a phone answered, then off the vehicle by the same press)
+      if (down && !repeat) {
+        // what the page's one button does before all that is here (a ringing phone: city/CityPage.tsx)
+        if (this.cb.onActFirst?.()) return true;
         // riding: off it; beside a vehicle with nobody and nothing else in reach: on it
         if (this.riding >= 0) {
           this.dismount();
@@ -3144,7 +3164,7 @@ export class TownEngine3D {
       this.updatePet(dt);
       this.updateKids(dt);
       this.updateUmbrellas();
-    }
+    } else for (const x of this.extras) x.update(dt, this.night); // (each has its way indoors: the siren stops)
     // following the player, the camera keeps the sim's own time (a late frame moves the two together: the player stays
     // in the middle); a glide to a shot is never more than 1.5 usual frames ahead in a late frame (cameraDt)
     const camDt = this.camMode === 'follow' && this.camW >= this.followW ? dt : cameraDt(dt, this.frameDt);
@@ -3391,7 +3411,8 @@ export class TownEngine3D {
     }
     apply(!to);
     const done = () => {
-      if (this.running && this.stats.shadows !== to) {
+      // (the level may have been changed back meanwhile: then this is no longer what is wanted)
+      if (this.running && this.gfx.shadows === to && this.stats.shadows !== to) {
         apply(to);
         this.stats.shadows = to;
       }
@@ -3410,6 +3431,7 @@ export class TownEngine3D {
     this.townExposure = this.baseExposure * (1 + 1.5 * this.flash);
     this.renderer.toneMappingExposure = this.room ? roomExposure(this.night) : this.baseExposure;
     for (const p of this.people.values()) p.ch.setNight(this.night);
+    for (const k of this.kids) k.ch.setNight(this.night);
     this.room?.setNight(this.night);
     this.pal = paletteFor(this.night > 0.5 ? 'night' : 'day');
   }

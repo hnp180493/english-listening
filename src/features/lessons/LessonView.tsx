@@ -3,7 +3,7 @@ import SessionScreen, { type SessionSteps } from '../../components/session/Sessi
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { isLessonCompleted, loadLessonProgress, recordLessonResult } from '../../core/lessons';
 import { hrefFor } from '../../core/nav';
-import type { ShortcutAction } from '../../core/shortcuts';
+import { SKIP_AFTER_ANSWER, type ShortcutAction } from '../../core/shortcuts';
 import { recordReview } from '../../core/review';
 import { recordAttempt } from '../../core/stats';
 import { stopSpeaking } from '../../core/tts';
@@ -16,11 +16,9 @@ import QuizResult from './QuizResult';
 import { itemPhenomena, lessonStatus, nextLessonAfter, scoreOf, type QuizOutcome } from './logic';
 import { lessonReviewCall, lessonReviewNote } from './reviewHook';
 import { targetsOf } from './sectionModel';
+import { quizShared } from './shortcuts';
 import { useKeyboard } from './useKeyboard';
 import { tl } from '../../i18n';
-
-/** The shared practice keys the exercises answer (core/shortcuts.ts). */
-const QUIZ_SHARED: readonly ShortcutAction[] = ['replay', 'slow', 'careful', 'skip'];
 
 const LEARN_KEYS = [
   { keys: ['←'], text: 'Phần trước' },
@@ -196,7 +194,14 @@ export default function LessonView({ lesson, atReal = false }: { lesson: Lesson;
         phase.kind === 'learn' ? (
           <ShortcutsHelp look="text" shared={learnShared(lesson, phase.step)} items={LEARN_KEYS} />
         ) : phase.kind === 'quiz' ? (
-          <ShortcutsHelp look="text" shared={QUIZ_SHARED} items={QUIZ_KEYS} note="Phím chữ và số không dùng được khi đang gõ." />
+          <ShortcutsHelp
+            look="text"
+            shared={quizShared(lesson.course)}
+            // only a question to type on can be skipped ("Không nghe ra")
+            labels={lesson.quiz[asked.index]?.type === 'listen-type' ? undefined : SKIP_AFTER_ANSWER}
+            items={QUIZ_KEYS}
+            note="Phím chữ và số không dùng được khi đang gõ."
+          />
         ) : undefined
       }
     >

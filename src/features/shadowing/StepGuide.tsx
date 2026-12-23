@@ -141,6 +141,7 @@ export default function StepGuide({ result, interruptKey, disabled, onPlay, onFi
   const running = run !== null;
   const current = run && run.index >= 0 ? steps[run.index] : null;
   const now = !run ? '' : !current ? tr('cả câu') : blind ? tl`Cụm ${run.index + 1}` : current.text;
+  const nowLang = current && !blind ? 'en' : undefined; // the learner's own words are no label (docs/i18n.md)
 
   return (
     <div role="group" aria-label="Luyện từng cụm">
@@ -190,13 +191,13 @@ export default function StepGuide({ result, interruptKey, disabled, onPlay, onFi
         <div className="shadow-steps-now" role="status" aria-live="polite">
           {run?.phase === 'listen' && (
             <p>
-              Nghe: <b>{now}</b>
+              Nghe: <b lang={nowLang}>{now}</b>
             </p>
           )}
           {run?.phase === 'repeat' && (
             <>
               <p>
-                Đến lượt bạn, nhắc lại: <b>{now}</b>
+                Đến lượt bạn, nhắc lại: <b lang={nowLang}>{now}</b>
               </p>
               <span className="shadow-countdown" aria-hidden="true">
                 <i key={run.index} style={{ '--shadow-dur': `${run.ms}ms` } as CSSProperties} />

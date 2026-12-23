@@ -210,7 +210,7 @@ describe('random books', { timeout: 60_000 }, () => {
     expect(moods).toBeGreaterThan(20);
     expect(greets).toBeGreaterThan(20);
     expect(hosts).toBeGreaterThan(20);
-  });
+  }, 30_000);
 
   it('Bay FM reads only public stories touching Westbay, never jealousy or a separation', () => {
     BOOKS.forEach((life, i) => {

@@ -172,7 +172,7 @@ export const JOB_WAREHOUSE: JobDoc = {
   lines: LINES,
   facts: [
     { id: 'number', label: 'Kho số', line: id('a01'), consequence: 'fifty' },
-    { id: 'time', label: 'Bắt đầu lúc', line: id('a02'), consequence: 'late' },
+    { id: 'time', label: 'Bắt đầu lúc', line: id('a02'), consequence: 'late', early: 'early' },
     { id: 'hour', label: 'Được ở trong bao lâu', line: id('a03'), consequence: 'clock' },
     { id: 'box', label: 'Thùng cần tìm', line: id('a04'), consequence: 'box' },
     { id: 'reel', label: 'Cuộn talkback', line: id('q01'), consequence: 'reel', byAction: true },
@@ -181,6 +181,7 @@ export const JOB_WAREHOUSE: JobDoc = {
   ],
   consequences: {
     fifty: { name: 'Ghi sai số kho: đi nhầm về cuối dãy (hoặc kho bên cạnh), mất mười phút của một giờ', rejoin: 'Gus gọi chỉ; bạn tới cửa đen kho mười lăm.' },
+    early: { name: 'Ghi giờ sớm: đứng chờ lâu ngoài cửa kho mười lăm', rejoin: 'Bà Delaney tới đúng giờ; bạn vào cùng bà.' },
     late: { name: 'Ghi giờ muộn: bà Delaney vào trước một mình, bạn lỡ đoạn đầu', rejoin: 'Bạn vào sau, nhẹ nhàng.' },
     clock: { name: 'Ghi sai thời hạn: không ai canh đồng hồ, mất cuộn thứ hai', rejoin: 'Bà Delaney tự gọi hết giờ.' },
     box: { name: 'Ghi sai thùng: mở thùng N trước, mất mười phút', rejoin: 'Thùng M ở ngay kế bên.' },

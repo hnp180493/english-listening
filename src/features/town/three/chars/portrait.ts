@@ -14,6 +14,7 @@ import type { CharacterId } from '../contracts';
 import { canDraw3d, canvasOf, charStudio, compileStudio, paint } from '../offscreen';
 import { getTownUi } from '../../townUi';
 import { LEG_GROW } from './anim';
+import { keepForStages } from './materials';
 import { createPerson, TILE_SCALE, type Character3DPlus } from './person';
 import { playerLookKey } from './looks';
 import { avatarOf } from './vrmPeople';
@@ -277,6 +278,8 @@ export async function dressAvatar(id: CharacterId, opts: PortraitOptions, gone: 
   // the avatar's own setOutfit is put on as it is worn: a colour set before that stayed on the hidden code body
   if (opts.hat) person.setHat(opts.hat);
   if (opts.outfit) person.setOutfit(opts.outfit);
+  // (an avatar put on takes the town's hour: the studio has no night)
+  person.setNight(0);
   // (a Quaternius body's head is a smaller share of it, and an old one's is bowed: framed with more room above)
   person.root.userData.quatPortrait = !!quat;
   // its shaders compiled in the background before the first picture (out of every picture meanwhile)
@@ -308,8 +311,8 @@ export function portraitFace(canvas: HTMLCanvasElement): FacePoints | null {
 const TAN_HALF = Math.tan((25 * Math.PI) / 360);
 
 
-const IRIS = new MeshBasicMaterial({ color: 0xff00ff });
-const BLACK = new MeshBasicMaterial({ color: 0x000000 });
+const IRIS = keepForStages(new MeshBasicMaterial({ color: 0xff00ff }));
+const BLACK = keepForStages(new MeshBasicMaterial({ color: 0x000000 }));
 const NONE = new MeshBasicMaterial({ visible: false });
 
 /**

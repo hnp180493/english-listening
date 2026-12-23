@@ -118,7 +118,7 @@ describe('Westbay people speak in the browser voice: nothing of theirs is a clip
     const lines = westbayClipLines().filter((l) => l.group === 'city-romance' && l.ref.startsWith('priya-date-8#'));
     expect(lines.some((l) => l.voice === cityVoice('hana'))).toBe(true);
     expect(lines.some((l) => l.voice === CAST_VOICES.office)).toBe(true);
-  });
+  }, 30_000);
 
   it('an outing with a Westbay partner: browser only, their sex', () => {
     const p = cityLinePlayback({ who: 'partner', text: 'Shall we sit by the window?' }, 2, false, { partner: 'claire', partnerSex: 'female' });

@@ -5,13 +5,14 @@
 import { parseMemory } from '../../core/chat/memory';
 import { parseThreads } from '../../core/chat/threads';
 import { ADMIN_PREFIX } from '../../core/admin';
-import { KEYS } from '../../core/storage';
+import { KEYS, STORAGE_PREFIX } from '../../core/storage';
 import { parseTownCity } from '../../core/town/city';
 import { parseShift } from '../../core/town/gameClock';
 import { parseTownLife } from '../../core/town/life';
 import { parseTownJobs } from '../../core/town/jobProgress';
 import { parseMoodNotes } from '../../core/town/moodNotes';
 import { parseTownProgress } from '../../core/town/progress';
+import { parseStoryLedger } from '../../core/town/storyClock';
 import type { GameClockRaw, StateInput } from './stateInspect';
 
 export type Source = 'real' | 'sandbox';
@@ -37,7 +38,7 @@ export function clockFrom(shift: unknown, hold: unknown): GameClockRaw {
   const h = isObj(hold) ? hold : {};
   const total = num(h.total);
   const base = num(h.dayBase);
-  return { shift: parseShift(shift), heldTotal: total !== null && total >= 0 ? total : 0, dayBase: base !== null && Number.isInteger(base) ? base : null, awayFrom: num(h.awayFrom), seen: num(h.seen) };
+  return { shift: parseShift(shift), heldTotal: total !== null && total >= 0 ? total : 0, dayBase: base !== null && Number.isInteger(base) ? base : null, awayFrom: num(h.awayFrom), seen: num(h.seen), at: num(h.at), town: h.town === true };
 }
 
 /** Stamps as the game reads them (numbers only). */
@@ -72,6 +73,8 @@ export function readState(who: string, source: Source, now: number = Date.now())
     memory: parseMemory(readRaw(p + KEYS.chatMemory)),
     stamps: stampsFrom(readRaw(p + KEYS.maxStamps)),
     clock: clockFrom(readRaw(p + KEYS.gameClock), readRaw(p + KEYS.gameHold)),
+    // (the running app's clock also counts a game day it has not written yet)
+    story: p === STORAGE_PREFIX ? null : parseStoryLedger(readRaw(p + KEYS.storyDays)),
     // the account sync belongs to the real data only (it is off in the sandbox)
     lastSyncAt: source === 'real' && isObj(meta) ? num(meta.lastSyncAt) : null,
   };

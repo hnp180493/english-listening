@@ -23,10 +23,12 @@ import BigSentence from '../../components/BigSentence';
 import { writtenWords } from '../../components/bigSentenceParts';
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
+import { focusedByClick } from '../../components/session/focusedByClick';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import Verdict from '../../components/session/Verdict';
 import SoundNotes, { SoundMap } from '../../components/SoundNotes';
 import SwapLabel from '../../components/SwapLabel';
+import { inOpenPopover } from '../../components/popoverFocus';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { WordByWord } from '../../components/WordByWord';
 import { decode } from '../../core/decoder';
@@ -296,14 +298,16 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   const onKey = (e: KeyboardEvent) => {
     if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
-    if (e.target instanceof Element && e.target.closest('nav, [data-popover], [role="dialog"], [role="alertdialog"]')) return;
+    if (e.target instanceof Element && (inOpenPopover(e.target) || e.target.closest('nav, [role="dialog"], [role="alertdialog"]'))) return;
     const k = e.key.toLowerCase();
     if (k === 'r' && !noInput) {
       e.preventDefault();
       onMic();
     } else if (e.key === 'Enter' && nextId && !busy) {
-      // Enter on a focused button or link keeps its own action; only the bare page takes Enter as "next".
-      if (e.target instanceof Element && e.target.closest('button, a, input, select, textarea, [role="button"]')) return;
+      // Enter on a focused button or link keeps its own action, until there is a take: from "Nghe mình", clicked to
+      // compare, Enter is then "Câu tiếp" (as in Chép chính tả). A button reached with Tab always keeps it.
+      const compared = (outcome || rated) && focusedByClick(e.target);
+      if (!compared && e.target instanceof Element && e.target.closest('button, a, input, select, textarea, [role="button"]')) return;
       e.preventDefault();
       if (!clickTooSoon(doneAt.current, Date.now(), 0)) goNext();
     } else if (k === 'escape' && busy) {

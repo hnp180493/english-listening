@@ -6,9 +6,10 @@
 
 /**
  * A sheet or a modal that has the keyboard (a floating bubble / card / HUD popover is not one). Popovers use
- * role="dialog" but carry data-floating so WASD still walks (owner 2026-12-01: Việc hôm nay open → still move).
+ * role="dialog" but carry data-floating so WASD still walks (owner 2026-12-01: Việc hôm nay open → still move). A job's
+ * notebook is a region that holds the city still (`data-holds-town`): M opened the map over it, G got off the vehicle.
  */
-export const BLOCKING = '[role="dialog"]:not([data-floating]), dialog[open], [aria-modal="true"]:not([data-floating])';
+export const BLOCKING = '[role="dialog"]:not([data-floating]), dialog[open], [aria-modal="true"]:not([data-floating]), [data-holds-town]';
 
 /** What the stage needs to know of a key press. */
 export interface StageKey {

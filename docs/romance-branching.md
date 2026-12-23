@@ -80,10 +80,10 @@ Lựa chọn đúng phải là lựa chọn của người **nghe ra** câu cô 
    (`useShortcuts`): nghe lại / nghe chậm phát đúng câu chìa khóa khi đang hỏi. Chọn xong thì chữ, nghĩa và (nếu nghe sai)
    "Zoe vừa nói gì?" hiện như cũ.
 3. **Lựa chọn sai là lựa chọn hợp với câu nghe nhầm**, không phải "câu ngọt" hay câu lạnh lùng: cái bẫy **ấm áp y như câu
-   đúng**, chỉ sai ở điều nghe nhầm ("Then let's invite everyone to watch you rehearse.", "Then don't say no this time.
-   I'll be right next to you.", "Then call her back tomorrow… I'll come with you.", "Fifty minutes?", "Good. Keep
+   đúng**, chỉ sai ở điều nghe nhầm ("Then let's invite everyone to watch you rehearse.", "Then call her back tomorrow… I'll come with you.", "Fifty minutes?", "Good. Keep
    them."), bị trừ nhẹ (−5); bản rà B+ (2026-12-10) bỏ các bẫy đẩy ép hay lạnh, vì "chọn câu tử tế" thắng mà không cần
-   nghe. Số lựa chọn đúng và sai cân nhau (buổi 4, 7, 8: hai đúng, hai sai). Câu đúng đổi kiểu theo cảnh: có cảnh là câu
+   nghe. Câu vụng nhưng vẫn hợp với điều cô vừa nói thì không bị trừ như nghe nhầm (0, vẫn tính là nghe đúng). Số lựa chọn
+   đúng và sai cân nhau (buổi 4, 8: hai đúng, hai sai; buổi 7: hai đúng, một vụng, một sai). Câu đúng đổi kiểu theo cảnh: có cảnh là câu
    an ủi (buổi 7), có cảnh là câu đùa, có cảnh là việc làm, để không mẹo nào thay được việc nghe. Câu hỏi tiếng Việt và
    các lựa chọn tự chúng không lộ đáp án (không có câu hỏi kiểu "Zoe đã hủy hẹn. Bạn làm gì?", cũng không "cô ấy cắn môi,
    nhìn đi chỗ khác"); nét mặt cũng không: lúc đang hỏi, chân dung giữ nét mặt trước đó, nét mặt của câu chìa khóa chỉ hiện
@@ -261,8 +261,9 @@ giống hệt; `romanceSteps` giống hệt trên mọi tuyến trừ Zoe; chỉ
   vở kịch của trường, đứng đơ ra, bạn thân Ruby nói thoại thay (gốc của "can't act" ở buổi 4; buổi 8 nhắc, buổi 10 trả:
   "I said every line. Nobody had to say them for me."). Câu chìa khóa 7 "A year ago, I'd have said no to Iris. I'd have
   hidden in the ticket booth." (chữ của cô là "trốn", không phải "chạy" như Lily). Đúng: e "But you didn't hide. You're
-  still here. So am I." (+20), g đùa "You'd have hidden from me too. Admit it." (+10). Nghe nhầm thành "I'll say no", ấm
-  như câu đúng: f "Then don't say no this time. I'll be right next to you." (−5) → cơ hội thứ hai (b1, f2); d "Then let's
+  still here. So am I." (+20), g đùa "You'd have hidden from me too. Admit it." (+10). Vụng: f "Then don't say no this
+  time. I'll be right next to you." (0, từ 2026-12-23; trước đó tính là nghe nhầm, −5) → cô nói lại, cơ hội thứ hai (b1,
+  f2). Nghe nhầm thành "I'll say no", ấm như câu đúng: d "Then let's
   get you home. No big decisions tonight." (−5) → cô ấy gọi lại → d1 quay lại / d2 về hẳn (`rejoin: 'end'`, cờ
   `zoe-left-alone`). Các đường còn lại đặt `zoe-stayed` (buổi 8 và kết đẹp nhắc lại). Câu cuối của cảnh, đường nào cũng
   nghe (trừ d2): "Thank you for not saying it's gonna be okay. Stay till the lights go out?" (sau f2: "Stay anyway.

@@ -15,7 +15,7 @@ import { affectionTarget, declineOf, declineUntil, type DeclineWhy } from '../..
 import { heartCap } from '../../core/town/drama';
 import { episodeBlock, blockOverview, type EpisodeBlock } from '../../core/town/episodeBlock';
 import { friendTitle, friendView, withHeartCap } from '../../core/town/friendship';
-import { aheadAt, gameDayNumber, heldShift, shownAt, type Shift } from '../../core/town/gameClock';
+import { aheadAt, gameDayNumber, heldShift, shownAt, storedHeldAt, type Shift } from '../../core/town/gameClock';
 import { eventId, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { AGAIN_AFTER_DAYS, bruised, CODE, D3_DAYS, d3Pending, exposedOther, leftOverExposure, MAX, maxAgainWait, maxClosedDaysLeft, maxShopNow, nameOfPerson, s8Facts, SHOP_CLOSED_AFTER_S8, ZOE, type MaxClock } from '../../core/town/maxDrama';
 import { moodCauses, personMood, type MoodCause, type PersonMood } from '../../core/town/mood';
@@ -23,8 +23,9 @@ import type { MoodNotes } from '../../core/town/moodNotes';
 import { townOverview } from '../../core/town/overview';
 import type { TownProgress } from '../../core/town/progress';
 import { marriedLife } from '../../core/town/romance';
-import { tl } from '../../i18n';
-import { buildChatContext, chatName, type ContextEnv, type HeardInCity } from '../chat/context';
+import { ledgerClock, setStoryClock, storyClock, type StoryLedger } from '../../core/town/storyClock';
+import { tl, tr } from '../../i18n';
+import { buildChatContext, chatName, whenLine, type ContextEnv, type HeardInCity } from '../chat/context';
 import { suggestedPlace } from '../town/shellModel';
 
 // ───────────────────────── the input ─────────────────────────
@@ -32,13 +33,16 @@ import { suggestedPlace } from '../town/shellModel';
 /** This browser's game clock as stored (the shift of a sleep, the time talks held back). */
 export interface GameClockRaw {
   shift: Shift | null;
-  /** Real ms the clock stood still for talks and for being away. */
+  /** Real ms the clock stood still for talks and for being away, up to the last save (`gameTimeOf` adds the time shut since). */
   heldTotal: number;
   /** The game's day that is day 1 on this machine (null: not set yet). */
   dayBase: number | null;
   /** The real time the page was closed / last beat while open. */
   awayFrom: number | null;
   seen: number | null;
+  /** The real time of the last save, and whether that page was in the town (its clock running). */
+  at?: number | null;
+  town?: boolean;
 }
 
 export interface StateInput {
@@ -56,16 +60,19 @@ export interface StateInput {
   /** The game's time each event was first seen on this machine (max-stamps). */
   stamps: Readonly<Record<string, number>>;
   clock: GameClockRaw;
+  /** The game days of the data asked for (null / left out: the running app's own, whose story clock is in use). */
+  story?: StoryLedger | null;
   /** When this device last synced with the account (null: never / not signed in). */
   lastSyncAt: number | null;
 }
 
 /** The game's time now and its day number, from the stored clock (what `gameNow` / `gameDay` would say there). */
-export function gameTimeOf(c: GameClockRaw, real: number): { game: number; day: number; hour: string } {
-  const game = shownAt(real, heldShift(c.shift, c.heldTotal)) - c.heldTotal;
+export function gameTimeOf(c: GameClockRaw, real: number): { game: number; day: number; hour: string; held: number } {
+  const held = storedHeldAt({ total: c.heldTotal, awayFrom: c.awayFrom, seen: c.seen, at: c.at, town: c.town }, real);
+  const game = shownAt(real, heldShift(c.shift, held)) - held;
   const base = c.dayBase ?? Math.floor(game / GAME_DAY_MS) - gameDayNumber(c.shift) + 1;
   const m = Math.floor(clockMinutes(game));
-  return { game, day: 1 + Math.floor(game / GAME_DAY_MS) - base, hour: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` };
+  return { game, day: 1 + Math.floor(game / GAME_DAY_MS) - base, hour: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, held };
 }
 
 /** Max's drama's clock on stored stamps: an event never stamped counts as seen just now (so its wait has not begun). */
@@ -277,7 +284,7 @@ function eventWords(e: LifeEvent): { what: string; detail: string } {
   if (e.kind === 'broke-up') {
     parts.push(e.o === 'them' ? tl`do họ chia tay` : tl`do bạn chia tay`);
     if (e.why) parts.push(tl`lý do: ${BREAK_WHY[e.why]}`);
-    if (e.leave) parts.push(LEAVE_WORDS[e.leave]);
+    if (e.leave) parts.push(tr(LEAVE_WORDS[e.leave]));
   } else if (e.kind === 'filed') parts.push(e.o === 'them' ? tl`họ nộp đơn` : tl`bạn nộp đơn`);
   else if (e.kind === 'scene' && e.o) parts.push(e.o);
   else if (e.kind === 'jealous' || e.kind === 'talked-out') {
@@ -305,13 +312,13 @@ function unionRows(life: TownLife, who: string, now: number): UnionRow[] {
     .map((u) => {
       const ev = u.ended ? Object.values(life.events).find((e) => e.kind === 'broke-up' && e.who === who && e.at === u.ended!.at) : undefined;
       const ended = u.ended ? (u.ended.by === 'them' ? (u.ended.how === 'divorced' ? 'họ ly hôn' : 'họ chia tay') : u.ended.how === 'divorced' ? 'bạn ly hôn' : 'bạn chia tay') : '';
-      const leave = ev?.leave ? ` (${LEAVE_WORDS[ev.leave]})` : '';
+      const leave = ev?.leave ? ` (${tr(LEAVE_WORDS[ev.leave])})` : '';
       return {
         who: u.who,
         name: chatName(u.who) || u.who,
         start: u.start,
         stage: u.stage,
-        ended: u.ended ? `${ended}${leave}` : '',
+        ended: u.ended ? `${tr(ended)}${leave}` : '',
         why: ev?.why ? BREAK_WHY[ev.why] : '',
       };
     });
@@ -392,8 +399,20 @@ export function factsSection(system: string): string {
 
 // ───────────────────────── explain ─────────────────────────
 
-/** Everything the inspector shows about one person. Read only. */
+/** Everything the inspector shows about one person, on the story's days of the data asked for. Read only. */
 export function explainPerson(i: StateInput): StateView {
+  if (!i.story) return explain(i);
+  // the rules read one clock, the running app's: theirs is lent to them for this (synchronous) reading only
+  const running = storyClock();
+  setStoryClock(ledgerClock(i.story));
+  try {
+    return explain(i);
+  } finally {
+    setStoryClock(running);
+  }
+}
+
+function explain(i: StateInput): StateView {
   const { life, now, who } = i;
   const time = gameTimeOf(i.clock, now);
   const clock = stampClock(i.stamps, time.game);
@@ -416,8 +435,8 @@ export function explainPerson(i: StateInput): StateView {
   const shown = withHeartCap((id, at) => heartCap(life, id, at), () => friendView(i.progress, who));
   const uncapped = withHeartCap(() => null, () => friendView(i.progress, who));
   const target = affectionTarget(life, who, now);
-  const hugWhy = target && target.kind === 'partner' ? declineOf(life, target, 'hug', now, marriedLife(life, now), false) : null;
   const decline = withHeartCap((id, at) => heartCap(life, id, at), () => declineFor(life, who, now, i.threads, i.notes, i.progress));
+  const hugWhy = target && target.kind === 'partner' ? declineOf(life, target, 'hug', now, marriedLife(life, now), decline === 'texts') : null;
 
   const env: ContextEnv = { clock, threads: i.threads, notes: i.notes, heard: i.heard };
   const ctx = withHeartCap(
@@ -425,7 +444,8 @@ export function explainPerson(i: StateInput): StateView {
     () => buildChatContext(who, i.progress, life, now, env),
   );
   const mem = memoryOf(i.memory, who);
-  const withMem = ctx ? { ...ctx, memory: memoryForPrompt(mem, ctx.since, now) } : null;
+  // the part of the day too is that of the stored clock (buildChatContext reads the running one)
+  const withMem = ctx ? { ...ctx, when: whenLine(now, time.game), memory: memoryForPrompt(mem, ctx.since, now) } : null;
   const thread = threadOf(i.threads, who);
   const lastText = thread.msgs.length ? saidAt(thread.msgs[thread.msgs.length - 1]) : null;
 
@@ -459,9 +479,9 @@ export function explainPerson(i: StateInput): StateView {
       game: time.game,
       day: time.day,
       hour: time.hour,
-      heldTotal: i.clock.heldTotal,
+      heldTotal: time.held,
       sleepDays: i.clock.shift?.days ?? 0,
-      slept: aheadAt(now, heldShift(i.clock.shift, i.clock.heldTotal)) > 0,
+      slept: aheadAt(now, heldShift(i.clock.shift, time.held)) > 0,
       awayFrom: i.clock.awayFrom,
       stamped: Object.keys(i.stamps).length,
       unstamped: Object.values(life.events).filter((e) => (e.kind === 'dating' || e.kind === 'scene' || e.kind === 'broke-up') && i.stamps[eventId(e.kind, e.who, e.at)] === undefined).length,

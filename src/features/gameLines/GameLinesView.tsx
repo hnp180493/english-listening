@@ -67,11 +67,21 @@ export default function GameLinesView() {
   useEffect(() => () => stopSpeaking(), []);
 
   const live = !round || round.ended;
-  const resolver = useMemo(() => (live ? resolverFor(snap.version) : null), [live, snap.version]);
+  // English mode: the town's / Westbay's dictionaries for the lines' speakers and meanings; the resolver writes them, so
+  // it is asked for on every render (it is kept until the snapshot, the language or the loaded dictionaries change)
+  const dictsReady = useDictionaries(useMemo(() => dictionariesFor(round ? round.queue : snap.game.map((e) => e.id)), [round, snap.game]));
+  const resolver = live ? resolverFor(snap.version) : null;
   const usable = useMemo(() => (resolver ? snap.game.filter((e) => resolver.resolve(e.id) !== null) : []), [snap.game, resolver]);
   const preview = useMemo(() => gameRound(usable, snap.now, { done: practised }), [usable, snap.now]);
-  // English mode: the town's / Westbay's dictionaries for the lines' speakers and meanings
-  const dictsReady = useDictionaries(useMemo(() => dictionariesFor(round ? round.queue : usable.map((e) => e.id)), [round, usable]));
+  // a round started before they arrived resolved its lines without them (as in Ôn tập, review/ReviewPage)
+  const waited = useRef(false);
+  useEffect(() => {
+    if (!dictsReady) waited.current = true;
+    else if (waited.current) {
+      waited.current = false;
+      setRound((r) => (r && !r.ended ? { ...r, resolver: readResolver() } : r));
+    }
+  }, [dictsReady]);
 
   /** `ids`: one person's lines (a row of the list); all of them otherwise. */
   const start = (ids?: readonly CardId[]) => {
