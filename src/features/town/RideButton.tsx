@@ -8,7 +8,7 @@
 // from the stage a few times a second; shown only when there is something to do.
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { Bike, Car, CarFront, CircleArrowDown, Hand, HeartPulse, Truck, X, type LucideIcon } from 'lucide-react';
+import { Bike, Car, CarFront, CircleArrowDown, Hand, HeartPulse, Truck, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { DURABILITY_MAX, TOW_FEE, isDurable, isWrecked, wearStage } from '../../core/town/carWear';
 import { carDurability, subscribeCarWear, towCar } from '../../core/town/carWearStore';
@@ -22,29 +22,21 @@ import { rideShout, type RideShout } from '../../data/rideShouts';
 import { townPlace } from '../../data/town';
 import { garageVehicle } from '../../data/townGarage';
 import type { VehicleKind } from '../../data/townWorld';
-import { dictationAudio, safeDecode } from '../dictation/decodeCache';
+import { dictationAudio } from '../dictation/decodeCache';
 import type { RideState, TownStageHandle } from './engine/stage';
-import { SoundBars } from './art';
 import { useSaidLine } from './friends/useSaidLine';
 import { pickedVehicle } from './garagePick';
 import { rideGate, takeRide } from './rideDeal';
+import ShoutBubble from './ShoutBubble';
 import { useTownUi } from './townUi';
 import { RIDES } from './three/scene/vehicles3d';
 import { tl, tr } from '../../i18n';
-import { meaningUnder } from '../../i18n/meaning';
 import './rideButton.css';
 
 const ICONS: Readonly<Record<VehicleKind, LucideIcon>> = { bike: Bike, scooter: Bike, car: Car, horse: Bike, motorbike: Bike, sportscar: CarFront };
 const NONE: RideState = { near: null, riding: null, own: null, parked: null, wear: null };
 /** How long the shout's bubble stays once said (ms). */
 const SHOUT_SHOWN_MS = 9000;
-
-/** How the line is really said (the decoder's spoken form), when that is more than the written words in lower case. */
-function spokenOf(text: string): string | null {
-  const spoken = safeDecode(text).spokenText.trim();
-  const plain = (t: string) => t.toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim();
-  return spoken && plain(spoken) !== plain(text) ? spoken : null;
-}
 
 /** Said over the learner, and the button's title, while hurt. */
 const HURT_LOCK = 'Đang bị thương: khám ở bệnh viện xong mới đi xe được.';
@@ -109,31 +101,7 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
     },
     [owner],
   );
-  const bubble = shout && (
-    <div className="town-ride-shout" role="status" aria-live="polite">
-      <div className="town-ride-shout-head">
-        <span className="town-ride-shout-who">{keeperName(shout.line.keeper)}</span>
-        <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setShout(null)} aria-label="Đóng">
-          <Icon icon={X} size={14} />
-        </button>
-      </div>
-      {shout.sounding ? (
-        <SoundBars on />
-      ) : (
-        <>
-          <p className="town-said-plain" lang="en">
-            {shout.line.text}
-          </p>
-          {spokenOf(shout.line.text) && (
-            <p className="town-ride-shout-spoken" lang="en">
-              {spokenOf(shout.line.text)}
-            </p>
-          )}
-          {meaningUnder(shout.line.text, tr(shout.line.vi)) != null && <p className="town-ep-vi">{shout.line.vi}</p>}
-        </>
-      )}
-    </div>
-  );
+  const bubble = shout && <ShoutBubble who={keeperName(shout.line.keeper)} text={shout.line.text} vi={shout.line.vi} sounding={shout.sounding} onClose={() => setShout(null)} />;
 
   // G: call your own vehicle (or horse) to where you stand and get on; G again gets off (as E does: owner 2026-12-19,
   // "bấm G tiếp sao không xuống xe"). The button does the same
