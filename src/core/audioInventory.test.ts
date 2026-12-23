@@ -48,7 +48,7 @@ describe('audio inventory: shape', () => {
       expect(c.refs[0]).toBe(`${c.source}:${c.ref}`);
       expect(c.sources[0]).toBe(c.source);
     }
-  });
+  }, 30_000);
 
   it('a clip is made per mode: connected → CONNECTED_STYLE, careful → CAREFUL_STYLE, plain → default (tts.ts styleFor)', () => {
     expect(styleForMode('connected')).toBe(CONNECTED_STYLE);

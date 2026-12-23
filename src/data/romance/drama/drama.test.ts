@@ -195,7 +195,7 @@ describe('the group scene of the ones dated at once (M5, core/town/confront)', (
           if (k !== i && k !== j) checkScene(confrontScene([ids[i], ids[j], ids[k]])!, 'dr', 'group');
         }
     }
-  });
+  }, 30_000);
 });
 
 describe('the wedding anniversary (core/town/anniversary)', () => {

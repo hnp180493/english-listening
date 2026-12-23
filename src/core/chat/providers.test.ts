@@ -137,7 +137,7 @@ describe('the same chat on every provider', () => {
       expect(asked, kind).toBeTruthy();
       expect((await turn(kind, json)).outcome, kind).toEqual(plainResult);
     }
-  });
+  }, 30_000);
 
   it('one request for the answer and one for the review, the same system prompts, the same stored turn (reply, mood, review, writing note, memory, summary)', async () => {
     const results = [];

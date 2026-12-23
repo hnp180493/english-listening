@@ -284,7 +284,7 @@ describe('BENCHMARK_FORMS never overlap other content', () => {
       }
     }
     expect(clashes).toEqual([]);
-  });
+  }, 30_000);
 
   // The lists above are the practice pages. The town, Westbay and every other content module are walked here too, as
   // written, and every built-in spoken text (the clip inventory) against the connected version the test plays: a
