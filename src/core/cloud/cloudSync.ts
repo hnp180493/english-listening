@@ -115,6 +115,8 @@ export type CloudResult =
       newer?: true;
       /** applied here, but writing to the account failed (the rest goes out next time) */
       writeError?: string;
+      /** it failed because the session is over */
+      ended?: true;
     }
   | { kind: 'remote-newer' }
   | { kind: 'error'; error: CloudErrorKind; message: string };
@@ -331,7 +333,7 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
   // The end of a cycle that goes no further. What an earlier attempt has put into this browser comes first: a page not told
   // so keeps its old copy and saves it over the merge.
   const stopped = (r: Failed | Extract<CloudResult, { kind: 'remote-newer' }>): CloudResult =>
-    applied ? { kind: 'applied', previous: applied, pushedKeys: 0, ...(r.kind === 'error' ? { writeError: r.message } : { newer: true as const }) } : r;
+    applied ? { kind: 'applied', previous: applied, pushedKeys: 0, ...(r.kind === 'error' ? { writeError: r.message, ...(r.error === 'auth' ? { ended: true as const } : {}) } : { newer: true as const }) } : r;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const meta = ctx.meta.load();
     const gen = ctx.changeCount();

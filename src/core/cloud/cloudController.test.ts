@@ -239,6 +239,31 @@ describe('newer account data and the page in use', () => {
     expect(b.c.getCloudState().status).toBe('remote-newer');
   });
 
+  it('the same when the page has just started: taken in after the first render, it reloads', async () => {
+    await boot();
+    acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2']), base: acc.rows.get('lessons-progress')!.rev }]);
+    const meta = JSON.parse(page.storage.getItem('nghe-noi-am-device:cloud-sync')!) as object;
+    page.storage.setItem('nghe-noi-am-device:cloud-sync', JSON.stringify({ ...meta, held: true, dirty: true }));
+    page.storage.setItem(P + 'lessons-progress', lessons(['l1', 'l3']));
+    let come = () => {};
+    let open = () => {};
+    acc.gate = new Promise<void>((r) => (come = r));
+    acc.writeGate = new Promise<void>((r) => (open = r));
+    vi.resetModules();
+    (await import('./config'))._setCloudConfig({ url: 'https://p.supabase.co', key: 'k', webAppUrl: 'https://x/' });
+    const c = await import('./cloudController');
+    await c.initCloudSync(20); // the rows take longer than the start may wait
+    come();
+    await settle();
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l3', 'l2']));
+    acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2', 'l4']), base: acc.rows.get('lessons-progress')!.rev }]);
+    page.document.activeElement = Object.assign(new Input(), { value: 'i want to go' });
+    page.fire('pointerdown');
+    open();
+    await settle();
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+  });
+
   it('the same before the first render: nothing to reload, the banner says there is more', async () => {
     await boot();
     acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2']), base: acc.rows.get('lessons-progress')!.rev }]);
@@ -476,6 +501,23 @@ describe('a token the server refuses before its time by this clock', () => {
     await settle();
     expect(c.getCloudState().status).toBe('synced');
     expect(acc.refreshes).toEqual([]);
+  });
+
+  it('ends the session as well when data was taken in just before', async () => {
+    await boot();
+    acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2']), base: acc.rows.get('lessons-progress')!.rev }]);
+    page.storage.setItem(P + 'lessons-progress', lessons(['l1', 'l3']));
+    acc.refreshStatus = 400;
+    // (the write after it is refused)
+    const put = page.storage.setItem.bind(page.storage);
+    page.storage.setItem = (k: string, v: string) => {
+      put(k, v);
+      if (k === P + 'lessons-progress') acc.token = 'none';
+    };
+    const { c } = await boot();
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l3', 'l2']));
+    expect(c.getCloudState().status).toBe('expired');
+    expect(page.storage.getItem(SESSION)).toBeNull();
   });
 
   it('ends the session when the refresh is refused or the new token is too, and only then', async () => {

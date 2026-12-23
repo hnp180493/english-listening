@@ -428,6 +428,11 @@ function settle(res: CloudResult, startedIn: number): boolean {
     case 'noop':
     case 'pushed':
     case 'applied':
+      if (res.kind === 'applied' && res.ended) {
+        dropSession();
+        setState({ status: 'expired', error: res.writeError ?? null, bannerDismissed: false });
+        return changed;
+      }
       setState({
         status: res.kind === 'applied' && res.newer ? 'remote-newer' : res.kind === 'applied' && res.writeError ? 'error' : meta.dirty ? 'pending' : 'synced',
         error: res.kind === 'applied' && res.writeError ? res.writeError : null,
@@ -735,8 +740,10 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
   const work = run(() => {
     if (leftBoot) {
       // after the first render: only at a quiet moment, then the page reloads (React holds the old values)
-      appliedLate = quietToApply('now', pageNow());
-      return appliedLate;
+      // (kept from an earlier try of this cycle, whose data is in already)
+      const quiet = quietToApply('now', pageNow());
+      appliedLate ||= quiet;
+      return quiet;
     }
     return true;
   }, () => leftBoot && inView()).then((r) => {
