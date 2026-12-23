@@ -6,7 +6,7 @@ import { useSettings } from '../core/settings';
 import { speak, stopSpeakingIfOwner } from '../core/tts';
 import { X } from 'lucide-react';
 import { Icon } from './Icon';
-import { spaceAfter } from './bigSentenceParts';
+import { spaceAfter, writtenWords } from './bigSentenceParts';
 import './SpokenSentence.css';
 import { tl, tr } from '../i18n';
 
@@ -47,10 +47,11 @@ function getSegments(result: DecodeResult): SpokenSegment[] {
   }));
 }
 
-/** The block's words as written: no space inside "well-known", which is two tokens. */
-const writtenOf = (r: DecodeResult, seg: SpokenSegment): string => {
-  const words = r.tokens.slice(seg.from, seg.to + 1);
-  return words.length < 2 ? seg.written : words.map((t, k) => t.raw + (k < words.length - 1 && spaceAfter(r, seg.from + k) ? ' ' : '')).join('');
+/** The block's words as written (`all`: writtenWords, a free "&" with them): no space inside "well-known", which is two tokens. */
+const writtenOf = (r: DecodeResult, all: readonly string[], seg: SpokenSegment): string => {
+  const words = all.slice(seg.from, seg.to + 1);
+  if (words.length < 2 && (words[0] ?? '') === (r.tokens[seg.from]?.raw ?? '')) return seg.written;
+  return words.map((w, k) => w + (k < words.length - 1 && spaceAfter(r, seg.from + k) ? ' ' : '')).join('');
 };
 
 /** Two aligned rows per segment: written words on top, spoken respelling below, colored by phenomenon. */
@@ -100,6 +101,7 @@ export default function SpokenSentence({
   const byId = new Map<string, Annotation>();
   for (const a of result.annotations) byId.set(a.id, a);
   const segments = getSegments(result);
+  const words = writtenWords(result);
 
   return (
     <div className={'ss' + (compact ? ' ss--compact' : '')} role="group" aria-label="Câu khi nói tự nhiên">
@@ -115,8 +117,9 @@ export default function SpokenSentence({
         // compare without punctuation: "TV." and "TV" sound the same
         const plain = (s: string) => s.replace(/[^\p{L}\p{N}'\s-]/gu, '').trim().toLowerCase();
         const sameSound = plain(seg.spoken) === plain(seg.written);
+        const written = writtenOf(result, words, seg);
         const ariaLabel = [
-          seg.written,
+          written,
           sameSound ? null : tl`đọc là ${seg.spoken}`,
           labels.length ? labels.join(', ') : null,
         ]
@@ -131,7 +134,7 @@ export default function SpokenSentence({
 
         const inner = (
           <>
-            <span className="ss-written">{writtenOf(result, seg)}</span>
+            <span className="ss-written">{written}</span>
             <span className="ss-spoken">{seg.spoken}</span>
             {ipaAnn && <span className="ss-ipa">{ipaAnn.ipa}</span>}
             {anns.length > 1 && (
