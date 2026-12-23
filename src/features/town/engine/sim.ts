@@ -2260,6 +2260,11 @@ export class TownSim {
     return true;
   }
 
+  /** Where the parts of the long body ridden are now, with their radii (setRideBody); none on foot or on anything short. */
+  rideParts(): { x: number; y: number; r: number }[] {
+    return this.rideActors.map((a) => ({ x: a.x, y: a.y, r: (a.gap ?? BODY_RADIUS) - BODY_RADIUS }));
+  }
+
   /** The body ridden's parts where the player is now, for the others to keep clear of. */
   private placeRideActors(): void {
     const parts = this.rideBody;

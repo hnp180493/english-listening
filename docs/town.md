@@ -4565,7 +4565,8 @@ patrol has an officer too. About five draw calls for the cars and lights, plus ~
 
 **Offences, while riding or driving** (`features/town/streets/streetsWorld.ts`): into a lit junction's box against red
 (+3 heat; an amber never counts), touching a car at speed (+2), knocking into a thing of the street at speed (+1: bins,
-a postbox, a news box…). "At speed" is measured from frame to frame (`streets/pace.ts`); a jump ("Đến ngay", a room's
+a postbox, a news box…). On a horse those two are only a scolding (2026-12-23, "A tumble and the
+hospital"). "At speed" is measured from frame to frame (`streets/pace.ts`); a jump ("Đến ngay", a room's
 door, a job placing the learner: `TownSim.placed`) starts it afresh with its window shut (QA 2026-11-29, NEW-M7). The heat is the jobs' (`features/town/jobs/heatStore.ts`, its API unchanged): the same pill.
 Without a search it cools by one every 40 s.
 
@@ -4683,6 +4684,17 @@ its own top speed (`ACCIDENT_CAR_TOP`): rare. Any other crash in a car:
   HUD bar and tow button at 375 px in VI and EN); not felt: the shake, the sound, a real ride.
 - Not done: scratch marks for a scrape; a damage sound heard by a person; a mechanic building (the garage panel is the
   repair place). Every number is a guess.
+
+**2026-12-23, owner: "sửa cưỡi ngựa ở thành phố thì không bị chấn thương chỉ bị chửi". A HORSE never hurts its rider in Westbay**
+(`accident.ts onlyScolded`; `hospitalCrash` false for it at any speed). Riding one into a car, a thing of the street or (hard) a wall
+keeps the knock's sound and shake, the learner stays in the saddle, and somebody shouts (`streetsWorld.ts scoldRider`): the car's
+driver, or a passer-by for the rest (`data/city/horseShouts.ts`, five lines each, browser voice, the lane shout's bubble, never
+the same line twice running). "Chỉ" read to the letter: such a hit raises no police heat either; a red light run on a
+horse still does. The horse's head and rump count as touching too
+(`TownSim.rideParts`, `pace.ts touching`): its head stops at a car before the rider's circle gets near, so straight into a car
+never counted before. Somebody beaten in a street fight after getting on a horse is not sent to hospital. The paragraphs above are
+now for a scooter and a motorbike; those, the cars and the town are as they were. Tests over the rule and the lines; not ridden
+by hand, not heard.
 
 **The beat and the quest.** The learner is set down off the ride; a passer-by's two lines on the street
 (`TumblePanel.tsx`, browser voice, connected, with their meanings after). While that beat is up, the ambulance parked
