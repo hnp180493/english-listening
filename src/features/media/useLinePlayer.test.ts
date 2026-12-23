@@ -1,7 +1,7 @@
 // The player of a line, run by a tiny stand-in for React's hooks (no DOM here) over a fake recording that stops by
 // itself at its end, as a real <audio> does.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PREFS, type MediaItem } from './library';
+import { DEFAULT_PREFS, type MediaItem, type MediaPrefs } from './library';
 import type { MediaHandle } from './surfaces';
 import { useLinePlayer, type LinePlayer } from './useLinePlayer';
 
@@ -55,16 +55,34 @@ const UNITS = [
   { start: 4, end: 6, text: 'The last line.' },
 ];
 
+/** The hook on an item of these lines, rendered again after every change of state. */
+function mount(units: typeof UNITS, line: number, prefs: Partial<MediaPrefs>, asked?: number) {
+  const item = { id: 'x', title: 'x', units, progress: { unitIndex: line, heard: [], units: {}, scores: {}, done: [] } } as unknown as MediaItem;
+  const all = { ...DEFAULT_PREFS, ...prefs };
+  let p!: LinePlayer;
+  const now = (): LinePlayer => {
+    do {
+      H.dirty = false;
+      H.i = 0;
+      p = render(item, all, asked, () => {});
+      for (const e of H.effects.splice(0)) e();
+    } while (H.dirty);
+    return p;
+  };
+  now();
+  return { now, surface: p.surface, wait: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
+}
+
 /** A recording of `duration` seconds with the player opened on `line`. */
 function open(line: number, duration: number, autoLoop: boolean) {
   let t = 0;
   let on = false;
   let starts = 0;
-  let p!: LinePlayer;
+  const m = mount(UNITS, line, { mode: 'dictation', autoLoop });
   const set = (v: boolean) => {
     if (on === v) return;
     on = v;
-    p.surface.onPlayingChange(v);
+    m.surface.onPlayingChange(v);
   };
   setInterval(() => {
     if (!on) return;
@@ -80,26 +98,63 @@ function open(line: number, duration: number, autoLoop: boolean) {
     seek: (s) => {
       t = s;
     },
+    cue: (s) => {
+      t = s;
+    },
     time: () => t,
     setRate: () => {},
     playing: () => on,
     ended: () => t >= duration,
   };
-  const item = { id: 'x', title: 'x', units: UNITS, progress: { unitIndex: line, heard: [], units: {} } } as unknown as MediaItem;
-  const prefs = { ...DEFAULT_PREFS, mode: 'dictation' as const, autoLoop };
-  const now = (): LinePlayer => {
-    do {
-      H.dirty = false;
-      H.i = 0;
-      p = render(item, prefs, undefined, () => {});
-      for (const e of H.effects.splice(0)) e();
-    } while (H.dirty);
-    return p;
+  m.surface.onReady(handle);
+  m.now();
+  return { ...m, handle, starts: () => starts };
+}
+
+/** Lines that touch, as in a transcript copied from YouTube. */
+const TOUCHING = [
+  { start: 1.03, end: 3.03, text: 'The first line.' },
+  { start: 3.03, end: 6, text: 'The second line.' },
+];
+
+/** YouTube's player: its state is known `delay` ms after a command, and a seek before the first play starts it. */
+function openYouTube(delay: number, mode: 'watch' | 'dictation', asked?: number) {
+  let t = 0;
+  let on = false; // in the iframe
+  let reported = false; // what onStateChange said last
+  let started = false;
+  const m = mount(TOUCHING, 0, { mode, autoLoop: false }, asked);
+  const set = (v: boolean) => {
+    setTimeout(() => {
+      on = v;
+      started ||= v;
+      setTimeout(() => {
+        reported = v;
+        m.surface.onPlayingChange(v);
+      }, delay / 2);
+    }, delay / 2);
   };
-  now();
-  p.surface.onReady(handle);
-  now();
-  return { now, handle, starts: () => starts, wait: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
+  setInterval(() => {
+    if (on) t += 0.01;
+  }, 10);
+  const handle: MediaHandle = {
+    play: () => set(true),
+    pause: () => set(false),
+    seek: (s) => {
+      t = s;
+      if (!started) set(true);
+    },
+    cue: (s) => {
+      t = s;
+    },
+    time: () => t,
+    setRate: () => {},
+    playing: () => reported,
+    ended: () => false,
+  };
+  m.surface.onReady(handle);
+  m.now();
+  return { ...m, handle, listens: () => m.now().listenInfo().listens.normal };
 }
 
 beforeEach(() => {
@@ -160,5 +215,85 @@ describe('Video thật: "Chậm"', () => {
     expect(m.now()).toMatchObject({ playing: true, slow: false });
     m.now().toggle(false);
     expect(m.now().playing).toBe(false);
+  });
+});
+
+describe('Video thật: YouTube says late that it has paused', () => {
+  const PHASES = [0, 20, 40, 60, 80]; // where the 100 ms poll falls
+
+  it('counts one play of a line played once, and none of the line after it', async () => {
+    for (const phase of PHASES) {
+      H.slots.length = 0;
+      const m = openYouTube(60, 'dictation');
+      await m.wait(phase);
+      m.now().play();
+      await m.wait(4000);
+      expect(m.listens(), `line 1, offset ${phase}`).toBe(1);
+      m.now().goTo(1);
+      await m.wait(1000);
+      expect(m.listens(), `line 2, offset ${phase}`).toBe(1);
+      vi.clearAllTimers();
+    }
+  });
+
+  it('counts a line stopped half way, or before it sounded, once', async () => {
+    for (const phase of PHASES)
+      for (const after of [30, 500]) {
+        H.slots.length = 0;
+        const m = openYouTube(120, 'dictation');
+        await m.wait(phase);
+        m.now().play();
+        await m.wait(after);
+        m.now().stop();
+        await m.wait(3000);
+        expect(m.listens(), `stopped after ${after}, offset ${phase}`).toBe(1);
+        vi.clearAllTimers();
+      }
+  });
+
+  it('stays on the line in "Xem"', async () => {
+    for (const phase of PHASES) {
+      H.slots.length = 0;
+      const m = openYouTube(60, 'watch');
+      await m.wait(phase);
+      m.now().play();
+      await m.wait(4000);
+      expect(m.now().index, `offset ${phase}`).toBe(0);
+      vi.clearAllTimers();
+    }
+  });
+
+  it('follows the player\'s own play button at once after that', async () => {
+    const m = openYouTube(60, 'watch');
+    m.now().play();
+    await m.wait(2600); // line 1 is over and its pause known
+    expect(m.now().playing).toBe(false);
+    m.handle.play();
+    await m.wait(250);
+    expect(m.now().index).toBe(1);
+    expect(m.listens()).toBe(1);
+  });
+
+  it('waits a second at most for a pause that is never reported', async () => {
+    const m = openYouTube(60, 'watch');
+    m.now().play();
+    await m.wait(1500);
+    m.handle.pause = () => {};
+    m.now().stop();
+    await m.wait(1200);
+    expect(m.now().index).toBe(1);
+  });
+});
+
+describe('Video thật: opened on a line from the URL', () => {
+  it('puts the player there without starting it', async () => {
+    const m = openYouTube(60, 'dictation', 1);
+    await m.wait(3000);
+    expect(m.now()).toMatchObject({ index: 1, playing: false });
+    expect(m.handle.time()).toBeCloseTo(3.03, 0);
+    expect(m.listens()).toBe(0);
+    m.now().play();
+    await m.wait(1000);
+    expect(m.listens()).toBe(1);
   });
 });

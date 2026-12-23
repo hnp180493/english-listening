@@ -25,6 +25,8 @@ const LOOP_PAUSE_MS = 700;
 const ARM_TIMEOUT_MS = 4000;
 /** Keyframe seeks can land a little before the requested time. */
 const SEEK_SLACK = 2;
+/** YouTube says that it has paused only some time after it was asked to. A pause it never reports is waited for this long. */
+const PAUSE_WAIT_MS = 1000;
 
 export interface LinePlayer {
   index: number;
@@ -98,6 +100,10 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
   // playback time, to notice a jump back (hearing the line again).
   const freeLineRef = useRef(-1);
   const freeTimeRef = useRef(-1);
+  // When a pause was asked for that the player has not reported yet (0 = none): until then it still says "playing",
+  // which is not the learner playing on. reportedRef: the state it reported last.
+  const pausingRef = useRef(0);
+  const reportedRef = useRef(false);
   const noteHeard = useCallback(
     (i: number, rate: number) => {
       if (noteLinePlay(listening(), i, rate)) updateItem(item.id, (it) => markHeard(it, i));
@@ -129,10 +135,17 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
     if (b && b.rate !== prefsRef.current.speed) handleRef.current?.setRate(prefsRef.current.speed);
   };
 
+  const pause = (h: MediaHandle) => {
+    const starting = boundRef.current?.armed === false; // its "playing" may still be on the way
+    h.pause();
+    pausingRef.current = starting || h.playing() ? performance.now() : 0;
+  };
+
   const playLine = useCallback(
     (i: number, slowly: boolean) => {
       const h = handleRef.current;
       clearLoop();
+      pausingRef.current = 0;
       if (!h) return;
       const w = playWindow(units, i);
       const rate = slowly ? slowerThan(prefsRef.current.speed) : prefsRef.current.speed;
@@ -151,10 +164,10 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
 
   const stop = useCallback(() => {
     clearLoop();
+    if (handleRef.current) pause(handleRef.current);
     release();
     freeLineRef.current = -1;
     setHeardLine(-1);
-    handleRef.current?.pause();
   }, []);
 
   const setIndex = useCallback(
@@ -190,6 +203,7 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
     const h = handleRef.current;
     clearLoop();
     boundRef.current = null;
+    pausingRef.current = 0;
     freeLineRef.current = -1;
     freeTimeRef.current = -1;
     setSlow(false);
@@ -209,7 +223,7 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
       const b = boundRef.current;
       const finish = () => {
         if (!b || boundRef.current !== b) return;
-        h.pause();
+        pause(h);
         release();
         freeLineRef.current = -1;
         clearLoop();
@@ -251,6 +265,7 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
         }
         return;
       }
+      if (pausingRef.current && performance.now() - pausingRef.current < PAUSE_WAIT_MS) return;
       setSlow(false); // at the chosen speed: the key pressed for the line before does not play this
       // free playback (the player's own controls, or after scrubbing away): each line it passes was heard
       if (t < freeTimeRef.current - 1) freeLineRef.current = -1; // jumped back: what plays now is heard again
@@ -287,23 +302,27 @@ export function useLinePlayer(item: MediaItem, prefs: MediaPrefs, startUnit: num
       setReady(!!h);
       if (h) {
         setError(null);
-        h.setRate(prefsRef.current.speed);
         // opened on a line from the URL: put the player at its start (no autoplay: there was no gesture yet)
         const at = pendingSeek.current;
         if (at >= 0 && at === indexRef.current) {
           pendingSeek.current = -1;
           try {
-            h.seek(playWindow(units, at).start);
+            h.cue(playWindow(units, at).start);
           } catch {
             // the learner can still press "Phát câu", which seeks itself
           }
         }
+        h.setRate(prefsRef.current.speed);
       } else setPlaying(false);
     },
     [units],
   );
   const onError = useCallback((msg: string) => setError(msg || null), []);
-  const onPlayingChange = useCallback((p: boolean) => setPlaying(p), []);
+  const onPlayingChange = useCallback((p: boolean) => {
+    if (!p && reportedRef.current) pausingRef.current = 0; // the pause has come: what plays from now on is new
+    reportedRef.current = p;
+    setPlaying(p);
+  }, []);
 
   const setSpeed = (s: Speed) => {
     setPrefs({ speed: s });

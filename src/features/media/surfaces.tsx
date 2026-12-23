@@ -11,6 +11,8 @@ export interface MediaHandle {
   play(): void;
   pause(): void;
   seek(seconds: number): void;
+  /** Before the first play: be ready to start there, silent (YouTube starts a video that is only seeked). */
+  cue(seconds: number): void;
   time(): number;
   setRate(rate: number): void;
   playing(): boolean;
@@ -86,6 +88,7 @@ export function YouTubeSurface({ videoId, onReady, onError, onPlayingChange }: S
                 play: () => safe(() => p.playVideo(), undefined),
                 pause: () => safe(() => p.pauseVideo(), undefined),
                 seek: (s) => safe(() => p.seekTo(s, true), undefined),
+                cue: (s) => safe(() => p.cueVideoById({ videoId, startSeconds: s }), undefined),
                 time: () => safe(() => p.getCurrentTime() || 0, 0),
                 setRate: (r) => safe(() => p.setPlaybackRate(r), undefined),
                 playing: () => state === YT_STATE.PLAYING || state === YT_STATE.BUFFERING,
@@ -199,6 +202,9 @@ export function FileSurface({
       },
       pause: () => el.pause(),
       seek: (s) => {
+        el.currentTime = Math.max(0, s);
+      },
+      cue: (s) => {
         el.currentTime = Math.max(0, s);
       },
       time: () => el.currentTime || 0,
