@@ -233,7 +233,11 @@ export default function TownStage3D({
         const startHold = () => {
           window.clearTimeout(pressTimer);
           if (!press || press.holding || touches.size !== 1) return;
-          if (!e.holdAt(press.x, press.y)) return;
+          if (!e.holdAt(press.x, press.y)) {
+            // (a panel just closing, a dip to dark: the finger still down walks as soon as the town takes it)
+            pressTimer = window.setTimeout(startHold, HOLD_MS);
+            return;
+          }
           press.holding = true;
           holdSwallow = true;
         };
@@ -252,6 +256,8 @@ export default function TownStage3D({
         const onDown = (ev: PointerEvent) => {
           const p = local(ev);
           if (ev.pointerType === 'touch') {
+            // the first finger of a new gesture: one whose lift never came would make every press after it a pinch
+            if (ev.isPrimary) touches.clear();
             touches.set(ev.pointerId, p);
             if (latest.current.cinema) {
               // (cinema: a finger pans the view, two pinch; nothing walks)
