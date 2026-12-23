@@ -30,7 +30,8 @@ function lookup<V>(map: Record<string, V>, key: string): V | undefined {
 
 /** Lowercase + unify quote characters. */
 function basicClean(s: string): string {
-  return s.normalize('NFKC').toLowerCase().replace(APOSTROPHES, "'").replace(DOUBLE_QUOTES, '"');
+  // ´ first: NFKC takes it apart into a space and a combining accent
+  return s.replace(/´/g, "'").normalize('NFKC').toLowerCase().replace(APOSTROPHES, "'").replace(DOUBLE_QUOTES, '"');
 }
 
 // Words written with a leading apostrophe that should keep a meaning.
@@ -53,10 +54,11 @@ const LEADING_APOS: Record<string, string> = {
 /**
  * Normalise one raw token into zero or more plain lowercase pieces:
  * punctuation stripped (apostrophes inside words kept), hyphens/dashes split,
- * "7:30" → ["7","30"], "1,000" → ["1000"], "2.5" → ["2","point","5"], "50%" → ["50","percent"].
+ * "7:30" → ["7","30"], "1,000" → ["1000"], "2.5" → ["2","point","5"], "50%" → ["50","percent"], "a.m." → ["am"].
  */
 export function normalizeToken(raw: string): string[] {
   let s = basicClean(raw ?? '');
+  s = s.replace(/(^|[^\p{L}\p{N}'])(\p{L}(?:\.\p{L})+)(?![\p{L}\p{N}'])/gu, (_m, before: string, w: string) => before + w.replace(/\./g, '')); // u.s. → us.
   s = s.replace(/(\d),(?=\d{3}\b)/g, '$1'); // 1,000 → 1000
   s = s.replace(/(\d)\.(\d)/g, '$1 point $2'); // 2.5 → 2 point 5
   s = s.replace(/(\d):(\d)/g, '$1 $2'); // 7:30 → 7 30
@@ -157,7 +159,20 @@ const WORD_MAP: Record<string, string[]> = {
   whatcha: ['what', 'are|do|have', 'you'],
   watcha: ['what', 'are|do|have', 'you'],
   whaddya: ['what', 'do', 'you'],
+  whaddaya: ['what', 'do|are', 'you'],
+  whaddidja: ['what', 'did', 'you'],
   didja: ['did', 'you'],
+  howdja: ['how', 'did', 'you'],
+  wheredja: ['where', 'did', 'you'],
+  wudja: ['would', 'you'],
+  cudja: ['could', 'you'],
+  doncha: ['do', 'not', 'you'],
+  coulda: ['could', 'have'],
+  shoulda: ['should', 'have'],
+  woulda: ['would', 'have'],
+  musta: ['must', 'have'],
+  oughta: ['ought', 'to'],
+  em: ['them'],
   ya: ['you'],
   cmon: ['come', 'on'],
   // informal spellings
@@ -171,6 +186,10 @@ const WORD_MAP: Record<string, string[]> = {
   till: ['until'],
   thru: ['through'],
   tho: ['though'],
+  // titles ("mister" to "mr", not the other way: "sister" is one letter from "mister")
+  mister: ['mr'],
+  mrs: ['missus'],
+  dr: ['doctor'],
   // contractions typed without the apostrophe (unambiguous ones only)
   dont: ['do', 'not'],
   doesnt: ['does', 'not'],
@@ -205,6 +224,9 @@ const WORD_MAP: Record<string, string[]> = {
   theres: ['there', 'is|has'],
   hes: ['he', 'is|has'],
   whos: ['who', 'is|has'],
+  wheres: ['where', 'is|has'],
+  heres: ['here', 'is|has'],
+  hows: ['how', 'is|has'],
   itll: ['it', 'will'],
   wouldve: ['would', 'have'],
   couldve: ['could', 'have'],
@@ -241,10 +263,19 @@ const S_BASES = new Set([
   'this', 'everyone', 'everybody', 'someone', 'somebody', 'nobody', 'nothing', 'something', 'everything',
 ]);
 
+/** Question words, after which "'d" is mostly "did" ("How'd it go?"). */
+const D_DID = new Set(['how', 'where', 'why', 'what', 'when', 'who']);
+
+/** "100" is read "a hundred" as well as "one hundred" (the written "one hundred" is not "a hundred"). */
+function digitWords(w: string): string[] | null {
+  const words = numberToWords(w);
+  return words && words[0] === 'one' && (words[1] === 'hundred' || words[1] === 'thousand') ? ['one|a', ...words.slice(1)] : words;
+}
+
 /** Expand one normalised piece into canonical tokens. */
 export function expandWord(w: string): string[] {
   if (!w) return [];
-  if (/^\d+$/.test(w)) return numberToWords(w) ?? [w];
+  if (/^\d+$/.test(w)) return digitWords(w) ?? [w];
   const ord = /^(\d{1,6})(st|nd|rd|th)$/.exec(w);
   if (ord) {
     const words = numberToWords(ord[1]);
@@ -267,7 +298,7 @@ export function expandWord(w: string): string[] {
         case 'll':
           return [base, 'will'];
         case 'd':
-          return [base, 'would|had'];
+          return [base, D_DID.has(base) ? 'did|would|had' : 'would|had'];
         case 's':
           return S_BASES.has(base) ? [base, 'is|has'] : [w];
       }
@@ -335,12 +366,18 @@ function isInflectionPair(a: string, b: string): boolean {
   return tail === 's' || tail === 'd' || tail === 'es' || tail === 'ed';
 }
 
+/** "liked" vs "likes", "sent" vs "send": one ending for another, the same kind of listening error. */
+function isEndingSwap(a: string, b: string): boolean {
+  return a.length === b.length && a.slice(0, -1) === b.slice(0, -1) && /[sdt]$/.test(a) && /[sdt]$/.test(b);
+}
+
 /**
  * Near-miss spelling: edit distance 1 on a target word of >= 4 letters
  * ("recieve" for "receive", "tomorow" for "tomorrow"). Grammatical endings
  * (-s, -d, -ed) are NOT typos: missing them is exactly what elision causes.
+ * `endingSwaps`: "likes" for "liked" passes as a typo, the checkup's old rule (AlignOptions.plainTies).
  */
-export function isTypo(target: string, answer: string): boolean {
+export function isTypo(target: string, answer: string, endingSwaps = false): boolean {
   if (!target || !answer || wordsEqual(target, answer)) return false;
   const ts = target.split('|');
   const as = answer.split('|');
@@ -348,7 +385,7 @@ export function isTypo(target: string, answer: string): boolean {
     if (t.length < 4 || /\d/.test(t)) continue;
     for (const a of as) {
       if (/\d/.test(a)) continue;
-      if (isInflectionPair(t, a)) continue;
+      if (isInflectionPair(t, a) || (!endingSwaps && isEndingSwap(t, a))) continue;
       if (editDistance(t, a) === 1) return true;
     }
   }

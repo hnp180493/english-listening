@@ -192,7 +192,7 @@ export function checkSentence(sentence: Pick<BenchmarkSentence, 'id' | 'text'>, 
   const targetRaw = decoded.tokens.length ? decoded.tokens.map((t) => t.raw) : splitWords(sentence.text);
   const answerRaw = splitWords(text);
   // plainTies: every checkup is scored by the one rule, so a new result compares with the old ones, and an old one
-  // opened again still adds up to the total it was saved with
+  // opened again still adds up to the total it was saved with (but for a right spelling accepted since: "wheres")
   const al = align(targetRaw, restoreBareContractions(targetRaw, answerRaw), { plainTies: true });
   const cls = classify(decoded, al.ops, answerRaw, targetRaw);
   return {
@@ -272,6 +272,8 @@ export interface BuildResultInput {
   comprehension: Readonly<Record<string, ComprehensionAnswer | undefined>>;
   voiceName: string | null;
   startedAt: number;
+  /** Time away since startedAt (CheckupDraft.pausedMs): not part of the duration. */
+  pausedMs?: number;
   now: number;
   id?: string;
   /** This form was heard before in a test the learner left (abandonedForms). */
@@ -295,7 +297,7 @@ export function buildCheckupResult(input: BuildResultInput): CheckupResult {
     comprehension: { correct: c.correct, total: c.total, pct: c.pct, items: c.items },
     byPhenomenon: d.byPhenomenon,
     score: combinedScore(d.pct, c.pct),
-    durationSec: Math.max(0, Math.round((input.now - input.startedAt) / 1000)),
+    durationSec: Math.max(0, Math.round((input.now - input.startedAt - (input.pausedMs ?? 0)) / 1000)),
     completed: true,
   };
 }
@@ -503,8 +505,10 @@ export interface CheckupComparison {
   isBaseline: boolean; // first === latest: nothing to compare yet
   vsPrev: CheckupDelta | null;
   vsFirst: CheckupDelta | null;
-  /** The TTS voice differs between the compared tests (prev or first vs latest). */
+  /** The TTS voice differs from the test compared against just before (as audioModeChanged). */
   voiceChanged: boolean;
+  /** Only the FIRST test had another voice (a quieter note, as firstAudioModeDiffers). */
+  firstVoiceDiffers: boolean;
   /**
    * The audio mode differs from the test compared against just before (the previous one, or the first when there is
    * no other): older 'standard' text vs 'connected' speech, a different test condition. Shown as a caveat.
@@ -560,7 +564,8 @@ export function compare(first: CheckupResult, prev: CheckupResult | null, latest
   const versionChanged = !isBaseline && (p !== null ? checkupVersionOf(p) !== ver : firstVerDiffers);
   // a drawn test has several voices by design: its voice line is compared only with another drawn test
   const sameVoice = (a: CheckupResult) => a.voiceName === latest.voiceName || checkupVersionOf(a) !== ver;
-  const voiceChanged = !isBaseline && ((p !== null && !sameVoice(p)) || !sameVoice(first));
+  const firstVoice = !isBaseline && !sameVoice(first);
+  const voiceChanged = !isBaseline && (p !== null ? !sameVoice(p) : firstVoice);
   const mode = audioModeOf(latest);
   const firstDiffers = !isBaseline && audioModeOf(first) !== mode;
   const audioModeChanged = !isBaseline && (p !== null ? audioModeOf(p) !== mode : firstDiffers);
@@ -570,6 +575,7 @@ export function compare(first: CheckupResult, prev: CheckupResult | null, latest
     vsPrev: p ? delta(p, latest) : null,
     vsFirst: isBaseline ? null : delta(first, latest),
     voiceChanged,
+    firstVoiceDiffers: firstVoice && !voiceChanged,
     audioModeChanged,
     firstAudioModeDiffers: firstDiffers && !audioModeChanged,
     versionChanged,
@@ -697,6 +703,10 @@ export interface CheckupDraft {
   comprehension: Record<string, ComprehensionAnswer>;
   /** A drawn test ('R'): its items, in order (the form is rebuilt from the pool: formFromItems). */
   items?: { s: string[]; q: string[] };
+  /** Time spent away so far (paused, or the page closed), ms. startedAt stays: it seeds the option order. */
+  pausedMs?: number;
+  /** Paused since (epoch ms); absent while the test is on screen. */
+  pausedAt?: number;
 }
 
 const idList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x).slice(0, 60) : []);
@@ -727,6 +737,8 @@ function sanitizeDraft(raw: unknown, now: number): CheckupDraft | null {
     dictation,
     comprehension,
     ...(raw.form === DRAWN_FORM && isObj(raw.items) ? { items: { s: idList(raw.items.s), q: idList(raw.items.q) } } : {}),
+    ...(nonNeg(raw.pausedMs) > 0 ? { pausedMs: nonNeg(raw.pausedMs) } : {}),
+    ...(finite(raw.pausedAt) ? { pausedAt: raw.pausedAt } : {}),
   };
 }
 

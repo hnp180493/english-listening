@@ -4,7 +4,8 @@
 import type { Annotation, DecodeResult, Phenomenon } from '../types';
 import { align } from './align';
 import { buildDiff, type DiffUnit } from './diff';
-import { canonicalize, isTypo, splitWords, wordsEqual } from './normalize';
+import { isTypo, splitWords, wordsEqual } from './normalize';
+import { canonicalPair } from './reconcile';
 
 export type ClozeUnit =
   | { kind: 'text'; index: number; raw: string }
@@ -193,9 +194,10 @@ export type BlankVerdict = 'ok' | 'typo' | 'wrong' | 'empty';
  * "2" = "two"); a one-letter slip in a long word is a 'typo' (still correct).
  */
 export function checkBlank(target: string, answer: string): BlankVerdict {
-  const a = canonicalize(splitWords(answer ?? '')).words;
+  const pair = canonicalPair(splitWords(target ?? ''), splitWords(answer ?? ''));
+  const a = pair.answer.words;
   if (a.length === 0) return 'empty';
-  const t = canonicalize(splitWords(target ?? '')).words;
+  const t = pair.target.words;
   if (t.length !== a.length) return 'wrong';
   let typo = false;
   for (let k = 0; k < t.length; k++) {

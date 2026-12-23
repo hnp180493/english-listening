@@ -58,7 +58,8 @@ export function buildDiff(targetRaw: readonly string[], answerRaw: readonly stri
       for (const o of tops) if (o.answerIndex !== undefined && !answerIdx.includes(o.answerIndex)) answerIdx.push(o.answerIndex);
       const answer = answerIdx.map((k) => answerRaw[k] ?? '').join(' ');
       if (tops.every((o) => o.kind === 'match')) {
-        if (tops.some((o) => o.typo)) units.push({ kind: 'typo', targetIndex: i, target: raw, answer });
+        // the second word of "everyday" for "every day": what was typed is shown over the first
+        if (tops.some((o) => o.typo && !(o.joined && tops[0] === o))) units.push({ kind: 'typo', targetIndex: i, target: raw, answer });
         else units.push({ kind: 'ok', targetIndex: i, target: raw });
       } else if (tops.every((o) => o.kind === 'del')) {
         units.push({ kind: 'missing', targetIndex: i, target: raw });

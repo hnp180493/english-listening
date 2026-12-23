@@ -5,7 +5,8 @@ import { PASS_SCORE } from '../../core/lessons';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import type { Phenomenon } from '../../core/types';
 import { decode } from '../../core/decoder';
-import { canonicalize, isTypo, splitWords, wordsEqual } from '../../core/dictation/normalize';
+import { isTypo, splitWords, wordsEqual } from '../../core/dictation/normalize';
+import { canonicalPair } from '../../core/dictation/reconcile';
 import type { Lesson, QuizItem, SilentLetterItem, SpotItem } from '../../data/lessonTypes';
 import { tl } from '../../i18n';
 
@@ -81,8 +82,9 @@ export function checkTyped(expected: string, input: string, exact = false): Type
     if (!got) return { correct: false, typo: false, empty: true };
     return { correct: got === keyOf(expected), typo: false, empty: false };
   }
-  const want = canonicalize(splitWords(expected)).words;
-  const got = canonicalize(splitWords(input ?? '')).words;
+  const pair = canonicalPair(splitWords(expected), splitWords(input ?? ''));
+  const want = pair.target.words;
+  const got = pair.answer.words;
   if (got.length === 0) return { correct: false, typo: false, empty: true };
   if (want.length !== got.length) return { correct: false, typo: false, empty: false };
   let typo = false;

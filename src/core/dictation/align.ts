@@ -2,7 +2,8 @@
 // Both sides are canonicalised first (see normalize.ts) so contractions,
 // reductions and number forms compare equal.
 
-import { canonicalize, displayCanon, editDistance, isTypo, splitWords, wordsEqual, type Canon } from './normalize';
+import { displayCanon, editDistance, isTypo, splitWords, wordsEqual, type Canon } from './normalize';
+import { canonicalPair } from './reconcile';
 
 export type AlignKind = 'match' | 'sub' | 'del' | 'ins';
 
@@ -16,6 +17,8 @@ export interface AlignOp {
   typo?: boolean; // match only: near-miss spelling accepted as correct
   /** One of 2–3 answer words typed for ONE target word ("want to need" for "wanted", "to day" for "today"). */
   split?: boolean;
+  /** The second of two target words typed as ONE answer word ("everyday" for "every day"). */
+  joined?: boolean;
 }
 
 export interface AlignResult {
@@ -30,7 +33,10 @@ export interface AlignResult {
 }
 
 export interface AlignOptions {
-  /** The rule before 2026-12-23: no word about readings that cost the same. The checkup keeps it (core/benchmark.ts). */
+  /**
+   * The rule before 2026-12-23: no word about readings that cost the same, one ending for another ("likes" for "liked")
+   * a typo, two words typed as one wrong. The checkup keeps it (core/benchmark.ts).
+   */
   plainTies?: boolean;
 }
 
@@ -70,6 +76,13 @@ function splitCost(target: string, pieces: readonly string[], typo: number): num
   return best;
 }
 
+const JOIN_MIN = 4; // "ano" for "a no" is left alone
+
+/** Two target words typed as one, the very same letters ("everyday" for "every day"): a slip of the space bar. */
+function isJoined(first: string, second: string, typed: string): boolean {
+  return typed.length >= JOIN_MIN && !typed.includes('|') && first + second === typed;
+}
+
 function toTokens(x: string | readonly string[]): readonly string[] {
   return typeof x === 'string' ? splitWords(x) : x;
 }
@@ -82,8 +95,8 @@ export function align(target: string | readonly string[], answer: string | reado
   const bonus = opts.plainTies ? 0 : 1;
   const COST_MATCH = -bonus;
   const COST_TYPO = UNIT - bonus;
-  const tc = canonicalize(toTokens(target));
-  const ac = canonicalize(toTokens(answer));
+  const COST_JOIN = UNIT - 2 * bonus; // two right words
+  const { target: tc, answer: ac } = canonicalPair(toTokens(target), toTokens(answer));
   const T = tc.words;
   const A = ac.words;
   const m = T.length;
@@ -91,7 +104,7 @@ export function align(target: string | readonly string[], answer: string | reado
 
   const pairCost = (i: number, j: number): number => {
     if (wordsEqual(T[i], A[j])) return COST_MATCH;
-    if (isTypo(T[i], A[j])) return COST_TYPO;
+    if (isTypo(T[i], A[j], opts.plainTies)) return COST_TYPO;
     return COST_SUB;
   };
   const cost: number[][] = Array.from({ length: m }, () => new Array<number>(n).fill(NaN));
@@ -114,6 +127,9 @@ export function align(target: string | readonly string[], answer: string | reado
     }),
   );
 
+  /** Target words i-2 and i-1 typed as the one answer word j-1. */
+  const joinAt = (i: number, j: number): boolean => !opts.plainTies && i > 1 && j > 0 && isJoined(T[i - 2], T[i - 1], A[j - 1]);
+
   const D: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
   for (let i = 1; i <= m; i++) D[i][0] = i * COST_GAP;
   for (let j = 1; j <= n; j++) D[0][j] = j * COST_GAP;
@@ -124,6 +140,7 @@ export function align(target: string | readonly string[], answer: string | reado
         const c = split[i][j][k];
         if (c !== null) d = Math.min(d, D[i - 1][j - k] + c);
       }
+      if (joinAt(i, j)) d = Math.min(d, D[i - 2][j - 1] + COST_JOIN);
       D[i][j] = d;
     }
   }
@@ -137,7 +154,7 @@ export function align(target: string | readonly string[], answer: string | reado
     return 0;
   };
 
-  // Backtrace: prefer diagonal, then one word typed as several, then deletion, then insertion.
+  // Backtrace: prefer diagonal, then one word typed as several, then two typed as one, then deletion, then insertion.
   const ops: AlignOp[] = [];
   let i = m;
   let j = n;
@@ -172,6 +189,21 @@ export function align(target: string | readonly string[], answer: string | reado
       }
       i--;
       j -= k;
+    } else if (joinAt(i, j) && D[i][j] === D[i - 2][j - 1] + COST_JOIN) {
+      for (let x = i - 1; x >= i - 2; x--) {
+        ops.push({
+          kind: 'match',
+          targetIndex: tc.origin[x],
+          canonIndex: x,
+          answerIndex: ac.origin[j - 1],
+          targetWord: T[x],
+          answerWord: A[j - 1],
+          typo: true,
+          ...(x === i - 1 ? { joined: true } : {}),
+        });
+      }
+      i -= 2;
+      j--;
     } else if (i > 0 && (j === 0 || D[i][j] === D[i - 1][j] + COST_GAP)) {
       ops.push({ kind: 'del', targetIndex: tc.origin[i - 1], canonIndex: i - 1, targetWord: T[i - 1] });
       i--;
