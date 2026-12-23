@@ -1224,7 +1224,8 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     return target;
   };
 
-  let night = 0;
+  // (the scene's night as it is now: setOutfit below tints with it, and the tint is shared by everybody)
+  let night = nightTint();
   const setNight = ch.setNight.bind(ch);
   ch.setNight = (amount: number) => {
     setNight(amount);
@@ -1250,6 +1251,9 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     }
     ch.setNight(night);
   };
+  // (the wardrobe's colour set while the file was coming went on the code body only: on the avatar's top now. Else the
+  // learner came back from a reload in the avatar's own cream shirt until the page's next change dressed them again)
+  if (ch.outfitColor) ch.setOutfit(ch.outfitColor);
 
   // the wardrobe's hat goes on this head too; the fishing line needs its float
   const setHat = ch.setHat.bind(ch);
