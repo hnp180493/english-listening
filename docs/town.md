@@ -1944,6 +1944,8 @@ panels (`three/loot3d.ts`: the egg shop's reveal, the wardrobe's tiles and its l
 - **Hats** (9, `three/chars/hats.ts`): fitted over each hair style and carried by the head bone, so they nod, shake
   and walk with the player.
 - **Outfit colours**: `setOutfit(color)` paints the player's top in the loot item's colour (`LootItem.color`).
+  An avatar's file arrives after the player is dressed, so `wearVrm` puts on what is worn by then (`outfitColor`, like
+  `hatId`; `vrmOutfit.test.ts`).
 - **Project decorations** (`scene/props3d.ts buildProject`; where they stand: `engine/extraDecor.ts`, tested to be
   in the world; nothing there blocks a tile): Thắp đèn quanh hồ = five lotus lanterns floating on the lake, lit at
   night; Lễ hội mùa thu = a stage on the open meadow south of the plaza (23.3, 30.6); Bến cá mới = the pier goes on
