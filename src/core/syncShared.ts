@@ -10,6 +10,12 @@ import type { DataMap } from './syncMerge';
  */
 export const SYNC_APPLIED_KEY = 'nghe-noi-am-sync-applied';
 
+/**
+ * What this browser last synced (core/cloud: the base of every key). Data cleared on this browser only must take it
+ * along (RootBoundary), or the next sync reads the missing keys as deletes and clears the account.
+ */
+export const CLOUD_META_KEY = 'nghe-noi-am-device:cloud-sync';
+
 /** Order-independent fingerprint of app data (FNV-1a over the sorted entries). Not cryptographic. */
 export function dataHash(data: DataMap): string {
   let h1 = 0x811c9dc5;

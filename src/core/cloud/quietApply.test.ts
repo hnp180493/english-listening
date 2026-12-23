@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quietToApply, type PageNow } from './quietApply';
+import { markPlaying, playingUnseen, quietToApply, type PageNow } from './quietApply';
 
 const page = (p: Partial<PageNow> = {}): PageNow => ({ hidden: false, touched: false, route: 'home', typing: false, dialog: false, playing: false, justReloaded: false, ...p });
 
@@ -35,5 +35,21 @@ describe('quietToApply: the account data is taken in by itself at a quiet moment
 
   it('a page change takes it even on a page in use', () => {
     expect(quietToApply('page', page({ touched: true, dialog: true }))).toBe(true);
+  });
+
+  it('the new page is asked again when the data has come: only while nothing was done on it', () => {
+    expect(quietToApply('landed', page())).toBe(true);
+    expect(quietToApply('landed', page({ route: 'media' }))).toBe(true);
+    for (const p of [{ touched: true }, { typing: true }, { dialog: true }, { playing: true }, { justReloaded: true }]) expect(quietToApply('landed', page(p))).toBe(false);
+  });
+
+  it('a sound the document does not show counts until each of its players is done', () => {
+    const a = markPlaying();
+    const b = markPlaying();
+    a();
+    a(); // twice is once
+    expect(playingUnseen()).toBe(true);
+    b();
+    expect(playingUnseen()).toBe(false);
   });
 });

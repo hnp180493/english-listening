@@ -8,6 +8,8 @@
 //   remote rev = base rev  → nobody else wrote it: this browser's value stands (a local delete deletes the row);
 //   remote rev ≠ base rev  → someone wrote it: unchanged here → take theirs; changed here too → merge both;
 //   row gone, base known   → deleted elsewhere: unchanged here → delete here; changed here → keep and write back.
+// A reset marker that only one side has seen comes before these rules: a row the account still holds after a reset made
+// elsewhere is what that reset kept, and a value held here after a reset made here is what this one kept.
 // The two sides then go through `mergeData` (core/syncMerge.ts), the same mergers, reset markers and tombstones as
 // folder sync had, so "Xóa dữ liệu", restore and "Xóa lịch sử" elsewhere drop older data here instead of merging it back.
 // The result is written back with compare-and-swap on the revisions read: if anyone wrote in between, nothing is
@@ -16,6 +18,7 @@
 import { exportBackup, sanitizeSettingsJSON, validateBackup, type StorageLike } from '../backup';
 import { dataHash } from '../syncShared';
 import { isDeviceLocalKey, KEYS, STORAGE_PREFIX } from '../storage';
+import { parseReset, resetTimeFor, type ResetMarker } from '../syncMarkers';
 import { mergeData, type DataMap } from '../syncMerge';
 import { CloudError, ROW_KEY_PATTERN, type Change, type CloudStore, type Row, type RowHead } from './remote';
 
@@ -34,10 +37,12 @@ export interface CloudMeta {
   localChangedAt: number;
   /** A local change not yet written (for the status line; the cycle itself compares hashes). */
   dirty: boolean;
+  /** The last cycle applied account data and left its own write to the reloaded page: the next one writes in any case. */
+  held: boolean;
 }
 
 export function emptyCloudMeta(): CloudMeta {
-  return { userId: null, base: {}, lastSyncAt: null, localChangedAt: 0, dirty: false };
+  return { userId: null, base: {}, lastSyncAt: null, localChangedAt: 0, dirty: false, held: false };
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -64,6 +69,7 @@ export function parseCloudMeta(raw: string | null): CloudMeta {
     lastSyncAt: finite(o.lastSyncAt) ? o.lastSyncAt : null,
     localChangedAt: finite(o.localChangedAt) ? o.localChangedAt : 0,
     dirty: o.dirty === true,
+    held: o.held === true,
   };
 }
 
@@ -87,6 +93,11 @@ export interface CloudContext {
 export interface CloudCycleOptions {
   /** May this browser's data change right now? (before the first render, or after the learner asked) */
   canApply: () => boolean;
+  /**
+   * Is the page drawn already, and in view? Its stores then hold the data from before the apply until it reloads, so the cycle ends
+   * right after applying and the reloaded page writes what is left. Default: no (applied and written in one go).
+   */
+  rendered?: () => boolean;
 }
 
 export type CloudErrorKind = CloudError['kind'] | 'quota' | 'busy' | 'apply';
@@ -142,6 +153,14 @@ function localShortMap(storage: StorageLike, now: number): Record<string, string
 
 const full = (short: string) => STORAGE_PREFIX + short;
 
+function resetOf(raw: string | null | undefined): ResetMarker {
+  try {
+    return parseReset(raw == null ? null : JSON.parse(raw));
+  } catch {
+    return parseReset(null);
+  }
+}
+
 /** Write `next` (full keys) over this browser's synced data; on a failed write the previous data is put back. */
 function applyLocal(storage: StorageLike, before: DataMap, next: DataMap): void {
   const done: string[] = [];
@@ -186,7 +205,7 @@ interface Plan {
 
 /**
  * The decision for one snapshot of both sides (pure). `rows`: every remote row's head; `values`: the fetched values of
- * the rows whose rev differs from the base.
+ * the rows whose rev differs from the base; every row's after a reset made elsewhere (runCloudCycle).
  */
 export function planCycle(
   local: Record<string, string>,
@@ -203,6 +222,16 @@ export function planCycle(
   const skipped = new Set<string>();
   let newestRemote = 0;
 
+  // The marker the account holds: this browser's copy while the base proves they are the same, else the fetched one.
+  const markerHere = local[RESET_SHORT] as string | undefined;
+  const markerBase = base[RESET_SHORT] as BaseEntry | undefined;
+  const sameMarker = markerHere !== undefined && !!markerBase && remote.get(RESET_SHORT)?.rev === markerBase.rev && valueHash(markerHere) === markerBase.hash;
+  const markerThere = sameMarker ? markerHere : (cleanRemoteValue(RESET_SHORT, values.get(RESET_SHORT)?.value ?? '') ?? undefined);
+  const mine = resetOf(markerHere);
+  const theirs = resetOf(markerThere);
+  /** > 0: the account has seen a later reset of the key than this browser; < 0: the other way round */
+  const resetThere = (k: string) => (first || k === RESET_SHORT ? 0 : resetTimeFor(theirs, k) - resetTimeFor(mine, k));
+
   const keys = new Set([...Object.keys(local), ...remote.keys(), ...Object.keys(base)]);
   for (const k of keys) {
     if (!isSyncedShortKey(k)) continue;
@@ -212,8 +241,17 @@ export function planCycle(
     const localUnchanged = b ? L !== undefined && valueHash(L) === b.hash : L === undefined;
 
     if (row && b && row.rev === b.rev) {
+      if (resetThere(k) > 0) {
+        // The reset deleted the rows it cleared in the same write, so this one is what it kept (a restored backup's
+        // unchanged key): the account's value stands, what was changed here before the reset goes.
+        const R = cleanRemoteValue(k, values.get(k)?.value ?? '') ?? L;
+        if (R !== undefined) remoteMap[full(k)] = R;
+        continue;
+      }
       // nobody else wrote it: this browser's value (or its delete) stands
       if (L !== undefined) localMap[full(k)] = L;
+      // the account's marker, or everything on its side would count as older than a reset both have long seen
+      if (k === RESET_SHORT && markerThere !== undefined) remoteMap[full(k)] = markerThere;
       continue;
     }
     if (row) {
@@ -229,12 +267,13 @@ export function planCycle(
       remoteMap[full(k)] = R;
       // Unchanged here: take theirs as is. The reset marker always keeps this browser's own value, so a reset made
       // elsewhere is seen as newer than this browser's data (mergeData then drops what it clears).
-      if (localUnchanged && k !== RESET_SHORT) localMap[full(k)] = R;
+      // A value kept by a reset made here stands as well, though it is the one last synced.
+      if (localUnchanged && k !== RESET_SHORT && !(L !== undefined && resetThere(k) < 0)) localMap[full(k)] = R;
       else if (L !== undefined) localMap[full(k)] = L;
       continue;
     }
     // no row: deleted elsewhere (if this browser had synced it) or never written
-    if (b && localUnchanged) continue;
+    if (b && localUnchanged && resetThere(k) >= 0) continue;
     if (L !== undefined) localMap[full(k)] = L;
   }
 
@@ -276,7 +315,8 @@ function errorOf(e: unknown): Extract<CloudResult, { kind: 'error' }> {
 /**
  * One cycle: read the rows, decide, apply here (only if `canApply()`), write there with compare-and-swap. Retries
  * from the start when another device wrote in between. Never replaces local data it may not replace: then it writes
- * nothing either and returns 'remote-newer' (the page offers a reload).
+ * nothing either and returns 'remote-newer' (the page offers a reload). On a page already drawn it stops after applying
+ * (`rendered`), once in a row: a page that could not reload, or data that keeps changing, never holds a write back twice.
  */
 export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions): Promise<CloudResult> {
   let lastError: Extract<CloudResult, { kind: 'error' }> | null = null;
@@ -286,14 +326,23 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
     const gen = ctx.changeCount();
     let rows: RowHead[];
     let values: Map<string, Row>;
+    const marker = ctx.storage.getItem(full(RESET_SHORT));
     try {
       rows = await ctx.store.list();
-      const first = meta.userId !== ctx.userId;
-      const need = rows.filter((r) => first || meta.base[r.key]?.rev !== r.rev).map((r) => r.key);
+      const seen = meta.base[RESET_SHORT] as BaseEntry | undefined;
+      // A reset this browser has not seen: the rows nobody wrote since are needed too, they are what it kept.
+      const resetNews = rows.some((r) => r.key === RESET_SHORT && (marker === null || seen?.rev !== r.rev));
+      const all = meta.userId !== ctx.userId || resetNews;
+      const newMarker = marker !== null && valueHash(marker) !== seen?.hash; // a reset made here: compared with the account's
+      const need = rows.filter((r) => all || meta.base[r.key]?.rev !== r.rev || (newMarker && r.key === RESET_SHORT)).map((r) => r.key);
       values = new Map((need.length ? await ctx.store.fetch(need) : []).map((r) => [r.key, r]));
     } catch (e) {
       return errorOf(e);
     }
+    if (ctx.storage.getItem(full(RESET_SHORT)) !== marker) continue; // reset here meanwhile: other rows may be needed
+    // The base was dropped meanwhile (the rescue card, a sign-out): against the old one an emptied browser would read as
+    // "everything deleted here". Start over as a first connection.
+    if (ctx.meta.load().userId !== meta.userId) continue;
 
     const before = exportBackup(ctx.storage, ctx.now()).data;
     const local = localShortMap(ctx.storage, ctx.now());
@@ -307,6 +356,10 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
         return { kind: 'error', error: 'apply', message: 'Bộ nhớ trình duyệt đã đầy, không gộp được dữ liệu từ tài khoản.' };
       }
       if (!applied) applied = before;
+      if (plan.changes.length && !meta.held && opts.rendered?.()) {
+        saveBase(ctx, meta, rows, plan, {}, gen, false, true);
+        return { kind: 'applied', previous: applied, pushedKeys: 0 };
+      }
     }
 
     let revs: Record<string, number> = {};
@@ -343,11 +396,17 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
   return busy;
 }
 
+/** Nothing is left of the data the cycle worked on, not even a reset marker: the rescue card cleared this browser. */
+function rescued(ctx: CloudContext, merged: DataMap): boolean {
+  const keys = Object.keys(merged);
+  return keys.length > 0 && [...keys, full(RESET_SHORT)].every((k) => ctx.storage.getItem(k) === null);
+}
+
 /**
  * Record what is now known to be in step. `written`: true when the plan's changes were all written (`revs` holds
  * their new revisions); false when nothing was written (only keys taken from the remote side are in step then).
  */
-function saveBase(ctx: CloudContext, before: CloudMeta, rows: RowHead[], plan: Plan, revs: Record<string, number>, gen: number, written: boolean): void {
+function saveBase(ctx: CloudContext, before: CloudMeta, rows: RowHead[], plan: Plan, revs: Record<string, number>, gen: number, written: boolean, held = false): void {
   const first = before.userId !== ctx.userId;
   const oldBase = first ? {} : before.base;
   const remote = new Map(rows.map((r) => [r.key, r]));
@@ -373,6 +432,8 @@ function saveBase(ctx: CloudContext, before: CloudMeta, rows: RowHead[], plan: P
   // a delete not yet written: keep the old base, so the next cycle still sees "deleted here"
   if (!written) for (const c of plan.changes) if (c.value === null && oldBase[c.key]) base[c.key] = oldBase[c.key];
   const m = ctx.meta.load();
+  // dropped or emptied while the write was on its way: a base for data that is gone would delete the account's rows next
+  if (m.userId !== before.userId || rescued(ctx, plan.merged)) return;
   ctx.meta.save({
     // a first connection that could not write stays a first connection (merged again, resets not honoured yet)
     userId: written || !first ? ctx.userId : before.userId,
@@ -380,5 +441,6 @@ function saveBase(ctx: CloudContext, before: CloudMeta, rows: RowHead[], plan: P
     lastSyncAt: written ? ctx.now() : m.lastSyncAt,
     localChangedAt: m.localChangedAt,
     dirty: written ? m.dirty && ctx.changeCount() !== gen : true,
+    held: held || (!written && m.held),
   });
 }

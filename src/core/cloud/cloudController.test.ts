@@ -1,0 +1,272 @@
+// The browser side of account sync on a small fake page: the real controller, REST calls answered from memory.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import RootBoundary from '../../components/RootBoundary';
+import type { StorageLike } from '../backup';
+import type { Change, Row } from './remote';
+
+const P = 'nghe-noi-am:';
+const SESSION = 'sb-p-auth-token';
+const user = { id: '11111111-2222-3333-4444-555555555555', email: 'a@b.c' };
+
+class Mem implements StorageLike {
+  map = new Map<string, string>();
+  get length() {
+    return this.map.size;
+  }
+  key(i: number) {
+    return [...this.map.keys()][i] ?? null;
+  }
+  getItem(k: string) {
+    return this.map.get(k) ?? null;
+  }
+  setItem(k: string, v: string) {
+    this.map.set(k, String(v));
+  }
+  removeItem(k: string) {
+    this.map.delete(k);
+  }
+}
+
+class Input {
+  type = 'text';
+  value = '';
+}
+
+const lessons = (ids: string[]) => JSON.stringify(Object.fromEntries(ids.map((id) => [id, { completedAt: 5, bestScore: 1, attempts: 1 }])));
+/** A stored session the local clock gives nine more minutes. */
+const session = (at: string, rt: string) => ({ access_token: at, refresh_token: rt, expires_at: Math.floor(Date.now() / 1000) + 540, user });
+
+const speaking = vi.hoisted(() => ({ id: null as number | null }));
+vi.mock('../tts', () => ({ currentUtteranceId: () => speaking.id }));
+
+function fakePage() {
+  const storage = new Mem();
+  const on = new Map<string, ((e: unknown) => void)[]>();
+  const add = (n: string, f: (e: unknown) => void) => void on.set(n, [...(on.get(n) ?? []), f]);
+  const location = { protocol: 'https:', origin: 'https://x', pathname: '/', hash: '#/', href: 'https://x/', reload: vi.fn(), assign: vi.fn() };
+  const document = { visibilityState: 'visible', activeElement: null as unknown, querySelector: () => null, querySelectorAll: () => [], addEventListener: add };
+  const window = {
+    localStorage: storage,
+    sessionStorage: new Mem(),
+    location,
+    addEventListener: add,
+    removeEventListener() {},
+    history: { replaceState() {} },
+    setTimeout: (f: () => void, ms: number) => setTimeout(f, ms),
+    setInterval: () => 0,
+    confirm: () => true,
+  };
+  const globals = { window, document, localStorage: storage, sessionStorage: window.sessionStorage, HTMLInputElement: Input, HTMLTextAreaElement: class {}, navigator: { userAgent: 'Edg/1 Windows' } };
+  for (const [k, v] of Object.entries(globals)) vi.stubGlobal(k, v);
+  return { storage, location, document, fire: (n: string) => (on.get(n) ?? []).slice().forEach((f) => f({})) };
+}
+
+/** The account: its rows, the one access token it takes, and gates that can hold the next answer. */
+function account() {
+  const a = { rows: new Map<string, Row>(), seq: 100, token: 'AT', refreshes: [] as string[], refreshStatus: 200, writes: 0, gate: null as Promise<void> | null, writeGate: null as Promise<void> | null, write };
+  function write(changes: Change[]) {
+    for (const c of changes) if ((a.rows.get(c.key)?.rev ?? null) !== c.base) return { ok: false, error: 'conflict', key: c.key };
+    const revs: Record<string, number> = {};
+    for (const c of changes) {
+      if (c.value === null) a.rows.delete(c.key);
+      else a.rows.set(c.key, { key: c.key, value: c.value, rev: (revs[c.key] = ++a.seq), updatedAt: 1 });
+    }
+    return { ok: true, revs };
+  }
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+    if (url.includes('/auth/v1/token')) {
+      a.refreshes.push((JSON.parse(String(init.body)) as { refresh_token: string }).refresh_token);
+      return a.refreshStatus === 200 ? answer(200, session('AT2', 'RT2')) : answer(a.refreshStatus, {});
+    }
+    if ((init.headers as Record<string, string>).Authorization !== `Bearer ${a.token}`) return answer(401, { code: 'PGRST303' });
+    if (url.includes('nna_sync_write')) {
+      a.writes++;
+      if (a.writeGate) await a.writeGate;
+      return answer(200, write((JSON.parse(String(init.body)) as { changes: Change[] }).changes));
+    }
+    if (a.gate) await a.gate;
+    const rows = [...a.rows.values()].map((r) => ({ ...r, updated_at: '2026-12-01T00:00:00Z' }));
+    return answer(200, url.includes('key=in.') ? rows.filter((r) => url.includes(`"${r.key}"`)) : rows);
+  });
+  return a;
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 25));
+
+/** Loads the page: a fresh copy of the modules, the boot sync done. */
+async function boot() {
+  vi.resetModules();
+  (await import('./config'))._setCloudConfig({ url: 'https://p.supabase.co', key: 'k', webAppUrl: 'https://x/' });
+  const c = await import('./cloudController');
+  await c.initCloudSync(1500);
+  await settle();
+  return { c, quiet: await import('./quietApply') };
+}
+
+let page: ReturnType<typeof fakePage>;
+let acc: ReturnType<typeof account>;
+beforeEach(() => {
+  speaking.id = null;
+  page = fakePage();
+  acc = account();
+  page.storage.setItem(SESSION, JSON.stringify(session('AT', 'RT')));
+  page.storage.setItem(P + 'lessons-progress', lessons(['l1']));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+/** Another machine practised, and this page is in use: it knows of the newer data and waits. */
+async function remoteNewer() {
+  const b = await boot();
+  acc.write([{ key: 'lessons-progress', value: lessons(['l1', 'l2']), base: acc.rows.get('lessons-progress')!.rev }]);
+  page.fire('pointerdown');
+  page.fire('online');
+  await settle();
+  expect(b.c.getCloudState().status).toBe('remote-newer');
+  return b;
+}
+
+describe('the rescue card', () => {
+  it("clears this browser only: the account's data comes back at the next load", async () => {
+    await boot();
+    expect([...acc.rows.keys()]).toEqual(['lessons-progress']);
+    (new RootBoundary({ children: null }) as unknown as { reset: () => void }).reset();
+    expect(page.location.reload).toHaveBeenCalled();
+    expect(page.storage.getItem(P + 'lessons-progress')).toBeNull();
+    await boot();
+    expect(acc.rows.get('lessons-progress')?.value).toBe(lessons(['l1']));
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1']));
+  });
+
+  it("in admin mode clears the sandbox and leaves the real account's sync base alone", async () => {
+    await boot();
+    const base = page.storage.getItem('nghe-noi-am-device:cloud-sync');
+    expect(base).toContain(user.id);
+    page.storage.setItem('nghe-noi-am-device:admin', '1');
+    page.storage.setItem('nghe-noi-am-admin:stats', '{}');
+    vi.resetModules();
+    const Admin = (await import('../../components/RootBoundary')).default;
+    (new Admin({ children: null }) as unknown as { reset: () => void }).reset();
+    expect(page.storage.getItem('nghe-noi-am-admin:stats')).toBeNull();
+    expect(page.storage.getItem('nghe-noi-am-device:cloud-sync')).toBe(base);
+  });
+});
+
+describe('newer account data and the page in use', () => {
+  it('a page change takes it in and reloads before anything is written', async () => {
+    await remoteNewer();
+    page.storage.setItem(P + 'pairs-progress', '{"x":1}');
+    page.location.hash = '#/media';
+    page.fire('pointerdown'); // the click on the menu
+    page.fire('hashchange');
+    await settle();
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l2']));
+    expect(acc.writes).toBe(1); // the first sync's: this one is left to the next load
+    await boot();
+    expect(acc.rows.get('pairs-progress')?.value).toBe('{"x":1}');
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page hidden with practice still to send sends it before it reloads', async () => {
+    await remoteNewer();
+    page.storage.setItem(P + 'pairs-progress', '{"x":1}');
+    page.document.visibilityState = 'hidden';
+    page.fire('visibilitychange');
+    await settle();
+    expect(acc.rows.get('pairs-progress')?.value).toBe('{"x":1}');
+    expect(page.storage.getItem(P + 'lessons-progress')).toBe(lessons(['l1', 'l2']));
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page shown again while that is being sent reloads at once: its stores hold the old copies', async () => {
+    await remoteNewer();
+    page.storage.setItem(P + 'pairs-progress', '{"x":1}');
+    page.document.visibilityState = 'hidden';
+    acc.writeGate = new Promise<void>(() => {});
+    page.fire('visibilitychange');
+    await settle();
+    expect(page.location.reload).not.toHaveBeenCalled();
+    page.document.visibilityState = 'visible';
+    page.fire('visibilitychange');
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+    acc.writeGate = null;
+    await boot();
+    expect(acc.rows.get('pairs-progress')?.value).toBe('{"x":1}');
+    expect(acc.rows.get('lessons-progress')?.value).toBe(lessons(['l1', 'l2']));
+  });
+
+  it('never reloads under what was typed on the new page while the request ran', async () => {
+    const { c } = await remoteNewer();
+    let open = () => {};
+    acc.gate = new Promise<void>((r) => (open = r));
+    page.location.hash = '#/dictation';
+    page.fire('hashchange');
+    await settle();
+    page.document.activeElement = Object.assign(new Input(), { value: 'i want to go' });
+    page.fire('keydown');
+    open();
+    await settle();
+    expect(page.location.reload).not.toHaveBeenCalled();
+    expect(c.getCloudState().status).toBe('remote-newer');
+  });
+
+  it('a hidden tab waits while a line is spoken or a recording plays, though the document holds no <audio>', async () => {
+    const { quiet } = await remoteNewer();
+    page.document.visibilityState = 'hidden';
+    speaking.id = 3;
+    page.fire('visibilitychange');
+    await settle();
+    speaking.id = null;
+    const done = quiet.markPlaying();
+    page.fire('visibilitychange');
+    await settle();
+    expect(page.location.reload).not.toHaveBeenCalled();
+    done();
+    page.fire('visibilitychange');
+    await settle();
+    expect(page.location.reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a token the server refuses before its time by this clock', () => {
+  it('is refreshed once and the session goes on', async () => {
+    const { c } = await boot();
+    acc.token = 'AT2';
+    page.fire('online');
+    await settle();
+    expect(c.getCloudState().status).toBe('synced');
+    expect(acc.refreshes).toEqual(['RT']);
+    expect(page.storage.getItem(SESSION)).toContain('RT2');
+  });
+
+  it('is taken from another tab that refreshed it, without spending the refresh token again', async () => {
+    const { c } = await boot();
+    acc.token = 'AT2';
+    let open = () => {};
+    acc.gate = new Promise<void>((r) => (open = r));
+    page.storage.setItem(SESSION, JSON.stringify(session('AT2', 'RT2')));
+    page.fire('online');
+    open();
+    await settle();
+    expect(c.getCloudState().status).toBe('synced');
+    expect(acc.refreshes).toEqual([]);
+  });
+
+  it('ends the session when the refresh is refused or the new token is too, and only then', async () => {
+    for (const how of ['refresh refused', 'new token refused', 'server busy'] as const) {
+      page.storage.setItem(SESSION, JSON.stringify(session('AT', 'RT')));
+      acc.token = 'AT';
+      acc.refreshStatus = 200;
+      acc.refreshes = [];
+      const { c } = await boot();
+      acc.token = 'none';
+      if (how !== 'new token refused') acc.refreshStatus = how === 'server busy' ? 503 : 400;
+      page.fire('online');
+      await settle();
+      expect(c.getCloudState().status, how).toBe(how === 'server busy' ? 'error' : 'expired');
+      expect(page.storage.getItem(SESSION) === null, how).toBe(how !== 'server busy');
+      expect(acc.refreshes, how).toEqual(['RT']);
+    }
+  });
+});

@@ -1,7 +1,7 @@
 // Account sync (Supabase) between two or three browsers of the same learner, against an in-memory table that keeps
 // the server's rules: one global revision sequence, compare-and-swap writes, all or nothing.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearAllData, restoreBackup, validateBackup, type StorageLike } from '../backup';
+import { clearAll, clearAllData, exportBackup, restoreBackup, validateBackup, type StorageLike } from '../backup';
 import { updateCustom, type CustomSentence } from '../dictation/custom';
 import { STORAGE_PREFIX } from '../storage';
 import { recordKeyReset, recordTombstone } from '../syncMarkers';
@@ -129,6 +129,8 @@ function browser(table: Table, clock: { t: number }, userId = USER) {
       }
     },
     sync: (canApply = true) => runCloudCycle(ctx, { canApply: () => canApply }),
+    /** a cycle that ends after the page was drawn */
+    lateSync: () => runCloudCycle(ctx, { canApply: () => true, rendered: () => true }),
   };
 }
 
@@ -454,6 +456,248 @@ describe('deletes and resets stick', () => {
     expect(B.act((s) => applyGameResetHere(s, ui))).toBe(true);
     expect(B.get('town-spot')).toBeNull();
     expect(B.get('town-ui')).toEqual({ sound: false });
+  });
+});
+
+describe('a reset and the data around it', () => {
+  const ids = (v: unknown) => Object.keys((v as object) ?? {}).sort();
+  type B = ReturnType<typeof browser>;
+  const backupOf = (m: B) => {
+    const v = validateBackup(exportBackup(m.storage, 0));
+    if (!v.ok) throw new Error(v.error);
+    return v.backup;
+  };
+  const stats = (at: number[]) => ({ attempts: at.map((t) => ({ at: t, phenomena: ['linking'], correct: true })), activeDays: ['2026-11-20'] });
+  const attempts = (v: unknown) => (v as { attempts: { at: number }[] }).attempts.map((a) => a.at).sort();
+  async function inTurn(tick: () => void, ...ms: B[]) {
+    for (const m of ms) {
+      tick();
+      expect((await m.sync()).kind).not.toBe('error');
+    }
+  }
+
+  it('a restore keeps the keys it did not change, on every machine and in the account', async () => {
+    const { A, B, table, clock, tick } = setup();
+    const C = browser(table, clock);
+    A.write('lessons-progress', lessons(['l1']));
+    A.write('onboarding', { done: true });
+    await inTurn(tick, A, B, C);
+    const file = backupOf(A);
+    A.write('onboarding', { done: false });
+    await inTurn(tick, A, B, C);
+    A.act((s) => restoreBackup(s, file, clock.t));
+    await inTurn(tick, A, B, A, C, A);
+    for (const m of [A, B, C]) {
+      expect(m.get('lessons-progress')).toEqual(lessons(['l1']));
+      expect(m.get('onboarding')).toEqual({ done: true });
+      expect((await m.sync()).kind).toBe('noop');
+    }
+    expect(table.keys()).toEqual(['lessons-progress', 'onboarding', 'reset']);
+  });
+
+  it('a restore replaces what the other machine changed or deleted before it, sent or not, in a key the restore left as it was', async () => {
+    for (const sent of [false, true]) {
+      const { A, B, table, clock, tick } = setup();
+      A.write('lessons-progress', lessons(['l1']));
+      A.write('onboarding', { done: true });
+      await inTurn(tick, A, B);
+      B.write('lessons-progress', lessons(['l1', 'b2']));
+      B.remove('onboarding');
+      if (sent) await inTurn(tick, B);
+      A.act((s) => restoreBackup(s, backupOf(A), clock.t));
+      await inTurn(tick, A, B, A, B);
+      for (const m of [A, B]) {
+        expect(ids(m.get('lessons-progress'))).toEqual(['l1']);
+        expect(m.get('onboarding')).toEqual({ done: true });
+      }
+      expect(table.get('lessons-progress')).toEqual(lessons(['l1']));
+    }
+  });
+
+  it('a write that lands in the middle of taking a restore in is merged, and nothing restored is lost', async () => {
+    const { A, B, table, clock, tick } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    A.write('onboarding', { done: true });
+    await inTurn(tick, A, B);
+    A.act((s) => restoreBackup(s, backupOf(A), clock.t));
+    await inTurn(tick, A);
+    B.write('listening-log', log(['b1'])); // practice from before the reset: goes, as documented
+    B.act(() => recordKeyReset(['stats'], clock.t + 1)); // B has a reset of its own to send
+    table.beforeWrite = () => {
+      table.put('lessons-progress', lessons(['l1', 'c3']));
+      table.put('reset', { ...(table.get('reset') as object), keys: { 'pairs-progress': clock.t } });
+    };
+    await inTurn(tick, B, A, B);
+    for (const m of [A, B]) {
+      expect(ids(m.get('lessons-progress'))).toEqual(['c3', 'l1']);
+      expect(m.get('onboarding')).toEqual({ done: true });
+      expect(ids((m.get('reset') as { keys: object }).keys)).toEqual(['pairs-progress', 'stats']);
+    }
+  });
+
+  it('long after a reset both machines have seen, work done on both is merged', async () => {
+    const { A, B, clock, tick } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    A.act((s) => restoreBackup(s, backupOf(A), clock.t));
+    A.act(() => recordKeyReset(['stats'], clock.t + 1));
+    A.write('stats', stats([]));
+    await inTurn(tick, A, B, A);
+    A.write('lessons-progress', lessons(['l1', 'a2']));
+    A.write('stats', stats([1001]));
+    B.write('lessons-progress', lessons(['l1', 'b2']));
+    B.write('stats', stats([2002]));
+    await inTurn(tick, A, B, A);
+    for (const m of [A, B]) {
+      expect(ids(m.get('lessons-progress'))).toEqual(['a2', 'b2', 'l1']);
+      expect(attempts(m.get('stats'))).toEqual([1001, 2002]);
+    }
+  });
+
+  it('a new "Xóa lịch sử" over an old reset leaves the other machine\'s new work in other keys alone', async () => {
+    const { A, B, clock, tick } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    A.write('stats', stats([1]));
+    A.act((s) => restoreBackup(s, backupOf(A), clock.t));
+    await inTurn(tick, A, B);
+    B.write('lessons-progress', lessons(['l1', 'b2']));
+    B.write('stats', stats([1, 2]));
+    await inTurn(tick, B);
+    A.write('lessons-progress', lessons(['l1', 'a2']));
+    A.act(() => recordKeyReset(['stats'], clock.t));
+    A.remove('stats');
+    await inTurn(tick, A, B);
+    for (const m of [A, B]) {
+      expect(ids(m.get('lessons-progress'))).toEqual(['a2', 'b2', 'l1']);
+      expect(m.get('stats')).toBeNull();
+    }
+  });
+
+  it('"Xóa lịch sử" elsewhere never undoes a delete or an edit still waiting here in a key it does not clear', async () => {
+    const { A, B, table, clock, tick } = setup();
+    A.write('stats', stats([1]));
+    A.write('lessons-progress', lessons(['l1', 'l2']));
+    A.write('onboarding', { done: true });
+    await inTurn(tick, A, B);
+    B.remove('onboarding');
+    B.write('lessons-progress', lessons(['l1'])); // one record taken out: its own old copy must not bring it back
+    A.act(() => recordKeyReset(['stats'], clock.t));
+    A.remove('stats');
+    await inTurn(tick, A, B, A);
+    for (const m of [A, B]) {
+      expect(m.get('stats')).toBeNull();
+      expect(m.get('onboarding')).toBeNull();
+      expect(ids(m.get('lessons-progress'))).toEqual(['l1']);
+    }
+    expect(table.keys()).toEqual(['lessons-progress', 'reset']);
+  });
+
+  it('a browser that lost its reset marker takes it back from the account and deletes nothing', async () => {
+    const { A, B, table, clock, tick } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    A.act((s) => restoreBackup(s, backupOf(A), clock.t));
+    await inTurn(tick, A, B);
+    A.remove('reset');
+    await inTurn(tick, A, B);
+    for (const m of [A, B]) expect(ids(m.get('lessons-progress'))).toEqual(['l1']);
+    expect(table.keys()).toEqual(['lessons-progress', 'reset']);
+  });
+});
+
+describe('account data taken in after the page was drawn', () => {
+  async function waiting() {
+    const { A, B, table, tick } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    await A.sync();
+    await B.sync();
+    tick();
+    A.write('lessons-progress', lessons(['l1', 'l2']));
+    await A.sync();
+    B.write('pairs-progress', { x: 1 });
+    return { A, B, table, tick };
+  }
+
+  it('comes back at once for the reload, with this browser\'s own changes still to send', async () => {
+    const { B, table } = await waiting();
+    const write = vi.spyOn(table, 'write');
+    expect(await B.lateSync()).toMatchObject({ kind: 'applied', pushedKeys: 0 });
+    expect(write).not.toHaveBeenCalled(); // nothing awaited while the old page is alive
+    expect(B.get('lessons-progress')).toEqual(lessons(['l1', 'l2']));
+    expect(B.meta().dirty).toBe(true);
+    // the page loads again
+    expect(await B.sync()).toEqual({ kind: 'pushed', keys: 1 });
+    expect(table.get('pairs-progress')).toEqual({ x: 1 });
+    expect((await B.sync()).kind).toBe('noop');
+  });
+
+  it('is written the second time even if the page never reloads and the account changed again', async () => {
+    const { A, B, table, tick } = await waiting();
+    await B.lateSync();
+    tick();
+    A.write('lessons-progress', lessons(['l1', 'l2', 'l3']));
+    await A.sync();
+    expect(await B.lateSync()).toMatchObject({ kind: 'applied', pushedKeys: 1 });
+    expect(table.get('pairs-progress')).toEqual({ x: 1 });
+    expect(parseCloudMeta(JSON.stringify(B.meta())).held).toBe(false);
+  });
+
+  it('a first connection stays one until it has written', async () => {
+    const { A, B, table } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    await A.sync();
+    B.write('lessons-progress', lessons(['b2']));
+    expect((await B.lateSync()).kind).toBe('applied');
+    expect(B.meta().userId).toBeNull();
+    expect((await B.sync()).kind).toBe('pushed');
+    expect(Object.keys(table.get('lessons-progress') as object).sort()).toEqual(['b2', 'l1']);
+  });
+});
+
+describe('the rescue card clears this browser while a cycle waits for the server', () => {
+  /** What RootBoundary does: the data and the sync base go, no reset marker is left. */
+  const rescue = (b: ReturnType<typeof browser>) => {
+    clearAll(b.storage, { keepDeviceLocal: true });
+    b.ctx.meta.save(emptyCloudMeta());
+  };
+
+  for (const when of ['the list', 'the write', 'a write that fails', 'the write of a first connection'] as const) {
+    it(`during ${when}: the account keeps its data and gives it back`, async () => {
+      const { A, B, table } = setup();
+      A.write('lessons-progress', lessons(['l1']));
+      await A.sync();
+      if (when !== 'the write of a first connection') await B.sync();
+      B.write('pairs-progress', { x: 1 });
+      if (when === 'the list') {
+        const rows = await table.list();
+        vi.spyOn(table, 'list').mockImplementationOnce(async () => {
+          rescue(B);
+          return rows;
+        });
+      } else {
+        table.beforeWrite = () => {
+          rescue(B);
+          if (when === 'a write that fails') throw new CloudError('network', 'x');
+        };
+      }
+      await B.sync();
+      await B.sync(); // the page loads again
+      await A.sync();
+      expect(table.get('lessons-progress')).toEqual(lessons(['l1']));
+      for (const m of [A, B]) expect(m.get('lessons-progress')).toEqual(lessons(['l1']));
+    });
+  }
+
+  it('"Xóa dữ liệu" during the write of a first connection still clears the account', async () => {
+    const { A, B, table, tick } = setup();
+    A.write('lessons-progress', lessons(['l1']));
+    await A.sync();
+    B.write('pairs-progress', { x: 1 });
+    tick();
+    table.beforeWrite = () => void B.act((s) => clearAllData(s, B.ctx.now()));
+    await B.sync();
+    await B.sync();
+    await A.sync();
+    expect(table.keys()).toEqual(['reset']);
+    expect(A.get('lessons-progress')).toBeNull();
   });
 });
 
