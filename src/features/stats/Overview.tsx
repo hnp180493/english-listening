@@ -27,6 +27,7 @@ import {
   longestStreak,
   mergeActiveDays,
   moduleBreakdown,
+  practiceAttempts,
   sanitizeGoal,
   weakestPhenomenon,
   weeklyAccuracy,
@@ -44,17 +45,19 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
 
   if (attempts.length === 0) return <Empty review={review} />;
 
+  // days, streak, goal and accuracy are practice only; the town has its row in the history
+  const practice = practiceAttempts(attempts);
   // Stored active days may be junk or lag behind attempts: merge both sources.
-  const activeDays = mergeActiveDays(stats.activeDays, attempts);
+  const activeDays = mergeActiveDays(stats.activeDays, practice);
   const history = historyInfo(attempts, activeDays);
   const streak = currentStreak(activeDays, now);
   const best = Math.max(streak, longestStreak(activeDays));
   // Signed in: the streak counting daily-english too (shown only when it says more than this app's own).
   const bothStreak = shared && shared.some((d) => d.de) ? currentStreak(unionDays(activeDays, shared), now) : 0;
-  const week = accuracyLast7Days(attempts, now);
+  const week = accuracyLast7Days(practice, now);
   const weak = weaknessReport(stats.byPhenomenon);
   const weakest = weakestPhenomenon(weak);
-  const heat = activityHeatmap(attempts, now, 12, activeDays);
+  const heat = activityHeatmap(practice, now, 12, activeDays);
 
   // one day is no streak yet
   const run =
@@ -65,7 +68,8 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
       : best > 1
         ? tl`kỷ lục ${best} ngày liền`
         : '';
-  const practised = [tl`${heat.total} lượt`, tl`${heat.activeDays} ngày có luyện`, run].filter(Boolean).join(', ');
+  // only the town so far: no zeros
+  const practised = [heat.total > 0 && tl`${heat.total} lượt`, heat.activeDays > 0 && tl`${heat.activeDays} ngày có luyện`, run].filter(Boolean).join(', ');
 
   return (
     <div className="stats-cols">
@@ -90,12 +94,12 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
             <h2 id="stats-heat-h">12 tuần gần đây</h2>
             <CalendarLegend />
           </div>
-          <p className="stats-sub">{practised}</p>
+          {practised && <p className="stats-sub">{practised}</p>}
           {bothStreak > streak && <p className="stats-sub">{tl`Tính cả Daily English: ${bothStreak} ngày`}</p>}
           <ActivityCalendar heat={heat} goal={sanitizeGoal(settings.dailyGoal)} />
         </section>
         <DetailedHistory
-          weeks={weeklyAccuracy(attempts, now, 8, history.trimmed ? history.oldestAt : null)}
+          weeks={weeklyAccuracy(practice, now, 8, history.trimmed ? history.oldestAt : null)}
           modules={moduleBreakdown(attempts, now)}
           recent={recentAttempts(attempts, 10)}
           history={history}

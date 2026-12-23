@@ -9,7 +9,7 @@ import { Icon } from '../../components/Icon';
 import { PhDot } from '../../components/PhTag';
 import Segmented from '../../components/Segmented';
 import SwapLabel from '../../components/SwapLabel';
-import { useCheckups, type CheckupResult } from '../../core/benchmark';
+import { DRAWN_FORM, useCheckups, type CheckupResult } from '../../core/benchmark';
 import { loadHistory } from '../../core/history';
 import { earTotals } from '../../core/town/gameEar';
 import { useGameEar } from '../../core/town/gameEarStore';
@@ -212,7 +212,7 @@ function MoreButton({ all, onToggle, controls, label }: { all: boolean; onToggle
 const weekAxisLabel = (w: { label: string; isCurrent: boolean }) => (w.isCurrent ? 'Nay' : w.label);
 
 function markTitle(p: { repeatForm: boolean; inTrend: boolean }): string {
-  return !p.inTrend ? 'Làm lại sớm (dưới 7 ngày): không tính vào xu hướng' : 'Đề đã làm trước đây: điểm có thể cao hơn thực tế';
+  return !p.inTrend ? 'Làm lại sớm (dưới 7 ngày): không tính vào xu hướng' : 'Có nhiều câu đã nghe trước đây: điểm có thể cao hơn thực tế';
 }
 
 // ───────────────────────── 1. the hours ─────────────────────────
@@ -497,7 +497,10 @@ function CheckupHistory({ report }: { report: ProgressReport }) {
           label={c.summary}
           left={40}
           weak={c.points.map((p) => !p.inTrend)}
-          titles={c.points.map((p) => tl`${checkupDate(p)}, đề ${p.form}: ${p.score} điểm${p.inTrend ? '' : ' (làm lại sớm, không tính vào xu hướng)'}`)}
+          titles={c.points.map((p) => {
+            const early = p.inTrend ? '' : ' (làm lại sớm, không tính vào xu hướng)';
+            return p.form === DRAWN_FORM ? tl`${checkupDate(p)}: ${p.score} điểm${early}` : tl`${checkupDate(p)}, đề ${p.form}: ${p.score} điểm${early}`;
+          })}
           labelEnds
         />
       )}
@@ -519,7 +522,7 @@ function CheckupHistory({ report }: { report: ProgressReport }) {
                   <th scope="row">
                     {checkupRowDate(p)}{' '}
                     <span className="rep-form">
-                      {tl`Đề ${p.form}`}
+                      {p.form !== DRAWN_FORM && tl`Đề ${p.form}`}
                       {(p.repeatForm || !p.inTrend) && (
                         <span className="rep-mark" title={markTitle(p)} aria-label={markTitle(p)}>
                           *
@@ -549,7 +552,7 @@ function CheckupHistory({ report }: { report: ProgressReport }) {
       {(c.formNote || marked) && (
         <p className="rep-note">
           {c.formNote}
-          {marked ? ' Dấu * là đề đã làm trước đây hoặc bài làm lại sớm (dưới 7 ngày), không tính vào xu hướng.' : ''}
+          {marked ? ' Dấu * là bài có nhiều câu đã nghe trước đây hoặc bài làm lại sớm (dưới 7 ngày), không tính vào xu hướng.' : ''}
         </p>
       )}
     </>

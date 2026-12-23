@@ -2,6 +2,7 @@
 // Pure functions: no DOM, no storage. Callers pass data and `now` in.
 
 import type { Phenomenon } from '../../core/types';
+import { GAME_MODULES } from '../../core/history';
 import { localDay, MODULE_LABEL, type Attempt, type ModuleId } from '../../core/stats';
 import { sortLessons, type LessonMeta, type LessonProgress } from '../../core/lessons';
 import type { RouteId } from '../../core/nav';
@@ -35,6 +36,14 @@ const UNSCORED_MODULES: readonly ModuleId[] = ['decoder'];
 
 export function isModuleId(m: unknown): m is ModuleId {
   return typeof m === 'string' && (MODULES as readonly string[]).includes(m);
+}
+
+/**
+ * The attempts that count as practice: the town's answers are a game (docs/progress-report.md §4b), so they make no
+ * streak day, no attempt of the goal and no accuracy; they keep their own row in "Theo từng phần luyện".
+ */
+export function practiceAttempts(attempts: readonly Attempt[]): Attempt[] {
+  return attempts.filter((a) => !GAME_MODULES.includes(a.module));
 }
 
 export interface Tally {
@@ -209,11 +218,11 @@ export function historyInfo(attempts: readonly Attempt[], activeDays: readonly s
   return { trimmed: activeDays.some((d) => d < oldestDay), oldestAt };
 }
 
-/** Change in accuracy between the two most recent weeks with at least `minTotal` attempts, or null. */
+/** Change in accuracy from last week to this week ("so với tuần trước"), or null when one of the two has too few attempts. */
 export function trendDelta(weeks: readonly WeekBucket[], minTotal = 1): number | null {
-  const withData = weeks.filter((w) => w.pct != null && w.total >= minTotal);
-  if (withData.length < 2) return null;
-  return (withData[withData.length - 1].pct as number) - (withData[withData.length - 2].pct as number);
+  const [prev, cur] = weeks.slice(-2);
+  if (!prev || !cur || prev.pct == null || cur.pct == null || prev.total < minTotal || cur.total < minTotal) return null;
+  return cur.pct - prev.pct;
 }
 
 // ---------------------------------------------------------------------------

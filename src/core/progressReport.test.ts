@@ -3,7 +3,7 @@ import type { CheckupResult } from './benchmark';
 import { emptyByPhenomenon } from './benchmark';
 import { emptyHistory, type HistoryStore } from './history';
 import type { ListeningEntry } from './listening';
-import { AUDIO_MODE_NOTE, buildInsights, buildReport, decimalVi, parseReportPeriod, understoodProse, type ReportInput } from './progressReport';
+import { AUDIO_MODE_NOTE, buildInsights, DRAWN_REPEAT_NOTE, buildReport, decimalVi, parseReportPeriod, understoodProse, type ReportInput } from './progressReport';
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
 const NOW = at(2026, 11, 6, 20); // Friday 6 Nov 2026
@@ -364,6 +364,31 @@ describe('practice section', () => {
     expect(buildReport(input({ history: { version: 1, devices: { d: { '2026-10-20': { mod: { lesson: { n: 4, ok: 4 } } } } }, base: null } })).practice.games).toEqual([]);
   });
 
+  it('the town game is never the practice trend, however much was played', () => {
+    const history: HistoryStore = {
+      version: 1,
+      devices: {
+        d: {
+          '2026-10-20': { mod: { town: { n: 60, ok: 24 }, dictation: { n: 25, ok: 15 } } },
+          '2026-11-03': { mod: { town: { n: 60, ok: 42 }, dictation: { n: 25, ok: 19 } } },
+        },
+      },
+      base: null,
+    };
+    const said = buildReport(input({ history })).insights.join('\n');
+    expect(said).not.toContain('Thị trấn');
+    expect(said).toContain('Chép chính tả: độ đúng trên các bài bạn chọn luyện tăng từ 60% (nửa đầu kỳ) lên 76% (nửa sau).');
+  });
+
+  it('a self-graded trend says that it is self-graded', () => {
+    const history: HistoryStore = {
+      version: 1,
+      devices: { d: { '2026-10-20': { mod: { drill: { n: 30, ok: 15 } } }, '2026-11-03': { mod: { drill: { n: 30, ok: 24 } } } } },
+      base: null,
+    };
+    expect(buildReport(input({ history })).insights).toContain('Cụm từ (tự chấm): độ đúng trên các bài bạn chọn luyện tăng từ 50% (nửa đầu kỳ) lên 80% (nửa sau).');
+  });
+
   it('a shift from a hard module to an easy one is not progress', () => {
     const mix: HistoryStore = {
       version: 1,
@@ -479,6 +504,40 @@ describe('checkup honesty (review fixes)', () => {
     expect(r.checkups.points.find((p) => p.id === 'b')?.repeatForm).toBe(true);
     expect(r.checkups.formNote).toMatch(/đã làm đề này trước đây/);
     expect(r.insights[1]).toMatch(/đề đã làm trước đây/);
+  });
+
+  it('a drawn test is never called a form: no "đề R", no "A–F", and a repeat is some of its items', () => {
+    const drawn = (id: string, ts: number, items: string[]): CheckupResult => ({
+      ...checkup(id, ts, 50, { form: 'R' }),
+      version: 2,
+      dictation: { words: 10, correct: 5, extra: 0, pct: 50, items: items.map((x) => ({ id: x, typed: '', correctWords: 0, totalWords: 1, extraWords: 0, plays: 1 })) },
+    });
+    const fresh = buildReport(input({ checkups: [drawn('a', at(2026, 10, 1), ['s1']), drawn('b', at(2026, 10, 25), ['s2'])] }));
+    expect(fresh.checkups.formNote).toBeNull();
+    expect(fresh.checkups.summary).toContain('25/10/2026: 50 điểm');
+    expect(fresh.checkups.summary).not.toContain('đề');
+    const again = buildReport(input({ checkups: [drawn('a', at(2026, 10, 1), ['s1']), drawn('b', at(2026, 10, 25), ['s1'])] }));
+    expect(again.checkups.formNote).toBe(DRAWN_REPEAT_NOTE);
+    expect(again.insights[1]).toContain(DRAWN_REPEAT_NOTE);
+    expect(again.insights[1]).not.toContain('đề đã làm');
+    // the old fixed forms keep their label and their note
+    const fixed = buildReport(input({ checkups: [checkup('a', at(2026, 10, 1), 50, { form: 'A' }), checkup('b', at(2026, 10, 25), 50, { form: 'B' })] }));
+    expect(fixed.checkups.formNote).toContain('A–F');
+    expect(fixed.checkups.summary).toContain('đề B: 50 điểm');
+  });
+
+  it('one test against one test is hedged up to 25 points, from the 4th test on too', () => {
+    const list = [45, 62, 50, 68].map((s, k) => checkup('k' + k, at(2026, 8 + k, 1), s));
+    const r = buildReport(input({ checkups: list }));
+    expect(r.checkups.deltaFirstLabel).toBe('+23 điểm so với lần đầu');
+    expect(r.checkups.deltaHedge).toBe('Chênh từ 25 điểm trở xuống có thể chỉ do đề hoặc may rủi.');
+  });
+
+  it('a voice that only the first test had is still a caveat of the report', () => {
+    const list = [checkup('a', at(2026, 9, 1), 50, { voice: 'David' }), checkup('b', at(2026, 9, 20), 52), checkup('c', at(2026, 10, 25), 54)];
+    const r = buildReport(input({ checkups: list }));
+    expect(r.checkups.voiceNote).toMatch(/Giọng đọc đã đổi/);
+    expect(r.insights[1]).toMatch(/Giọng đọc đã đổi/);
   });
 
   it('phenomenon rows: 0 → 0 dropped, low samples flagged and listed last', () => {

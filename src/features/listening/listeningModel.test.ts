@@ -5,6 +5,7 @@ import {
   dayLabel,
   defaultSource,
   emptyForm,
+  entryDay,
   entryMeta,
   entryTitle,
   formFromEntry,
@@ -88,6 +89,13 @@ describe('form', () => {
     expect(Object.keys(bad.errors).sort()).toEqual(['minutes', 'url']);
     const e = entry('2026-11-04', 50, { url: 'https://www.ted.com/talks/x' });
     expect(formFromEntry(e).url).toBe('https://www.ted.com/talks/x');
+  });
+
+  it('a day not picked is today, also when midnight passed with the form open', () => {
+    expect(entryDay('', '2026-11-06')).toBe('2026-11-06');
+    expect(entryDay('', '2026-11-07')).toBe('2026-11-07');
+    expect(entryDay('2026-11-05', '2026-11-06')).toBe('2026-11-05'); // picked "Hôm qua"
+    expect(entryDay('2026-11-05', '2026-11-07')).toBe('2026-11-07'); // no longer in the list: what the select shows
   });
 
   it('marks a chip as selected only when the typed minutes equal it', () => {

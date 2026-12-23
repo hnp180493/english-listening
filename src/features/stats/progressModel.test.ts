@@ -12,6 +12,7 @@ import {
   mergeActiveDays,
   moduleBreakdown,
   moveHeatFocus,
+  practiceAttempts,
   sanitizeGoal,
   startOfLocalWeek,
   trendDelta,
@@ -76,15 +77,32 @@ describe('week bucketing', () => {
 });
 
 describe('trend', () => {
-  it('computes the change between the last two weeks with data', () => {
-    const weeks = weeklyAccuracy(
-      [att({ correct: false }), att({}), att({ at: NOW - 21 * DAY, correct: false })],
-      NOW,
-    );
+  it('compares this week with the week right before it', () => {
+    const weeks = weeklyAccuracy([att({ correct: false }), att({}), att({ at: NOW - 7 * DAY, correct: false })], NOW);
     expect(trendDelta(weeks)).toBe(50);
     expect(trendDelta(weeklyAccuracy([att({})], NOW))).toBeNull();
     // a week with too few attempts says nothing
     expect(trendDelta(weeks, 2)).toBeNull();
+  });
+
+  it('says nothing from two older weeks, nor across a gap: the line reads "so với tuần trước"', () => {
+    const wk = (ts: number, ok: number) => Array.from({ length: 10 }, (_, i) => att({ at: ts + i, correct: i < ok }));
+    const monday = at(2026, 11, 2, 20); // 3 attempts so far this week, 70% last week, 60% the week before
+    expect(trendDelta(weeklyAccuracy([...wk(at(2026, 10, 20), 6), ...wk(at(2026, 10, 27), 7), att({ at: monday }), att({ at: monday }), att({ at: monday })], monday), 10)).toBeNull();
+    expect(trendDelta(weeklyAccuracy([...wk(NOW - 21 * DAY, 6), ...wk(NOW, 7)], NOW), 10)).toBeNull();
+  });
+});
+
+describe('practiceAttempts', () => {
+  it('leaves the town out, so a day of only the game is no streak day and no attempt of the goal', () => {
+    const list = [NOW, NOW - DAY].flatMap((ts) => [att({ at: ts, module: 'town' }), att({ at: ts - 1, module: 'town' })]);
+    const practice = practiceAttempts([...list, att({ at: NOW - 3 * DAY })]);
+    expect(practice.map((a) => a.module)).toEqual(['dictation']);
+    const days = mergeActiveDays([], practice);
+    expect(days).toEqual(['2026-11-02']);
+    const heat = activityHeatmap(practice, NOW, 12, days);
+    expect(heat).toMatchObject({ total: 1, activeDays: 1 });
+    expect(heat.columns.flatMap((c) => c.cells).find((c) => c.isToday)?.count).toBe(0);
   });
 });
 

@@ -12,6 +12,7 @@ import {
   chosenOf,
   comparisonFor,
   comparisonSummary,
+  continueTest,
   currentItem,
   dateVi,
   deltaInfo,
@@ -21,6 +22,7 @@ import {
   newTest,
   noteVoice,
   nextLabel,
+  pauseTest,
   phenomenonRows,
   playLabel,
   playsLeft,
@@ -212,6 +214,37 @@ describe('draft resume', () => {
   });
 });
 
+describe('time away', () => {
+  const MIN = 60_000;
+  const secondsOf = (s: TestState, now: number) =>
+    buildCheckupResult({ form: FORM, dictation: {}, comprehension: {}, voiceName: null, startedAt: s.startedAt, pausedMs: s.pausedMs, now }).durationSec;
+
+  it('a paused test counts only the time it was on screen, over several pauses', () => {
+    let s = beginTest(newTest(FORM.id, T0, 'Ava'), T0);
+    s = pauseTest(s, T0 + 5 * MIN);
+    s = continueTest(s, T0 + 300 * MIN);
+    expect(s.startedAt).toBe(T0); // it seeds the option order
+    expect('pausedAt' in s).toBe(false);
+    s = continueTest(pauseTest(s, T0 + 305 * MIN), T0 + 400 * MIN);
+    expect(secondsOf(s, T0 + 407 * MIN)).toBe(17 * 60);
+  });
+
+  it('a test left by closing the page was left at its last saved change', () => {
+    const s = beginTest(newTest(FORM.id, T0, 'Ava'), T0);
+    const draft: CheckupDraft = { ...s, savedAt: T0 + 5 * MIN };
+    expect(secondsOf(continueTest(resumeDraft(draft, BENCHMARK_FORMS)!, T0 + 65 * MIN, draft.savedAt), T0 + 70 * MIN)).toBe(10 * 60);
+    // paused first, then closed: the pause is the earlier of the two
+    const paused: CheckupDraft = { ...pauseTest(s, T0 + 3 * MIN), savedAt: T0 + 4 * MIN };
+    expect(secondsOf(continueTest(resumeDraft(paused, BENCHMARK_FORMS)!, T0 + 65 * MIN, paused.savedAt), T0 + 70 * MIN)).toBe(8 * 60);
+  });
+
+  it('a test never paused is left as it is', () => {
+    const s = beginTest(newTest(FORM.id, T0, 'Ava'), T0);
+    expect(continueTest(s, T0 + MIN)).toBe(s);
+    expect(secondsOf(s, T0 + 9 * MIN)).toBe(9 * 60);
+  });
+});
+
 describe('result helpers', () => {
   const finish = (form: BenchmarkForm, at: number, wrong: number[], voice: string | null = 'Ava'): CheckupResult => {
     const s = beginTest(newTest(form.id, at - 600_000, voice), at - 600_000);
@@ -274,6 +307,19 @@ describe('result helpers', () => {
     const c = mk('c', T0 + 1, 64);
     expect(comparisonSummary(comparisonFor([a, c], 'c')!)).toMatch(/Mới có 2 lần/);
     expect(comparisonSummary(comparisonFor([a, c], 'c')!)).not.toMatch(/bản ngữ/);
+  });
+
+  it('one test against the first one is no rise up to 25 points, from the 4th test on too', () => {
+    const list = [45, 62, 50, 68].map((score, k): CheckupResult => ({ ...finish(FORM, T0 + k, []), id: 'k' + k, score }));
+    expect(comparisonSummary(comparisonFor(list, 'k3')!)).toMatch(/^Điểm chưa thay đổi rõ so với lần đầu \(45 → 68\): .*chênh từ 25 điểm trở xuống/);
+  });
+
+  it('a voice that only the first test had is a note on the comparison with the first one', () => {
+    const list = ['David', 'Ava', 'Ava'].map((voice, k): CheckupResult => ({ ...finish(FORM, T0 + k, [], voice), id: 'k' + k }));
+    const third = comparisonFor(list, 'k2')!;
+    expect(third.cmp).toMatchObject({ voiceChanged: false, firstVoiceDiffers: true });
+    expect(comparisonSummary(third)).toMatch(/Giọng đọc đã đổi giữa các lần/);
+    expect(comparisonSummary(comparisonFor(list, 'k1')!)).not.toMatch(/Giọng đọc/); // the result screen has its own caveat then
   });
 
   it('formats durations and dates in Vietnamese', () => {

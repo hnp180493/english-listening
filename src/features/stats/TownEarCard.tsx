@@ -4,6 +4,7 @@
 // to tell. Kept apart from the dictation's and the real videos' numbers: lines written for a game, said by a machine,
 // with a choice of three or a tray to serve. Never a claim about real listening.
 
+import { ddmm } from '../../core/listening';
 import { MIN_TOWN_SAMPLE, type TownEarReport } from '../../core/town/townEarReport';
 import type { TownArea } from '../../core/town/gameEar';
 import { tl, tr } from '../../i18n';
@@ -15,8 +16,6 @@ const AREA_LABEL: Record<TownArea, string> = {
   cafe: 'Quầy cà phê (bưng đúng khay, gần với bài nhớ lại)',
   scene: 'Cảnh nghe ở Westbay',
 };
-
-const ddmm = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 
 function line(label: string, n: number, ok: number, pct: number | null, enough: boolean, chance: number): string {
   const base = enough ? tl`${label}: ${pct}% (${ok}/${n} câu)` : tl`${label}: ${ok}/${n} câu, còn ít, chưa nói được gì`;

@@ -21,6 +21,7 @@ import {
   CHECKUP_CADENCE_DAYS,
   checkupDue,
   compareAll,
+  DRAWN_FORM,
   isRepeatForm,
   trendCheckups,
   type CheckupAudioMode,
@@ -116,6 +117,7 @@ export const MIN_TREND_CHECKUPS = 4;
  * tests: ONE difference of two tests (SD ≈ 15), so 25 ≈ 1.65 SD (a flat learner crosses it ~10% of the time, split
  * over up and down). From 4 tests the means of the first 2 and last 2 are compared (SD ≈ 10.6): 20 ≈ 1.9 SD.
  * (Audit 2026-12-18: with a gap of 10 about 45% of flat learners with 2–3 tests were told their score moved.)
+ * The latest test against the FIRST or the PREVIOUS one is one test against one test at any count: SCORE_CLEAR_FEW.
  */
 export const SCORE_CLEAR_FEW = 25;
 export const SCORE_CLEAR_MEAN = 20;
@@ -441,11 +443,13 @@ export const VERSION_NOTE =
 export const FIRST_VERSION_NOTE = 'Lần đầu là bài ngắn kiểu cũ (một giọng, 10 câu + 4 đoạn), nên so với lần đầu chỉ để tham khảo.';
 /** Quiet label when only the FIRST compared test used the older standard reading (CheckupComparison.firstAudioModeDiffers). */
 export const FIRST_AUDIO_MODE_NOTE = 'Lần đầu dùng giọng đọc chuẩn (rõ từng từ, dễ hơn), nên so với lần đầu chỉ để tham khảo.';
+/** A drawn test counts as a repeat from REPEAT_SHARE of its items: never "the same form". */
+export const DRAWN_REPEAT_NOTE = 'Lần gần nhất có nhiều câu bạn đã nghe trước đây: điểm có thể cao hơn thực tế.';
 
 /** The checkup section's condition caveat (voice and/or audio mode changed between the compared tests), or null. */
 function conditionNote(cmp: CheckupComparison | null): string | null {
   const notes = [
-    cmp?.voiceChanged ? tr(VOICE_NOTE) : null,
+    cmp?.voiceChanged || cmp?.firstVoiceDiffers ? tr(VOICE_NOTE) : null,
     cmp?.audioModeChanged ? tr(AUDIO_MODE_NOTE) : cmp?.firstAudioModeDiffers ? tr(FIRST_AUDIO_MODE_NOTE) : null,
     cmp?.versionChanged ? tr(VERSION_NOTE) : cmp?.firstVersionDiffers ? tr(FIRST_VERSION_NOTE) : null,
   ].filter(Boolean);
@@ -639,18 +643,20 @@ export function buildReport(input: ReportInput): ProgressReport {
     deltaHedge:
       dFirst === null
         ? null
-        : Math.abs(dFirst) <= scoreClearGap(tn)
+        : Math.abs(dFirst) <= SCORE_CLEAR_FEW
           ? tn < MIN_TREND_CHECKUPS
             ? tl`Chưa đủ để nói tăng hay giảm: chênh từ ${SCORE_CLEAR_FEW} điểm trở xuống có thể chỉ do đề hoặc may rủi.`
-            : tl`Chênh từ ${SCORE_CLEAR_MEAN} điểm trở xuống có thể chỉ do đề hoặc may rủi.`
+            : tl`Chênh từ ${SCORE_CLEAR_FEW} điểm trở xuống có thể chỉ do đề hoặc may rủi.`
           : tn < MIN_TREND_CHECKUPS
             ? tl`Mới có ${tn} lần đo, cần khoảng ${MIN_TREND_CHECKUPS} lần mới chắc được xu hướng.`
             : null,
     baselineNote: tn === 1 && first ? tl`Đây là mốc đầu tiên (${first.score} điểm). ${baselineNext(due)}` : null,
     voiceNote: conditionNote(comparison),
     formNote: latestPoint?.repeatForm
-      ? tl`Lần gần nhất là đề ${latestPoint.form}, bạn đã làm đề này trước đây: điểm có thể cao hơn thực tế.`
-      : tn >= 2
+      ? latestPoint.form === DRAWN_FORM
+        ? DRAWN_REPEAT_NOTE
+        : tl`Lần gần nhất là đề ${latestPoint.form}, bạn đã làm đề này trước đây: điểm có thể cao hơn thực tế.`
+      : tn >= 2 && trend.every((c) => c.form !== DRAWN_FORM)
         ? 'Mỗi lần là một đề khác nhau (A–F), độ khó tương đương nhưng không giống hệt.'
         : null,
     staleNote:
@@ -670,7 +676,13 @@ export function buildReport(input: ReportInput): ProgressReport {
           : tl`Lần kiểm tra tiếp theo: từ ${ddmm(localDay(due.nextDueAt))}`,
     summary: checkups.length
       ? tr('Điểm kiểm tra định kỳ: ') +
-        points.map((p) => tl`${p.dateLabel}, đề ${p.form}: ${p.score} điểm (chép ${p.dictationPct}%, hiểu ${p.comprehensionCorrect}/${p.comprehensionTotal})`).join('; ') +
+        points
+          .map((p) =>
+            p.form === DRAWN_FORM // drawn anew each time: no form to name
+              ? tl`${p.dateLabel}: ${p.score} điểm (chép ${p.dictationPct}%, hiểu ${p.comprehensionCorrect}/${p.comprehensionTotal})`
+              : tl`${p.dateLabel}, đề ${p.form}: ${p.score} điểm (chép ${p.dictationPct}%, hiểu ${p.comprehensionCorrect}/${p.comprehensionTotal})`,
+          )
+          .join('; ') +
         '.'
       : 'Chưa có bài kiểm tra định kỳ.',
   };
@@ -913,12 +925,13 @@ function checkupInsight(i: InsightInput): string {
     s += tl` Độ đúng khi luyện vẫn cao (${i.practicePct}%) vì bài luyện dễ hơn bài kiểm tra: thử bài khó hơn hoặc nghe 1 lần.`;
   }
   const cmp = compareAll(trend);
-  if (cmp?.voiceChanged) s += tr(' Giọng đọc đã đổi giữa các lần, nên so sánh có thể lệch.');
+  if (cmp?.voiceChanged || cmp?.firstVoiceDiffers) s += tr(' Giọng đọc đã đổi giữa các lần, nên so sánh có thể lệch.');
   if (cmp?.audioModeChanged) s += ' ' + tr(AUDIO_MODE_NOTE);
   else if (cmp?.firstAudioModeDiffers) s += ' ' + tr(FIRST_AUDIO_MODE_NOTE);
   if (cmp?.versionChanged) s += ' ' + tr(VERSION_NOTE);
   else if (cmp?.firstVersionDiffers) s += ' ' + tr(FIRST_VERSION_NOTE);
-  if (isRepeatForm(i.checkups, trend[n - 1])) s += tr(' Lần gần nhất là đề đã làm trước đây, điểm có thể cao hơn thực tế.');
+  if (isRepeatForm(i.checkups, trend[n - 1]))
+    s += trend[n - 1].form === DRAWN_FORM ? ' ' + tr(DRAWN_REPEAT_NOTE) : tr(' Lần gần nhất là đề đã làm trước đây, điểm có thể cao hơn thực tế.');
   return s + stale;
 }
 
@@ -993,6 +1006,7 @@ function capitalize(s: string): string {
 function practiceInsight(i: InsightInput): string | null {
   let best: { m: ModuleId; a: number; b: number; n: number } | null = null;
   for (const m of HISTORY_MODULES) {
+    if (GAME_MODULES.includes(m)) continue; // the town is not practice
     const withData = i.pw.filter((w) => (w.byModule[m]?.n ?? 0) > 0);
     if (withData.length < 2) continue;
     const half = Math.floor(withData.length / 2);
@@ -1004,7 +1018,9 @@ function practiceInsight(i: InsightInput): string | null {
     if (!best || n > best.n) best = { m, a: Math.round((early.ok / early.n) * 100), b: Math.round((late.ok / late.n) * 100), n };
   }
   if (!best) return null;
-  const label = MODULE_LABEL[best.m];
+  // a pick between options or a self-graded card says so next to its name, as in the table
+  const caveat = moduleCaveat(best.m);
+  const label = caveat ? `${tr(MODULE_LABEL[best.m])} (${tr(caveat)})` : MODULE_LABEL[best.m];
   const unit = 'trên các bài bạn chọn luyện';
   if (best.b - best.a >= 5) return tl`${label}: độ đúng ${unit} tăng từ ${best.a}% (nửa đầu kỳ) lên ${best.b}% (nửa sau).`;
   if (best.a - best.b >= 5) return tl`${label}: độ đúng ${unit} giảm từ ${best.a}% (nửa đầu kỳ) xuống ${best.b}% (nửa sau); có thể bài đang khó hơn.`;

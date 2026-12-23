@@ -111,6 +111,8 @@ const core: Record<string, string> = {
   'Lần kiểm tra tiếp theo: từ {}': 'Next checkup: from {0}',
   'Điểm kiểm tra định kỳ:': 'Checkup scores:',
   '{}, đề {}: {} điểm (chép {}%, hiểu {}/{})': '{0}, form {1}: {2} {2|point|points} (dictation {3}%, comprehension {4}/{5})',
+  '{}: {} điểm (chép {}%, hiểu {}/{})': '{0}: {1} {1|point|points} (dictation {2}%, comprehension {3}/{4})',
+  'Lần gần nhất có nhiều câu bạn đã nghe trước đây: điểm có thể cao hơn thực tế.': 'Your latest checkup had many sentences you had heard before: the score may be higher than your real level.',
   'Chưa có bài kiểm tra định kỳ.': 'No checkup yet.',
   'Chưa có đánh giá mức hiểu. Khi ghi giờ nghe, chọn mức hiểu để theo dõi phần này.': 'No understanding ratings yet. When you log listening, pick how much you understood to track it here.',
   'Tự đánh giá của bạn khi ghi giờ nghe, không phải điểm đo. Mức hiểu còn tùy độ khó nội dung bạn chọn.': 'Your own rating when you log listening (self-rated), not a measured score. How much you understand also depends on how hard the content you choose is.',
