@@ -11,7 +11,7 @@ import { bundleAnalysis } from './audio-lib.mjs'
 import { BUNDLE_SEP, bundleRequest, packBundles, run } from './generate-audio.mjs'
 import { heardAlone, heardExactly, isSpotClip, loudRuns, placeSpots, SPOT_PAUSE_MS, SPOT_STYLE_EXTRA, spotPiece, unchainSpots } from './spot-cut.mjs'
 
-const { packs } = JSON.parse(await readFile(new URL('./spot-cut.fixture.json', import.meta.url), 'utf8'))
+const { packs, packs2 } = JSON.parse(await readFile(new URL('./spot-cut.fixture.json', import.meta.url), 'utf8'))
 const heard = (list) => list.map(([w, s, e]) => ({ w, s, e }))
 const said = (text) => heard(text.split(' ').map((w, i) => [w, i, i + 1]))
 const pack = (n) => packs[n - 1]
@@ -55,12 +55,32 @@ describe('the nine packs of 2026-12-23', () => {
   })
 })
 
+describe('packs of 2026-12-24, 0.7–1.8 s between the words of a line', () => {
+  const got = (time) => {
+    const p = packs2.find((x) => x.pack.includes(time))
+    return placeSpots(p.texts, p.runs, heard(p.small))
+  }
+  test('refused whole before ("có hai chỗ"), counted off now: one group of speech for each of the 11 words', () => {
+    const x = got('T08-26-09')
+    assert.deepEqual(x.map((l) => l.by), Array(5).fill('count'))
+    assert.deepEqual(x.map((l) => l.to), [...x.slice(1).map((l) => l.from), packs2.find((p) => p.pack.includes('T08-26-09')).runs.length], 'nothing between the lines is left over')
+  })
+  test('two words said together somewhere: the best way to share them out, by Whisper and the quiets', () => {
+    for (const t of ['T08-29-19', 'T08-40-04']) assert.deepEqual(got(t).map((l) => l.by), Array(5).fill('words'), t)
+  })
+  test('still refused: two lines run together ("Don\'t worry deserve it"), and quiets that tell nothing', () => {
+    assert.deepEqual(got('T08-29-12').map((l) => !!l.by), [true, true, false, false, true])
+    assert.deepEqual(got('T08-47-18').map((l) => !!l.by), [false, false, false, true, true])
+  })
+})
+
 describe('placing', () => {
   const runs = [[0, 30], [80, 110], [300, 330], [380, 410]]
   test('Whisper missed a word: the group is only proposed when the line ends stand clear', () => {
     const words = heard([['Turn', 0, 0.3], ['Did', 3, 3.3], ['you', 3.8, 4.1]])
     assert.deepEqual(placeSpots(['Turn, it', 'Did, you'], runs, words).map((x) => x.by), ['rank', 'words'])
-    const even = [[0, 30], [150, 180], [300, 330], [450, 480]]
+    // three groups for four words, all as far apart: nothing says which line has the two words said together
+    const even = [[0, 60], [180, 240], [360, 420]]
     assert.ok(placeSpots(['Turn, it', 'Did, you'], even, heard([['Turn', 0, 0.3]])).every((x) => x.why))
   })
   test('too little speech for its letters is a dropped word, whatever Whisper wrote', () => {
@@ -72,6 +92,22 @@ describe('placing', () => {
     const words = heard([['Turn', 0, 0.3], ['it', 0.8, 1.1], ['Did', 3, 3.3], ['you', 3.8, 4.1], ['Thanks', 8, 8.3]])
     assert.deepEqual(placeSpots(['Turn, it', 'Did, you'], runs, words).map((x) => x.by), ['words', 'words'])
   })
+  test('one group of speech for every word: counted off, whatever the quiets and whatever Whisper missed', () => {
+    const even = [[0, 30], [150, 180], [300, 330], [450, 480]]
+    const got = placeSpots(['Turn, it', 'Did, you'], even, heard([['Turn', 0, 0.3]]))
+    assert.deepEqual(got, [{ from: 0, to: 2, by: 'count' }, { from: 2, to: 4, by: 'count' }])
+  })
+  test('a line Whisper wrote wrong is what lies between its placed neighbours', () => {
+    // "Did you" said together, so the words cannot be counted; the quiets are too even to rank
+    const five = [[0, 30], [130, 160], [280, 340], [460, 490], [590, 620]]
+    const got = placeSpots(['Turn, it', 'Did, you', 'Last, night'], five, heard([['Turn', 0, 0.3], ['it', 1.3, 1.6], ['Dijon', 2.8, 3.4], ['last', 4.6, 4.9], ['night', 5.9, 6.2]]))
+    assert.deepEqual(got.map((x) => x.by), ['words', 'between', 'words'])
+  })
+  test('a whole list said twice is not placed: neither reading is better', () => {
+    const twice = [[0, 30], [80, 110], [300, 330], [380, 410], [600, 630], [680, 710], [900, 930], [980, 1010]]
+    const words = heard(['Turn', 'it', 'Did', 'you', 'Turn', 'it', 'Did', 'you'].map((w, i) => [w, twice[i][0] / 100, twice[i][1] / 100]))
+    assert.ok(placeSpots(['Turn, it', 'Did, you'], twice, words).every((x) => /hai chỗ/.test(x.why)))
+  })
   test('nothing heard, nothing said', () => {
     assert.ok(placeSpots(['a, b'], [], []).every((x) => x.why))
   })
@@ -79,6 +115,9 @@ describe('placing', () => {
     assert.ok(heardExactly('him, a', said('Hymn -uh')))
     assert.ok(heardExactly('him, a', said('Him, ah.')))
     assert.ok(heardExactly("Don't, you", said("Don't you?")))
+    assert.ok(heardExactly("Don't, forget", said("DON 'T. FORGET.")))
+    assert.ok(heardExactly('email, I', said('E -mail I')))
+    assert.ok(!heardExactly('an, online', said('and online.')))
     assert.ok(!heardExactly('Turn, it', said('Turn')))
     assert.ok(!heardExactly('it, off', said('it of')))
   })

@@ -983,7 +983,7 @@ export async function run(argv, env = process.env) {
           if (packEndsAbruptly(pcm.samples, pcm.sampleRate)) u.places = u.places.map((p) => (p.by && p.to === runs.length ? { why: 'gói dừng giữa tiếng, câu cuối cụt' } : p))
           u.parts = u.places.map((p) => (p.by ? spotPiece(pcm.samples, pcm.sampleRate, an, runs, p, { padMs: BUNDLE_PAD_MS }) : null))
           for (const [i, part] of u.parts.entries()) {
-            if (!part) continue
+            if (!part || clips[u.lines[i].key]) continue // (a line cut from this pack before is not heard again)
             const wav = join(dir, `${jobs.length}.wav`)
             await writeFileAtomic(wav, app.wav.pcmToWav(int16ToBytes(part), { sampleRate: pcm.sampleRate, channels: 1, bitsPerSample: 16 }))
             jobs.push({ id: `${u.base}#${i}`, wav, text: texts[i] })
@@ -996,6 +996,7 @@ export async function run(argv, env = process.env) {
         for (const u of spots) {
           const off = []
           const doubt = u.places.map((p, i) => {
+            if (clips[u.lines[i].key]) return null
             if (!p.by) return p.why
             const id = `${u.base}#${i}`
             if (heardAlone(u.lines[i].text, first.get(id), second.get(id))) return null

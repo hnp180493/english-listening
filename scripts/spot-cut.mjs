@@ -73,7 +73,7 @@ export function unchainSpots(clips, size) {
  * "a" is written "uh" or "ah" (pack 8: "Him, ah." for "him, a"); no line of the group has either as a word.
  */
 const SAME_ALONE = {
-  hymn: 'him', uh: 'a', ah: 'a', ate: 'eight', four: 'for', two: 'to', eye: 'i', aye: 'i', inn: 'in', hour: 'our',
+  hymn: 'him', uh: 'a', ah: 'a', ugh: 'a', ann: 'an', anne: 'an', u: 'you', r: 'are', b: 'be', ate: 'eight', four: 'for', two: 'to', eye: 'i', aye: 'i', inn: 'in', hour: 'our',
   meat: 'meet', weak: 'week', bee: 'be', sea: 'see', scene: 'seen', weight: 'wait', weigh: 'way', sum: 'some',
   knight: 'night', write: 'right', knot: 'not', won: 'one', soar: 'sore', herd: 'heard', due: 'do', whose: 'whos',
   youre: 'your', awl: 'all', oar: 'or', ore: 'or', blew: 'blue', wood: 'would', butt: 'but',
@@ -83,9 +83,10 @@ const sound = (w) => {
   return SAME_ALONE[l] ?? l
 }
 /** The words of a text as sounds; what is only punctuation is dropped. */
-export const spotSounds = (text) => wordsOf(text).map(sound).filter(Boolean)
+export const spotSounds = (text) => wordsOf(String(text ?? '').replace(/\s+(['’]\w)/g, '$1')).map(sound).filter(Boolean)
 
-const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
+/** The same words; or the same letters when Whisper only parts a word ("E -mail I" for "email, I"). */
+const same = (a, b) => (a.length === b.length && a.every((x, i) => x === b[i])) || (a.length > 0 && a.join('') === b.join(''))
 
 /** Whether what Whisper heard in a cut piece is exactly the line: its words, in order, and nothing else. */
 export const heardExactly = (text, words) => same(spotSounds(text), spotSounds((words ?? []).map((x) => x.w).join(' ')))
@@ -105,8 +106,12 @@ export const heardAlone = (text, first, second) => heardExactly(text, first) || 
 export const SPOT_MIN_BREAK_MS = 700
 /** The longest quiets are the line ends, without Whisper's times, only when the next one is at most this much of them. */
 export const SPOT_RANK_SHARE = 0.67
-/** Speech (quiets out) per letter of a line; measured 75–230 ms. Less: a word is missing. More: something else is in it. */
+/** Speech (quiets out) per letter of a line; measured 75–230 ms. Less: a word is missing. More: something else is in it … */
 export const SPOT_MS_PER_LETTER = [50, 300]
+/** … unless it is no more than this for each word: a lone short word is held as long as a long one ("as, I" 1030 ms). */
+export const SPOT_MAX_MS_PER_WORD = 650
+/** Two ways to place a line score alike when the quiets they end lines on differ by less than this (Σ ln ms). */
+export const SPOT_TIE = 0.2
 
 /**
  * Which stretch of the tape is which line. `runs`: the loud stretches, [first, end) in 10 ms frames, in order (quiets
@@ -114,11 +119,16 @@ export const SPOT_MS_PER_LETTER = [50, 300]
  *
  * Only quiets of SPOT_MIN_BREAK_MS can end a line. Each heard word is on the side of a quiet where its time covers
  * speech; one that covers speech on both sides, or none (Whisper stretches words over a quiet), may be on either. A
- * line is placed when a stretch between two quiets holds exactly its words, in order; of all ways to place lines the one with
- * the most lines wins, and a line that could go in two places is not placed. So "Turn it off" gives neither "Turn, it"
- * nor "it, off", and the quiet inside "Get, … in" (1.8 s, longer than some line ends) does not matter.
- * A line still without a place gets the group of its number when the k − 1 longest quiets stand clear of the rest
- * (`by: 'rank'`): Whisper may have missed a word. Both are proposals: the caller hears each piece again alone.
+ * line is placed when a stretch between two quiets holds exactly its words, in order, and no more groups of speech than
+ * words (no word has a quiet of 700 ms inside). Of all ways to place lines the best has the most lines, then the least
+ * speech left over, then the longest quiets at the line ends; a line that could as well go elsewhere is not placed. So
+ * "Turn it off" gives neither "Turn, it" nor "it, off", and the quiet inside "Get, … in" (1.8 s, longer than some
+ * line ends) does not matter.
+ * Before that, a pack with exactly one group of speech for every word is placed by counting (`by: 'count'`): most packs
+ * since 2026-12-24 are read so, 0.7–1.8 s between the words of a line, and Whisper's times, stretched over those quiets,
+ * leave several ways open. A line still without a place gets the group of its number when the k − 1 longest quiets
+ * stand clear of the rest (`by: 'rank'`), or what lies between its two placed neighbours (`by: 'between'`): Whisper may
+ * have missed a word. All are proposals: the caller hears each piece again alone.
  * Returns per line { from, to, by } (run indexes, `to` exclusive) or { why }.
  */
 export function placeSpots(texts, runs, words, { frameMs = 10 } = {}) {
@@ -155,44 +165,59 @@ export function placeSpots(texts, runs, words, { frameMs = 10 } = {}) {
     })
     return [lo, hi]
   })
-  // best(q, x, i): the most lines from i on placed from place q on, with x heard words behind; and which placements do it
-  const memo = new Map()
-  const best = (q, x, i) => {
-    if (q === at.length - 1) return { n: 0, places: new Set() }
-    const id = `${q},${x},${i}`
-    if (memo.has(id)) return memo.get(id)
-    let out = { n: -1, places: new Set() }
-    const offer = (n, places, own) => {
-      if (n < out.n) return
-      if (n > out.n) out = { n, places: new Set() }
-      for (const p of places) out.places.add(p)
-      if (own) out.places.add(own)
-    }
-    for (let q2 = q + 1; q2 < at.length; q2++) {
-      const [lo, hi] = splits[q2]
-      for (let y = Math.max(x, lo); y <= hi; y++) {
-        if (q2 === q + 1) {
-          const rest = best(q2, y, i)
-          if (rest.n >= 0) offer(rest.n, rest.places) // this stretch is no line of its own
-        }
-        for (let j = i; j < k; j++) {
-          if (y - x !== want[j].length || !want[j].every((l, t) => heard[x + t].l === l)) continue
-          const rest = best(q2, y, j + 1)
-          if (rest.n >= 0) offer(rest.n + 1, rest.places, `${j}:${at[q]}:${at[q2]}`)
+  const groups = at.length - 1
+  /** the quiet at a line's edge, half to each side; the ends of the tape count as the longest one */
+  const longest = Math.max(1, ...at.slice(1, -1).map((r) => runs[r][0] - runs[r - 1][1]))
+  const edge = (r) => Math.log(r > 0 && r < runs.length ? runs[r][0] - runs[r - 1][1] : longest) / 2
+  const better = (a, b) => a.n - b.n || b.junk - a.junk || a.quiet - b.quiet
+  // the best way to place lines i… from place q on, with x heard words behind, without the placement `not`
+  const solve = (not) => {
+    const memo = new Map()
+    const best = (q, x, i) => {
+      if (q === groups) return { n: 0, junk: 0, quiet: 0, places: [] }
+      const id = `${q},${x},${i}`
+      if (memo.has(id)) return memo.get(id)
+      let out = null
+      const offer = (rest, own) => {
+        if (!rest) return
+        const v = own
+          ? { n: rest.n + 1, junk: rest.junk, quiet: rest.quiet + own.quiet, places: [own, ...rest.places] }
+          : { ...rest, junk: rest.junk + 1 } // this group of speech is in no line
+        if (!out || better(v, out) > 0) out = v
+      }
+      for (let q2 = q + 1; q2 <= groups; q2++) {
+        const [lo, hi] = splits[q2]
+        for (let y = Math.max(x, lo); y <= hi; y++) {
+          if (q2 === q + 1) offer(best(q2, y, i), null)
+          for (let j = i; j < k; j++) {
+            if (q2 - q > want[j].length || y - x !== want[j].length || !want[j].every((l, t) => heard[x + t].l === l)) continue
+            if (not && not.j === j && not.from === at[q] && not.to === at[q2]) continue
+            offer(best(q2, y, j + 1), { j, from: at[q], to: at[q2], quiet: edge(at[q]) + edge(at[q2]) })
+          }
         }
       }
+      memo.set(id, out)
+      return out
     }
-    memo.set(id, out)
-    return out
+    return best(0, 0, 0)
   }
-  const found = best(0, 0, 0)
-  const places = [...found.places].map((p) => p.split(':').map(Number))
-  const out = none.map((x, j) => {
-    const mine = places.filter((p) => p[0] === j)
-    if (!mine.length) return x
-    if (mine.length > 1 || places.some((p) => p[0] !== j && p[1] < mine[0][2] && mine[0][1] < p[2])) return { why: 'có hai chỗ trên băng đều có thể là câu này, không đoán' }
-    return { from: mine[0][1], to: mine[0][2], by: 'words' }
-  })
+  const out = [...none]
+  const allWords = want.reduce((s, w) => s + w.length, 0)
+  if (k > 1 && groups === allWords && m <= allWords + 1) {
+    // one group of speech for every word: counted off (not when Whisper heard more: the list may be said twice, a line a group)
+    let g = 0
+    want.forEach((w, j) => {
+      out[j] = { from: at[g], to: at[g + w.length], by: 'count' }
+      g += w.length
+    })
+  } else {
+    const win = solve(null)
+    for (const p of win?.places ?? []) {
+      const alt = solve(p)
+      const tie = alt && alt.n === win.n && alt.junk === win.junk && win.quiet - alt.quiet < SPOT_TIE
+      out[p.j] = tie ? { why: 'có hai chỗ trên băng đều có thể là câu này, không đoán' } : { from: p.from, to: p.to, by: 'words' }
+    }
+  }
   // the k − 1 longest quiets stand clear: the groups in their order, for the lines Whisper's words did not place
   const quiets = runs.slice(1).map(([a], r) => ({ r: r + 1, len: a - runs[r][1] })).sort((a, b) => b.len - a.len)
   if (k > 1 && quiets.length >= k - 1 && quiets[k - 2].len >= minBreak && (quiets[k - 1]?.len ?? 0) <= SPOT_RANK_SHARE * quiets[k - 2].len) {
@@ -202,6 +227,14 @@ export function placeSpots(texts, runs, words, { frameMs = 10 } = {}) {
       if (!x.by && !taken.some((t) => t.from < cuts[j + 1] && cuts[j] < t.to)) out[j] = { from: cuts[j], to: cuts[j + 1], by: 'rank' }
     })
   }
+  // a line between two placed ones (or the ends): what is left there, when it is not too many groups for its words
+  out.forEach((x, j) => {
+    if (x.by || k === 1 || (j > 0 && !out[j - 1].by) || (j < k - 1 && !out[j + 1].by)) return
+    const from = j > 0 ? out[j - 1].to : 0
+    const to = j < k - 1 ? out[j + 1].from : runs.length
+    const n = at.filter((r) => r >= from && r < to).length
+    if (to > from && n <= want[j].length) out[j] = { from, to, by: 'between' }
+  })
   if (k === 1 && !out[0].by) out[0] = { from: 0, to: runs.length, by: 'rank' }
   // too little speech for its letters is a dropped word whatever Whisper wrote
   return out.map((x, j) => {
@@ -209,7 +242,7 @@ export function placeSpots(texts, runs, words, { frameMs = 10 } = {}) {
     const ms = runs.slice(x.from, x.to).reduce((s, [a, b]) => s + b - a, 0) * frameMs
     const per = ms / Math.max(1, wordsOf(texts[j]).join('').replace(/[^a-z]/gi, '').length)
     if (per < SPOT_MS_PER_LETTER[0]) return { why: `tiếng nói quá ngắn cho câu này (${ms} ms): thiếu chữ` }
-    if (per > SPOT_MS_PER_LETTER[1]) return { why: `tiếng nói quá dài cho câu này (${ms} ms): lẫn thứ khác` }
+    if (per > SPOT_MS_PER_LETTER[1] && ms > SPOT_MAX_MS_PER_WORD * want[j].length) return { why: `tiếng nói quá dài cho câu này (${ms} ms): lẫn thứ khác` }
     return x
   })
 }

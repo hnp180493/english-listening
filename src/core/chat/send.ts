@@ -81,9 +81,14 @@ export function memoryForPrompt(mem: PersonMemory, since: ChatContext['since'], 
   return { notes, summary: mem.summary && !stale(mem.summary.at) ? mem.summary.text : '', story: mem.story?.text ?? '' };
 }
 
+/** The last few messages and the new one, for the people they name (./daily). */
+export const talkOf = (window: readonly ChatMsg[], text = ''): string => [...window.slice(-4).map((m) => m.text), text].join(' ');
+
 /** What they remember about the learner (./memory), added to the context: sent with every message and every text they write first. */
 export function contextWithMemory(ctx: ChatContext, now: number): ChatContext {
-  return { ...ctx, memory: memoryForPrompt(memoryOf(loadChatMemory(), ctx.who), ctx.since, now) };
+  // (nobody who is cross or badly hurt tells what happened at the shop, and an errand is only acted out: no day of theirs then, ./daily)
+  const { daily, ...rest } = ctx;
+  return { ...rest, ...(daily && !ctx.task && !tooSore(ctx.feeling) ? { daily } : {}), memory: memoryForPrompt(memoryOf(loadChatMemory(), ctx.who), ctx.since, now) };
 }
 
 /** The model answered but nothing usable came back (Vietnamese, shown as the AI layer's errors are). */
@@ -124,7 +129,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const mayVoice = !face && !!opts.voice && offerVoice(text, window, ctx.feeling, opts.rnd);
   // (voice messages off, or no voice on this device: the learner reads the words, so the model is not told they only heard them)
   const read = opts.voice === false ? window.map((m) => (m.voice && !m.voice.open ? { ...m, voice: { open: m.at } } : m)) : window;
-  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), worn: wornOut(window, ctx.player.name), window: read, ending, old, ...(task ? { feeling: undefined } : {}), ...(mayVoice ? { voice: true } : {}) };
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), worn: wornOut(window, ctx.player.name), window: read, talk: talkOf(window, text), ending, old, ...(task ? { feeling: undefined } : {}), ...(mayVoice ? { voice: true } : {}) };
   // the reply shows as it is written; the rest is read once the stream ends
   let shown = '';
   let reacted = false;

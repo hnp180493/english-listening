@@ -106,10 +106,10 @@ const TEXTS: Partial<Record<MoodKind, string>> = {
   sad: 'Low energy, one short line.',
   worried: 'Careful, a little distracted.',
   sorry: 'Careful and honest, a bit awkward.',
-  missing: 'Several quick texts in a row (two to four short lines, each on its own line). You are glad it is them. Say you miss them at most once, and never blame them for being away.',
-  happy: 'Quick and playful, teasing is fine; often two or three short texts in a row (each on its own line).',
-  excited: 'Quick, a bit all over the place: three or four short texts, each on its own line.',
-  love: 'Soft and close, sometimes shy. Often two or three short texts in a row (each on its own line).',
+  missing: 'Quicker, and a text or two more than is usual for you (each on its own line, four at most). You are glad it is them. Say you miss them at most once, and never blame them for being away.',
+  happy: 'Light and playful in your own way, perhaps one text more than is usual for you (each on its own line).',
+  excited: 'Quicker and livelier than is usual for you, a text or two more (each on its own line, four at most).',
+  love: 'Softer and closer than usual, in your own way.',
 };
 
 /** The same, standing in front of the learner (./face): one line said out loud. */
@@ -157,7 +157,7 @@ export function feelingReminder(f: Feeling | undefined, you: string, answer: boo
     return [
       '',
       'BEFORE YOU WRITE, REMEMBER HOW YOU FEEL:',
-      `- You are a little ${WORD[f.mood]}, because ${f.because}. It shows a bit in ${face ? 'what you say' : 'this text'}, no more: you are not cold and not cruel.`,
+      `- You are a little ${WORD[f.mood]}, because ${f.because}. It shows a bit in ${face ? 'what you say' : 'this text'}, in your own way, no more: you are not cold and not cruel.`,
       `- It is small. You do not push ${you} away or keep your distance in town, and if they ask to meet you can say yes. Do not act as if nothing happened either.`,
     ];
   }
@@ -167,6 +167,7 @@ export function feelingReminder(f: Feeling | undefined, you: string, answer: boo
     `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. It shows in ${face ? 'what you say' : 'this text'}: ${(face ? SAYS : TEXTS)[f.mood] ?? 'short, no warmth you do not feel.'}`,
     `- Do not chat about your day, do not make plans or invite ${you} over as if nothing happened, no sweet words back, no jokes. A nice message from ${you} is not an apology.`,
     `- Until it is really made up (${f.mend ? "in this chat or " : ""}face to face in town) you keep your distance in town too: no hugs. Being in a relationship makes it hurt more, not less.`,
+    '- You are upset the way YOU are upset (YOUR OWN VOICE, "When you are angry or hurt"), not the way anybody would be: that decides the words and the length.',
   ];
 }
 
@@ -180,7 +181,7 @@ export function feelingLines(f: Feeling | undefined, you: string, answer: boolea
     '',
     `HOW YOU FEEL ABOUT ${you.toUpperCase()} RIGHT NOW (true; it comes from what really happened, in town or in this chat):`,
     `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. Start from there: it is in ${face ? 'what you say now' : 'this text'} too, whatever they ${face ? 'talk' : 'write'} about. Do not announce it and do not explain it unless they ask.`,
-    ...(f.cool ? [`- ${looks}: a bit shorter and quieter than usual, still kind.`] : style ? [`- ${looks}: ${style} This goes before the general style below.${answer ? '' : ' Now you send just ONE text, on one line.'}`] : []),
+    ...(f.cool ? [`- ${looks}: a bit shorter and quieter than usual, still kind.`] : style ? [`- ${looks}: ${style} This goes before the general style below; it is still you, so YOUR OWN VOICE stays (your words, how you write, how you are when you are angry or hurt).${answer ? '' : ' Now you send just ONE text, on one line.'}`] : []),
     ...(cross || f.mood === 'heartbroken' ? [`- ${f.told ? 'You have already said to their face what is wrong. What is left is the hurt, not a secret.' : TEMPER_LINE[f.temper]}`] : []),
     // made up in town after a cold stretch of texts: the history above still reads hurt, the feeling is what is true
     // (owner, 2026-12-18: made up with Zoe in the street, her next text still said "I'm still hurt about last night")

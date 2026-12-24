@@ -18,7 +18,7 @@ export function faceWords(raw: string): string {
 /** How to talk, in place of how to text. `at`: where they stand. */
 export function faceStyle(you: string, at: string): string[] {
   return [
-    `- You are standing ${at} right now, talking face to face with ${you} (whatever other place of yours the notes mention). Answer in one or two short spoken sentences, on one line, then let them talk. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list.`,
+    `- You are standing ${at} right now, talking face to face with ${you} (whatever other place of yours the notes mention). Answer in one or two short spoken sentences (three if you are the talkative kind), on one line, then let them talk. Natural everyday spoken English, never a speech, never a list. How you sound is personal: see YOUR OWN VOICE at the end of these rules.`,
     '- Everything in "reply" is said out loud: only words you would say. No emoji, no reactions, no photos, no voice messages, no stage directions ("*smiles*"), no brackets, numbers as you say them. Never split it into several messages.',
     `- ${you} only HEARS you: use words they can catch by ear. If they did not catch it, say it again in simpler words.`,
   ];

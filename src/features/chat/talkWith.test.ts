@@ -13,6 +13,7 @@ import { suitorScenes } from '../../core/town/romanceTypes';
 import { canChatWith, canTalkWith, firstSceneOf, talkPlace, TALKERS } from './access';
 import { buildChatContext, type HeardInCity } from './context';
 import { PERSONAS } from './personas';
+import { STYLES } from './styles';
 import { talkIdeas } from './talkIdeas';
 import { situationsOf } from '../../data/city/situations';
 import { liveMaxClock } from '../../core/town/maxClock';
@@ -208,9 +209,10 @@ describe("Tess's brief", () => {
 
   it('how she texts is told only when she texts; the face prompt knows where she stands', () => {
     const h = heard('ct-tess-1');
-    expect(tess(h, undefined, false).persona).toContain('Texts casually');
+    const looks = STYLES.tess.looks;
+    expect(chatSystem(tess(h, undefined, false))).toContain(looks);
     const face = tess(h);
-    expect(face.persona).not.toContain('Texts casually');
+    expect(chatSystem(face)).not.toContain(looks);
     expect(chatSystem(face)).toContain('standing at your coffee cart on the station plaza in Westbay');
     expect(tess(h, undefined, false)).not.toHaveProperty('medium');
   });
