@@ -83,11 +83,13 @@ describe('callback URL', () => {
     expect(readCallback('https://x.io/app/?code=<script>')).toEqual({ kind: 'none' });
     expect(readCallback('https://x.io/app/?error=access_denied&error_description=User+cancelled')).toMatchObject({ kind: 'error', message: 'Đã hủy đăng nhập Google.' });
     expect(readCallback('https://x.io/app/#error=server_error&error_description=Unable')).toMatchObject({ kind: 'error' });
+    // a new account refused by the server's 410 MB limit: said plainly, "try again" would be wrong
+    expect(readCallback('https://x.io/app/?error=server_error&error_code=unexpected_failure&error_description=Database+error+saving+new+user')).toMatchObject({ kind: 'error', message: expect.stringContaining('tạm ngừng nhận tài khoản mới') });
   });
 
   it('clean URL drops the sign-in parameters and opens Cài đặt', () => {
-    expect(cleanCallbackUrl('https://x.io/app/?nna_login=portable&code=abc&keep=1#/home')).toBe('/app/?keep=1#/settings');
-    expect(cleanCallbackUrl('https://x.io/app/?code=abc')).toBe('/app/#/settings');
+    expect(cleanCallbackUrl('https://x.io/app/?nna_login=portable&code=abc&keep=1#/home')).toBe('/app/?keep=1#/settings?section=account');
+    expect(cleanCallbackUrl('https://x.io/app/?code=abc')).toBe('/app/#/settings?section=account');
   });
 });
 
