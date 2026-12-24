@@ -1539,7 +1539,8 @@
 /* as tall as what is in it (a chat is always the whole height: its box to write in stays at the foot) */
 .town-page .town-build:not(.is-chat, .city-scene-sheet) {
   bottom: auto;
-  max-height: calc(100% - var(--town-hud-pad) - 82px);
+  /* (in full screen its margin of town.css keeps it off the notch: that much lower, or it runs past the edge) */
+  max-height: calc(100% - var(--town-hud-pad) - 82px - var(--town-safe-t, 0px) - var(--town-safe-b, 0px));
 }
 .town-page .town-stage.is-building :is(.town-dock) {
   display: none;
@@ -2146,7 +2147,7 @@
   /* as tall as what is in it, up to the top row: less to scroll. Fishing leaves the pier in sight (its phases are shown
      there) */
   .town-page .town-build.town-activity-sheet:not(.is-chat, .city-scene-sheet) {
-    max-height: calc(100% - 78px);
+    max-height: calc(100% - 78px - var(--town-safe-t, 0px) - var(--town-safe-b, 0px));
   }
   .town-page .town-build.town-activity-sheet[data-activity='fish'] {
     max-height: min(74%, 580px);
@@ -2173,7 +2174,7 @@
     right: 8px;
     left: 8px;
     width: auto;
-    max-height: calc(100% - 78px);
+    max-height: calc(100% - 78px - var(--town-safe-t, 0px) - var(--town-safe-b, 0px));
   }
   .town-page .town-shop .town-shop-list:not(.town-garage-list) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
