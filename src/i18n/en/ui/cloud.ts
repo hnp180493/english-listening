@@ -22,7 +22,7 @@ const cloud: Record<string, string> = {
   'Bộ nhớ trình duyệt đã đầy, không gộp được dữ liệu từ tài khoản.': 'The browser’s storage is full, so the account data couldn’t be merged.',
   'Dữ liệu trên tài khoản đã quá giới hạn cho phép (25 MB), chưa ghi được.': 'The data in your account is over the allowed limit (25 MB), so it couldn’t be saved.',
   'Một máy khác đang ghi dữ liệu cùng lúc. Sẽ thử lại sau.': 'Another device is saving data at the same time. It will try again later.',
-  'Kho dữ liệu trên máy chủ chưa được tạo (chưa chạy migration của Nghe Nối Âm).': 'The data store on the server hasn’t been created (Nghe Nối Âm’s migration hasn’t been run).',
+  'Kho dữ liệu trên máy chủ chưa được tạo (chưa chạy migration của Daily Listening).': 'The data store on the server hasn’t been created (Daily Listening’s migration hasn’t been run).',
   'Máy chủ báo lỗi ({}). Sẽ thử lại sau.': 'Server error ({0}). It will try again later.',
   'Máy chủ trả về kết quả lạ khi ghi dữ liệu.': 'The server returned an unexpected result when saving data.',
   'Máy chủ báo lỗi ({}).': 'Server error ({0}).',

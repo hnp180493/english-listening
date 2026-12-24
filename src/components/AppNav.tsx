@@ -24,7 +24,7 @@ const MORE_ROUTES: readonly RouteId[] = ['decoder', 'pairs', 'drill', 'shadowing
 const FOOT_ROUTES: readonly RouteId[] = ['settings'];
 
 /** The app's name: the same in both languages. */
-const APP_NAME = 'Nghe Nối Âm';
+const APP_NAME = 'Daily Listening';
 
 /** Bottom tab bar (phones, tablets). Short labels keep five tabs readable at 375px. */
 const TABS: { id: RouteId; short: string }[] = [

@@ -1,4 +1,4 @@
-/* Nghe Nối Âm — service worker (offline support).
+/* Daily Listening — service worker (offline support).
  * - Navigations: network-first, falling back to the cached app shell (index.html).
  * - Same-origin build assets under /assets/ (hashed file names): cache-first. (The town is drawn in 3D in code: it
  *   has no pictures. The cache of sprite pictures earlier versions kept, 'nghe-noi-am-art', is deleted on activate.)
@@ -228,7 +228,7 @@ async function networkFirstNavigation(event) {
     const cached = (await cache.match(SHELL_URL)) || (await cache.match(request, { ignoreSearch: true }));
     if (cached) return cached;
     return new Response(
-      '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ngoại tuyến · Nghe Nối Âm</title><body style="font-family:system-ui,sans-serif;padding:24px;max-width:520px;margin:auto"><h1>Bạn đang ngoại tuyến</h1><p>Hãy kết nối mạng và tải lại trang. Sau lần mở đầu tiên, Nghe Nối Âm sẽ dùng được cả khi không có mạng.</p></body></html>',
+      '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ngoại tuyến · Daily Listening</title><body style="font-family:system-ui,sans-serif;padding:24px;max-width:520px;margin:auto"><h1>Bạn đang ngoại tuyến</h1><p>Hãy kết nối mạng và tải lại trang. Sau lần mở đầu tiên, Daily Listening sẽ dùng được cả khi không có mạng.</p></body></html>',
       { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );
   }

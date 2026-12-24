@@ -291,7 +291,7 @@ với mọi kiểu gốc).
 
 - Tài liệu: <https://openrouter.ai/docs/api/reference/overview>.
 - Giống OpenAI tại `https://openrouter.ai/api/v1`; dùng `max_tokens`; header ghi nguồn tùy chọn
-  `X-OpenRouter-Title: Nghe Noi Am` (giá trị header phải là ASCII) và `HTTP-Referer` (chỉ khi
+  `X-OpenRouter-Title: Daily Listening` (giá trị header phải là ASCII) và `HTTP-Referer` (chỉ khi
   chạy trên http/https). Lỗi có thể đến kèm HTTP 200 trong `error` hoặc `choices[0].error` — đã xử lý.
   402 ⇒ `quota`; lỗi kiểm duyệt (`error.metadata.reasons` / `flagged_input`) ⇒ `safety`; 403 khác
   (guardrail, key không có quyền với model/nhà cung cấp) ⇒ `bad-request` kèm giải thích — **không**

@@ -192,7 +192,7 @@ const common: Record<string, string> = {
   'tài khoản Google': 'Google account',
   'Phiên đăng nhập đã hết hạn.': 'Your sign-in has expired.',
   'chưa chọn model': 'no model chosen',
-  'Tệp quá lớn, đây không phải bản sao lưu của Nghe Nối Âm.': 'The file is too large; it is not a Nghe Nối Âm backup.',
+  'Tệp quá lớn, đây không phải bản sao lưu của Daily Listening.': 'The file is too large; it is not a Daily Listening backup.',
   'Mỹ': 'US',
   Anh: 'UK',
   'Úc': 'Australia',

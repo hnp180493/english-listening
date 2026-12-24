@@ -7,7 +7,7 @@ const core: Record<string, string> = {
   'Không mở được đoạn âm thanh.': 'Could not open the audio clip.',
   'Tệp không phải JSON hợp lệ.': 'The file is not valid JSON.',
   'Tệp không đúng định dạng bản sao lưu.': 'The file is not in the backup format.',
-  'Đây không phải bản sao lưu của Nghe Nối Âm.': 'This is not a Nghe Nối Âm backup.',
+  'Đây không phải bản sao lưu của Daily Listening.': 'This is not a Daily Listening backup.',
   'Bản sao lưu thiếu số phiên bản.': 'The backup has no version number.',
   'Bản sao lưu được tạo bởi phiên bản mới hơn của ứng dụng. Hãy cập nhật ứng dụng rồi thử lại.': 'This backup was made by a newer version of the app. Update the app, then try again.',
   'Bản sao lưu không có dữ liệu.': 'The backup has no data.',

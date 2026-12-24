@@ -88,7 +88,7 @@ describe('the dictionaries', () => {
   });
 
   it('hold English, not Vietnamese (a quoted Vietnamese word or sound hint aside)', () => {
-    const SAME: readonly string[] = ['Tiếng Việt', 'Nghe Nối Âm'];
+    const SAME: readonly string[] = ['Tiếng Việt'];
     const mostlyVietnamese = (en: string) => {
       const words = en.split(' ').filter((w) => w.length > 0);
       return words.length > 0 && words.filter((w) => isVietnamese(w)).length / words.length > 0.3;

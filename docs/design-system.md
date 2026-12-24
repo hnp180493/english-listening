@@ -1,4 +1,4 @@
-# Nghe Nối Âm: design system
+# Daily Listening: design system
 
 The goal is a calm, modern learning app: **one job per screen**, few elements, few colours, large readable type, nothing shown before it has data, details behind progressive disclosure. Every page uses the tokens and shared classes below. **Read this whole file before you restyle a page**, then follow it. The reasoning behind the rules is in `docs/declutter-plan.md`.
 

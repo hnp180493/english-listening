@@ -118,7 +118,7 @@ export function validateBackup(json: unknown, opts: ValidateOptions = {}): Valid
   let value = json;
   if (typeof value === 'string') {
     if (value.length > MAX_BACKUP_SIZE) {
-      return { ok: false, error: 'Tệp quá lớn, đây không phải bản sao lưu của Nghe Nối Âm.' };
+      return { ok: false, error: 'Tệp quá lớn, đây không phải bản sao lưu của Daily Listening.' };
     }
     try {
       value = JSON.parse(value);
@@ -131,7 +131,7 @@ export function validateBackup(json: unknown, opts: ValidateOptions = {}): Valid
   }
   const v = value as Record<string, unknown>;
   if (v.app !== BACKUP_APP) {
-    return { ok: false, error: 'Đây không phải bản sao lưu của Nghe Nối Âm.' };
+    return { ok: false, error: 'Đây không phải bản sao lưu của Daily Listening.' };
   }
   if (typeof v.version !== 'number' || !Number.isInteger(v.version) || v.version < 1) {
     return { ok: false, error: 'Bản sao lưu thiếu số phiên bản.' };

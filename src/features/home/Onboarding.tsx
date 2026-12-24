@@ -1,7 +1,7 @@
 import { tl } from '../../i18n';
 
 /** The app's name: the same in both languages (a value of the sentence, so the English entry holds no Vietnamese). */
-const APP_NAME = 'Nghe Nối Âm';
+const APP_NAME = 'Daily Listening';
 
 export interface OnboardingProps {
   /** Finish and open lesson 1 (or the lesson list when there are no lessons yet). */

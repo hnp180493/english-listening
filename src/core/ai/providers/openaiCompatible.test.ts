@@ -114,7 +114,7 @@ describe('openrouter', () => {
     expect(c.headers).toEqual({
       'content-type': 'application/json',
       authorization: `Bearer ${OPENROUTER_KEY}`,
-      'x-openrouter-title': 'Nghe Noi Am',
+      'x-openrouter-title': 'Daily Listening',
       'http-referer': 'http://localhost:5173',
     });
     expect(c.body).toMatchObject({ model: 'google/gemini-3.6-flash', max_tokens: 50 });

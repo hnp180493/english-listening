@@ -4,7 +4,7 @@ Read this first. It is the handoff for any agent (Claude Code, Codex, Cursor…)
 
 ## 1. What this is
 
-**Nghe Nối Âm** is a browser-only app (no backend) that helps a Vietnamese adult **hear connected English speech**: linking, elision, weak forms, flap T, reductions (gonna/wanna), h-dropping, contractions. It also teaches spelling→sound rules, irregular words and loanwords, and tracks real listening hours and progress.
+**Daily Listening** (named "Nghe Nối Âm" until 2026-12-24; the repo, the address `/english-listening/`, the storage keys and the portable file keep their old names) is a browser-only app (no backend) that helps a Vietnamese adult **hear connected English speech**: linking, elision, weak forms, flap T, reductions (gonna/wanna), h-dropping, contractions. It also teaches spelling→sound rules, irregular words and loanwords, and tracks real listening hours and progress.
 
 - **Two interface languages, Tiếng Việt (default) and English** (owner, 2026-11-24: "toàn bộ giao diện phải là tiếng Anh, kể cả giải thích, vì tao đang think in English … toggle giữa tiếng Việt / tiếng Anh"). The code is written in Vietnamese, as before: natural, concise, no English UI words except the English being taught. English comes from dictionaries keyed by the Vietnamese strings (docs/i18n.md). The switch is in the menu (EN / VI) and in Cài đặt → Hiển thị; `Settings.lang` is synced. Vietnamese mode must stay exactly as it was.
 - It runs two ways:

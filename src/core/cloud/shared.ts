@@ -10,7 +10,7 @@ import { tl } from '../../i18n';
 export interface SharedDay {
   /** local 'YYYY-MM-DD' */
   day: string;
-  /** studied in Nghe Nối Âm (its synced stats.activeDays) */
+  /** studied in Daily Listening (its synced stats.activeDays) */
   nna: boolean;
   /** studied in daily-english */
   de: boolean;

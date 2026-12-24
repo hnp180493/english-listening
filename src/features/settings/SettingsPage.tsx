@@ -63,7 +63,7 @@ import KeysSection, { KEYS_SECTION_ID } from './KeysSection';
 import './settings.css';
 import { tl, tr } from '../../i18n';
 
-const APP_NAME = 'Nghe Nối Âm';
+const APP_NAME = 'Daily Listening';
 const APP_VERSION = '1.0';
 /** "Thử giọng": the decoder's first sample, so with the Gemini clips it plays a clip the app already ships. */
 const SAMPLE = DEFAULT_TEXT;
@@ -467,7 +467,7 @@ function DataSection() {
     setConfirmGame(false);
     if (file.size > MAX_BACKUP_SIZE) {
       setPending(null);
-      setStatus({ kind: 'error', text: 'Tệp quá lớn, đây không phải bản sao lưu của Nghe Nối Âm.' });
+      setStatus({ kind: 'error', text: 'Tệp quá lớn, đây không phải bản sao lưu của Daily Listening.' });
       return;
     }
     try {
@@ -707,7 +707,7 @@ function DataSection() {
             <p id={`${uid}-clr-d`} className="set-hint">
               Thao tác này không thể hoàn tác.
               {' Nếu muốn giữ lại tiến độ, hãy “Xuất tệp” trước.'}
-              {cloudOn && ' Đang đăng nhập tài khoản: dữ liệu Nghe Nối Âm trong tài khoản cũng bị xóa trắng (dữ liệu Daily English không bị đụng tới).'}
+              {cloudOn && ' Đang đăng nhập tài khoản: dữ liệu Daily Listening trong tài khoản cũng bị xóa trắng (dữ liệu Daily English không bị đụng tới).'}
             </p>
             <div className="row">
               <button type="button" className="btn set-btn-danger-solid" onClick={onClear} disabled={busy}>
@@ -743,7 +743,7 @@ function AboutSection() {
     <FoldSection headId={`${uid}-h`} title="Giới thiệu" sub={tl`${APP_NAME} · phiên bản ${APP_VERSION}`}>
       <p className="set-text">
         Người bản xứ không nói từng từ tách rời: <em>“turn it off”</em> thành <strong>tur-ni-doff</strong>, <em>“want to”</em> thành{' '}
-        <strong>wanna</strong>. Nghe Nối Âm giúp người Việt nhận ra 8 hiện tượng nối âm của giọng Mỹ.
+        <strong>wanna</strong>. Daily Listening giúp người Việt nhận ra 8 hiện tượng nối âm của giọng Mỹ.
       </p>
       <h3 className="set-label">Quyền riêng tư</h3>
       <ul className="set-list">

@@ -1,4 +1,4 @@
-# Nghe Nối Âm
+# Daily Listening
 
 Web luyện nghe tiếng Anh bản xứ cho người Việt, tập trung vào **connected speech**: nối âm, nuốt âm, đồng hóa âm, âm yếu, T bật (giọng Mỹ), rút gọn (gonna/wanna), mất âm H, viết tắt.
 

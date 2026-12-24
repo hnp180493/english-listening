@@ -56,7 +56,7 @@ export function i18nMisses(): string[] {
   return [...misses];
 }
 
-/** English already made by tl (it may still hold a Vietnamese name, "Nghe Nối Âm"): not a miss when it reaches tr. */
+/** English already made by tl (it may still hold a Vietnamese name): not a miss when it reaches tr. */
 const made = new Set<string>();
 
 function miss(text: string): void {

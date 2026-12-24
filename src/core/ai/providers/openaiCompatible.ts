@@ -44,7 +44,7 @@ export type OpenAiLikeKind = Extract<ProviderKind, 'openai' | 'openrouter' | 'op
 export type JsonMode = 'schema' | 'object' | 'prompt';
 
 /** App name sent to OpenRouter for attribution (ASCII: header values must be Latin-1). */
-export const OPENROUTER_APP_TITLE = 'Nghe Noi Am';
+export const OPENROUTER_APP_TITLE = 'Daily Listening';
 const OPENAI_TTS_MAX_CHARS = 4096;
 
 /** Shutdown of every /v1/audio/speech model (OpenAI deprecations page, 2026-10-01 entry). */

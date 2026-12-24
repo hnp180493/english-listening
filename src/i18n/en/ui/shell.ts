@@ -1,7 +1,6 @@
 // English for the 'ui/shell' area (docs/i18n.md). Keys are the Vietnamese strings exactly as written in the code;
 // a key with {} is a tl template: its English uses {0}, {1}… and {0|one|many} for a plural.
 const shell: Record<string, string> = {
-  'Nghe Nối Âm': 'Nghe Nối Âm',
   'Đang tải trang…': 'Loading the page…',
   'Chuyển đến nội dung chính': 'Skip to main content',
   'Chính tả': 'Dictation',

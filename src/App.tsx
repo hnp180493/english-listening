@@ -18,7 +18,7 @@ import { beatGameClock, leaveAwayHold, resumeAwayHold, setTownHold } from './cor
 import HomePage from './features/home/HomePage';
 import './App.layout.css';
 
-const APP_NAME = 'Nghe Nối Âm';
+const APP_NAME = 'Daily Listening';
 
 const PAGES = {
   review: lazyPage(() => import('./features/review/ReviewPage')),

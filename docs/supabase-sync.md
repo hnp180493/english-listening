@@ -1,6 +1,6 @@
 # Account sync: Google sign-in on Supabase
 
-Nghe Nối Âm can sign in with Google and keep the learner's data in the **same Supabase project as daily-english**
+Daily Listening can sign in with Google and keep the learner's data in the **same Supabase project as daily-english**
 (`D:\Test\daily-english`, the "main" project that holds daily-english's users and auth). Since 2026-11-22 it is the
 only sync channel (the owner: "xài superbase thôi"; the folder sync was removed, see §8); the JSON backup file stays.
 Without a network, without signing in, or in a build without the project configured, the app works on this browser's
@@ -20,10 +20,10 @@ browser glue), UI `src/features/settings/CloudSection.tsx` ("Tài khoản" card 
 - Client: `@supabase/supabase-js` with `flowType: 'pkce'`, `detectSessionInUrl`, redirect `${origin}/home` (site
   `dailyenglish.qzz.io`, `CNAME`). URL + publishable key come from `src/environments/environment*.ts` (git-ignored)
   and, for the deploy, from repository secrets written into `environment.prod.ts` by the workflow.
-- New sign-ups are refused when the database passes 410 MB (`auth.service.ts`, `get_database_size_mb`). Nghe Nối Âm
+- New sign-ups are refused when the database passes 410 MB (`auth.service.ts`, `get_database_size_mb`). Daily Listening
   does not create a `users` row; its table references `auth.users` directly.
 
-Nghe Nối Âm uses only the **main** project. It does not use supabase-js: four GoTrue calls (authorize, PKCE token,
+Daily Listening uses only the **main** project. It does not use supabase-js: four GoTrue calls (authorize, PKCE token,
 refresh, logout) and three PostgREST calls are a few hundred lines (`auth.ts`, `remote.ts`) and keep the portable file
 small.
 
@@ -135,7 +135,7 @@ lại"), the data stays. A refresh answered after a sign-out (here or in another
    the trigger, execute for `authenticated` only, nothing for `anon`, advisors without new warnings.
 2. **Supabase → Authentication → URL Configuration → Redirect URLs**: add
    `https://hnp180493.github.io/english-listening/**` and, for local work, `http://localhost:5173/**`. Without it
-   Supabase sends the learner to the Site URL (daily-english) instead of back to Nghe Nối Âm. The Google provider and
+   Supabase sends the learner to the Site URL (daily-english) instead of back to Daily Listening. The Google provider and
    its Google Cloud client need no change (the callback stays `https://<project>.supabase.co/auth/v1/callback`).
 3. **Build values** (never in the repository): GitHub → english-listening → Settings → Secrets → Actions:
    `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (the workflow passes them as `VITE_SUPABASE_URL` /
@@ -148,7 +148,7 @@ lại"), the data stays. A refresh answered after a sign-out (here or in another
 Built 2026-11-22 (the owner asked for the first two rows below; words were not asked for and are not built). SQL:
 `daily-english/supabase-migrations/19-shared-listening-and-days.sql`, two SECURITY INVOKER functions:
 
-- **Listening minutes, daily-english → Nghe Nối Âm (one direction).** daily-english's listening player measures the
+- **Listening minutes, daily-english → Daily Listening (one direction).** daily-english's listening player measures the
   time its speech engine actually speaks (`ListenClock` in `daily-english/src/app/services/nna-bridge.service.ts`, one
   utterance counts at most 2 min) and, on leaving the track (or closing the tab), calls
   `nna_add_listening(p_id, p_day, p_seconds, p_title)` when at least 30 s were heard. The function adds an entry to
@@ -161,22 +161,22 @@ Built 2026-11-22 (the owner asked for the first two rows below; words were not a
   studied in either app: this app's synced `stats.activeDays`, and for daily-english the running streak range
   (`lastStreakDate`, `currentStreak`) plus the days of the latest translation attempt per exercise and of pronunciation
   attempts in `user_progress` (its compressed format; daily-english keeps only the latest attempt per exercise, so older
-  days outside the running streak can be missing). Nghe Nối Âm shows it in Tiến độ as the "Chuỗi ngày" hint
+  days outside the running streak can be missing). Daily Listening shows it in Tiến độ as the "Chuỗi ngày" hint
   "Tính cả Daily English: N ngày" when that is longer than its own streak (`useSharedDays`, fetched at most every
-  10 minutes, signed in only); daily-english shows "Tính cả Nghe Nối Âm: chuỗi N ngày học" under the streak on its
-  Today page when the learner has Nghe Nối Âm days.
+  10 minutes, signed in only); daily-english shows "Tính cả Daily Listening: chuỗi N ngày học" under the streak on its
+  Today page when the learner has Daily Listening days.
 
 The original proposal:
 
-Today the two apps share **the account** (same Google sign-in, same `auth.users` id) and nothing else: Nghe Nối Âm only
+Today the two apps share **the account** (same Google sign-in, same `auth.users` id) and nothing else: Daily Listening only
 reads and writes `nna_sync`; daily-english's tables are untouched. Real sharing needs a decision from the owner and,
 for anything daily-english should show or write, changes in daily-english:
 
 | What | Direction | Cost |
 |---|---|---|
-| Real listening time (Nhật ký nghe) | daily-english's listening practice adds minutes to Nghe Nối Âm's `listening-log` row (same entry format, its own ids) | daily-english code; merge already handles it |
-| "Học hôm nay" streak across both apps | each app reads the other's active days (Nghe Nối Âm: `stats.activeDays` in `nna_sync`; daily-english: `user_progress.lastStreakDate/currentStreak`, compressed format) | read-only display in each app; daily-english's progress format is compressed (`20251126_compress_*`), so a small view or function is safer than parsing it in the browser |
-| Words learned (Nghe Nối Âm irregular / loanword cards ↔ daily-english flashcards in `user_skill_data`) | copy or show | different card models and SRS; most work, least clear value |
+| Real listening time (Nhật ký nghe) | daily-english's listening practice adds minutes to Daily Listening's `listening-log` row (same entry format, its own ids) | daily-english code; merge already handles it |
+| "Học hôm nay" streak across both apps | each app reads the other's active days (Daily Listening: `stats.activeDays` in `nna_sync`; daily-english: `user_progress.lastStreakDate/currentStreak`, compressed format) | read-only display in each app; daily-english's progress format is compressed (`20251126_compress_*`), so a small view or function is safer than parsing it in the browser |
+| Words learned (Daily Listening irregular / loanword cards ↔ daily-english flashcards in `user_skill_data`) | copy or show | different card models and SRS; most work, least clear value |
 
 Recommended first step: the listening minutes (one direction, no schema change), then a read-only "cả hai app" streak.
 

@@ -92,7 +92,7 @@ export default function CloudSection() {
           <div id={`${uid}-code-h`} className="set-confirm-title">
             Mã đăng nhập cho bản mở từ ổ đĩa
           </div>
-          <p className="set-hint">Chép mã này rồi dán vào ô “Mã đăng nhập” trong bản Nghe Nối Âm đang mở từ ổ đĩa. Mã chỉ dùng được một lần, trong vài phút.</p>
+          <p className="set-hint">Chép mã này rồi dán vào ô “Mã đăng nhập” trong bản Daily Listening đang mở từ ổ đĩa. Mã chỉ dùng được một lần, trong vài phút.</p>
           <div className="set-cloud-code">
             <input className="input set-cloud-code-input" readOnly value={cloud.portableCode} aria-label="Mã đăng nhập" onFocus={(e) => e.currentTarget.select()} />
             <button type="button" className="btn btn-primary" onClick={() => void onCopy()}>

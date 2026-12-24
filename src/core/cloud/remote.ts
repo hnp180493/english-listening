@@ -98,7 +98,7 @@ export function restStore(cfg: CloudConfig, accessToken: (refused?: string) => P
     }
     // 42P01 / 42883 / PGRST202 / PGRST205: the table or the function does not exist yet (migration not run)
     if (res.status === 404 || code === '42P01' || code === '42883' || code === 'PGRST202' || code === 'PGRST205') {
-      throw new CloudError('missing-table', 'Kho dữ liệu trên máy chủ chưa được tạo (chưa chạy migration của Nghe Nối Âm).');
+      throw new CloudError('missing-table', 'Kho dữ liệu trên máy chủ chưa được tạo (chưa chạy migration của Daily Listening).');
     }
     throw new CloudError('server', tl`Máy chủ báo lỗi (${res.status}). Sẽ thử lại sau.`);
   };
