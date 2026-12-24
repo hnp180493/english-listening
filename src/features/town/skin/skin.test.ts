@@ -46,6 +46,20 @@ const GROUNDS = ['--surface', '--surface-2'] as const;
 const INKS = ['--text', '--text-muted', '--text-subtle', '--accent', '--ok', '--bad', '--warn'] as const;
 const PLAIN = [...GROUNDS.flatMap((g) => INKS.map((i) => [i, g] as const)), ['--text', '--surface-3'], ['--ok', '--ok-bg'], ['--bad', '--bad-bg'], ['--warn', '--warn-bg'], ['--accent', '--accent-soft']] as const;
 
+// a drawn portrait is one square cell of a sheet: a frame that is not square (Sổ tay's cards) must cut it, never pull the
+// face wide (owner, 2026-12-24: "sao avatar nhân vật nó bị bè dữ vầy?")
+describe('a portrait in a frame that is not square', () => {
+  it('keeps its picture square, as wide as the frame', () => {
+    const base = read('../town.css');
+    for (const part of ['.town-portrait-sheet {', '.town-portrait-canvas {']) {
+      const rule = base.slice(base.indexOf('\n' + part), base.indexOf('}', base.indexOf('\n' + part)));
+      expect(rule, part).toMatch(/width: 100%;/);
+      expect(rule, part).toMatch(/aspect-ratio: 1;/);
+      expect(rule, part).not.toMatch(/inset: 0|height: 100%/);
+    }
+  });
+});
+
 describe('the colours of the game', () => {
   for (const [name, all] of [['the town', town], ['Westbay', bay]] as const) {
     it(`${name}: what is written on its boxes can be read`, () => {
