@@ -7,12 +7,13 @@ import { feelingOf } from '../../core/chat/moodPrompt';
 import { coldTrail } from '../../core/chat/upset';
 import { gameAgo, gameAgoAt } from '../../core/chat/ago';
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
+import { dailyOf, type Daily } from '../../core/chat/daily';
 import { CITY_PEOPLE, cityPerson } from '../../core/town/cityPeople';
 import { loadTownCity } from '../../core/town/cityStore';
 import { loadTownJobs } from '../../core/town/jobsStore';
 import { clockMinutes, GAME_DAY_MS } from '../../core/town/clockMath';
 import { gameNow } from '../../core/town/gameClock';
-import { storyDaysOld } from '../../core/town/storyClock';
+import { storyDaysOld, storyIndex } from '../../core/town/storyClock';
 import { confrontPartOf } from '../../data/romance/confront';
 import { befriendable, friendView } from '../../core/town/friendship';
 import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
@@ -22,7 +23,9 @@ import { residentArc } from '../../data/stories';
 import { suitorOf } from '../../data/romance';
 import { suitorScenes, type RomanceScene } from '../../core/town/romanceTypes';
 import { TOWN_PLACES, townPlace } from '../../data/town';
-import { talkPlace } from './access';
+import { firstSceneOf, talkPlace } from './access';
+import { BONDS } from './bonds';
+import { HAPPENINGS, OWN } from './days';
 import type { TalkTask } from '../../core/chat/task';
 import { PERSONAS, type PersonaStage } from './personas';
 import { styleOf } from './styles';
@@ -331,6 +334,37 @@ export function confrontNote(life: TownLife, who: string, u: Union | null, now: 
   } ${you} was standing right there and knows exactly why you are hurt: it is not a secret and not news. Never say you will tell them later, and never act as if they do not know. If they ask why you are hurt or act as if nothing happened, call it by its name in your own words (them, you and ${names}); if they play dumb, that hurts again.`;
 }
 
+/** Everybody of the town and Westbay who has a name, with the word a line calls them by ("Mrs Okafor" by "Okafor"). */
+const NAMED: readonly (readonly [string, RegExp])[] = [...TOWN_PLACES.filter((p) => p.resident).map((p) => p.id), ...CITY_PEOPLE.map((p) => p.id)].map(
+  (id) => [id, new RegExp(`\\b${chatName(id).split(' ').at(-1)}\\b`)] as const,
+);
+
+/** Who a line of ./days or ./bonds names. */
+export const namedIn = (text: string): string[] => NAMED.filter(([, re]) => re.test(text)).map(([id]) => id);
+
+/** Whether the learner knows somebody: their first scene or episode heard to the end, any friendship, or a courtship. */
+export function knowsPerson(progress: TownProgress, life: TownLife, id: string, heard: HeardInCity): boolean {
+  if (friendView(progress, id).points > 0 || life.court[id]) return true;
+  return townPlace(id) ? isEpisodeFinished(episodeProgress(progress, `${id}-1`)) : Object.hasOwn(heard, firstSceneOf(id));
+}
+
+/**
+ * Their day and the people in it (docs/chat.md §21), by the story's day number, so it is the same on every machine and for everybody a thing
+ * happened to. Only people the learner knows are named, and `from` / `until` hold as in ./personas (owner 2026-12-06).
+ */
+export function dailyNow(who: string, progress: TownProgress, life: TownLife, now: number, heard: HeardInCity = heardNow()): Daily | null {
+  const knows = new Map<string, boolean>([[who, true]]);
+  const known = (id: string) => {
+    if (!knows.has(id)) knows.set(id, knowsPerson(progress, life, id, heard));
+    return knows.get(id)!;
+  };
+  return dailyOf(who, storyIndex(now), { bonds: BONDS, own: OWN, happenings: HAPPENINGS }, {
+    name: (id) => chatName(id),
+    known: (text, people) => people.every(known) && namedIn(text).every(known),
+    open: (id) => reached(progress, life, who, id, heard),
+  });
+}
+
 /** What a context reads besides the book and the progress: the live stores by default (the admin state inspector passes another book's). */
 export interface ContextEnv {
   clock: MaxClock;
@@ -372,6 +406,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const drama = maxChatNote(who, life, now, clock);
   const confronted = confrontNote(life, who, union, now);
   const style = styleOf(who);
+  const daily = dailyNow(who, progress, life, now, env ? (env.heard ?? {}) : undefined);
   const { standing, since } = standingOf(life, who, now, (e) => Math.floor(clock.since(e) / GAME_DAY_MS));
   const breakup = breakupNote(rec, !!rec && threadOf(threads, who).msgs.some((m) => m.from === 'them' && saidAt(m) > rec.at));
   // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
@@ -385,6 +420,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     name,
     persona,
     ...(style ? { style } : {}),
+    ...(daily ? { daily } : {}),
     ...(meeting ?? {}),
     ...(secret ? { secret } : {}),
     player: { name: life.profile?.name ?? '', gender: life.profile?.gender ?? null },

@@ -838,3 +838,35 @@ never swears. Give a habit, not the reason for it when the reason is a secret of
 
 **Not tried:** any real model. Whether the voices are heard, or overdone (tics in every message, samples copied), is not known; nor whether
 a provider's safety filter minds Max.
+
+## 21. A day of their own, and each other (2026-12-24)
+
+Owner: "nhân vật lâu lâu có đề cập tới nhân vật khác được không? dạng như đời sống thường ngày có thể kể hôm nay làm gì, gặp khó khăn gì,
+tâm sự, nói xấu hay đề cập đến người khác... càng giống đời thật càng tốt". Before, the prompt gave every person a bare list of names and
+"small everyday details are yours to invent": they had no opinion of anybody, and nothing they made up was so for anybody else.
+
+- **Bonds** (`features/chat/bonds.ts`): each of the 29 has three to five people they are close to, tease or grumble about. A bond is one FACT the
+  two share (so they cannot disagree about what is so) and one opinion for each, in their own character. Zoe and Max are left out on
+  purpose: their story follows the learner's, and `personas.ts` tells it as far as it has come.
+- **A day** (`features/chat/days.ts`, picked by `core/chat/daily.ts`): one small thing of their own (at least eight each, one a day down the
+  list), and on about one day in three something that happened to two or three people, told by each in their own way: Hal's box was sardines
+  again, and Sam says he carried it. 15 of these are weekly (Thursday: Mia's song 42 at Bo's; Wednesday: Jun's class; Tuesday: board games and saffron),
+  the free ones come round every 11 days, four belong to a season and one to May.
+- **Which day**: `storyIndex` (core/town/storyClock), from the synced ledger of game days. Everything of a day follows from that number, so it is
+  the same on machines whose data has met, and for both people in it. **Nothing is stored**, so there is no new synced key.
+- **Only what is reached** (the rule of 2026-12-06): a line that names somebody the learner has not met is not used (`knowsPerson`: their first
+  episode or scene, any friendship, a courtship), `from` / `until` hold as in `personas.ts`, and secrets are in no line (a test looks for the known ones).
+- **The prompt** (`dailyLines`, between the general rules and `YOUR OWN VOICE`): today, yesterday, two people on their mind today, and
+  whoever the last messages name. They let one bit in now and then, the way they would, never as a report; opinions are real, light
+  grumbling is fine; nothing cruel, no big news about anybody, no secret nor a hint of one, nothing about the learner's partner that
+  could start trouble. Asked about somebody, they answer with what they think. A first text may start from it. Face to face: one short sentence.
+- **Left out** when they are cross or badly hurt, and in an errand (§18): `contextWithMemory`.
+- **What they told**: memory notes (§8) stay about the learner only. The rolling summary now also keeps, in a few words, what the person told of
+  their own day; and because a day never changes and yesterday's is in the prompt too, the next day agrees by itself. Older than that, only the summary knows.
+- **Cost**: about 550 more tokens in the system prompt (2,000 to 2,500 letters, counted; four letters a token, guessed), plus about 60 for each
+  person the talk names. No more requests. The review is not touched.
+
+**A new person** needs an entry in `OWN` (at least seven lines with nothing to reach, naming nobody) and three bonds; `days.test.ts` fails without.
+
+**Not tried:** any real model. Whether they bring things up too often or too seldom, copy the lines word for word, or invent more about others than the
+notes say, is not known. The lines were written by a model and read by nobody. Two machines that have not synced can be on different days.
