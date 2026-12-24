@@ -1,11 +1,12 @@
 // A session of Ôn tập on screen: the bar (how many are left, "Không ôn mục này nữa"), the item, and what each answer does
 // to the run (docs/review-system.md §6). Every item is graded once per position.
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { BellOff, Ellipsis } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import Popover from '../../components/Popover';
 import SessionScreen, { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import { useWarmAhead } from '../../components/session/useWarmAhead';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import {
   availableAt,
@@ -29,8 +30,9 @@ import PairItem from './items/PairItem';
 import type { GradeOutcome } from './items/types';
 import WordItem from './items/WordItem';
 import WriteItem from './items/WriteItem';
+import { itemSeed, queueLines } from './itemAudio';
 import { kindOf } from './kindText';
-import { hashSeed, type Resolver } from './resolve';
+import type { Resolver } from './resolve';
 import {
   currentId,
   isGraded,
@@ -91,6 +93,14 @@ export default function ReviewSession({ run, now, loading, setRun, undo, setUndo
   useEffect(() => {
     if (pos !== firstPos.current) window.scrollTo({ top: 0 });
   }, [pos]);
+
+  // the first sound of the next cards, fetched while this one is on screen
+  const { resolver, entries, latest: states, seed } = run;
+  const upcoming = useMemo(
+    () => queueLines(state.queue, pos + 1, resolver, (c) => states[c] ?? entries.get(c)?.state, seed),
+    [state.queue, pos, resolver, entries, states, seed],
+  );
+  useWarmAhead(upcoming);
 
   if (!id) return null;
   const kind = kindOf(id);
@@ -190,7 +200,7 @@ export default function ReviewSession({ run, now, loading, setRun, undo, setUndo
         view = <DictItem key={itemKey} item={item} {...common} onRetry={onRetry} onSkip={onSkip} />;
         break;
       case 'pair':
-        view = <PairItem key={itemKey} item={item} seed={hashSeed(`${id}:${pos}:${run.seed}`)} {...common} />;
+        view = <PairItem key={itemKey} item={item} seed={itemSeed(id, pos, run.seed)} {...common} />;
         break;
       case 'lesson':
         view = <LessonItem key={itemKey} item={item} {...common} />;
@@ -199,7 +209,7 @@ export default function ReviewSession({ run, now, loading, setRun, undo, setUndo
         view = <ChunkItem key={itemKey} item={item} {...common} />;
         break;
       case 'word':
-        view = <WordItem key={itemKey} item={item} seed={hashSeed(`${id}:${pos}:${run.seed}`)} {...common} />;
+        view = <WordItem key={itemKey} item={item} seed={itemSeed(id, pos, run.seed)} {...common} />;
         break;
       case 'write':
         view = <WriteItem key={itemKey} item={item} {...common} onSkip={onSkip} />;

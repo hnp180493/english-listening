@@ -6,6 +6,7 @@ import { ChevronRight, CircleHelp, Plus } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import SessionScreen from '../../components/session/SessionScreen';
+import { useWarmAhead } from '../../components/session/useWarmAhead';
 import { hrefFor, parseHash, useRoute } from '../../core/nav';
 import {
   admitToday,
@@ -30,6 +31,7 @@ import { tl, tr } from '../../i18n';
 import GameLinesView from '../gameLines/GameLinesView';
 import { countGameLines } from '../gameLines/gameModel';
 import EndScreen, { type EndStep, type Missed } from './EndScreen';
+import { queueLines } from './itemAudio';
 import Job from './Job';
 import { itemText, kindOf, kindScore, kindsLine } from './kindText';
 import { nextToday } from './nextToday';
@@ -68,6 +70,12 @@ function ReviewMain() {
   const live = !run || run.state.ended;
   const resolver = useMemo(() => (live ? resolverFor(snap.version) : null), [live, snap.version]);
   const preview = useMemo(() => (resolver ? queueFrom(snap, resolver) : []), [snap, resolver]);
+  // the first card's sound, before "Bắt đầu"
+  const opening = useMemo(() => {
+    if (!resolver || !preview.length) return [];
+    return queueLines(preview, 0, resolver, (id) => snap.entries.find((e) => e.id === id)?.state, null, 1);
+  }, [resolver, preview, snap]);
+  useWarmAhead(opening);
   // English mode: the town's / Westbay's dictionaries for their lines' cards, loaded while the start screen shows; a
   // session waits for them rather than show a meaning in Vietnamese first (docs/i18n.md §4)
   const needs = useMemo(() => dictionariesFor(run ? run.state.queue : preview), [run, preview]);

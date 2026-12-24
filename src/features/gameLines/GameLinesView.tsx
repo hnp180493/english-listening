@@ -10,6 +10,7 @@ import { ChevronRight } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import SessionScreen, { SessionBody } from '../../components/session/SessionScreen';
+import { useWarmAhead } from '../../components/session/useWarmAhead';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { hrefFor } from '../../core/nav';
 import { availableAt, formatDueVi, useReview, type CardId, type ReviewEntry } from '../../core/review';
@@ -23,6 +24,7 @@ import DictItem from '../review/items/DictItem';
 import type { GradeOutcome } from '../review/items/types';
 import WriteItem from '../review/items/WriteItem';
 import Job from '../review/Job';
+import { queueLines } from '../review/itemAudio';
 import { itemText } from '../review/kindText';
 import { dictionariesFor, type Resolver } from '../review/resolve';
 import { Gone } from '../review/ReviewSession';
@@ -195,6 +197,8 @@ function GameRound({ round, loading, setRound }: { round: Round; loading: boolea
   useEffect(() => {
     if (pos !== firstPos.current) window.scrollTo({ top: 0 });
   }, [pos]);
+  const { resolver, states } = round;
+  useWarmAhead(useMemo(() => queueLines(queue, pos + 1, resolver, (c) => states[c], null), [queue, pos, resolver, states]));
   if (!id) return null;
   const item = round.resolver.resolve(id);
   const graded = pos in round.results;

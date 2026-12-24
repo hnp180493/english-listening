@@ -10,6 +10,7 @@ import PlayButton from '../../components/PlayButton';
 import AnswerField from '../../components/session/AnswerField';
 import ChoiceList from '../../components/session/ChoiceList';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import { useWarmAhead, WARM_AHEAD } from '../../components/session/useWarmAhead';
 import Verdict from '../../components/session/Verdict';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { WordByWord } from '../../components/WordByWord';
@@ -45,7 +46,7 @@ import {
   type QuizOutcome,
   type QuizResponse,
 } from './logic';
-import { quizPlayback, resultPlayback, type QuizPlayback } from './quizPlayback';
+import { quizLines, quizPlayback, resultPlayback, type QuizPlayback } from './quizPlayback';
 import type { Plan } from './sectionModel';
 import SpotSentence from './SpotSentence';
 import { useKeyboard } from './useKeyboard';
@@ -121,13 +122,19 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false, onPro
   const careful = current && item && isConnectedSpeechItem(item, lesson.course) && itemSentence(item).trim() ? carefulPlan(itemSentence(item), CAREFUL_RATE) : null;
   const keys = usePlayKeys({ replay: heard && { text: heard.text, mode: heard.mode }, slow: heard && slowOf(heard), careful });
 
-  // Auto-play listening items when they appear; stop audio when leaving.
+  useWarmAhead(useMemo(() => quizLines(items.slice(index + 1, index + 1 + WARM_AHEAD), lesson.course), [items, index, lesson.course]));
+
+  // Auto-play listening items as they appear (their clips were fetched during the item before), right after the effect
+  // so the key's "playing" look is not set inside it; stop audio when leaving.
   const sayIt = keys.play;
   useEffect(() => {
     if (!play) return;
-    const t = window.setTimeout(() => sayIt('replay'), 300);
+    let here = true;
+    queueMicrotask(() => {
+      if (here) sayIt('replay');
+    });
     return () => {
-      window.clearTimeout(t);
+      here = false;
       stopSpeaking();
     };
   }, [play, sayIt]);

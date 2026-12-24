@@ -8,12 +8,14 @@ import { ArrowRight, CircleHelp } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import SessionScreen, { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import { useWarmAhead, WARM_AHEAD } from '../../components/session/useWarmAhead';
 import { rightOnFirstListen } from '../../core/dictation/listens';
 import { hrefFor } from '../../core/nav';
 import { bestEver, daysLeftInWeek, TIER_NAME, tierOf, weekBest, weeklyScore, weeklySentences, weekOf, WEEKLY_SIZE, type WeeklyAnswer } from '../../core/weekly';
 import { recordWeeklyRun, useWeekly } from '../../core/weeklyStore';
 import { SENTENCES } from '../../data/sentences';
 import Exercise, { type CheckedInfo } from '../dictation/Exercise';
+import { sentenceLine } from '../dictation/sentenceAudio';
 import { tl, tr } from '../../i18n';
 import '../dictation/dictation.css';
 import './challenge.css';
@@ -32,6 +34,11 @@ export default function ChallengePage() {
   const [answers, setAnswers] = useState<(WeeklyAnswer | null)[]>([]);
   // the sentence on screen whose answer was checked: its tick is full
   const [checkedKey, setCheckedKey] = useState('');
+
+  // the sentences to come; on the intro, the first one
+  const from = phase.kind === 'run' ? phase.index + 1 : 0;
+  const upcoming = useMemo(() => (phase.kind === 'done' ? [] : sentences.slice(from, from + (phase.kind === 'intro' ? 1 : WARM_AHEAD)).map((s) => sentenceLine(s))), [phase.kind, from, sentences]);
+  useWarmAhead(upcoming);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });

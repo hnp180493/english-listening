@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '../../components/PageHeader';
 import SessionScreen from '../../components/session/SessionScreen';
+import { useWarmAhead, WARM_AHEAD } from '../../components/session/useWarmAhead';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { hrefFor, navigate, useRoute } from '../../core/nav';
 import { useReview } from '../../core/review';
@@ -14,6 +15,7 @@ import { KEYS } from '../../core/storage';
 import { recordKeyReset } from '../../core/syncMarkers';
 import type { Chunk } from '../../core/types';
 import { CHUNKS } from '../../data/chunks';
+import { cardLines } from './cardAudio';
 import { buildChoices, cardKind, choiceSeed } from './choice';
 import { sanitizeChunks } from './chunkData';
 import ChunkList from './ChunkList';
@@ -163,6 +165,14 @@ function Drill({ focus, list }: { focus: FocusKey | null; list: boolean }) {
     () => (current && kind === 'choose' ? buildChoices(current, chunks, choiceSeed(current, currentState)) : null),
     [current, kind, currentState, chunks],
   );
+
+  // the cards after this one; on the start page, the one "Bắt đầu" opens
+  const upcoming = useMemo(() => {
+    if (list || (focus && !inRound)) return [];
+    const after = focus ? (session?.queue.slice(1) ?? []).flatMap((id) => chunkMap.get(id) ?? []) : queue.filter((c) => c.id !== current?.id);
+    return after.slice(0, inRound ? WARM_AHEAD : 1).flatMap((c) => cardLines(c, store.cards[c.id]));
+  }, [list, focus, inRound, session, queue, current, chunkMap, store.cards]);
+  useWarmAhead(upcoming);
 
   // Same function as Home / Stats (drillSummary), so the numbers always agree.
   const today = useMemo(() => computeDrillSummary(chunks, store, now, heldBack > 0), [chunks, store, now, heldBack]);

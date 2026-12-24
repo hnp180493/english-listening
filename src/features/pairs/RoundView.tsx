@@ -13,11 +13,11 @@ import Verdict from '../../components/session/Verdict';
 import { inOpenPopover } from '../../components/popoverFocus';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { useSettings } from '../../core/settings';
-import { SECOND_VOICE, secondVoiceFor } from '../../core/studyVoice';
 import { speak, stopSpeaking, ttsSupported } from '../../core/tts';
 import type { PairItem } from '../../data/pairs';
 import CompareRows from './CompareRows';
 import CueText from './CueText';
+import { playedOption, roundVoice } from './roundAudio';
 import { roundKeyAction, type AnswerRecord, type Question, type RoundState } from './game';
 
 export interface RoundViewProps {
@@ -67,9 +67,8 @@ export default function RoundView({ round, question, item, answer, onChoose, onN
   const nextRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const tts = ttsSupported();
-  const played = item.options[question.answer] ?? item.options[0];
-  // every other question in a man's voice, when all its sentences have that clip (they are compared with each other)
-  const voice = useMemo(() => (item.options.every((o) => secondVoiceFor('plain', o, round.index % 2 === 1)) ? SECOND_VOICE : undefined), [item.options, round.index]);
+  const played = playedOption(item, question.answer);
+  const voice = useMemo(() => roundVoice(item, round.index), [item, round.index]);
 
   const play = useCallback(async (text: string, r: number, key: PlayKey) => {
     const my = ++token.current;
@@ -96,12 +95,15 @@ export default function RoundView({ round, question, item, answer, onChoose, onN
     headingRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // Auto-play each new question once the page has had a user gesture.
+  // Auto-play each new question at once, when the page has had a user gesture (its clip was fetched during the question
+  // before: roundAudio roundAhead).
+  const playRef = useRef(play);
   useEffect(() => {
-    if (!tts || !hasUserActivation()) return;
-    const id = window.setTimeout(() => void play(played, rate, 'main'), 250);
-    return () => window.clearTimeout(id);
-  }, [play, played, rate, tts]);
+    playRef.current = play;
+  }, [play]);
+  useEffect(() => {
+    if (tts && hasUserActivation()) void playRef.current(played, rate, 'main');
+  }, [played, rate, tts]);
 
   // Stop audio when leaving the question.
   useEffect(
