@@ -52,7 +52,7 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
         {rows.map((p) => (
           <li key={p.place.id}>
             <button type="button" className="town-journal-row" style={personStyle(p.place.id)} onClick={() => onOpen(p.place.id)}>
-              <Portrait placeId={p.place.id as PlaceId} size={96} shape="card" frame="face" />
+              <Portrait placeId={p.place.id as PlaceId} size={96} shape="card" frame="bust" />
               <span className="town-journal-who">
                 <span className="town-journal-name">{p.place.resident}</span>
                 <span className="town-journal-sub">

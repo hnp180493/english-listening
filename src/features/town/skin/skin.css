@@ -1708,9 +1708,11 @@
 .town-page .town-journal-row:hover {
   background: var(--accent-soft);
 }
+/* (hair to collar: the picture is a square, and a lower frame would cut the chin) */
 .town-page .town-journal-row > .town-portrait {
   width: 100% !important;
-  height: 112px !important;
+  height: auto !important;
+  aspect-ratio: 5 / 4 !important;
   border-radius: 14px;
   background: var(--who);
 }

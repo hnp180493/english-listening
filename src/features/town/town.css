@@ -848,17 +848,22 @@
   box-shadow: inset 0 0 0 1px var(--hairline);
   pointer-events: none;
 }
+/* (always a square as wide as the frame: a frame lower than it is wide cuts the picture's foot, never pulls the face wide) */
 .town-portrait-canvas {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 /* a drawn portrait (docs/portrait-prompts.md): one 3 × 3 grid of faces, three times the frame, moved so the mood's
    cell fills it (art.tsx sets left / top); head and shoulders. The bust is a hair larger so a rounded edge never
    shows a sliver of the next cell. */
 .town-portrait-sheet {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1;
   transform: scale(1.03);
 }
 /* a small square one comes in on the face, the top of the cell kept in place: the AI draws the hair close to the
