@@ -181,7 +181,7 @@ const webBuild: UserConfig['build'] = {
           // the town's simulation (engine/sim.ts, 210 kB of source, with the four small modules it reads and the study
           // sites' data): out of the TownRoute chunk, which had reached 560 kB (2026-12-22). They import only core/town
           // rules and data, nothing of the page
-          { name: 'town-sim', test: /src[/\\](features[/\\]town[/\\]engine[/\\](sim|extraDecor|gait|life|palette)\.ts$|data[/\\]motivationSites\.ts$)/, priority: 1 },
+          { name: 'town-sim', test: /src[/\\](features[/\\]town[/\\]engine[/\\](sim|extraDecor|gait|life|palette|rideMove)\.ts$|data[/\\]motivationSites\.ts$)/, priority: 1 },
           // the game's own icons and where the drawn people are cut out (skin/GameIcon, portraitCuts.ts): data and pictures that
           // import nothing of the page, out of the TownRoute chunk, which the new look had taken to 518 kB (2026-12-22)
           { name: 'town-skin', test: /src[/\\]features[/\\]town[/\\](skin[/\\](GameIcon|iconOf|bustCell|talkStand)\.tsx?$|portraitCuts\.ts$)/, priority: 1 },
