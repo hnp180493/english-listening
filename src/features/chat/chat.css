@@ -730,16 +730,18 @@ button.chat-react::after {
 /* Edge to edge, no rounded frame (owner, 2026-12-19: "ở chế độ mobile chat phải full màn hình, hiện tại nó vẫn chưa
    full"): the sheet covers the whole stage and the HUD under it. */
 @media (max-width: 720px) {
-  .town-build.town-activity-sheet.is-chat {
+  /* (the sheet itself goes under the notch and only its words keep clear of it: its margin of ../town/town.css as well left
+     a strip of the town above the chat and a gap over its title, owner 2026-12-24 "sao chat lại không full màn hình") */
+  .town-stage .town-build.town-activity-sheet.is-chat {
     inset: 0;
     z-index: 30;
     width: auto;
     max-width: none;
     max-height: none;
+    margin: 0;
+    padding: var(--town-safe-t, 0px) var(--town-safe-r, 0px) var(--town-safe-b, 0px) var(--town-safe-l, 0px);
     border-radius: 0;
     box-shadow: none;
-    padding-top: var(--town-safe-t, 0px);
-    padding-bottom: var(--town-safe-b, 0px);
   }
 }
 
@@ -755,13 +757,15 @@ button.chat-react::after {
     width: min(760px, 56%);
   }
   /* ⤢ (../town/SheetWide): the whole stage, over the HUD, Messenger-like (owner 2026-12-19) */
-  .town-build.town-activity-sheet.is-wide,
+  .town-stage .town-build.town-activity-sheet.is-wide,
   .town-stage.is-full .town-build.town-activity-sheet.is-wide {
-    inset: var(--town-safe-t, 0px) var(--town-safe-r, 0px) var(--town-safe-b, 0px) var(--town-safe-l, 0px);
+    inset: 0;
     z-index: 30;
     width: auto;
     max-width: none;
     max-height: none;
+    margin: 0;
+    padding: var(--town-safe-t, 0px) var(--town-safe-r, 0px) var(--town-safe-b, 0px) var(--town-safe-l, 0px);
     border-radius: 0;
   }
   .town-activity-sheet:has(.chat-split) > .town-build-body {

@@ -204,4 +204,18 @@ describe('the foot of the stage: nothing to press lies under something else', ()
     for (const c of ['town-hud', 'town-quest', 'phone-button', 'job-heat', 'str-scanner']) expect(moved, c).toContain(`.town-stage.is-full .${c},`);
     expect(said(page, '.town-stage.is-full .str-fight', 'margin-top')).toBe('var(--town-safe-t)');
   });
+
+  it('full screen under a notch: a chat goes under it whole, and no other sheet is pushed past the edge by it', () => {
+    const chat = read('../../chat/chat.css');
+    // (kept off the notch once, by its padding: not by the margin of every other sheet as well, owner 2026-12-24)
+    for (const sheet of ['is-chat', 'is-wide']) {
+      const at = chat.indexOf('inset: 0;', chat.indexOf(`.town-stage .town-build.town-activity-sheet.${sheet}`));
+      const rule = chat.slice(at, chat.indexOf('}', at));
+      expect(rule, sheet).toContain('margin: 0;');
+      expect(rule, sheet).toContain('padding: var(--town-safe-t, 0px) var(--town-safe-r, 0px) var(--town-safe-b, 0px) var(--town-safe-l, 0px);');
+    }
+    const tall = [...read('./skin.css').matchAll(/\.town-build[^{}]*\{[^}]*?max-height: (calc\(100% - [^;]+);/g)].map((m) => m[1]);
+    expect(tall.length).toBeGreaterThanOrEqual(3);
+    for (const h of tall) expect(h).toMatch(/--town-safe-t.*--town-safe-b/);
+  });
 });
