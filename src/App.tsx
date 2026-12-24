@@ -20,6 +20,9 @@ import './App.layout.css';
 
 const APP_NAME = 'Daily Listening';
 
+/** What index.html calls itself: in the web build, the title search results show (src/site/config.ts HOME_TITLE). */
+const LANDING_TITLE = document.title || APP_NAME;
+
 const PAGES = {
   review: lazyPage(() => import('./features/review/ReviewPage')),
   lessons: lazyPage(() => import('./features/lessons/LessonsPage')),
@@ -191,7 +194,8 @@ export default function App() {
 
   useEffect(() => {
     const info = ROUTES.find((r) => r.id === route.id);
-    document.title = info ? `${tr(info.label)} · ${APP_NAME}` : APP_NAME;
+    // Hôm nay is the page search engines read: it keeps the name index.html came with, not "Hôm nay · …"
+    document.title = info?.id === 'home' && lang === 'vi' ? LANDING_TITLE : info ? `${tr(info.label)} · ${APP_NAME}` : APP_NAME;
   }, [route.id, lang]);
 
   // A click on an in-app "#/…" link does not scroll (no element has that id), so the next page

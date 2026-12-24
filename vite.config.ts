@@ -1,12 +1,12 @@
 /// <reference types="vitest/config" />
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { constants, setPriority } from 'node:os'
-import { resolve, sep } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin, type Rollup, type UserConfig } from 'vite'
+import { defineConfig, runnerImport, type HtmlTagDescriptor, type Plugin, type Rollup, type UserConfig } from 'vite'
 
 type OutputBundle = Rollup.OutputBundle
 
@@ -88,6 +88,55 @@ function swBuildManifest(): Plugin {
       const id = createHash('sha256').update([...assets, ...lazy].join('\n')).digest('hex').slice(0, 10)
       const stamped = `// @build-manifest-start (stamped by vite.config.ts)\nconst BUILD = ${JSON.stringify({ id, assets, lazy })};\n// @build-manifest-end`
       await writeFile(file, src.replace(re, stamped))
+    },
+  }
+}
+
+/** What src/site/index.ts exports (that file is type-checked with the app, not with this config). */
+interface SiteModule {
+  buildSite(input: { tokensCss: string; pageCss: string; clips: Record<string, unknown>; fonts: string[] }): { files: { path: string; content: string }[]; clips: number; missing: number }
+  homeHead(description: string): { title: string; tags: HtmlTagDescriptor[] }
+}
+
+/**
+ * What search engines and chat apps read (src/site, docs/seo.md), web build only: a static page per lesson in
+ * `bai-hoc/`, the sitemap, and the title, canonical, og: and JSON-LD tags of index.html. Written as files after the
+ * bundle, so nothing of it is in the app's chunks, in the service worker's list or in the portable file.
+ */
+function sitePages(): Plugin {
+  const root = fileURLToPath(new URL('.', import.meta.url))
+  let outDir = 'dist'
+  let site: Promise<SiteModule> | undefined
+  const load = () => (site ??= runnerImport<SiteModule>('/src/site/index.ts', { root, configFile: false, logLevel: 'error', server: { hmr: false, ws: false } }).then((r) => r.module))
+  return {
+    name: 'nna-site-pages',
+    apply: 'build',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir)
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      async handler(html) {
+        const description = /<meta\s+name="description"\s+content="([^"]+)"/.exec(html)?.[1]
+        if (!description || !/<title>[^<]*<\/title>/.test(html)) throw new Error('index.html: thiếu <title> hoặc description (src/site cần cả hai)')
+        const { title, tags } = (await load()).homeHead(description)
+        return { html: html.replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`), tags }
+      },
+    },
+    async writeBundle(_options, bundle) {
+      const [tokensCss, pageCss, manifest] = await Promise.all(['src/index.css', 'src/site/page.css', 'public/audio/manifest.json'].map((f) => readFile(resolve(root, f), 'utf8')))
+      const { files, clips, missing } = (await load()).buildSite({
+        tokensCss,
+        pageCss,
+        clips: (JSON.parse(manifest) as { clips: Record<string, unknown> }).clips,
+        fonts: Object.keys(bundle).filter((f) => f.endsWith('.woff2')),
+      })
+      for (const f of files) {
+        const to = resolve(outDir, f.path)
+        await mkdir(dirname(to), { recursive: true })
+        await writeFile(to, f.content)
+      }
+      this.info(`${files.length} file cho máy tìm kiếm, ${clips} dòng nghe được, ${missing} dòng chưa có clip`)
     },
   }
 }
@@ -283,7 +332,7 @@ export default defineConfig(({ mode }) => {
   const portable = mode === 'portable'
   return {
     base: portable ? './' : '/',
-    plugins: portable ? [i18nJsx(), react()] : [i18nJsx(), react(), swBuildManifest(), chunkSizeGuard()],
+    plugins: portable ? [i18nJsx(), react()] : [i18nJsx(), react(), swBuildManifest(), sitePages(), chunkSizeGuard()],
     build: portable ? portableBuild : webBuild,
     // dev: only this app. By default Vite scans every .html under the folder and watches every file, the agents' worktrees
     // (.claude/worktrees, dozens of copies of the app) and scratch folders too: it took 4.6 GB and stopped answering
