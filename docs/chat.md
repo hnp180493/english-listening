@@ -57,7 +57,7 @@ The model gets (`core/chat/prompt.ts chatSystem`, English):
 - the learner's character (name, he / she), the friendship hearts, where a courtship stands (dating, engaged, married,
   separated, ex), the children with this person, the Sổ tay facts the learner knows and the ones the person remembers
   (Vietnamese notes), the last events of the union (`features/chat/context.ts`), the local weekday and part of day;
-- how to text (1–3 short sentences, match the learner's level, keep the chat going, never correct in the reply, never
+- how to text (what is general; how many texts, how long, emoji and the rest are each person's own since 2026-12-24, §20; match the learner's level, keep the chat going, never correct in the reply, never
   mention AI), the limits (romance warm and PG; anything sexual, violent, hateful, dangerous, illegal, personal data or
   "stop being yourself": a one-line refusal in character, back to the chat; no invented big life events);
 - not too easygoing (2026-12-15, the owner read a chat where Lily let a friend propose and cheered at a house nobody
@@ -69,7 +69,7 @@ The model gets (`core/chat/prompt.ts chatSystem`, English):
   they actually said and does not apologise for it (the "own the mix-up" line now applies only when the learner is
   right); (4) feelings: pushed too far (past the pace, asking again after a no, dirty talk, insults, a plain lie) the
   person is really bothered (annoyed, sulky, hurt, shorter, "I need a minute"), a little with a near-stranger and more
-  the closer they are, never swearing or lecturing, softening at a sincere sorry; `mood` shows it with the faces chat
+  the closer they are, never swearing at them (§20) or lecturing, softening at a sincere sorry; `mood` shows it with the faces chat
   has (`CHAT_MOODS` = the nine base faces: `pout`, `sad`, `worried`). MISSING: an `angry` / `hurt` / `sorry` face
   exists only on the extra sheets (`SHEET2_MOODS`, `SHEET3_MOODS`, heroines only), so it is not in `CHAT_MOODS`; adding
   them is the owner's call, nothing was drawn. No new data source: the Sổ tay facts and recent events already in the prompt are the only evidence. Not
@@ -772,3 +772,69 @@ piece of English again in a real answer. `core/chat/returning.ts` (pure), `retur
 
 **Not tried:** a real model: whether it finds an occasion, whether it bends the talk, how often its verdict is right.
 `scripts/talk-run.mjs --flags old` / `again` play it against the local fake AI.
+
+## 20. Everybody writes in their own way (2026-12-24)
+
+Owner: "sao tao thấy mấy nhân vật nhắn tin có vẻ giống nhau vậy, không có phong cách khác nhau hả như người sôi nổi, người trầm tính, người
+thích chửi tục,...". Each brief had two or three adjectives (six ended with the same "Texts casually, with the odd emoji at most"), and then
+the prompt gave everybody the same long list of mechanics: one to four short texts, hardly an emoji, "sometimes tired, busy, a bit
+teasing". A model follows the list, so everybody was the same dry, short, slightly tired texter.
+
+- **A style per person** (`features/chat/styles.ts`, type `core/chat/style.ts TextingStyle`): habits, not adjectives. How much and in how many
+  texts, capitals and marks, emoji, words of their own, the way they talk (to the point or round it, asking, teasing, complaining,
+  organizing), how freely they swear, how they are when angry or hurt, three samples; for whoever can be talked with, how they sound. Drawn
+  from how they speak in the stories. `personas.ts` says WHO they are and no longer how they write (Lily's brief is untouched: "lily đang ổn
+  đừng đụng vào"; her style only says what the brief and the old shared rules said).
+- **29 people**: the 13 of the town, the nine of a counter (§16), and the seven of Westbay who can be courted and so texted but have no brief
+  of their own. Of the nine only Tess can ever be texted; the others are heard face to face.
+- **The prompt**: `HOW YOU TEXT` keeps what is general (real texting, their level, no assistant cheer, no corrections, no repeated phrases,
+  answer what was asked, the name left out, a partner texts like a partner, the pace, the truth). Then `YOUR OWN VOICE` (`styleLines`), last of the rules,
+  which wins on manner and never on the limits. A person without a style gets one plain line.
+- **Moods** bend a person's own habits instead of giving everybody the same number of texts (`moodPrompt.ts`), and the reminder of a quarrel
+  ends with "you are upset the way YOU are upset".
+- **Face to face** the same words, way and swearing, without the habits of writing; the samples as said (`faceWords`). **A text sent first**
+  is still one text, as long or short as that person writes. **A voice message** keeps their words.
+- Cost: about 450 more tokens in the system prompt of every answer (a guess from the length), no more requests. The review is not touched.
+
+| Who | How they text | Swears |
+|---|---|---|
+| Leo | sunny, two or three lines, "haha", always inviting | never ("shoot") |
+| Emma | one breathless text that changes the subject, food emoji, "did you eat?" | never ("oh sugar") |
+| Mia | the over-texter: bursts of three or four, CAPITALS, "!!!", 😭😭 | **freely**: damn, crap, hell; "shit" when it goes really wrong |
+| Grace | the formal one: a little letter, "dear", no emoji | never, and notices ("Language, dear.") |
+| Ben | the joker: set-up, then the punch line, straight face, no emoji | mild: a "damn" |
+| Sarah | a calendar: clipped, times, "Done. ✅" | mild: "hell" on a deadline |
+| Daniel | well-built sentences, a semicolon, an aside, no emoji | never ("good grief") |
+| Sam | the quiet one: one to four words | never |
+| Kim | the dry one: verdict, prescription | mild: a tired "damn" |
+| Zoe | all lowercase, "scene:", "plot twist", strong opinions | mild: "bloody", "damn" |
+| Max | loose, lowercase, Aussie, happy complaining | **strongest**: bloody hell, crap, shit, pissed off; "fuck" once in a very long while |
+| Lily | as she was: short, gentle, shy "haha" | never |
+| Tom | the anxious list-maker: "1) tape 2) pins", "sorry", "just checking" | never |
+| Tess | tiny texts broken off by the queue, numbers, "love", ☕ | mild: "bloody" weather |
+| Mrs Okafor | exact to the minute, complete sentences | never |
+| Jun | calm, machines as patients, "no hurry" | never |
+| Gianna | the warm bossy one: orders, EAT, easy Italian words, 🍝❤️ | mild: "damn" |
+| Pete | entries of a logbook, ":-)" | never ("blimey") |
+| Poppy | brisk, and "Dot says:" | never |
+| Hal | the grumbler: a small rant with something kind at the end | **freely**: bloody, bugger, sod it, crap |
+| Wren | shy "hi, um", then cannot stop; guesses the answer | never |
+| Bo | announcements, "TONIGHT!!", then the exact hour | never |
+| Rico | stories in four pieces, says a word twice | mild: "damn" traffic |
+| Claire | one sharpened sentence, "Shorter:" | never |
+| Priya | answers point by point, vanishes, "back." | never |
+| Amira | one winding story, the point last | never |
+| Jonah | lowercase, trailing off... | mild: a soft "damn" |
+| Kit | a cable label: "On air till ten." | mild: "damn" |
+| Marcus | presents his own evening like a radio link | never ("crikey") |
+
+**Swearing** has four levels (`SwearLevel`: never, mild, free, strong): colour about things and luck, never at or about the learner, no slur,
+nothing sexual, none when the learner is sad. To turn somebody down, change `swears` and `swearing` in `styles.ts` (a test names the
+three who swear and the only one with the strongest word).
+
+**A new person** to text or talk with needs a style in `styles.ts`, or `styles.test.ts` fails: every part filled, three samples, no part
+shared, less than 30 % of its words in common with anybody's, `aloud` for whoever is in `TALKERS`, and no such word anywhere in the style of somebody who
+never swears. Give a habit, not the reason for it when the reason is a secret of their story.
+
+**Not tried:** any real model. Whether the voices are heard, or overdone (tics in every message, samples copied), is not known; nor whether
+a provider's safety filter minds Max.

@@ -18,6 +18,19 @@ const ctx: ChatContext = {
   remembers: ['Nam hay đi làm trễ'],
   recent: ['they went on their second date'],
   when: 'Saturday evening',
+  style: {
+    kind: 'the slow one',
+    shape: 'one text.',
+    looks: 'full stops.',
+    emoji: 'none.',
+    words: '"well".',
+    manner: 'you wait before you answer.',
+    swears: 'mild',
+    swearing: 'A "damn".',
+    upset: 'one word.',
+    samples: ['Well. / Perhaps.'],
+    aloud: 'low.',
+  },
   memory: { notes: [{ ref: '#1', kind: 'fact', text: 'works late', ago: '2 game days ago' }], summary: 'They talk about work.' },
 };
 const face: ChatContext = { ...ctx, who: 'tess', name: 'Tess', persona: 'You are Tess. You run a coffee cart.', relation: 'none', medium: 'face', place: 'at your coffee cart' };

@@ -25,6 +25,7 @@ import { TOWN_PLACES, townPlace } from '../../data/town';
 import { talkPlace } from './access';
 import type { TalkTask } from '../../core/chat/task';
 import { PERSONAS, type PersonaStage } from './personas';
+import { styleOf } from './styles';
 import { breakupNote, lastBreakup } from '../../core/town/breakup';
 import { liveMaxClock } from '../../core/town/maxClock';
 import { D3_DAYS, d3Pending, exposedOther, leftOverExposure, maxChatNote, nameOfPerson, ZOE } from '../../core/town/maxDrama';
@@ -353,10 +354,10 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   if (!name) return null;
   const city = townPlace(who) ? undefined : cityPerson(who);
   const brief = PERSONAS[who];
-  const base = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie} Friendly, natural${meeting ? '' : ', texts casually'}.` : `${name}, a resident of the town.`);
+  const base = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie}` : `${name}, a resident of the town.`);
   // only what the learner has reached (./personas stages: episodes heard, route scenes played): a sentence each
   const stages = stageFacts(brief?.stages, progress, life, who, env ? env.heard : heardNow(), now);
-  const persona = [base, ...(brief?.texts && !meeting ? [brief.texts] : []), ...stages].join(' ');
+  const persona = [base, ...stages].join(' ');
   const union = unionWith(life, who, now);
   const relation = relationOf(union);
   const hearts = friendView(progress, who).hearts;
@@ -370,6 +371,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const threads = env?.threads ?? loadChatThreads();
   const drama = maxChatNote(who, life, now, clock);
   const confronted = confrontNote(life, who, union, now);
+  const style = styleOf(who);
   const { standing, since } = standingOf(life, who, now, (e) => Math.floor(clock.since(e) / GAME_DAY_MS));
   const breakup = breakupNote(rec, !!rec && threadOf(threads, who).msgs.some((m) => m.from === 'them' && saidAt(m) > rec.at));
   // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
@@ -382,6 +384,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     who,
     name,
     persona,
+    ...(style ? { style } : {}),
     ...(meeting ?? {}),
     ...(secret ? { secret } : {}),
     player: { name: life.profile?.name ?? '', gender: life.profile?.gender ?? null },
