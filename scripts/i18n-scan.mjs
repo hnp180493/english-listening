@@ -223,11 +223,13 @@ const UNACCENTED_NOT = new RegExp('^src/(core/(decoder|dictation)/|core/aiTasks|
 
 /** Strings the app never shows as interface text (messages for the console, prompts for the model, tables of sounds). */
 const SKIP_FILES = new Set(['src/core/aiTasks.ts'])
+/** The static pages for search engines (docs/seo.md): Vietnamese only, not the app's interface. */
+const SKIP_DIR = 'src/site/'
 const SKIP_CALLS = /^(?:console\.\w+|RegExp)$/
 
 /** Kinds of Vietnamese string that need an English entry: plain strings / JSX text ('text') and tl templates ('tl'). */
 export function translatable(relPath, entries) {
-  if (SKIP_FILES.has(relPath)) return []
+  if (SKIP_FILES.has(relPath) || relPath.startsWith(SKIP_DIR)) return []
   const out = []
   for (const s of entries) {
     if (!isVietnamese(s.text) && !(UNACCENTED.has(s.text.trim()) && !UNACCENTED_NOT.test(relPath))) continue

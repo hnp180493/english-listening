@@ -84,11 +84,11 @@ async function loadSw(fetchImpl: (url: string) => Promise<Response>, build?: { i
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
   /** Runs the worker's fetch handler for a GET; resolves with what it answered (undefined = not handled). */
-  const dispatch = async (url: string, headers: Record<string, string> = {}, { wait = true } = {}): Promise<Response | undefined> => {
+  const dispatch = async (url: string, headers: Record<string, string> = {}, { wait = true, mode = 'no-cors' } = {}): Promise<Response | undefined> => {
     let answer: Promise<Response> | undefined;
     const waits: Promise<unknown>[] = [];
     handlers.fetch({
-      request: { url, method: 'GET', mode: 'no-cors', headers: new Headers(headers) },
+      request: { url, method: 'GET', mode, headers: new Headers(headers) },
       respondWith: (p: Promise<Response>) => (answer = p),
       waitUntil: (p: Promise<unknown>) => waits.push(p),
     });
@@ -119,6 +119,35 @@ const manifestResponse = (body: unknown) => basic(new Response(JSON.stringify(bo
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('service worker: the static lesson pages', () => {
+  const PAGE = SCOPE + 'bai-hoc/noi-am/';
+  const html = (s: string) => basic(new Response(s, { status: 200, headers: { 'Content-Type': 'text/html' } }));
+  const nav = { mode: 'navigate' };
+
+  it('come from the network, then from their own copy when offline; the app is never put in their place', async () => {
+    let online = true;
+    const sw = await loadSw(async (url) => {
+      if (!online) throw new Error('offline');
+      return html(url === SCOPE ? 'app' : 'page ' + url);
+    });
+    expect(await (await sw.dispatch(SCOPE, {}, nav))!.text()).toBe('app');
+    expect(await (await sw.dispatch(PAGE, {}, nav))!.text()).toBe('page ' + PAGE);
+    online = false;
+    expect(await (await sw.dispatch(PAGE + '?fbclid=1', {}, nav))!.text()).toBe('page ' + PAGE);
+    const never = (await sw.dispatch(SCOPE + 'bai-hoc/nuot-am/', {}, nav))!;
+    expect(never.status).toBe(503);
+    expect(await never.text()).toContain('ngoại tuyến');
+    // the app itself still opens offline, and reading a page did not replace its shell
+    expect(await (await sw.dispatch(SCOPE + '?utm=1', {}, nav))!.text()).toBe('app');
+  });
+
+  it('a missing page is passed on as it is, and not kept', async () => {
+    const sw = await loadSw(async () => basic(new Response('no such page', { status: 404 })));
+    expect((await sw.dispatch(PAGE, {}, nav))!.status).toBe(404);
+    expect([...sw.stores.values()].some((c) => [...c.map.keys()].includes(PAGE))).toBe(false);
+  });
 });
 
 describe('service worker: shipped clips', () => {
@@ -398,13 +427,13 @@ describe('service worker: build assets', () => {
     await b.install();
     await b.activate();
     const names = () => [...shared.keys()].filter((k) => /-b[ABC]$/.test(k));
-    expect(names().sort()).toEqual(['nghe-noi-am-v1.9.0-bA', 'nghe-noi-am-v1.9.0-bB']);
+    expect(names().sort()).toEqual(['nghe-noi-am-v1.10.0-bA', 'nghe-noi-am-v1.10.0-bB']);
     // the old tab's lazy chunk: the server has it no more, the kept cache answers
     const res = await b.dispatch(`${SCOPE}assets/review-A.js`);
     expect(res?.status).toBe(200);
     const c = await loadSw(gone, { id: 'bC', assets: ['assets/review-C.js'] }, shared);
     await c.install();
     await c.activate();
-    expect(names().sort()).toEqual(['nghe-noi-am-v1.9.0-bB', 'nghe-noi-am-v1.9.0-bC']);
+    expect(names().sort()).toEqual(['nghe-noi-am-v1.10.0-bB', 'nghe-noi-am-v1.10.0-bC']);
   });
 });

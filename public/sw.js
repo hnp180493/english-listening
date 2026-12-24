@@ -1,5 +1,7 @@
 /* Nghe Nối Âm — service worker (offline support).
  * - Navigations: network-first, falling back to the cached app shell (index.html).
+ * - Navigations to the static lesson pages /bai-hoc/ (src/site, docs/seo.md): network-first, falling back to the copy of
+ *   that very page read before, never to the app: they are pages of their own.
  * - Same-origin build assets under /assets/ (hashed file names): cache-first. (The town is drawn in 3D in code: it
  *   has no pictures. The cache of sprite pictures earlier versions kept, 'nghe-noi-am-art', is deleted on activate.)
  * - Shipped Gemini clips /audio/*.mp3 (file names are content keys, src/core/audioKey.ts): cache-first in their
@@ -47,7 +49,7 @@
 // @build-manifest-start (replaced at build time — keep these markers)
 const BUILD = { id: '', assets: [], lazy: [] };
 // @build-manifest-end
-const VERSION = 'v1.9.0';
+const VERSION = 'v1.10.0';
 const CACHE_PREFIX = 'nghe-noi-am-';
 const CACHE = CACHE_PREFIX + VERSION + (BUILD.id ? '-' + BUILD.id : '');
 /** The manifest (and the name of the clip cache it maps to). */
@@ -77,6 +79,8 @@ const AUDIO_PATH = new URL('./audio/', SCOPE_URL).pathname;
 // a cache of their own that survives deploys; a new version of somebody's file replaces the old copy
 const VRM_PATH = new URL('./vrm/', SCOPE_URL).pathname;
 const VRM_CACHE = CACHE_PREFIX + 'vrm';
+/** The static lesson pages (src/site/config.ts PAGES_DIR). */
+const PAGES_PATH = new URL('./bai-hoc/', SCOPE_URL).pathname;
 const AUDIO_MANIFEST_URL = new URL('./audio/' + AUDIO_MANIFEST_NAME, SCOPE_URL).href;
 /** Synthetic entry of AUDIO_META_CACHE: the clip cache name of the current manifest. */
 const AUDIO_TAG_URL = new URL('./audio/__clip-cache-name', SCOPE_URL).href;
@@ -229,6 +233,26 @@ async function networkFirstNavigation(event) {
     if (cached) return cached;
     return new Response(
       '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ngoại tuyến · Nghe Nối Âm</title><body style="font-family:system-ui,sans-serif;padding:24px;max-width:520px;margin:auto"><h1>Bạn đang ngoại tuyến</h1><p>Hãy kết nối mạng và tải lại trang. Sau lần mở đầu tiên, Nghe Nối Âm sẽ dùng được cả khi không có mạng.</p></body></html>',
+      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+    );
+  }
+}
+
+/** A static lesson page: the network, else the copy kept when it was last read; the app is never put in its place. */
+async function lessonPage(event) {
+  // one copy per page, whatever a shared link carries after the `?`
+  const { origin, pathname } = new URL(event.request.url);
+  const page = origin + pathname;
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await fetch(event.request.url, { cache: 'no-cache', credentials: 'include', redirect: 'manual' });
+    if (res.ok && res.type === 'basic') event.waitUntil(cache.put(page, res.clone()).catch(() => undefined));
+    return res;
+  } catch {
+    const cached = await caches.match(page);
+    if (cached) return cached;
+    return new Response(
+      '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ngoại tuyến</title><body style="font-family:system-ui,sans-serif;padding:24px;max-width:520px;margin:auto"><h1>Bạn đang ngoại tuyến</h1><p>Trang này chưa mở lần nào nên máy chưa có sẵn. Có mạng rồi hãy tải lại.</p><p><a href="' + SHELL_URL + '">Mở app</a>, các bài học trong app vẫn dùng được khi không có mạng.</p></body></html>',
       { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );
   }
@@ -558,7 +582,9 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // never cache cross-origin (YouTube, etc.)
   if (!url.href.startsWith(SCOPE_URL.href)) return;
 
-  if (request.mode === 'navigate') {
+  if (request.mode === 'navigate' && (url.pathname + '/').startsWith(PAGES_PATH)) {
+    event.respondWith(lessonPage(event));
+  } else if (request.mode === 'navigate') {
     event.respondWith(networkFirstNavigation(event));
   } else if (url.pathname.startsWith(ASSETS_PATH)) {
     event.respondWith(assetFirst(request));
