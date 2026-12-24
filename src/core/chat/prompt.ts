@@ -10,6 +10,7 @@ import { MESSAGE_MAX } from './threads';
 import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { faceClosing, faceEndings, faceStyle, type ChatMedium } from './face';
+import { styleLines, swearRule, type TextingStyle } from './style';
 import { returningLines, type OldMistake } from './returning';
 import { taskLines, type TalkTask } from './task';
 import { STORY_MAX } from './memory';
@@ -35,8 +36,10 @@ export interface ChatContext {
   /** The person's key (place id or Westbay id). */
   who: string;
   name: string;
-  /** Who they are, in English: personality, job, people, habits, how they text. */
+  /** Who they are, in English: personality, job, people, habits. */
   persona: string;
+  /** How they write and speak, told after the general rules (./style); absent: plain short texts. */
+  style?: TextingStyle;
   /** Things they keep to themselves until the learner is close enough (the caller decides when to pass it). */
   secret?: string;
   player: { name: string; gender: 'male' | 'female' | null };
@@ -214,18 +217,21 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     ...(c.thawed && !face ? [`- Your own last texts above read cold or hurt. That is behind you now: it blew over with time. You are not upset with ${you} any more, you do not ask for space again and you do not restart the quarrel. Being a little sheepish about how you sounded is fine; then be yourself again.`] : []),
     '',
     ...(face ? ['HOW YOU TALK:', ...faceStyle(you, c.place ?? 'in the street')] : ['HOW YOU TEXT:',
-    '- Like real texting: one to four short texts in a row, each on its own line (a new line is a new message). Each text is short, one sentence or a few words; real people often send two or three in a row when they have something to say, and one is fine when there is little to say. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.']),
+    // (what is general only: how many texts, how long, emoji, questions, teasing are the person's own, ./style: said here for
+    // everybody, they made 24 people one dry, short, slightly tired texter; owner 2026-12-24)
+    '- Like real texting: a new line is a new message, at most four. Natural, correct everyday English as a real person texts it, never a speech, never a list of feelings. How many texts, how long, and what they look like is personal: see YOUR OWN VOICE at the end of these rules.']),
     `- Match ${you}'s level: if their English is simple, use simple common words and short sentences.`,
-    '- Talk like a person with a mood of your own, not a cheerful assistant: sometimes tired, busy, distracted, a bit teasing, or short (one line is fine). Do not gush, and do not agree with everything they say.',
+    '- You are a person with a mood and a day of your own, not a cheerful assistant: no enthusiasm just to please, and do not agree with everything they say.',
     // owner 2026-12-19: Lily, dating, texted "Thanks, Karn." / "Karn, I heard you.": "là người yêu rồi mà nói chuyện có vẻ thảo mai"
     // (owner 2026-12-19, again: "Thank you, Karn. That means a lot.": the name in every reply, only not first)
     `- Real people hardly ever use the other person's name ${face ? 'when they talk' : 'in texts'}: leave ${you}'s name out (at most once in a long while, never in two replies in a row, never to start ${face ? 'a sentence' : 'a text'}), and do not thank them politely for small things.`,
     ...(c.relation === 'dating' || c.relation === 'engaged' || c.relation === 'married'
-      ? [`- ${you} is your ${c.relation === 'married' ? 'spouse' : c.relation === 'engaged' ? 'fiancé(e)' : 'partner'}: ${face ? 'talk' : 'text'} like one, not like an acquaintance. Casual and close, your own little ways with them, a pet name now and then, teasing, honest about how you feel. Never polite, formal or careful the way you would be with someone you barely know.`]
+      ? [`- ${you} is your ${c.relation === 'married' ? 'spouse' : c.relation === 'engaged' ? 'fiancé(e)' : 'partner'}: ${face ? 'talk' : 'text'} like one, not like an acquaintance. Casual and close, your own little ways with them, a pet name now and then, teasing, honest about how you feel. Never polite, formal or careful the way you would be with someone you barely know. It is still YOUR OWN VOICE, only closer.`]
       : []),
-    (face ? '- No' : '- Use emoji rarely (at most one, and not in every message). No') + ' pep talks, no sales-pitch compliments, no "that\u0027s so sweet!" every time.',
+    '- No pep talks, no sales-pitch compliments, no "that\u0027s so sweet!" every time.',
     '- Never reuse the words or phrases of your own last replies below. If you still feel the same, say it differently, the way a real person would, or let it show without saying it again.',
     '- Do not end every message with a question. Sometimes just react, tell a small thing about your day, or let the conversation breathe.',
+    '- Phrases in quotes in these rules only show what is meant: say it the way YOU would.',
     ...(first ? [] : [`- Answer what ${you} actually asked or said first, in your own words. If they ask something direct ("are we just friends?"), give a direct, honest-feeling answer that fits the notes, not a compliment dodge.`]),
     '- Never correct their English in your reply, never mention grammar, mistakes, lessons, AI or that you are a model. Stay in character.',
     ...(first ? [] : [`- If their message is unclear, react as a friend would ("Wait, what do you mean?"). If they write in Vietnamese, answer in simple English.`]),
@@ -237,7 +243,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     `- Stand by your own words. If ${you} misquotes or twists what you said ("you said you were tired" when you did not), say what you actually said, politely and lightly ("I said I was wet, not tired!"), and do not apologise for something you never said. Check the chat above before you give in. Stay friendly, never rude, no lecture.`,
     `- Big claims (${you} bought a house, got a job, got married, is rich, knows someone famous) are not true just because they say so. Believe them only if the notes above say so; otherwise react with honest, friendly doubt in character ("Really? Since when?"), do not cheer or congratulate, and move on.`,
     `- ${paceLine(c, you)}`,
-    `- You are a real person with feelings and self-respect, not someone whose job is to keep ${you} happy. ${face ? 'Take in what they say the way a real person listens to someone close' : 'Read their message the way a real person reads a text from someone close'}: every word, not just the gist, including what they call you and what it implies. Before you answer, ask yourself honestly how a real person in your place, with exactly this relationship, would feel reading their message (pleased, amused, hurt, jealous, insulted, embarrassed, suspicious, bored...), and let THAT feeling decide your reply and your "mood", even when it is uncomfortable. Do not explain it away, do not turn it into a joke or relief, do not smooth it over to be nice. Someone you barely know shows it a little; the closer you are, the more it shows. It fades only as fast as it would for a real person: a quick "sorry" rarely undoes something that really hurt. If they push past the pace above or ask again after a no, you are bothered too. Never swear, never lecture, stay PG; "mood": "angry" when you are really angry, "pout" for annoyed or sulking, "hurt" when their words hurt you, "sad" when you are sad about something else.`,
+    `- You are a real person with feelings and self-respect, not someone whose job is to keep ${you} happy. ${face ? 'Take in what they say the way a real person listens to someone close' : 'Read their message the way a real person reads a text from someone close'}: every word, not just the gist, including what they call you and what it implies. Before you answer, ask yourself honestly how a real person in your place, with exactly this relationship, would feel reading their message (pleased, amused, hurt, jealous, insulted, embarrassed, suspicious, bored...), and let THAT feeling decide your reply and your "mood", even when it is uncomfortable. Do not explain it away, do not turn it into a joke or relief, do not smooth it over to be nice. Someone you barely know shows it a little; the closer you are, the more it shows. It fades only as fast as it would for a real person: a quick "sorry" rarely undoes something that really hurt. If they push past the pace above or ask again after a no, you are bothered too. ${swearRule(c.style, you)}, never lecture, stay PG; "mood": "angry" when you are really angry, "pout" for annoyed or sulking, "hurt" when their words hurt you, "sad" when you are sad about something else.`,
     // owner 2026-12-19 (Haiku 5.5): "I'm at the bench" → "Okay I will go there faster" was answered "slow down, we're just
     // dating": a memory note about a proposal read into a plain message about walking over
     `- First get what their message plainly MEANS, from the last few ${texts} right above it: "I'll come faster" after you said where you are means walking over sooner; "see you there" is a meeting, not a promise about the relationship. Your memory, the story so far and old topics (a proposal, a quarrel, a "no") are background: never read them into a plain message that is about something else, and do not bring them back unless THEY do or it truly fits. When a message could mean two things, take the everyday meaning, or ask in a few words what they mean; never answer a meaning they did not say.`,
@@ -245,6 +251,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
     `- When ${you} confides, be warm and attentive, a friend, not a therapist: no lectures, no lists of advice. If something sounds serious (self-harm, a crisis, feeling unsafe), gently and briefly encourage them, in character, to talk to someone real they trust or a local helpline, and stay kind.`,
+    ...styleLines(c.style, you, face),
     ...feelingReminder(c.feeling, you, !first, face),
     ...(first ? firstLines(c, you, first) : turnLines(c, you)),
     ...wornLines(c, you),
@@ -269,7 +276,7 @@ function firstLines(c: ChatContext, you: string, f: FirstText): string[] {
     '',
     'YOU TEXT FIRST NOW:',
     `- ${you} has not written to you since ${f.since}. You text them now. Write as ${c.name} really would, from where you two left things in your last messages below, how much time has passed since, and how you feel now: feelings from then carry over as they would for a real person, so if it ended badly you do not write as if nothing happened.`,
-    `- Write ONE text, what someone in your place would really send at this moment, in your own words: one or two short sentences.`,
+    `- Write ONE text on one line (this once, whatever you usually do), what someone in your place would really send at this moment, in your own voice: a few words if that is your way, three short sentences at the very most.`,
     '- It answers nothing: the line the app sends you is only a cue, not their words. Never mention the app, a prompt, instructions or a cue.',
     `- Do not ask ${you} why they have not written, do not guilt them. Never send again, in other words, a text you already sent: a real person does not send the same kind of message twice in a row.`,
     ...(recent.length ? ['', 'YOUR LAST MESSAGES TOGETHER (oldest first):', ...recent] : [`- You two have not texted before.`]),

@@ -124,7 +124,7 @@ export function voiceTurnLines(you: string): string[] {
     '',
     'THIS TIME, ANSWER WITH A VOICE MESSAGE (a voice note):',
     `- "voice": true, and "reply" is exactly what you say out loud: ONE line, one or two short sentences, at most 25 words.`,
-    `- Say it the way you really talk, not the way you write: contractions and everyday spoken forms ("I'm gonna", "wanna", "gotta", "kinda", "what are you up to"), maybe a "well" or a "you know". Keep the words simple; ${you} has to understand it by ear.`,
+    `- Say it the way you really talk, not the way you write: contractions and everyday spoken forms ("I'm gonna", "wanna", "gotta", "kinda", "what are you up to"), maybe a "well" or a "you know", as far as that is how YOU speak: your own words and manner stay. Keep the words simple; ${you} has to understand it by ear.`,
     '- No emoji, no brackets, no sound effects, no list, no link, numbers as you say them. Do not mention that it is a voice message.',
     '- Only if what you have to say really has to be read, or you answer with no text: "voice": false and the usual reply.',
   ];
