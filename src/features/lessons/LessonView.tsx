@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SessionScreen, { type SessionSteps } from '../../components/session/SessionScreen';
+import { useWarmAhead, WARM_AHEAD } from '../../components/session/useWarmAhead';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { isLessonCompleted, loadLessonProgress, recordLessonResult } from '../../core/lessons';
 import { hrefFor } from '../../core/nav';
@@ -12,6 +13,7 @@ import { lessonsOf, nextCourseAfter, type Lesson } from '../../data/lessons';
 import LearnPart from './LearnPart';
 import PartsMenu from './PartsMenu';
 import Quiz from './Quiz';
+import { quizLines } from './quizPlayback';
 import QuizResult from './QuizResult';
 import { itemPhenomena, lessonStatus, nextLessonAfter, scoreOf, type QuizOutcome } from './logic';
 import { lessonReviewCall, lessonReviewNote } from './reviewHook';
@@ -73,6 +75,10 @@ export default function LessonView({ lesson, atReal = false }: { lesson: Lesson;
 
   const sectionTitleRef = useRef<HTMLHeadingElement>(null);
   const learnStep = phase.kind === 'learn' ? phase.step : -1;
+
+  // On the last part: the first exercises' clips (each exercise then fetches those after it)
+  const quizNext = learnStep === sections.length - 1;
+  useWarmAhead(useMemo(() => (quizNext ? quizLines(lesson.quiz.slice(0, WARM_AHEAD), lesson.course) : []), [quizNext, lesson]));
 
   // On open: start at the top. Leaving the lesson (route change, next lesson) stops any audio still playing.
   useEffect(() => {

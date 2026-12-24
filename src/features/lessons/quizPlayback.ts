@@ -2,6 +2,7 @@
 
 import { decode } from '../../core/decoder';
 import { CONNECTED_SLOW_RATE, connectedText, type SpeechMode } from '../../core/playback';
+import type { WarmLine } from '../../core/tts';
 import type { QuizItem } from '../../data/lessonTypes';
 import { isConnectedSpeechItem, itemAudio, itemSentence } from './logic';
 
@@ -39,6 +40,13 @@ export function quizPlayback(item: QuizItem, course: string): QuizPlayback | nul
   return { text: connectedText(audio, decoded, say), mode: 'connected', slowRate: CONNECTED_SLOW_RATE };
 }
 
+
+/** The lines the listening questions among `items` open with, for what is fetched before they come (useWarmAhead). */
+export const quizLines = (items: readonly QuizItem[], course: string): WarmLine[] =>
+  items.flatMap((item) => {
+    const p = quizPlayback(item, course);
+    return p ? [{ text: p.text, mode: p.mode }] : [];
+  });
 
 /**
  * What the result's "Nghe" plays once the item is answered (Feedback: the sentence decoded with ListenPair for

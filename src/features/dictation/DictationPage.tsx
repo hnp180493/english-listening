@@ -4,6 +4,7 @@ import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import Popover from '../../components/Popover';
 import SessionScreen, { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import { useWarmAhead, WARM_AHEAD } from '../../components/session/useWarmAhead';
 import Segmented, { type SegmentedOption } from '../../components/Segmented';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import type { ShortcutAction } from '../../core/shortcuts';
@@ -78,6 +79,7 @@ import {
   type DictView,
   type LinkedSentence,
 } from './pageModel';
+import { sentenceLine } from './sentenceAudio';
 import { recordSessionCheck, session, startSessionRound, type DictFilters } from './session';
 import SessionSummaryCard from './SessionSummary';
 import './dictation.css';
@@ -427,6 +429,12 @@ export default function DictationPage() {
   useEffect(() => {
     if (currentText && nextText) prefetchSpeech([nextText], { mode: 'connected', after: currentText });
   }, [currentText, nextText]);
+  // The shipped clips of the sentences to come; this one's too while it waits for a tap ("Nghe") to be heard
+  const upcoming = useMemo(
+    () => nav.queue.slice(nav.autoPlay ? nav.pos + 1 : nav.pos, nav.pos + 1 + WARM_AHEAD).flatMap((id) => byId.get(id) ?? []).map((s) => sentenceLine(s)),
+    [nav.queue, nav.pos, nav.autoPlay, byId],
+  );
+  useWarmAhead(upcoming);
 
   // "Điền từ" puts the sentence on screen: later in this session it is no first listen in "Cả câu" (listens.ts)
   const clozeShownId = mode === 'cloze' && !summaryOpen && current ? current.id : '';

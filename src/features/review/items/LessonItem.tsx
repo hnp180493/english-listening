@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { hrefFor } from '../../../core/nav';
-import { gradeLessonScore, lessonReviewItems, recordReview } from '../../../core/review';
+import { gradeLessonScore, recordReview } from '../../../core/review';
 import { recordAttempt } from '../../../core/stats';
-import { isListeningItem, itemPhenomena, type QuizOutcome } from '../../lessons/logic';
+import { itemPhenomena, type QuizOutcome } from '../../lessons/logic';
 import Quiz from '../../lessons/Quiz';
 import { tl } from '../../../i18n';
+import { lessonCardItems } from '../itemAudio';
 import type { Resolved } from '../resolve';
 import ItemResult from './ItemResult';
 import type { ItemBaseProps } from './types';
@@ -22,13 +23,7 @@ const noop = () => {};
 export default function LessonItem({ item, state, graded, onGraded, onNext, lead, back }: LessonItemProps) {
   const { lesson } = item;
   // Picked once per mount: the card state changes when this item is graded, the questions must not.
-  const [idx] = useState(() =>
-    lessonReviewItems(
-      lesson.id,
-      lesson.quiz.map((q) => (isListeningItem(q) ? 'listen' : q.type)),
-      state,
-    ),
-  );
+  const [idx] = useState(() => lessonCardItems(lesson, state));
   const sub = useMemo(() => ({ ...lesson, quiz: idx.map((i) => lesson.quiz[i]) }), [lesson, idx]);
   const [done, setDone] = useState<{ correct: number; total: number } | null>(null);
   const [at, setAt] = useState({ index: 0, answered: false });

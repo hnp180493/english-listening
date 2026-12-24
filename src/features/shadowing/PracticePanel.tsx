@@ -25,6 +25,7 @@ import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
 import { focusedByClick } from '../../components/session/focusedByClick';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import { useWarmAhead } from '../../components/session/useWarmAhead';
 import Verdict from '../../components/session/Verdict';
 import SoundNotes, { SoundMap } from '../../components/SoundNotes';
 import SwapLabel from '../../components/SwapLabel';
@@ -111,6 +112,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
   // The model the learner imitates must SOUND like the annotated sentence (tur-ni-doff), not a newsreader: the
   // connected version (say ?? speakText). "Rõ từng từ" is the only careful playback.
   const model = useMemo(() => connectedText(source.text, result, sayOf(source)), [source, result]);
+  useWarmAhead([{ text: model, mode: 'connected' }]); // ready for the tap on "Nghe mẫu"
   const [activeAnn, setActiveAnn] = useState<string | null>(null);
   const [interruptKey, setInterruptKey] = useState(0);
   const [stepsOpen, setStepsOpen] = useState(false);

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { gradePairSet, recordReview } from '../../../core/review';
+import { useWarmAhead } from '../../../components/session/useWarmAhead';
 import { recordAttempt } from '../../../core/stats';
 import { stopSpeaking } from '../../../core/tts';
 import {
@@ -15,6 +16,7 @@ import {
   type PairsProgress,
   type RoundState,
 } from '../../pairs/game';
+import { roundAhead } from '../../pairs/roundAudio';
 import RoundView from '../../pairs/RoundView';
 import { commitPairsProgress, loadPairsProgress } from '../../pairs/store';
 import { pairReviewQuestions, type Resolved } from '../resolve';
@@ -35,6 +37,7 @@ export default function PairItem({ item, seed, graded, onGraded, onNext, lead, b
   const answeredRef = useRef('');
   const advancedRef = useRef(-1);
   const gradedRef = useRef(false);
+  useWarmAhead(roundAhead(round, (id) => set.items.find((i) => i.id === id)));
 
   const choose = (choice: number) => {
     const q = currentQuestion(round);

@@ -8,6 +8,7 @@ import OptionKey from '../../components/OptionKey';
 import PlayButton from '../../components/PlayButton';
 import AnswerField from '../../components/session/AnswerField';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
+import { useWarmAhead } from '../../components/session/useWarmAhead';
 import { inOpenPopover } from '../../components/popoverFocus';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { DRAWN_FORM } from '../../core/benchmark';
@@ -102,6 +103,8 @@ export default function CheckupTest({
     const lines = upcoming.split('\n');
     prefetchSpeech(lines, { mode: 'connected', ahead: oneVoice ? lines.length - 1 : 0, voice: checkupClipVoice(firstVoice) });
   }, [upcoming, oneVoice, firstVoice]);
+  // its shipped clips, ready for the tap on "Nghe"
+  useWarmAhead(upcoming ? upcoming.split('\n').map((text, i) => ({ text, mode: 'connected', voice: checkupClipVoice(voiceIds[i]) })) : []);
 
   const used = playsUsed(state, form);
   const left = playsLeft(state, form);

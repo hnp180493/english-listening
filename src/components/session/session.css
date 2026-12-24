@@ -528,6 +528,44 @@
   }
 }
 
+/* ───────── on a phone: keys for a thumb. They share the whole row, so a dock with nothing but "Nghe" and "Chậm" has no
+   empty end (owner, 2026-12-24: "button nhỏ vậy?"); beside a next step, that one still gets the most ───────── */
+@media (max-width: 899px) {
+  .dock-key {
+    flex: 1 4 auto;
+    min-height: 68px;
+    font-size: 14px;
+    white-space: normal; /* a long word ("Word by word") folds rather than spill out of its key */
+  }
+  .dock-key svg {
+    width: 24px;
+    height: 24px;
+  }
+  .dock-key .btn-icon-box {
+    min-width: 24px;
+    min-height: 24px;
+  }
+  .dock-main {
+    flex: 2 1 auto;
+    min-width: 100px;
+    min-height: 68px;
+  }
+  .sess-keys:not(:has(.dock-main)) > .dock-key {
+    flex-basis: 0;
+    gap: 6px;
+    min-height: 80px;
+    font-size: 17px;
+  }
+  .sess-keys:not(:has(.dock-main)) > .dock-key svg {
+    width: 28px;
+    height: 28px;
+  }
+  .sess-keys:not(:has(.dock-main)) > .dock-key .btn-icon-box {
+    min-width: 28px;
+    min-height: 28px;
+  }
+}
+
 /* small phones: four keys and the next step still in one row */
 @media (max-width: 380px) {
   .sess-keys {

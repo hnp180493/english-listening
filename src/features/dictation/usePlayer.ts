@@ -17,8 +17,8 @@ import { addListen, NO_LISTENS, tallyKindFor, type ListenKind, type ListenTally 
 import { useSettings } from '../../core/settings';
 import { CAREFUL_RATE, CONNECTED_SLOW_RATE, dictationRate, type SpeechMode } from '../../core/playback';
 import { speak, stopSpeaking, ttsSupported, useSpeechPending, type SpeakVoice } from '../../core/tts';
-import { secondVoiceFor } from '../../core/studyVoice';
 import type { DictationAudio } from './decodeCache';
+import { sentenceVoice } from './sentenceAudio';
 import { session } from './session';
 
 export type PlayMode = 'normal' | 'slow' | 'chunks' | 'careful';
@@ -149,7 +149,7 @@ export function usePlayer(
           }
         } else {
           const p = playbackFor(mode, { connected, careful, level }, rateRef.current);
-          await speak(p.text, { rate: p.rate, owner, mode: p.mode, slow: p.slow, auto, voice: voice ?? secondVoiceFor(p.mode, p.text, second), ...(browserOnly ? { browserOnly } : {}) });
+          await speak(p.text, { rate: p.rate, owner, mode: p.mode, slow: p.slow, auto, voice: sentenceVoice(p.mode, p.text, voice, second), ...(browserOnly ? { browserOnly } : {}) });
         }
       } catch {
         // speech errors end playback quietly

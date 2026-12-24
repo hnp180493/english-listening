@@ -16,14 +16,13 @@ import { inOpenPopover } from '../../components/popoverFocus';
 import { keepHeld, useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { WordByWord } from '../../components/WordByWord';
 import { GRADES, newCard, previewIntervals, type CardState, type Grade } from '../../core/srs';
-import { speakableFor } from '../../core/decoder';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_SLOW_RATE, CONNECTED_SLOW_TITLE, CONNECTED_TITLE, naturalRate } from '../../core/playback';
-import { isSecondVoiceTurn, secondVoiceFor } from '../../core/studyVoice';
 import { speak, stopSpeaking } from '../../core/tts';
 import type { Chunk, Phenomenon } from '../../core/types';
 import { clickTooSoon, tooSoonAfterCheck } from '../dictation/constants';
 import { enterBlocked, ownsEnter } from '../dictation/useDictationKeys';
+import { exampleLine, phraseLine } from './cardAudio';
 import type { CardKind } from './choice';
 import { GRADE_LABEL } from './labels';
 import { citationText, isGuessCorrect, splitHighlight } from './match';
@@ -88,14 +87,9 @@ export default function DrillCard({ chunk, state, kind, options, extra = false, 
 
   const revealed = outcome !== null;
   const suggested: Grade = outcome === 'correct' ? 'good' : 'again';
-  // The example sentence as it is really said (connected: "I'm gonna call her tonight."), like the chunk's own
-  // ttsText. In "choose" the learner must hear WHICH chunk is in the sentence: the written text read like a
-  // newsreader ("going to" in full) would give it away and train the wrong ear.
-  const exampleAudio = useMemo(() => (chunk.example ? speakableFor(chunk.example) : ''), [chunk.example]);
-  // every other time the card comes back a man says it, where that clip is made (core/studyVoice)
-  const again = isSecondVoiceTurn(state?.reps ?? 0);
-  const phraseVoice = useMemo(() => secondVoiceFor('connected', chunk.ttsText, again), [chunk.ttsText, again]);
-  const exampleVoice = useMemo(() => (exampleAudio ? secondVoiceFor('connected', exampleAudio, again) : undefined), [exampleAudio, again]);
+  const reps = state?.reps ?? 0;
+  const { text: exampleAudio, voice: exampleVoice } = useMemo(() => exampleLine(chunk, { reps }), [chunk, reps]);
+  const { voice: phraseVoice } = useMemo(() => phraseLine(chunk, { reps }), [chunk, reps]);
   /** What "Nghe" says before the answer: the phrase, or the whole sentence for "choose". */
   const frontAudio = choose ? exampleAudio : chunk.ttsText;
   const nowAudio = revealed ? chunk.ttsText : frontAudio;

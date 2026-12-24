@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '../../components/PageHeader';
 import SessionScreen from '../../components/session/SessionScreen';
+import { useWarmAhead } from '../../components/session/useWarmAhead';
 import { focusPageHeading } from '../../components/shellFocus';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { navigate, useRoute } from '../../core/nav';
@@ -30,6 +31,7 @@ import {
 } from './game';
 import RoundResults from './RoundResults';
 import { pairSetReviewCalls, pairsReviewNote } from './reviewHook';
+import { roundAhead } from './roundAudio';
 import RoundView from './RoundView';
 import SetPicker from './SetPicker';
 import { PAIRS_SHARED, PAIRS_SHORTCUTS } from './shortcuts';
@@ -98,6 +100,8 @@ export default function PairsPage() {
   // record the same item twice before React re-renders.
   const answeredRef = useRef('');
   const advancedRef = useRef('');
+
+  useWarmAhead(session ? roundAhead(session.round, (id) => ITEM_BY_ID.get(id)?.item) : []);
 
   // Never leave speech running when leaving the page.
   useEffect(() => () => stopSpeaking(), []);
