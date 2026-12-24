@@ -129,13 +129,19 @@ A line here is a few words said one by one ("Turn, it"), and an ordinary pack of
 - **How a pack is asked for now** (`unchainSpots`, `SPOT_STYLE_EXTRA`, `spotLine`; no clip key changes): no two lines
   of one sentence in a pack while others are left, no word shared with the line before, a full stop after each line, and a style that
   says it is a word list, with no line joined and no word left out. The packs hold `study-spots` lines only.
-- **The smallest trial (not run yet)**: 4 requests, two packs of 5 and two of 10 (30 lines), then the cut. Run them one
-  after the other. If the packs of 10 come back whole, the group costs 59 requests plus what is asked again; at 5 it is 118.
+- **The first full run (2026-12-24, 108 packs of 5)**: no list was said twice and few words are missing, but Gemini now leaves 0.7–1.8 s
+  between the words of a line, not the half second asked for. In 42 of the 53 packs left (20 of the 22 refused whole) every word
+  is a group of speech of its own; Whisper stretches its words over those quiets, and the first cutter, seeing several
+  ways to share them out, refused ("có hai chỗ…"). Now such a pack is placed by counting (`by: 'count'`); in the others the
+  best way wins (most lines, least speech left over, longest quiets at the line ends) unless another is as good; and
+  a line Whisper wrote wrong is what lies between its placed neighbours. Every piece is still heard again alone.
+  Of the 157 lines the first cut of that day left, it takes 144; 13 stay out (7 heard as other words, 2 run together, 3 of one pack that cannot be told apart, 1 with too much sound).
+- **To go on**: `--raw --bundle 5`, then cut; lines of `packs/left` are cut again with `--from-left`, and a line that has a clip is neither heard nor written again:
 
 ```
-node scripts/generate-audio.mjs --only study-spots --mode sequential --raw --bundle 5 --limit 2 --concurrency 1
-node scripts/generate-audio.mjs --only study-spots --mode sequential --raw --bundle 10 --limit 2 --concurrency 1
-node scripts/generate-audio.mjs --cut-packs --per-line --packs 2026-12-23T12-
+node scripts/generate-audio.mjs --only study-spots --mode sequential --raw --bundle 5 --limit 10 --concurrency 1
+node scripts/generate-audio.mjs --cut-packs --per-line --packs Kore-
+node scripts/generate-audio.mjs --cut-packs --per-line --from-left --packs 2026-12-24T08-
 ```
 
 ## The café counter's optional groups (2026-12-15)
