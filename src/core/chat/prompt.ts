@@ -11,6 +11,7 @@ import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { faceClosing, faceEndings, faceStyle, type ChatMedium } from './face';
 import { styleLines, swearRule, type TextingStyle } from './style';
+import { dailyLines, type Daily } from './daily';
 import { returningLines, type OldMistake } from './returning';
 import { taskLines, type TalkTask } from './task';
 import { STORY_MAX } from './memory';
@@ -40,6 +41,10 @@ export interface ChatContext {
   persona: string;
   /** How they write and speak, told after the general rules (./style); absent: plain short texts. */
   style?: TextingStyle;
+  /** Their day and what they think of the people they know (./daily), told after the general rules. */
+  daily?: Daily;
+  /** What was said last, the new message included: whoever it names is told of from `daily`. */
+  talk?: string;
   /** Things they keep to themselves until the learner is close enough (the caller decides when to pass it). */
   secret?: string;
   player: { name: string; gender: 'male' | 'female' | null };
@@ -251,6 +256,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
     `- When ${you} confides, be warm and attentive, a friend, not a therapist: no lectures, no lists of advice. If something sounds serious (self-harm, a crisis, feeling unsafe), gently and briefly encourage them, in character, to talk to someone real they trust or a local helpline, and stay kind.`,
+    ...dailyLines(c.daily, you, { talk: c.talk, first: !!first, face }),
     ...styleLines(c.style, you, face),
     ...feelingReminder(c.feeling, you, !first, face),
     ...(first ? firstLines(c, you, first) : turnLines(c, you)),
@@ -332,7 +338,7 @@ function turnLines(c: ChatContext, you: string): string[] {
     '- Each thing is remembered ONCE: never add a note that says again what a note you were shown already says; change that note instead (its ref), or add nothing.',
     '- Feelings fade with time and with how things go, as they would for a real person. When a feeling note no longer holds as it did (time has passed, things were talked through, they made it up to you), change it to how you feel now, with a lower weight when it matters less.',
     '- "weight": 3 for big events and strong feelings, 2 for things worth remembering, 1 for small details.',
-    `- "summary": 2 to 4 short English sentences: what you and ${you} have talked about lately and how they are doing, updated with this message (keep what still matters from the old summary).`,
+    `- "summary": 2 to 4 short English sentences: what you and ${you} have talked about lately and how they are doing, updated with this message (keep what still matters from the old summary).${c.daily ? ` If you told ${you} something of your own day or of somebody else, add it in a few words ("you told them the box was sardines again"), so you never tell it twice or differently.` : ''}`,
     `- "story": THE STORY SO FAR you were shown (your long memory of you and ${you}), in English, third person ("${c.name} and ${you} met…"), in order: how you met, dates, fights, break-ups and reunions, big moments, how things stand. Give "" when this message adds nothing that matters (most turns): it then stays as it is. Otherwise give the WHOLE story again: keep everything that is there, add what happened this turn only if it matters in the long run, and when it is near ${STORY_MAX} characters compress the OLDEST parts into fewer words (never drop a break-up, a reunion or a first). Never start over, never invent, never exceed ${STORY_MAX} characters. It can never change who you two are to each other now (WHAT YOU SHARE decides that).`,
   ];
 }
