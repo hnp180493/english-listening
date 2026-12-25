@@ -6396,3 +6396,25 @@ Seen by an agent in still pictures only (day, night, dawn, dusk, rain, phone wid
 **Nobody has watched it move, played it on a weak laptop or a phone.** Known and left: the pond, Westbay's box buildings, its lawn's
 strong green, the rain's flat grey, the park stage indoors (`interiors/recipes/d.ts`, still the old plants), and a hitch when day turns
 to night (the sun's shadow goes off and every lit shader is made again: it was so before).
+
+## 58. Westbay's blocks from a model kit; its clouds, sky and sea from low down (2026-12-25)
+
+Owner, next to afkcity.com: "model nhà/landmark, cảnh vật,... đều đẹp hơn"; after a trial district: "Làm cả thành phố".
+
+- **The kit**: Kenney's "City Kit (Commercial)" 2.1 (kenney.nl, CC0), 34 buildings. `node scripts/city-kit-pack.mjs "<kit>/Models/GLB format"`
+  packs them into `cityKitData.ts` (names, sizes, palette) and `cityKitBytes1–3.ts` (geometry, base64; three files so that
+  each chunk stays under 500 kB). About 330 kB gzipped in all. Faces the kit lays flush over one another are lifted a hair
+  apart there (they flickered). The kit itself is not in the repo.
+- **Loading** (`cityKitStore.ts`): fetched with Westbay's page (`TownRoute.tsx`), before the city is built. Not on the graphics
+  levels Thấp and lower. Without it (those levels, a failed load, over 12 s) every block is built the old way (`midrise.ts`,
+  `towers.ts`). The level is looked at again each time Westbay opens.
+- **Building** (`cityKit.ts addKitBuilding`): the model that best fits the block's ground and height, scaled, turned, painted in one of
+  the city's skins; a wide lot takes two, and
+  where ground is still left open the lot gets a low yard wall, since the collider covers the whole lot. The block's ground, colliders and height rules did not change. The corners go into the chunk's own
+  `Facades` buffers (no draw call more), shared between triangles: from then on the chunk has an index. Each pane carries a
+  number, so windows light one by one (`materials.ts`, `aFacade.x` -2 a pane, -3 the rest). The far city uses the kit's
+  low-detail blocks. Towers with a silhouette of their own stay code-built; the braced tower and the Needle are new.
+- **Clouds, sky, sea**: a city's clouds keep past its hills or out at sea (`clouds.ts` `away`), cumulus stands low on its sky (`skyDome.ts` `banks`)
+  in place of the drawn ridges, its day air is paler, the far sea calmer.
+- **Weight** (software-free headless Edge, one view each): Vừa +20 to 30% triangles over the whole city, about +12% in a street; Thấp none of the
+  kit. No weak laptop or phone was tried.

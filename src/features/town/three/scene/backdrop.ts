@@ -507,7 +507,7 @@ export function* backdropSteps(world: TownWorld, mats: Materials): Generator<voi
 
   // ── the clouds the camera can see: on the range and over the sea at the far corners ──
   yield;
-  const clouds = yield* cloudSteps(S, heightAt);
+  const clouds = yield* cloudSteps(S, heightAt, shape.city ? CITY_HILLS_FROM : 0);
   group.add(clouds.mesh);
 
   return {

@@ -239,6 +239,7 @@ uniform float uStars;
 uniform float uCloud;
 uniform vec3 uCloudCol;
 uniform float uTime;
+uniform float uBanks;
 uniform vec4 uPlane;
 uniform float uPlaneTrail;
 varying vec3 vDir;
@@ -271,7 +272,8 @@ void main() {
   // the far ridges on the land's side: two lines of hills, the far one paler, soft-edged by the pixel's own size (no
   // stair or shimmer along their tops); the air in front of them comes from the mist below
   float az = atan(d.z, d.x);
-  float land = smoothstep(0.05, 0.5, max(-dh.x, -dh.y));
+  // (none over a city: the open sea lies past its hills, and seen along the horizon they filled the sky with grey)
+  float land = smoothstep(0.05, 0.5, max(-dh.x, -dh.y)) * (1.0 - step(0.01, uBanks));
   float px = max(length(fwidth(d)), 1e-5);
   float rFar = (${ridgeSum(0)}) * land;
   float rNear = (${ridgeSum(1)}) * land;
@@ -331,6 +333,23 @@ void main() {
   col = mix(col, uSunCol, uSunAmt * open * smoothstep(0.99935, 0.9996, s));
   // under the horizon (and just over it, a little): into the mist, as the far ground fades
   col = mix(col, uMist, smoothstep(0.1, -0.02, e) * 0.7 + smoothstep(0.0, -0.15, e) * 0.3);
+  // banks of cumulus low over the horizon (a city's sky, whose camera looks along it): their tops from noise round the
+  // bearing, their undersides level, lit from above and from the sun's side; the join in the noise lies behind them all
+  if (uBanks > 0.01 && e > 0.0 && e < 0.25) {
+    float ba = atan(d.x - d.z, -(d.x + d.z));
+    vec2 bp = vec2(ba * 4.2 + uTime * 0.0012, 0.0);
+    float heap = noise(bp + 3.7) * 0.6 + noise(bp * 2.7 + 9.1) * 0.27 + noise(bp * 7.0 + 1.3) * 0.13;
+    float tall = max(0.0, heap - 0.42) * 0.3;
+    float foot = 0.008 + 0.014 * noise(bp * 0.6 + 21.0);
+    float lump = noise(vec2(ba * 42.0, e * 130.0) + uTime * 0.004) * 0.6 + noise(vec2(ba * 100.0, e * 300.0)) * 0.4;
+    float ridge = foot + tall * (0.72 + 0.5 * lump);
+    float inB = smoothstep(foot - 0.004, foot + 0.007, e) * (1.0 - smoothstep(ridge - 0.004, ridge + 0.001, e)) * smoothstep(0.0, 0.015, tall);
+    inB *= 1.0 - smoothstep(2.7, 3.05, abs(ba));
+    float lift = clamp((e - foot) / max(ridge - foot, 0.005), 0.0, 1.0) * 0.6 + lump * 0.4;
+    vec3 bCol = mix(mix(uLow, uTop, 0.4) * 0.92, uCloudCol, lift);
+    bCol = mix(bCol, uGlowCol, uGlow * (0.25 + 0.5 * facing) * (1.0 - 0.6 * lift));
+    col = mix(col, bCol, inB * uBanks);
+  }
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
@@ -350,6 +369,8 @@ export const DOME_ORDER = 1e6;
 export interface SkyDome {
   mesh: Mesh;
   set(l: DomeLook): void;
+  /** How solid the cumulus low over the horizon is (a city's sky, from Vừa up); 0: none, the drawn ridges instead. */
+  setBanks(k: number): void;
   /** Seconds, for the stars' twinkle, the wisps' drift and the plane (hold it still for a still stage). */
   tick(t: number): void;
   dispose(): void;
@@ -375,6 +396,7 @@ export function makeSkyDome(mist: IUniform<Vector3>): SkyDome {
     uCloud: { value: 0 },
     uCloudCol: v3(),
     uTime: { value: 0 },
+    uBanks: { value: 0 },
     uPlane: { value: new Vector4(0, 0.15, 1, 0) },
     uPlaneTrail: { value: 0 },
   };
@@ -419,6 +441,9 @@ export function makeSkyDome(mist: IUniform<Vector3>): SkyDome {
       u.uCloud.value = l.cloud;
       put('uCloudCol', l.cloudColour);
       planeAmount = l.plane;
+    },
+    setBanks(k) {
+      u.uBanks.value = k;
     },
     tick(t) {
       u.uTime.value = t;

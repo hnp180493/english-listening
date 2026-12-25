@@ -92,7 +92,7 @@ export type { ActKind, BurstKind, Near, SafeInsets, StageTarget } from '../../en
 const DAY_PAL = paletteFor('day');
 const NIGHT_PAL = paletteFor('night');
 // Westbay's skies vs AFK (2026-12-11): pale warm day; night is deep navy almost black — not purple horizon
-const CITY_DAY_PAL = { ...DAY_PAL, skyTop: '#7eb8e8', skyBottom: '#f5e0c0' };
+const CITY_DAY_PAL = { ...DAY_PAL, skyTop: '#6fb0e8', skyBottom: '#ecebe4' };
 const CITY_NIGHT_PAL = { ...NIGHT_PAL, skyTop: '#05040f', skyBottom: '#14102a' };
 const EMPTY_STATE: StageState = { built: [], decorations: [], lit: {}, marker: {}, theme: 'day' };
 /** Kept for the session: coming back puts the player where they were. */

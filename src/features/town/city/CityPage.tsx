@@ -62,6 +62,7 @@ import { setListeningScene } from '../../../core/ambientSpeech';
 import { useWakeLock } from '../useWakeLock';
 import { narrowStage, useFullStage, useStageInsets, useTownTheme } from '../stageShell';
 import { holdTownGraphics } from '../townGraphics';
+import { chooseCityKit } from '../three/scene/cityKitStore';
 import TownStage3D from '../three/TownStage3D';
 import { SoftOffer } from '../softStage';
 import { softCheckFor, useStageMode } from '../softMode';
@@ -211,6 +212,8 @@ function talkPrompt(id: string, now: SceneNow): string {
 const shownSeasons = () => seasonsOpen(CITY_SEASONS, (id) => jobDone(loadTownJobs(), id));
 
 export default function CityPage() {
+  // (once, before the stage below builds the city: its blocks from the model kit or its own)
+  useState(chooseCityKit);
   const theme = useTownTheme();
   const ui = useTownUi();
   const city = useTownCity();

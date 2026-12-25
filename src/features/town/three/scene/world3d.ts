@@ -781,6 +781,7 @@ export class TownScene {
   /** "Đồ họa" (core/town/graphics.ts): the colour grade, how many trees are drawn, the things out at sea. */
   setGfx(f: GfxFlags): void {
     this.gfxGrade = f.grade;
+    this.dome.setBanks(this.city && f.grade ? 0.8 : 0);
     this.gfxSea = f.seaLandmarks;
     this.gfxFar = f.farCityReach;
     this.mats.shared.glowWin.value = f.nightGlow ? 1 : 0;

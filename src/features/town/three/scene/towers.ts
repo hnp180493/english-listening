@@ -8,6 +8,7 @@
 // Pure geometry: no three.js scene here, tested in towers.test.ts.
 
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { addKitBuilding } from './cityKit';
 import { hash2 } from './coords';
 import { unflush } from './flushFaces';
 import { Merge, shapes } from './merge';
@@ -49,9 +50,23 @@ export class Facades {
   readonly col: number[] = [];
   readonly fac: number[] = [];
   readonly fu: number[] = [];
+  /** The corners of each triangle, once a City Kit building (whose triangles share corners) is in it; empty: every three in turn. */
+  readonly idx: number[] = [];
+
+  /** The corners so far are three to a triangle: say so in `idx`, before (or after) corners that are shared. */
+  spell(): void {
+    const to = this.pos.length / 3;
+    if (to > this.spelled) this.loose.push([this.spelled, to]);
+    for (let i = this.spelled; i < to; i++) this.idx.push(i);
+    this.spelled = to;
+  }
+
+  /** Where the corners that `idx` does not name yet begin, and the stretches of corners that are three to a triangle. */
+  spelled = 0;
+  private readonly loose: [number, number][] = [];
 
   get triangles(): number {
-    return this.pos.length / 9;
+    return this.idx.length ? (this.idx.length + this.pos.length / 3 - this.spelled) / 3 : this.pos.length / 9;
   }
 
   private face(a: readonly number[], b: readonly number[], top: number, n: readonly number[], len: number, col: Color, fac: readonly number[]): void {
@@ -159,14 +174,19 @@ export class Facades {
     if (this.pos.length === 0) return null;
     // faces built flush on one another (a ledge on a tier, a body on its podium) lifted a hair apart: flush, they
     // flickered between each other as the camera moved (flushFaces.ts)
+    // (only the city's own boxes: a kit building's corners are shared, not three to a triangle)
     const pos = Float32Array.from(this.pos);
-    unflush(pos);
+    if (this.idx.length) {
+      this.spell();
+      for (const [a, b] of this.loose) unflush(pos.subarray(a * 3, b * 3));
+    } else unflush(pos);
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new Float32BufferAttribute(this.nrm, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
     g.setAttribute('aFacade', new Float32BufferAttribute(this.fac, 4));
     g.setAttribute('aFaceU', new Float32BufferAttribute(this.fu, 2));
+    if (this.idx.length) g.setIndex(this.idx);
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
@@ -270,6 +290,13 @@ export function buildTowerChunk(list: readonly TowerSpec[]): { body: BufferGeome
   const fx = new Facades();
   const lights = new Merge();
   let top = 0;
-  for (const t of list) top = Math.max(top, addTower(fx, lights, t, t.x0 + t.w / 2 - cx, t.y0 + t.d / 2 - cz));
+  for (const t of list) {
+    const mx = t.x0 + t.w / 2;
+    const my = t.y0 + t.d / 2;
+    // the plain towers (no silhouette of their own) are the City Kit's skyscrapers (cityKit.ts)
+    const plain = t.v < LOOKS.length || t.h < 14;
+    const kit = plain ? addKitBuilding(fx, { cx: mx - cx, cz: my - cz, w: t.w - 0.5, d: t.d - 0.5, h: t.h * FLOOR, seed: t.seed }) : 0;
+    top = Math.max(top, kit || addTower(fx, lights, t, mx - cx, my - cz));
+  }
   return { body: fx.build(), bulbs: lights.build(), x: cx, z: cz, hx: (bx1 - bx0) / 2, hz: (by1 - by0) / 2, top };
 }

@@ -123,11 +123,11 @@ export const CITY_HAZE = 0.2;
 export const CITY_PEACH: readonly [number, number, number] = [1.0, 0.74, 0.58];
 export function cityAir(mist: readonly [number, number, number], haze: number, night: number, glow: number): { haze: number; fog: [number, number, number] } {
   const day = 1 - night;
-  const wd = 0.5 * day;
-  let r = mist[0] + (0.93 - mist[0]) * wd;
-  let g = mist[1] + (0.8 - mist[1]) * wd;
-  let b = mist[2] + (0.64 - mist[2]) * wd;
-  const pk = 0.4 * Math.min(1, glow) * day;
+  const wd = 0.25 * day;
+  let r = mist[0] + (0.96 - mist[0]) * wd;
+  let g = mist[1] + (0.88 - mist[1]) * wd;
+  let b = mist[2] + (0.79 - mist[2]) * wd;
+  const pk = 0.5 * Math.min(1, glow) * day;
   r += (CITY_PEACH[0] - r) * pk;
   g += (CITY_PEACH[1] - g) * pk;
   b += (CITY_PEACH[2] - b) * pk;

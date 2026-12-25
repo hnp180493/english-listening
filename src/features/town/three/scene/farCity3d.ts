@@ -5,6 +5,7 @@
 
 import { Group, Mesh, type BufferGeometry } from 'three';
 import type { TownWorld } from '../../../../data/townWorld';
+import { addKitBuilding } from './cityKit';
 import { farCityBlocks, type FarBlock } from './farCity';
 import type { Materials } from './materials';
 import { Facades } from './towers';
@@ -47,6 +48,8 @@ export function buildFarCity(world: TownWorld, mats: Materials): FarCity {
     const fx = new Facades();
     for (const b of list) {
       const [wall, roof] = WALLS[b.v % WALLS.length];
+      const kit = addKitBuilding(fx, { cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, w: b.x1 - b.x0, d: b.z1 - b.z0, h: b.h * 1.5, seed: Math.floor(b.seed * 1e6) }, true);
+      if (kit) continue;
       const tall = b.h >= 9;
       fx.box(b.x0, BASE, b.z0, b.x1, BASE + b.h, b.z1, tall && b.v % 2 === 1 ? '#6f7b83' : wall, roof, { style: tall && b.v % 2 === 1 ? 1 : 0, seed: b.seed, fill: 0.5 + 0.25 * b.seed, bay: 0.5 + 0.3 * b.seed });
     }

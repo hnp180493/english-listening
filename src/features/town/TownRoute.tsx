@@ -5,13 +5,18 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { hrefFor, useRoute } from '../../core/nav';
 import TownPage from './TownPage';
+import { loadCityKit } from './three/scene/cityKitStore';
 import { withDictionary } from '../../i18n/load';
 import { cityAddress, cityRefused, forgetCitySpot, mayBeInCity } from './townSpot';
 import { ADMIN } from '../../core/admin';
 import { isBuilt } from '../../core/town/economy';
 import { useTownProgress } from '../../core/town/store';
 
-const CityPage = lazy(withDictionary('city', () => import('./city/CityPage')));
+const CityPage = lazy(withDictionary('city', async () => {
+  // (the City Kit's buildings first: the stage builds the city once, as it opens)
+  const [page] = await Promise.all([import('./city/CityPage'), loadCityKit()]);
+  return page;
+}));
 
 export default function TownRoute() {
   const route = useRoute();

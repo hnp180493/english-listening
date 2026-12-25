@@ -284,7 +284,7 @@ const RAW_SCENERY: readonly WorldScenery[] = [
   // office district: tall ones east / south of Arena, not glued to it
   block(45, 1, 4, 5, 12, 8),
   block(50, 0, 3, 3, 12, 6), // mid under east gherkin (spacing ≥10 from towers)
-  block(56, 1, 5, 6, 30, 4), // gherkin silver (not a twin of the blue one)
+  block(56, 1, 5, 6, 34, 51), // the braced tower: a tapering dark shaft in an X frame (look 3 + sil 12)
   block(62, 1, 4, 7, 14, 18), // sail glass mid (keep ≥10 from east gherkin)
   // the taxi waits at the rank
   { kind: 'taxi', tiles: [T(20, 23), T(21, 23)], dir: 'x' },

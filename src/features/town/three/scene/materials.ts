@@ -352,6 +352,26 @@ float fcBox(float x, float a, float b, float w) {
         fcEmit += fcCol * 0.04 * fcFar * fcDark * vFacade.z;
         // the street's light spilling up the walls, warm, fading by the sixth tile
         fcEmit += vec3(1.0, 0.55, 0.2) * 0.06 * (1.0 - smoothstep(0.0, 7.0, vWxW.y)) * fcDark;
+      } else if (vFacade.x < -1.5) {
+        // a City Kit building (cityKit.ts): its panes are geometry, each with a number of its own (vFacade.y)
+        float fcDark = smoothstep(0.1, 0.7, uNightF);
+        if (vFacade.x > -2.5) {
+          vec3 fcN = normalize(vWn);
+          vec3 fcV = normalize(cameraPosition - vWxW);
+          float fcFr = pow(1.0 - clamp(dot(fcN, fcV), 0.0, 1.0), 3.0);
+          vec3 fcDay = diffuseColor.rgb * 0.5 + uSkyRefl * (0.28 + 0.6 * fcFr) * (0.85 + 0.3 * mix(vFacade.y, 0.5, smoothstep(0.04, 0.12, length(fwidth(vWxW)))));
+          diffuseColor.rgb = mix(fcDay, vec3(0.03, 0.045, 0.08) + uSkyRefl * (0.12 + 0.3 * fcFr), fcDark);
+          fcWin = 1.0;
+          // (one share for every pane, whatever its height: by the pixel's own height a pane was cut across)
+          float fcProb = 0.68 * smoothstep(0.0, 0.45, uNightF) * (1.0 - 0.4 * smoothstep(0.6, 1.0, uNightF));
+          // panes under about three pixels give way to the average of lit and dark, or they would twinkle as the camera moves
+          float fcFar = smoothstep(0.04, 0.12, length(fwidth(vWxW)));
+          float fcNo = vFacade.z > 0.01 ? fcHash(vec2(floor(vFacade.y * 97.0 + 0.5), floor(vWxW.y / vFacade.z - 0.22))) : vFacade.y;
+          fcEmit = mix(step(fcNo, fcProb), fcProb * 0.85, fcFar) * mix(vec3(1.0, 0.68, 0.34), vec3(1.0, 0.82, 0.56), mix(fract(fcNo * 37.0), 0.5, fcFar)) * (vFacade.z > 0.01 ? 0.42 : 0.75);
+        } else {
+          diffuseColor.rgb *= mix(1.0, 0.36, fcDark);
+          fcEmit = vec3(1.0, 0.55, 0.2) * 0.05 * (1.0 - smoothstep(0.0, 7.0, vWxW.y)) * fcDark;
+        }
       } else if (vFacade.x < -0.5) {
         // an accent light (Facades.accent: a lit strip round a roof's edge): a trim in its colour by day, its colour
         // glowing at night (2026-12-18, owner's night reference: lit tops and edges)

@@ -9,7 +9,7 @@ import { CABLE_ORDER, type Materials } from './materials';
 import { Merge, shapes } from './merge';
 import { HEROES, TERRACE_OUT, type Arena, type Bridge, type Hero, type Needle, type Pillar, type SkyGarden, type Terraces, type Twist } from './landmarks';
 import { Facades } from './towers';
-import { STYLE } from './towerShapes';
+import { bar, loft, rect, STYLE } from './towerShapes';
 
 const cube = (w: number, h: number, d: number) => shapes.custom(`q${w},${h},${d}`, () => new BoxGeometry(w, h, d), true);
 /** The ground the land heroes stand on (range.ts EDGE_LIFT) and the sea (terrain.ts WATER_LEVEL). */
@@ -26,26 +26,86 @@ interface Parts {
   cables: number[];
 }
 
+/**
+ * The Needle: a stone tower of the 1930s. Every tier is a windowed core between real piers that run its whole height
+ * (deep at the corners, slim between), notched at the corners, with a carved cornice where it steps back; on top a
+ * tall gold lattice crown, lit from inside, and the spire.
+ */
 function needle(p: Parts, n: Needle): void {
   const { fx, body, lit } = p;
+  const stone = '#b9ad9a';
+  const pale = '#d9cfbc';
+  const dark = '#8f857a';
   let y0 = G - 0.2;
   n.tiers.forEach((t, i) => {
     const last = i === n.tiers.length - 1;
-    // AFK shard read: cool silver/blue glass curtain, dense panes (owner 2026-12-11 "nhìn như thật")
-    fx.box(n.x - t.half, y0, n.z - t.half, n.x + t.half, t.top, n.z + t.half, i === 0 ? '#a8b4c0' : '#5a7288', '#d9dde2', { style: last ? STYLE.crown : i === 0 ? STYLE.shops : STYLE.curtain, seed: 0.13 + i * 0.21, fill: last ? 0.8 : 0.94, bay: 0.44 });
-    // a lit band round the top of each tier, a cap of steel over it
-    const e = t.half + 0.06;
-    lit.add(cube(e * 2, 0.22, e * 2), GLOW, { x: n.x, y: t.top - 0.12, z: n.z }, { ao: false });
-    body.add(cube(t.half * 2 + 0.5, 0.35, t.half * 2 + 0.5), '#cfd5dc', { x: n.x, y: t.top + 0.17, z: n.z }, { ao: false });
-    y0 = t.top - 0.4;
+    const h = t.half;
+    const top = t.top;
+    const notch = h * 0.16;
+    // a cross-shaped plan: two boxes through each other, so each corner is stepped in and catches its own shadow
+    const f = { style: i === 0 ? STYLE.shops : STYLE.punched, seed: 0.13 + i * 0.21, fill: 0.5, bay: 0.39 };
+    fx.box(n.x - h, y0, n.z - h + notch, n.x + h, top, n.z + h - notch, dark, stone, f);
+    fx.box(n.x - h + notch, y0, n.z - h, n.x + h - notch, top - 0.02, n.z + h, dark, stone, { ...f, seed: f.seed + 0.07 });
+    // the piers: from the tier's foot to a little over its roof, the middle ones tallest (a stepped parapet)
+    const span = h - notch;
+    const m = Math.max(4, Math.round((span * 2) / 0.78));
+    for (let k = 0; k <= m; k++) {
+      const u = -span + (2 * span * k) / m;
+      const edge = k === 0 || k === m;
+      const w = edge ? 0.2 : 0.11;
+      const out = edge ? 0.2 : 0.14;
+      const rise = top + 0.35 + (1 - Math.abs(u) / span) * h * 0.22;
+      const c = edge ? pale : k % 2 ? stone : pale;
+      const uu = edge ? u - Math.sign(u) * w : u;
+      for (const s of [-1, 1]) {
+        fx.solid(n.x + uu - w, y0, Math.min(n.z + s * (h - 0.1), n.z + s * (h + out)), n.x + uu + w, rise, Math.max(n.z + s * (h - 0.1), n.z + s * (h + out)), c);
+        fx.solid(Math.min(n.x + s * (h - 0.1), n.x + s * (h + out)), y0, n.z + uu - w, Math.max(n.x + s * (h - 0.1), n.x + s * (h + out)), rise, n.z + uu + w, c);
+      }
+    }
+    // belts of stone between the piers every few storeys, and the setback's cornice with a warm line of light under it
+    for (let y = y0 + 4.2; y < top - 2; y += 4.96) {
+      fx.solid(n.x - span, y, n.z - h - 0.07, n.x + span, y + 0.34, n.z + h + 0.07, stone);
+      fx.solid(n.x - h - 0.07, y, n.z - span, n.x + h + 0.07, y + 0.34, n.z + span, stone);
+    }
+    if (!last) {
+      const e = n.tiers[i + 1].half + 0.32;
+      lit.add(cube(e * 2, 0.12, e * 2), GLOW, { x: n.x, y: top + 0.1, z: n.z }, { ao: false });
+    }
+    y0 = top - 0.4;
   });
   const top = n.tiers[n.tiers.length - 1];
+  // the crown: a dark core, tapering in three steps, each face a lattice of gold ribs and crossed bars, light behind
+  const gold = '#d9b35c';
+  const c0 = top.top + 0.3;
+  const c1 = c0 + 6.4;
+  const r0 = top.half * 0.84;
+  const r1 = top.half * 0.26;
+  const at = (y: number) => r0 + ((r1 - r0) * (y - c0)) / (c1 - c0);
+  body.add(cube(r0 * 2.16, 0.4, r0 * 2.16), pale, { x: n.x, y: c0 - 0.1, z: n.z }, { ao: false });
+  loft(fx, [c0, c1], [rect(n.x, n.z, r0 * 0.93, r0 * 0.93), rect(n.x, n.z, r1 * 0.93, r1 * 0.93)], '#8b6a36', gold, { style: STYLE.crown, seed: 0.4, fill: 0.86, bay: 0.5 }, false);
+  const slope = (r0 - r1) / (c1 - c0);
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    const l = Math.hypot(1, slope);
+    const nn: [number, number, number] = [nx / l, slope / l, nz / l];
+    const P = (u: number, y: number): [number, number, number] => (nx !== 0 ? [n.x + nx * at(y) * 0.95, y, n.z + u * at(y)] : [n.x + u * at(y), y, n.z + nz * at(y) * 0.95]);
+    for (const u of [-0.95, -0.48, 0, 0.48, 0.95]) bar(fx, P(u, c0), P(u, c1), nn, Math.abs(u) > 0.9 ? 0.12 : 0.07, 0.16, gold);
+    const rows = 4;
+    for (let k = 0; k < rows; k++) {
+      const ya = c0 + ((c1 - c0) * k) / rows;
+      const yb = c0 + ((c1 - c0) * (k + 1)) / rows;
+      bar(fx, P(-0.95, ya + 0.06), P(0.95, ya + 0.06), nn, 0.07, 0.12, gold);
+      for (const [a, b] of [[-0.95, 0], [0, 0.95]] as const) {
+        bar(fx, P(a, ya), P(b, yb), nn, 0.05, 0.1, gold);
+        bar(fx, P(b, ya), P(a, yb), nn, 0.05, 0.09, gold);
+      }
+    }
+  }
+  lit.add(cube(r1 * 2.3, 0.2, r1 * 2.3), GLOW, { x: n.x, y: c1 + 0.1, z: n.z }, { ao: false });
   // the spire: three tapering rods and a red beacon that glows
-  body.add(shapes.cyl(0.5, 0.9, 7, 8), '#e4e7ea', { x: n.x, y: top.top + 3.8, z: n.z }, { ao: false });
-  body.add(shapes.cyl(0.07, 0.4, n.spire - top.top - 6.5, 6), '#cfd5dc', { x: n.x, y: top.top + 7.3 + (n.spire - top.top - 6.5) / 2, z: n.z }, { ao: false });
+  body.add(shapes.cyl(0.3, 0.5, 2.6, 8), pale, { x: n.x, y: c1 + 1.4, z: n.z }, { ao: false });
+  const rod = n.spire - c1 - 2.6;
+  body.add(shapes.cyl(0.07, 0.26, rod, 6), '#cfd5dc', { x: n.x, y: c1 + 2.6 + rod / 2, z: n.z }, { ao: false });
   lit.add(shapes.sphere(0.34, 8, 6), '#ff6a55', { x: n.x, y: n.spire + 0.1, z: n.z }, { ao: false });
-  // gold fins down the corners of the crown tier
-  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) body.add(cube(0.3, top.top - 41, 0.3), '#d8b56a', { x: n.x + sx * (top.half + 0.1), y: 41 + (top.top - 41) / 2, z: n.z + sz * (top.half + 0.1) }, { ao: false });
 }
 
 function arena(p: Parts, a: Arena): void {
@@ -113,7 +173,8 @@ function pillar(p: Parts, t: Pillar): void {
   const { body, lit } = p;
   // observation stump, not a CN matchstick — fat shaft + wide pod (owner 2026-12-11: "nhà tăm que")
   body.add(shapes.cyl(5.5, 7.0, 3.2, 14), '#d4cfc3', { x: t.x, y: G + 1.5, z: t.z }, { ao: false });
-  body.add(shapes.cyl(4.2, 5.0, 12, 14), '#e6e2d8', { x: t.x, y: G + 9.5, z: t.z }, { ao: false });
+  // (up to the shaft's foot at 17.8: it ended at 15.5 and the sky showed through the tower from low down, 2026-12-25)
+  body.add(shapes.cyl(4.2, 5.0, 14.8, 14), '#e6e2d8', { x: t.x, y: G + 10.6, z: t.z }, { ao: false });
   body.add(shapes.cyl(3.6, 4.2, t.pod - 18, 14), '#ece8de', { x: t.x, y: G + 18 + (t.pod - 18) / 2 - 0.2, z: t.z }, { ao: false });
   body.add(shapes.cone(5.5, 2.4, 16), '#c9c4b8', { x: t.x, y: t.pod - 1.0, z: t.z, rx: Math.PI }, { ao: false });
   body.add(shapes.cyl(5.6, 5.6, 2.2, 16), '#3c4a5c', { x: t.x, y: t.pod + 1.1, z: t.z }, { ao: false });

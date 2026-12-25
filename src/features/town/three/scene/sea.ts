@@ -81,12 +81,13 @@ const COLOUR = /* glsl */ `
   seaEye /= max(seaCam, 1e-4);
   // the waves: smaller in the shallows and on a lake; the finest ripples only where a pixel is smaller than they are
   // (from far off they would only shimmer and band); the ground under them warped by a slow noise and their height
-  // varying in broad patches, so the sum never lines up into regular stripes
+  // varying in broad patches, so the sum never lines up into regular stripes; calmer far off, where from a low
+  // camera over the city the whole sea was one sheet of white and blue bars (2026-12-25)
   float seaPix = length(fwidth(seaP));
   float seaFine = (1.0 - smoothstep(16.0, 55.0, seaCam)) * (1.0 - smoothstep(0.06, 0.16, seaPix));
   vec2 seaQ = seaP + (vec2(seaNoise(seaP * 0.07), seaNoise(seaP * 0.07 + 17.3)) - 0.5) * 7.0;
   float seaPatch = mix(0.45, 1.2, seaNoise(seaP * 0.045 + vec2(seaT * 0.012, 0.0)));
-  vec3 seaW = seaWaves(seaQ, seaT, seaFine) * seaPatch * mix(0.45, 1.0, smoothstep(0.0, 2.5, seaD)) * mix(1.0, 0.4, seaLake);
+  vec3 seaW = seaWaves(seaQ, seaT, seaFine) * seaPatch * mix(0.45, 1.0, smoothstep(0.0, 2.5, seaD)) * mix(1.0, 0.4, seaLake) * mix(1.0, 0.35, uSeaCalm * smoothstep(70.0, 230.0, seaCam));
   vec3 seaN = normalize(vec3(-seaW.y * 0.9, 1.0, -seaW.z * 0.9));
   // the colour by depth, a crest a little lighter and a trough a little darker
   diffuseColor.rgb = seaRamp(seaD, seaLake) * (1.0 + 0.09 * seaW.x / ${f(WAVE_MAX)});
@@ -186,11 +187,13 @@ function addSea(shader: WebGLProgramParametersWithUniforms, shared: Shared): voi
   shader.uniforms.uSeaSun = shared.seaSky.sun;
   shader.uniforms.uCity = shared.cityLight.at;
   shader.uniforms.uCityK = shared.cityLight.k;
+  // (1 in the city: winVar)
+  shader.uniforms.uSeaCalm = shared.winVar;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vSeaW;')
     .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSeaW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uNightSea;\nuniform vec3 uSeaSkyTop;\nuniform vec3 uSeaSkyLow;\nuniform vec4 uSeaGlow;\nuniform vec2 uSeaSun;\nuniform vec4 uCity;\nuniform float uCityK;\n' + COMMON)
+    .replace('#include <common>', '#include <common>\nuniform float uNightSea;\nuniform vec3 uSeaSkyTop;\nuniform vec3 uSeaSkyLow;\nuniform vec4 uSeaGlow;\nuniform vec2 uSeaSun;\nuniform vec4 uCity;\nuniform float uCityK;\nuniform float uSeaCalm;\n' + COMMON)
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + COLOUR)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + NORMAL)
     // (after the roughness map: foam is matte)

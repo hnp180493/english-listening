@@ -21,3 +21,22 @@ describe('clouds by night', () => {
     c.dispose();
   });
 });
+
+describe("a city's clouds", () => {
+  it('are no heavier than a town\'s (they are drawn on every graphics level)', () => {
+    const n = (away: number) => buildClouds(96, () => 0, away).mesh.geometry.getAttribute('position').count;
+    expect(n(38)).toBeLessThanOrEqual(n(0) * 1.05);
+  });
+  it('none hangs over the city or its level ground: all past the hills or out at sea, and high', () => {
+    const S = 96;
+    const c = buildClouds(S, () => 0, 38);
+    const p = c.mesh.geometry.getAttribute('aPuff');
+    const lane = c.mesh.geometry.getAttribute('aLane');
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getY(i)).toBeGreaterThan(10);
+      if (lane.getZ(i) > 0) continue;
+      expect(Math.max(-p.getX(i), -p.getZ(i))).toBeGreaterThan(38);
+    }
+    c.dispose();
+  });
+});

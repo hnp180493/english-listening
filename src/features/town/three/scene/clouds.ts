@@ -60,13 +60,14 @@ uniform vec3 uTop;
 uniform vec3 uBottom;
 uniform vec3 uMist;
 uniform float uHaze;
+uniform float uAir;
 varying float vUp;
 varying float vFar;
 void main() {
   #include <logdepthbuf_fragment>
   vec3 col = mix(uBottom, uTop, smoothstep(0.15, 0.95, vUp));
   // far off they fade into the air, as everything else does
-  col = mix(col, uMist, clamp(uHaze * 0.6 + smoothstep(60.0, 220.0, vFar) * 0.35, 0.0, 0.85));
+  col = mix(col, uMist, clamp(uHaze * 0.6 + smoothstep(60.0, 220.0, vFar) * uAir, 0.0, 0.85));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -102,12 +103,26 @@ export const NIGHT_LOW = '#323a58';
 export const NIGHT_FULLER = 0.14;
 
 /** One puff: a few flattened balls round its middle (local to it, in tiles). */
-function puffShape(i: number, size: number, ball: BufferGeometry, pos: number[], nor: number[]): number {
-  const n = 3 + Math.floor(hash2(i, 1, 91) * 3);
+function puffShape(i: number, size: number, ball: BufferGeometry, pos: number[], nor: number[], full = false): number {
+  const n = full ? 5 + Math.floor(hash2(i, 1, 91) * 2) : 3 + Math.floor(hash2(i, 1, 91) * 3);
   const bp = ball.getAttribute('position');
   const bn = ball.getAttribute('normal');
   let count = 0;
   for (let k = 0; k < n; k++) {
+    if (full) {
+      // a cumulus: a row of balls on one level, the tallest in the middle, its underside flat
+      const a = (k / (n - 1)) * 2 - 1;
+      const r = size * (0.42 + 0.5 * (1 - a * a)) * (0.8 + hash2(i, k + 10, 91) * 0.45);
+      const ox = a * size * 2.1;
+      const oz = (hash2(i, k + 30, 91) - 0.5) * size * 1.5;
+      for (let v = 0; v < bp.count; v++) {
+        const y = bp.getY(v);
+        pos.push(ox + bp.getX(v) * r, Math.max(-0.12, y) * r * 0.95, oz + bp.getZ(v) * r * 0.9);
+        nor.push(bn.getX(v), y < -0.12 ? -1 : bn.getY(v), bn.getZ(v));
+        count++;
+      }
+      continue;
+    }
     const r = size * (0.55 + hash2(i, k + 10, 91) * 0.5) * (k === 0 ? 1.2 : 1);
     const ox = (k === 0 ? 0 : (hash2(i, k + 20, 91) - 0.5) * 2.2) * size;
     const oz = (k === 0 ? 0 : (hash2(i, k + 30, 91) - 0.5) * 1.4) * size;
@@ -125,16 +140,20 @@ function puffShape(i: number, size: number, ball: BufferGeometry, pos: number[],
  * The puffs round an island of `size` tiles whose range of mountains lies behind its far sides (x < 0, z < 0), its
  * heights from `heightAt`.
  */
-export function buildClouds(size: number, heightAt: (x: number, z: number) => number): Clouds {
-  const steps = cloudSteps(size, heightAt);
+export function buildClouds(size: number, heightAt: (x: number, z: number) => number, away = 0): Clouds {
+  const steps = cloudSteps(size, heightAt, away);
   for (;;) {
     const s = steps.next();
     if (s.done) return s.value;
   }
 }
 
-/** The same a few puffs at a time (backdrop.ts backdropSteps). */
-export function* cloudSteps(size: number, heightAt: (x: number, z: number) => number): Generator<void, Clouds, void> {
+/**
+ * The same a few puffs at a time (backdrop.ts backdropSteps). `away`: a city's level ground runs this far out before its
+ * hills, and the clouds keep past it, larger and fuller: seen from low down they hung among the towers like white eggs
+ * (2026-12-25). 0: a town, with its range at its edge.
+ */
+export function* cloudSteps(size: number, heightAt: (x: number, z: number) => number, away = 0): Generator<void, Clouds, void> {
   const S = size;
   const ball = new IcosahedronGeometry(1, 1).toNonIndexed();
   const pos: number[] = [];
@@ -142,7 +161,7 @@ export function* cloudSteps(size: number, heightAt: (x: number, z: number) => nu
   const puff: number[] = [];
   const lane: number[] = [];
   const put = (i: number, x: number, y: number, z: number, sz: number, lx: number, lz: number, span: number) => {
-    const n = puffShape(i, sz, ball, pos, nor);
+    const n = puffShape(i, sz, ball, pos, nor, away > 0);
     // (a sorted spread of thresholds: the first few show on a clear day, all of them in rain)
     const seed = ((i * 0.618034) % 1) * 0.95;
     for (let v = 0; v < n; v++) {
@@ -151,27 +170,30 @@ export function* cloudSteps(size: number, heightAt: (x: number, z: number) => nu
     }
   };
   // on the range: along its two arms, a little out from the island, lying a few tiles over the slopes
+  // (a city's puffs have more balls each: fewer of them, so the mesh is no heavier on the weakest machine)
   for (let i = 0; i < RANGE_PUFFS; i++) {
     if (i % 4 === 3) yield;
+    if (away > 0 && i % 4 === 1) continue;
     const west = i % 2 === 0;
     const along = -12 + hash2(i, 2, 93) * (S + 22);
-    const out = 7 + hash2(i, 3, 93) * 18;
+    const out = away > 0 ? away + 14 + hash2(i, 3, 93) * 34 : 7 + hash2(i, 3, 93) * 18;
     const x = west ? -out : along;
     const z = west ? along : -out;
-    const y = Math.max(6, heightAt(x, z) + 2.5 + hash2(i, 4, 93) * 3.5);
-    put(i, x, y, z, 2.4 + hash2(i, 5, 93) * 2.2, 0, 0, 0);
+    const y = away > 0 ? Math.max(14, heightAt(x, z) + 8) + hash2(i, 4, 93) * 9 : Math.max(6, heightAt(x, z) + 2.5 + hash2(i, 4, 93) * 3.5);
+    put(i, x, y, z, (2.4 + hash2(i, 5, 93) * 2.2) * (away > 0 ? 1.5 : 1), 0, 0, 0);
   }
   // over the sea at the far corners (beyond the range's ends): banks in lanes along the wind
   for (let k = 0; k < SEA_PUFFS; k++) {
     if (k % 4 === 3) yield;
+    if (away > 0 && k % 4 === 2) continue;
     const i = RANGE_PUFFS + k;
     const north = k % 2 === 0;
     const off = 10 + hash2(i, 2, 95) * 50;
-    const side = 8 + hash2(i, 3, 95) * 40;
+    const side = 8 + away + hash2(i, 3, 95) * 40;
     // the corner past the north arm's end (x > S, z < 0) and past the west arm's (x < 0, z > S)
     const x = north ? S + side : -off;
     const z = north ? -off : S + side;
-    const y = 3.5 + hash2(i, 4, 95) * 4;
+    const y = (away > 0 ? 11 : 3.5) + hash2(i, 4, 95) * 4;
     put(i, x, y, z, 3 + hash2(i, 5, 95) * 3, north ? 0 : 1, north ? 1 : 0, 70);
   }
   ball.dispose();
@@ -193,6 +215,7 @@ export function* cloudSteps(size: number, heightAt: (x: number, z: number) => nu
       uBottom: { value: new Color('#d0d6e0') },
       uMist: { value: new Color('#dfe8f0') },
       uHaze: { value: 0 },
+      uAir: { value: 0.35 },
     },
   });
   const mesh = new Mesh(geo, mat);
@@ -210,7 +233,7 @@ export function* cloudSteps(size: number, heightAt: (x: number, z: number) => nu
     setSky(l) {
       // a clear day keeps a few small ones; the more cloud, the more show
       // (a night keeps a few more: moonlit banks over the dark sea and the range, owner's night references 2026-12-18)
-      u.uAmount.value = Math.min(1, 0.18 + NIGHT_FULLER * l.night + 0.82 * l.cloud + 0.2 * l.rain);
+      u.uAmount.value = Math.min(1, 0.18 + (away > 0 ? 0 : NIGHT_FULLER * l.night) + 0.82 * l.cloud + 0.2 * l.rain);
       u.uLow.value = Math.min(1, l.rain * 0.8 + l.storm * 0.4);
       const grey = Math.min(1, l.rain * 0.9 + l.cloud * 0.4);
       top.copy(tint.dayTop).lerp(tint.greyTop, grey).lerp(tint.stormTop, l.storm);
@@ -220,10 +243,16 @@ export function* cloudSteps(size: number, heightAt: (x: number, z: number) => nu
       bottom.lerp(tint.gold, Math.min(1, l.glow) * 0.3 * (1 - 0.6 * grey));
       top.lerp(tint.nightTop, l.night * 0.9);
       bottom.lerp(tint.nightLow, l.night * 0.9);
+      if (away > 0) {
+        top.multiplyScalar(1 - 0.6 * l.night);
+        bottom.multiplyScalar(1 - 0.5 * l.night);
+      }
       (u.uTop.value as Color).copy(top);
       (u.uBottom.value as Color).copy(bottom);
       (u.uMist.value as Color).copy(l.mist);
       u.uHaze.value = l.haze;
+      // (a city's stand far out over its dark sea at night: sunk well into the air, not bright grey heaps)
+      u.uAir.value = 0.35 + (away > 0 ? 0.45 * l.night : 0);
     },
     tick(dt, wind, still) {
       if (still) return;

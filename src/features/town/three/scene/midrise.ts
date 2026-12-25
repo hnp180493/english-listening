@@ -11,6 +11,7 @@
 
 import { Color, type BufferGeometry } from 'three';
 import { hash2 } from './coords';
+import { addKitBuilding } from './cityKit';
 import { Facades, FLOOR, STYLE } from './towers';
 
 /** One block to build: its tiles' rectangle, storeys, look (0 … 3) and a seed. */
@@ -330,6 +331,12 @@ export function buildBlockChunk(list: readonly BlockSpec[], joinedOf: (b: BlockS
   const cz = (by0 + by1) / 2;
   const fx = new Facades();
   let top = 0;
-  for (const b of list) top = Math.max(top, addBlock(fx, b, b.x0 + b.w / 2 - cx, b.y0 + b.d / 2 - cz, joinedOf(b)));
+  for (const b of list) {
+    const mx = b.x0 + b.w / 2;
+    const my = b.y0 + b.d / 2;
+    // a building of the City Kit where one fits and the kit is here (cityKit.ts); its own block otherwise
+    const kit = addKitBuilding(fx, { cx: mx - cx, cz: my - cz, w: b.w - 2 * WALL_INSET, d: b.d - 2 * WALL_INSET, h: SHOP_FLOOR + (b.h - 1) * FLOOR, seed: b.seed });
+    top = Math.max(top, kit || addBlock(fx, b, mx - cx, my - cz, joinedOf(b)));
+  }
   return { body: fx.build(), x: cx, z: cz, hx: (bx1 - bx0) / 2, hz: (by1 - by0) / 2, top };
 }

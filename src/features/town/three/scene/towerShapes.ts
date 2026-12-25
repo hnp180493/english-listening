@@ -17,7 +17,7 @@ export const FLOOR = 0.62;
 export const STYLE = { punched: 0, curtain: 1, crown: 2, shops: 3, diagrid: 4 } as const;
 
 /** How many silhouettes there are (the `v` of a tower is look + 4 × silhouette: cityWorld.ts). */
-export const SHAPES = 12;
+export const SHAPES = 13;
 
 export interface Look {
   wall: string;
@@ -509,7 +509,78 @@ function flatiron(s: ShapeCtx): number {
   return mast(s, band + 0.15, 1.1);
 }
 
-const BUILDERS: readonly ((s: ShapeCtx) => number)[] = [gherkin, twist, deco, sail, twin, faceted, halo, gothic, helitwin, terrace, flatiron];
+/**
+ * A bar of steel standing on a face: from `a` to `b` (points in the face), `w` half its width, `t` how far it stands
+ * out along the face's normal `n`. The front and the two long sides (the back is in the wall, the ends in other bars).
+ */
+export function bar(fx: Facades, a: V3, b: V3, n: V3, w: number, t: number, colour: string): void {
+  const along = unit(sub(b, a));
+  const side = unit(cross(along, n));
+  const p = (q: V3, s: number, o: number): V3 => [q[0] + side[0] * w * s + n[0] * o, q[1] + side[1] * w * s + n[1] * o, q[2] + side[2] * w * s + n[2] * o];
+  const c = col.set(colour).clone();
+  const quad = (q0: V3, q1: V3, q2: V3, q3: V3, nn: V3) => {
+    fx.tri(q0, q1, q2, nn, c);
+    fx.tri(q0, q2, q3, nn, c);
+  };
+  quad(p(a, -1, t), p(b, -1, t), p(b, 1, t), p(a, 1, t), n);
+  quad(p(a, 1, 0), p(b, 1, 0), p(b, 1, t), p(a, 1, t), side);
+  quad(p(a, -1, 0), p(b, -1, 0), p(b, -1, t), p(a, -1, t), [-side[0], -side[1], -side[2]]);
+}
+
+/**
+ * The braced tower: a dark shaft that narrows as it climbs, its frame on the outside (corner columns, a belt every bay
+ * and a great X across each bay of every face), a pale lit belt at the top and two striped masts.
+ */
+function braced(s: ShapeCtx): number {
+  const y0 = s.podium * FLOOR;
+  const y1 = (s.h - 1) * FLOOR;
+  const steel = '#b39a78';
+  const wall = '#4a423c';
+  const k0 = 0.97;
+  const k1 = 0.6;
+  const at = (y: number) => k0 + ((k1 - k0) * (y - y0)) / (y1 - y0);
+  loft(s.fx, [y0, y1], [rect(s.cx, s.cz, s.hw * k0, s.hd * k0), rect(s.cx, s.cz, s.hw * k1, s.hd * k1)], wall, null, spec(s, STYLE.punched, 44, 0.6, 0.42), false);
+  const bays = Math.max(4, Math.round((y1 - y0) / (Math.min(s.hw, s.hd) * 1.75)));
+  const lean = (half: number) => (half * (k0 - k1)) / (y1 - y0);
+  // the four faces: which way each looks, and a point of it from (across −1 … 1, height)
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    const n = unit([nx, lean(nx !== 0 ? s.hw : s.hd), nz]);
+    const P = (u: number, y: number): V3 => {
+      const k = at(y);
+      return nx !== 0 ? [s.cx + nx * s.hw * k, y, s.cz + u * s.hd * k] : [s.cx + u * s.hw * k, y, s.cz + nz * s.hd * k];
+    };
+    for (const u of [-0.955, 0.955]) bar(s.fx, P(u, y0), P(u, y1), n, 0.1, 0.09, steel);
+    // slim piers between, so the wall is ribbed up close
+    for (let i = 1; i < 8; i++) bar(s.fx, P(-0.955 + (1.91 * i) / 8, y0), P(-0.955 + (1.91 * i) / 8, y1), n, 0.022, 0.035, '#6b5f54');
+    for (let i = 0; i <= bays; i++) {
+      const y = y0 + ((y1 - y0) * i) / bays;
+      bar(s.fx, P(-0.97, Math.min(y1 - 0.07, Math.max(y0 + 0.07, y))), P(0.97, Math.min(y1 - 0.07, Math.max(y0 + 0.07, y))), n, 0.07, 0.075, steel);
+      if (i === bays) break;
+      const yn = y0 + ((y1 - y0) * (i + 1)) / bays;
+      bar(s.fx, P(-0.93, y), P(0.93, yn), n, 0.075, 0.06, steel);
+      bar(s.fx, P(0.93, y), P(-0.93, yn), n, 0.075, 0.052, steel);
+    }
+  }
+  // the head: a dark recess, a pale lit storey, a flat cap with its plant
+  const ex = s.hw * k1;
+  const ez = s.hd * k1;
+  s.fx.box(s.cx - ex + 0.08, y1, s.cz - ez + 0.08, s.cx + ex - 0.08, y1 + 0.22, s.cz + ez - 0.08, '#2c2825', '#2c2825', null);
+  s.fx.box(s.cx - ex - 0.02, y1 + 0.22, s.cz - ez - 0.02, s.cx + ex + 0.02, y1 + 0.22 + FLOOR, s.cz + ez + 0.02, '#e6d3a4', '#57504a', { style: STYLE.crown, seed: spec(s, 0, 45).seed, fill: 0.8, bay: 0.36 });
+  const top = y1 + 0.22 + FLOOR;
+  s.fx.solid(s.cx - ex * 0.72, top, s.cz - ez * 0.5, s.cx + ex * 0.72, top + 0.4, s.cz + ez * 0.5, '#3d3834');
+  let high = top;
+  for (const [sx, len] of [[-1, 4.2], [1, 3.5]] as const) {
+    const x = s.cx + sx * ex * 0.42;
+    // a mast in bands of red and white, thinner as it goes
+    const bands = 6;
+    for (let i = 0; i < bands; i++) s.fx.prism(x, top + 0.4 + (len * i) / bands, s.cz, 0.1 - 0.012 * i, len / bands, 6, i % 2 ? '#c8513f' : '#ece8df');
+    s.lights.add(shapes.sphere(0.09, 8, 6), '#ff6a5a', { x, y: top + 0.45 + len, z: s.cz }, { ao: false });
+    high = Math.max(high, top + 0.55 + len);
+  }
+  return high;
+}
+
+const BUILDERS: readonly ((s: ShapeCtx) => number)[] = [gherkin, twist, deco, sail, twin, faceted, halo, gothic, helitwin, terrace, flatiron, braced];
 
 /** A silhouette (1 … SHAPES − 1) on top of its podium; returns the top. Shape 0 is the plain stepped box (towers.ts). */
 export function addShape(shape: number, s: ShapeCtx): number {
