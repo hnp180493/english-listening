@@ -5,13 +5,13 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { hrefFor, useRoute } from '../../core/nav';
 import TownPage from './TownPage';
-import { loadCityPage } from './loadCityPage';
+import { withDictionary } from '../../i18n/load';
 import { cityAddress, cityRefused, forgetCitySpot, mayBeInCity } from './townSpot';
 import { ADMIN } from '../../core/admin';
 import { isBuilt } from '../../core/town/economy';
 import { useTownProgress } from '../../core/town/store';
 
-const CityPage = lazy(loadCityPage);
+const CityPage = lazy(withDictionary('city', () => import('./city/CityPage')));
 
 export default function TownRoute() {
   const route = useRoute();
