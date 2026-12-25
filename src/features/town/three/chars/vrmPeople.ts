@@ -95,7 +95,13 @@ function held(ch: Character3D, now = performance.now()): boolean {
  * the distance a driver is not dressed at, nobody tells the two apart.
  */
 const standIn = new WeakSet<Character3D>();
-const waiting: (() => Promise<void>)[] = [];
+/** Who waits for a slot: `rank` 0 the learner and a room's people, 1 a Quaternius body, 2 everybody else. */
+interface Waiting {
+  e: Entry;
+  rank: number;
+  job: () => Promise<void>;
+}
+const waiting: Waiting[] = [];
 let running = 0;
 
 /**
@@ -109,16 +115,38 @@ export function setAvatarWarmUp(fn: ((avatar: Object3D) => Promise<void>) | null
   warmUp = fn;
 }
 
+/** The next to be read: the lowest rank, then the nearest to the view's middle as they stand now, then who asked first. */
+function takeNext(): Waiting {
+  let best = 0;
+  for (let i = 1; i < waiting.length; i++) {
+    const a = waiting[i];
+    const b = waiting[best];
+    if (a.rank < b.rank || (a.rank === b.rank && a.e.d2 < b.e.d2)) best = i;
+  }
+  return waiting.splice(best, 1)[0];
+}
+
 function pump(): void {
   while (running < AT_ONCE && waiting.length > 0) {
-    const job = waiting.shift();
-    if (!job) break;
     running++;
-    void job().finally(() => {
-      running--;
-      pump();
-    });
+    void takeNext()
+      .job()
+      .finally(() => {
+        running--;
+        pump();
+      });
   }
+}
+
+/** One pump once everybody of this frame has asked: at the first call, the slots went to whoever is first in the list. */
+let pumping = false;
+function pumpSoon(): void {
+  if (pumping) return;
+  pumping = true;
+  queueMicrotask(() => {
+    pumping = false;
+    pump();
+  });
 }
 
 /** The body built in code (looked up once per character: bare asks every frame). */
@@ -220,9 +248,8 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
     }
   };
   // the learner first, and a Quaternius body (two small files, read once) before the VRMs of 2 MB each
-  if (keep || quat) waiting.unshift(job);
-  else waiting.push(job);
-  pump();
+  waiting.push({ e, rank: keep ? 0 : quat ? 1 : 2, job });
+  pumpSoon();
 }
 
 /**
@@ -252,11 +279,6 @@ export function dressWhenNear(ch: Character3D, dx: number, dz: number): void {
     return;
   }
   start(ch, d2, false);
-  // somebody already on the stage goes to the front: their file is what the talk is waiting on
-  if (d2 <= viewReach * viewReach && waiting.length > 1) {
-    const job = waiting.pop();
-    if (job) waiting.unshift(job);
-  }
 }
 
 /**

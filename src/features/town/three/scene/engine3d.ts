@@ -884,8 +884,22 @@ export class TownEngine3D {
       this.booting = false;
     }
     if (!this.running) return;
+    // (how far out avatars go on, known before the first frame asks for them: it was the last stage's, or none)
+    this.aim(0, true);
+    this.tellAvatars(this.drawnReach());
     this.booted = true;
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
+  }
+
+  /** How far from the camera's target somebody is drawn and animated: what shows, and a margin. */
+  private drawnReach(e = groundHalfExtent(this.dist, this.pitch, this.camera.aspect)): number {
+    return Math.max(e.across, e.deep) * 1.4 + 3;
+  }
+
+  /** (avatars go on a little further out than people are drawn: on before they walk into view) */
+  private tellAvatars(reach: number): void {
+    setAvatarReach(reach);
+    setAvatarView(reach);
   }
 
   /**
@@ -4759,11 +4773,9 @@ export class TownEngine3D {
     this.town.update(this.t, this.target, Math.max(e.across, e.deep) * 1.25, this.still);
     // far-off trees in their lighter shape, far-off grass not at all (nature.ts treeLod)
     this.town.setView(this.camera.position, treeLod(this.viewH, this.camera.fov));
-    // how far from the camera's target somebody is still drawn and animated (next frame's place): what shows, a margin
-    this.reach = Math.max(e.across, e.deep) * 1.4 + 3;
-    // (avatars go on a little further out than people are drawn: on before they walk into view)
-    setAvatarReach(this.reach);
-    setAvatarView(this.reach);
+    // (used by the next frame's place)
+    this.reach = this.drawnReach(e);
+    this.tellAvatars(this.reach);
     this.drawSky(sun);
     this.leaveOut();
     this.draw(this.town.scene, this.camera);
