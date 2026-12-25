@@ -147,3 +147,27 @@ describe('the kept parse of the review store', () => {
     expect(api.readReviewStore().cards[id(0)].lastGrade).toBe('again');
   });
 });
+
+describe('the snapshot is made only when it is read', () => {
+  const TALK = 'talk:any-line' as CardId;
+
+  it('the game list is one value per snapshot, and stays the one of that moment', async () => {
+    map.set(REVIEW, JSON.stringify({ version: 1, cards: { [TALK]: card(0, { id: TALK }), [id(1)]: card(1) }, since: 7 }));
+    const api = await fresh();
+    const a = api.getReviewSnapshot();
+    api.recordReview(TALK, 'good', { ctx: 'review', enrol: true });
+    expect(a.game.map((e) => e.state.reps)).toEqual([2]); // read after the answer: still the list before it
+    expect(a.game).toBe(a.game);
+    const b = api.getReviewSnapshot(); // nobody subscribed: the write is noticed all the same
+    expect(b).not.toBe(a);
+    expect(b.game.map((e) => [e.id, e.state.reps])).toEqual([[TALK, 3]]);
+    expect(b.entries.map((e) => e.id)).toEqual([id(1)]);
+  });
+
+  it("a new card still meets today's budget", async () => {
+    map.set(REVIEW, JSON.stringify({ version: 1, cards: {}, daily: { day: localDay(NOW), ids: [], exempt: [], extraSec: 0, enrolled: 999 }, since: 7 }));
+    const api = await fresh();
+    expect(api.recordReview(id(3), 'good', { ctx: 'practice', enrol: true }).reason).toBe('over-budget');
+    expect(api.recordReview(id(3), 'again', { ctx: 'practice', enrol: true }).reason).toBe('enrolled');
+  });
+});

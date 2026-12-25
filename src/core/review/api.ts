@@ -43,7 +43,7 @@ import {
   withSince,
 } from './store';
 import { localDay } from './time';
-import type { ApplyResult, CardId, ReviewContext, ReviewSnapshot, ReviewStore } from './types';
+import type { ApplyResult, CardId, ReviewContext, ReviewEntry, ReviewSnapshot, ReviewStore } from './types';
 import { lessonWordMap } from './words';
 
 /** Set only while the last review save failed: this session's store lives here. */
@@ -189,13 +189,17 @@ export function getReviewSnapshot(now?: number): ReviewSnapshot {
   const drill = readDrill(t);
   const entries = collectEntries(store, drill, catalog, t);
   const summary = summarize(entries, store, reviewBudgetSec(), t, catalog);
+  let game: ReviewEntry[] | null = null;
   const snapshot: ReviewSnapshot = {
     version: ++snapshotSeq,
     now: t,
     store,
     entries,
     summary,
-    game: collectEntries(store, drill, catalog, t, 'game'),
+    // Made when first read (only "Câu trong game" and the chats do), from the same store, catalog and time; then kept.
+    get game() {
+      return (game ??= collectEntries(store, drill, catalog, t, 'game'));
+    },
   };
   cache = { version: cacheVersion, now: t, snapshot };
   return snapshot;
@@ -315,14 +319,16 @@ export function recordReview(id: CardId, grade: Grade, opts: RecordOptions): Rec
     touchSince(now);
     ensureReconciled(now, id);
     const base = readReviewStore(now);
-    const enrolLeft = getReviewSnapshot(now).summary.enrolLeft;
     const prev = base.cards[id];
     const r = applyReview(prev, id, grade, {
       ctx: opts.ctx,
       enrol: opts.enrol,
       firstGrade: opts.firstGrade,
       success: opts.success,
-      enrolLeft,
+      // Read only for a new card that counts against today's budget: it costs a whole snapshot.
+      get enrolLeft() {
+        return getReviewSnapshot(now).summary.enrolLeft;
+      },
       now,
     });
     let next = base;
