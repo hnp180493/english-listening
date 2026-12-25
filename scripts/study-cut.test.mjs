@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, test } from 'node:test'
 import { bundleLineProblems, packBundles } from './generate-audio.mjs'
-import { partPairs, placeByQuiet, shortPaceOk } from './study-cut.mjs'
+import { partPairs, partPhrases, placeByQuiet, shortPaceOk, STUDY_MIN_MS_PER_CHAR } from './study-cut.mjs'
 
 const packs = JSON.parse(await readFile(new URL('./study-cut.fixture.json', import.meta.url), 'utf8'))
 const byName = (s) => packs.find((p) => p.name.includes(s))
@@ -21,7 +21,11 @@ describe('phrases cut at the clear quiets', () => {
       assert.deepEqual(got.cuts, p.an.gaps)
     }
   })
-  test('the pairs pack holds three of its five lines: nothing is placed', () => assert.ok(place(pairs).why))
+  test('a pack with two of its five lines left out: the three that are there, each on its own stretch', () => {
+    const got = place(pairs)
+    assert.deepEqual(got.trusted, [true, false, true, true, false])
+    assert.deepEqual(got.runOf, [0, -1, 1, 2, -1])
+  })
   test('two neighbours the other way round are never taken', () => {
     for (const p of [gonna, gotta]) {
       for (let i = 0; i < 4; i++) {
@@ -63,4 +67,38 @@ describe('pairs apart', () => {
     for (const p of got) assert.equal(new Set(p.map((c) => c.ref.split('#')[0])).size, p.length)
   })
   test('only twins left: the line still goes in', () => assert.equal(partPairs(clips.slice(0, 2), 5).length, 2))
+})
+
+describe('a phrase Gemini left out ("dunno", 2026-12-25)', () => {
+  const dunno = byName('T11-35-04')
+  test('the four lines on the tape are placed, the one that is not has no stretch', () => {
+    const got = place(dunno)
+    assert.deepEqual(got.runOf, [0, 1, 2, -1, 3])
+    assert.deepEqual(got.trusted, [true, true, true, false, true])
+  })
+  test('half a sentence is not the sentence, and its neighbour is not taken either', () => {
+    const words = dunno.words.filter((x) => !['big', 'deal.'].includes(x.w))
+    assert.deepEqual(place(dunno, dunno.texts, words).trusted, [true, false, false, false, false])
+  })
+  test('stretches in another order than the lines: nothing is placed', () => assert.ok(place(dunno, [...dunno.texts].reverse()).why))
+  test('a phrase and its example go in different packs, phrases and sentences in turn', () => {
+    const clip = (id, text) => ({ key: id + text, text, sources: ['study-phrases'], refs: [`study-phrases:${id}`] })
+    const clips = Array.from({ length: 10 }, (_, i) => [clip(`c${i}`, 'dunno'), clip(`c${i}#example`, 'I dunno where he went.')]).flat()
+    const out = partPhrases(clips, 5)
+    assert.equal(new Set(out).size, 20)
+    for (let i = 0; i < 15; i += 5) {
+      const ids = out.slice(i, i + 5).map((c) => c.refs[0].split('#')[0])
+      assert.equal(new Set(ids).size, 5)
+    }
+    assert.notEqual(out[0].text, out[1].text)
+  })
+})
+
+test("the second voice's pace floor: 38 ms a letter, only where it is asked for", () => {
+  const line = [{ text: 'x'.repeat(40) }]
+  const cut = (ms) => Object.assign([new Int16Array(ms)], { plan: null })
+  const at = (ms, o) => bundleLineProblems(line, cut(ms), 1000, o)[0]
+  assert.ok(at(1550) && !at(1600))
+  assert.equal(at(1550, { minMsPerChar: STUDY_MIN_MS_PER_CHAR }), null)
+  assert.ok(at(1500, { minMsPerChar: STUDY_MIN_MS_PER_CHAR }))
 })
