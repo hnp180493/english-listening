@@ -105,7 +105,7 @@ import {
   writeFileAtomic,
   writeJsonAtomic,
 } from './audio-lib.mjs'
-import { heardAlone, heardExactly, heardMore, isSpotClip, loudRuns, placeSpots, SPOT_STYLE_EXTRA, spotLine, spotPiece, unchainSpots } from './spot-cut.mjs'
+import { heardAlone, heardExactly, heardMore, isLoneShort, isSpotClip, loneShortOk, loudRuns, placeSpots, SPOT_STYLE_EXTRA, spotLine, spotPiece, unchainSpots } from './spot-cut.mjs'
 import { isPairClip, isPhraseClip, partPairs, placeByQuiet, shortPaceOk } from './study-cut.mjs'
 import { WHISPER_LINE_SIM } from './whisper-align.mjs'
 
@@ -933,6 +933,16 @@ export async function run(argv, env = process.env) {
         await log(`Không chạy được Whisper, các gói này để lại như cũ: ${e.message}`)
       }
     }
+    // a one-line pack of a word or two ("Oh.", "Yay!"): slow for its letters, so what two models hear in it decides
+    const lone = unsure.filter((u) => u.lines.length === 1 && isLoneShort(u.lines[0].text) && heard?.get(u.base))
+    const loneAgain = lone.filter((u) => !heardExactly(u.lines[0].text, heard.get(u.base)) && !heardMore(u.lines[0].text, heard.get(u.base)))
+    let loneSecond = new Map()
+    if (loneAgain.length) {
+      loneSecond = await whisperWords(
+        loneAgain.map((u) => ({ id: u.base, wav: join(fromDir, `${u.base}.wav`) })),
+        { model: opts.whisperModel === 'base.en' ? WHISPER_MODEL : 'base.en', python: env.WHISPER_PYTHON || undefined, modelsDir: env.WHISPER_MODELS_DIR || undefined },
+      ).catch(() => new Map())
+    }
     for (const u of unsure) {
       const words = heard?.get(u.base)
       if (!words) {
@@ -942,6 +952,17 @@ export async function run(argv, env = process.env) {
       const pcm = await readPack(u.base)
       const texts = u.lines.map((c) => c.text)
       const abruptEnd = packEndsAbruptly(pcm.samples, pcm.sampleRate)
+      if (lone.includes(u) && !abruptEnd) {
+        const { text } = u.lines[0]
+        const an = bundleAnalysis(pcm.samples, pcm.sampleRate, texts)
+        const cut = splitBundleSpeech(pcm.samples, pcm.sampleRate, texts, { padMs: BUNDLE_PAD_MS })
+        const ms = cut.length === 1 ? (cut[0].length / pcm.sampleRate) * 1000 : 0
+        // only the too-slow side: a line too fast for its letters is refused below as before
+        if (an && ms > 150 * text.length && loneShortOk(text, loudRuns(an), an.frameMs) && heardAlone(text, words, loneSecond.get(u.base))) {
+          if (await keep(u.name, u.base, { ...u.meta, why: u.meta.why ?? u.why }, u.lines, cut, pcm.sampleRate, 'Whisper, câu một hai từ nghe đúng chữ')) rescued++
+          continue
+        }
+      }
       // study-phrases: a lone "gonna" fits neither the pack's pace nor Whisper's spelling. Cut at the clear quiets, each
       // stretch checked by the words heard in it (study-cut.mjs); what does not pass goes the usual way below
       if (u.lines.every(isPhraseClip)) {
