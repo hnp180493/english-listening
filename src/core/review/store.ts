@@ -75,10 +75,27 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Whatever was stored (corrupt, partial, older) → a valid store. Never throws. */
 export function parseReviewStore(raw: unknown, now: number): ReviewStore {
+  return parseKnowing(raw, now, {});
+}
+
+/**
+ * What parseReviewStore gives for a store about to be saved, without reading the text back. `parsed`: a store it gave
+ * before; the cards taken over from it are clean already. The others go through the same rules, field order included:
+ * a cached store must save the same bytes as one read back from storage.
+ */
+export function parsedAfterSave(next: ReviewStore, parsed: ReviewStore, now: number): ReviewStore {
+  return parseKnowing(next, now, parsed.cards);
+}
+
+function parseKnowing(raw: unknown, now: number, clean: Record<string, ReviewCard>): ReviewStore {
   const out = emptyReviewStore(now);
   if (!isRecord(raw)) return out;
   if (isRecord(raw.cards)) {
     for (const [key, v] of Object.entries(raw.cards)) {
+      if (v !== undefined && clean[key] === v) {
+        out.cards[key] = clean[key];
+        continue;
+      }
       const p = parseCardId(key);
       if (!p || !STORED.has(p.kind)) continue;
       const c = sanitizeCard(key, v, now);

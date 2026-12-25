@@ -81,7 +81,8 @@ import { atHome, isFamily, kidsOut, ownsHome, roomCast, roomFollow, type RoomCas
 import { gameHour } from '../../core/town/sky';
 import { HOME_BUILT, HOME_FOR_SALE, HOME_ROOM_ID, HOME_SITE, HOME_THING, type HomeFurnish } from '../../data/townHomeSite';
 import { lanternIds, statueId } from '../../data/motivationSites';
-import { settleStudy, studyToday } from '../../core/town/studyStore';
+import { settleStudy } from '../../core/town/studySettle';
+import { studyLanterns } from '../../core/town/studyStore';
 import { bestEver, tierOf } from '../../core/weekly';
 import { useWeekly } from '../../core/weeklyStore';
 import './motivation3d';
@@ -439,7 +440,7 @@ export default function TownPage() {
   // "Học xây phố" and "Thử thách tuần" (docs/motivation.md): what the lessons and practice pages owe the town is paid
   // as it opens (a line says so), a sky lantern hangs over the square for each day of study lately, and the statue of
   // the week's challenge stands south of it in the metal of the best score
-  const [study] = useState(() => ({ paid: settleStudy(), lanterns: studyToday().lanterns }));
+  const [study] = useState(() => ({ paid: settleStudy(), lanterns: studyLanterns() }));
   const weekly = useWeekly();
   const statueTier = tierOf(bestEver(weekly));
   const extraDecor = useMemo(
@@ -541,7 +542,10 @@ export default function TownPage() {
   const [townStory, setTownStory] = useState<{ id: string; text: string; at: string; title: string; n: number; main: boolean } | null>(null);
   useEffect(() => {
     let gone = false;
-    void Promise.all([import('../../core/town/cityStore'), import('../../core/town/city'), import('../../data/city/seasons')]).then(([store, rules, data]) => {
+    const find = async () => {
+      const store = await import('../../core/town/cityStore');
+      if (gone || !store.loadTownCity().first) return;
+      const [rules, data] = await Promise.all([import('../../core/town/city'), import('../../data/city/seasons')]);
       const city = store.loadTownCity();
       if (gone || !city.first) return;
       const ch = rules.chaptersToday(data.CITY_SEASONS, city, Date.now()).find((c) => c.chapter.where === 'town');
@@ -557,7 +561,9 @@ export default function TownPage() {
             }
           : null,
       );
-    });
+    };
+    // (a file that does not come, offline: no story line, asked again when a panel closes)
+    find().catch(() => undefined);
     return () => {
       gone = true;
     };

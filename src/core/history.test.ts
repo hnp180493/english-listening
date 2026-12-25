@@ -263,6 +263,64 @@ describe('live recording', () => {
     expect(dayOf(NOW)).toBe('2026-11-06');
   });
 
+  it('the kept parse saves the same bytes as an archive read back every time', async () => {
+    const start = JSON.stringify({ version: 1, devices: { 'd-aa': { '2026-11-06': { words: 1, mod: { town: { ok: 1, n: 2 } } }, 'not a day': {} } }, base: { until: 5, days: {}, wordsLearned: 2 } });
+    const play = async (cold: boolean) => {
+      const map = stubWindow();
+      map.set(P + 'progress-history', start);
+      map.set(P + 'device-id', '"d-aa"');
+      let { history } = await fresh();
+      const steps: ((h: typeof history) => void)[] = [
+        (h) => h.noteAttempt('town', true, NOW),
+        (h) => h.noteReviewGrade({ grade: 'good', graduated: true, inReview: true, wordLearned: true }, NOW),
+        (h) => h.noteAttempt('media', true, NOW, true),
+        (h) => h.noteAttempt('dictation', false, NOW, true),
+        (h) => h.noteReviewGrade({ grade: 'again', graduated: true, inReview: false }, NOW),
+        (h) => h.noteAttempt('drill', true, NOW + 86_400_000),
+        (h) => h.noteAttempt('dictation', true, NOW + 86_400_000),
+      ];
+      const out: string[] = [];
+      for (const step of steps) {
+        if (cold) ({ history } = await fresh());
+        step(history);
+        out.push(map.get(P + 'progress-history')!);
+      }
+      return out;
+    };
+    const warm = await play(false);
+    expect(new Set(warm).size).toBe(7);
+    expect(warm).toEqual(await play(true));
+  });
+
+  it("another tab's write between two answers is kept, a reset too", async () => {
+    const map = stubWindow();
+    const { history } = await fresh();
+    history.noteAttempt('drill', true, NOW);
+    const other = JSON.parse(map.get(P + 'progress-history')!);
+    other.devices['d-z'] = { '2026-11-05': { words: 4 } };
+    map.set(P + 'progress-history', JSON.stringify(other));
+    history.noteAttempt('drill', true, NOW);
+    expect(history.loadHistory(NOW).devices['d-z']).toEqual({ '2026-11-05': { words: 4 } });
+    expect(practiceTotals(historyDays(history.loadHistory(NOW))).n).toBe(2);
+    history.resetHistory();
+    expect(historyDays(history.loadHistory(NOW)).size).toBe(0);
+  });
+
+  it('answers during failed saves reach the next save that works', async () => {
+    const map = stubWindow();
+    const { history } = await fresh();
+    history.noteAttempt('drill', true, NOW);
+    const set = window.localStorage.setItem;
+    window.localStorage.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    history.noteAttempt('drill', true, NOW);
+    history.noteAttempt('drill', false, NOW);
+    window.localStorage.setItem = set;
+    history.noteAttempt('drill', true, NOW);
+    expect(practiceTotals(historyDays(parseHistory(JSON.parse(map.get(P + 'progress-history')!))))).toMatchObject({ n: 4, ok: 3 });
+  });
+
   it('keeps the same device id across reloads', async () => {
     stubWindow();
     const a = (await fresh()).history.deviceId();

@@ -19,7 +19,7 @@ import { CHAT_UNUSABLE } from '../../core/chat/send';
 import { enoughProduced } from '../../core/chat/producedReport';
 import { askable, chanceAfter, chanceNow, type OldChance } from '../../core/chat/returning';
 import { oldMistakeNow } from '../../core/chat/returningStore';
-import { finishSituation } from '../../core/chat/situationStore';
+import { finishSituation } from '../../core/chat/situationPay';
 import { dismissWritingNote, loadProduced, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX } from '../../core/chat/threads';
 import { heldTurns } from '../../core/chat/turns';

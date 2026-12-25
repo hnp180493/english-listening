@@ -89,7 +89,8 @@ export default function ReportView({ period, onPeriod, stats, reviewStore, now }
         onboardingDone,
         now,
         period,
-        firstDay: firstProducedDay(produced),
+        // only "Tất cả" reaches back to it, and it adds up every day of the store
+        firstDay: period === 'all' ? firstProducedDay(produced) : null,
       }),
     [log, checkups, history, stats, reviewStore, lessons, settings.listenGoal, onboardingDone, now, period, produced],
   );
@@ -101,10 +102,14 @@ export default function ReportView({ period, onPeriod, stats, reviewStore, now }
   const ear = earTotals(gameEar, report.overview.fromDay, report.overview.toDay);
   // the town's own answers (talks, episodes, the café, Westbay's scenes), their own number again
   const { fromDay, toDay } = report.overview;
-  const prevWindow = period === 'all' ? null : { from: addDays(fromDay, -(daysBetween(fromDay, toDay) + 1)), to: addDays(fromDay, -1) };
-  const townEar = buildTownEarReport(gameEar, fromDay, toDay, prevWindow);
+  const prevWindow = useMemo(() => (period === 'all' ? null : { from: addDays(fromDay, -(daysBetween(fromDay, toDay) + 1)), to: addDays(fromDay, -1) }), [period, fromDay, toDay]);
+  // (kept between renders, as the report is: the page renders again every minute and with every review snapshot)
+  const townEar = useMemo(() => buildTownEarReport(gameEar, fromDay, toDay, prevWindow), [gameEar, fromDay, toDay, prevWindow]);
   // what the learner said and texted (core/chat/producedReport), apart from every listening number
-  const speaking = buildProducedReport({ produced, notes: writingNotes, situations, from: fromDay, to: toDay, prev: prevWindow, buckets: report.weeks });
+  const speaking = useMemo(
+    () => buildProducedReport({ produced, notes: writingNotes, situations, from: fromDay, to: toDay, prev: prevWindow, buckets: report.weeks }),
+    [produced, writingNotes, situations, fromDay, toDay, prevWindow, report.weeks],
+  );
   const spoken = producedInsight(speaking, period === 'all' ? 'all' : fromDay);
   const known = report.overview.empty === null;
   const insights = [...(known ? report.insights : []), ...(spoken ? [spoken] : [])];

@@ -9,7 +9,8 @@ import { loadLessonProgress } from '../lessons';
 import { getSettings, sanitizeReviewMinutes } from '../settings';
 import { grade as gradeManual, isDueToday, newCard, type Grade, type CardState } from '../srs';
 import { noteReviewGrade } from '../history';
-import { KEYS, loadJSON, onAppWrite, saveJSON } from '../storage';
+import { parseRaw, readRaw, saveRaw } from '../rawStorage';
+import { KEYS, loadJSON, onAppWrite } from '../storage';
 import { mergeDrill, mergeReview } from '../syncMerge';
 import { PAIR_SET_ITEMS } from '../../data/pairIndex';
 import {
@@ -23,13 +24,14 @@ import {
 import { sanitizeLibrary } from '../../features/media/library';
 import { sanitizeProgress as sanitizePairs } from '../../features/pairs/game';
 import { sanitizeState as sanitizeShadowing } from '../../features/shadowing/store';
-import { invalidateCatalog, readCatalog, readCustomSentenceIds, staticContentIds } from './catalog';
+import { invalidateCatalog, mediaContentChanged, readCatalog, readCustomSentenceIds, staticContentIds } from './catalog';
 import { NOTICE_MIN } from './constants';
 import { makeCardId, parseCardId, STORED_KINDS } from './ids';
 import { collectEntries, summarize } from './queue';
 import { reconcileCards, reconcileWordCards, type ReconcileInput } from './reconcile';
 import { applyReview, enrolSeenCard, pullInNow, resetCardState, seenToday, suspendCardState } from './schedule';
 import {
+  parsedAfterSave,
   parseReviewStore,
   rollReviewDaily,
   storesEqual,
@@ -40,7 +42,8 @@ import {
   withReviewed,
   withSince,
 } from './store';
-import type { ApplyResult, CardId, ReviewContext, ReviewSnapshot, ReviewStore } from './types';
+import { localDay } from './time';
+import type { ApplyResult, CardId, ReviewContext, ReviewEntry, ReviewSnapshot, ReviewStore } from './types';
 import { lessonWordMap } from './words';
 
 /** Set only while the last review save failed: this session's store lives here. */
@@ -57,13 +60,31 @@ function touchSince(now: number): void {
   if (!moduleSince) moduleSince = now;
 }
 
+/** The last parse of the stored text (thousands of cards; one check reads them four times). Shared: never changed in place. */
+interface Parsed {
+  raw: string | null;
+  day: string; // the parse picks this day's counters
+  store: ReviewStore;
+  foreign: Record<string, unknown>;
+}
+let parsed: Parsed | null = null;
+
+function readParsed(now: number): Parsed {
+  const raw = readRaw(KEYS.review);
+  const day = localDay(now);
+  if (parsed && parsed.raw === raw && parsed.day === day) return parsed;
+  const value = parseRaw(raw);
+  parsed = { raw, day, store: parseReviewStore(value, now), foreign: foreignCards(value) };
+  return parsed;
+}
+
 /**
- * The stored review data. After a failed save, the memory copy is merged with what is stored (another tab may have
+ * The stored review data (shared between callers: copy, never change it). After a failed save, the memory copy is merged with what is stored (another tab may have
  * saved since) with the sync merge rules, so the next successful save never drops the other tab's cards.
  */
 export function readReviewStore(now: number = Date.now()): ReviewStore {
+  if (!sessionStore) return readParsed(now).store;
   const raw = loadJSON<unknown>(KEYS.review, null);
-  if (!sessionStore) return rollReviewDaily(parseReviewStore(raw, now), now);
   if (raw === null) return rollReviewDaily(sessionStore, now);
   try {
     return rollReviewDaily(parseReviewStore(mergeReview(sessionStore, raw), now), now);
@@ -89,8 +110,7 @@ const KNOWN_KINDS = new Set<string>([...STORED_KINDS, 'chunk']);
  * Cards of kinds this build does not know (written by a newer build): parseReviewStore drops them, so they are
  * copied from the stored value into every save unchanged. Ignored everywhere else.
  */
-function foreignCards(): Record<string, unknown> {
-  const raw = loadJSON<unknown>(KEYS.review, null);
+function foreignCards(raw: unknown): Record<string, unknown> {
   const cards = raw && typeof raw === 'object' ? (raw as { cards?: unknown }).cards : undefined;
   const out: Record<string, unknown> = {};
   if (!cards || typeof cards !== 'object' || Array.isArray(cards)) return out;
@@ -105,9 +125,13 @@ function foreignCards(): Record<string, unknown> {
 /** Save `next` unless it equals `base`. Returns true when something was written (or kept in memory). */
 function write(base: ReviewStore, next: ReviewStore): { changed: boolean; saved: boolean } {
   if (storesEqual(base, next)) return { changed: false, saved: false };
-  const foreign = foreignCards();
-  const value = Object.keys(foreign).length ? { ...next, cards: { ...foreign, ...next.cards } } : next;
-  const saved = saveJSON(KEYS.review, value); // notifies write listeners → snapshot invalidated
+  const now = Date.now();
+  const { store: known, foreign } = readParsed(now); // what is stored now, another tab's cards of a newer build included
+  const raw = JSON.stringify(Object.keys(foreign).length ? { ...next, cards: { ...foreign, ...next.cards } } : next);
+  // Before the save: the write listeners read the store again during it.
+  parsed = { raw, day: localDay(now), store: parsedAfterSave(next, known, now), foreign };
+  const saved = saveRaw(KEYS.review, raw); // notifies write listeners → snapshot invalidated
+  if (!saved) parsed = null;
   sessionStore = saved ? null : next;
   if (!saved) invalidateReview(Date.now(), KEYS.review);
   return { changed: true, saved };
@@ -128,7 +152,7 @@ export function isReviewInput(key: string): boolean {
   return WATCHED.has(key);
 }
 
-/** Inputs changed (or the clock moved): the next getReviewSnapshot() recomputes, subscribers are told. */
+/** Inputs changed (or the clock moved: key 'clock', the catalog stays): the next getReviewSnapshot() recomputes, subscribers are told. */
 export function invalidateReview(now: number = Date.now(), key?: string): void {
   if (key === undefined || key === KEYS.customSentences || key === KEYS.media || key === KEYS.writingNotes) invalidateCatalog();
   cacheVersion++;
@@ -142,10 +166,24 @@ export function invalidateReview(now: number = Date.now(), key?: string): void {
   }
 }
 
+/** The minute tick, the window's focus, the page shown again: those come in pairs, so a snapshot under a second old stays. */
+export function reviewClockTick(now: number = Date.now()): void {
+  if (cache && cache.version === cacheVersion) {
+    const age = now - cache.now;
+    if (age >= 0 && age < 1000 && localDay(now) === localDay(cache.now)) return;
+  }
+  invalidateReview(now, 'clock');
+}
+
+/** A key was written, here or in another tab: the snapshot is dropped when that can change it. */
+export function reviewInputWritten(key: string): void {
+  if (!isReviewInput(key)) return;
+  if (key === KEYS.media && !mediaContentChanged()) return;
+  invalidateReview(Date.now(), key);
+}
+
 function ensureWriteHook(): void {
-  writeHook ??= onAppWrite((key) => {
-    if (isReviewInput(key)) invalidateReview(Date.now(), key);
-  });
+  writeHook ??= onAppWrite(reviewInputWritten);
 }
 
 export function reviewBudgetSec(): number {
@@ -165,13 +203,17 @@ export function getReviewSnapshot(now?: number): ReviewSnapshot {
   const drill = readDrill(t);
   const entries = collectEntries(store, drill, catalog, t);
   const summary = summarize(entries, store, reviewBudgetSec(), t, catalog);
+  let game: ReviewEntry[] | null = null;
   const snapshot: ReviewSnapshot = {
     version: ++snapshotSeq,
     now: t,
     store,
     entries,
     summary,
-    game: collectEntries(store, drill, catalog, t, 'game'),
+    // Made when first read (only "Câu trong game" and the chats do), from the same store, catalog and time; then kept.
+    get game() {
+      return (game ??= collectEntries(store, drill, catalog, t, 'game'));
+    },
   };
   cache = { version: cacheVersion, now: t, snapshot };
   return snapshot;
@@ -291,14 +333,16 @@ export function recordReview(id: CardId, grade: Grade, opts: RecordOptions): Rec
     touchSince(now);
     ensureReconciled(now, id);
     const base = readReviewStore(now);
-    const enrolLeft = getReviewSnapshot(now).summary.enrolLeft;
     const prev = base.cards[id];
     const r = applyReview(prev, id, grade, {
       ctx: opts.ctx,
       enrol: opts.enrol,
       firstGrade: opts.firstGrade,
       success: opts.success,
-      enrolLeft,
+      // Read only for a new card that counts against today's budget: it costs a whole snapshot.
+      get enrolLeft() {
+        return getReviewSnapshot(now).summary.enrolLeft;
+      },
       now,
     });
     let next = base;

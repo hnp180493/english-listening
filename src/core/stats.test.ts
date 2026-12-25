@@ -71,6 +71,15 @@ describe('stats with degraded storage', () => {
     expect(loadStats().attempts.length).toBe(0);
   });
 
+  it('a state handed out earlier is not changed by the next answer', async () => {
+    stubStorage('full');
+    const { recordAttempt } = await freshStats();
+    const first = recordAttempt({ ...attempt, missed: [linking] });
+    const copy = structuredClone(first);
+    recordAttempt({ ...attempt, missed: [linking] });
+    expect(first).toEqual(copy);
+  });
+
   it('re-reads storage on every record while storage works (cross-tab merge)', async () => {
     const map = stubStorage('ok');
     const { recordAttempt, loadStats } = await freshStats();

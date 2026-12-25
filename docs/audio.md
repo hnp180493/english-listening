@@ -15,6 +15,12 @@ public/audio/manifest.json  { version, voice, styleVersion, model, voiceName, fo
                                                 v?: <speaker's Gemini voice>, eng?: "kokoro" } } }
 ```
 
+- **`audio/clips.json`** (2026-12-25): the web build writes the manifest a second time in a short form
+  (`scripts/compactManifest.mjs`: the keys as one string, the durations, how many clips each source has, the Kokoro
+  keys), and the app asks for that one: 690 kB / 380 kB gzipped instead of 2.9 MB / 610 kB. The build stops when a clip's
+  file is not `<key>.mp3`. The dev server and a missing `clips.json` use `manifest.json`, which still ships (tabs of an
+  earlier deploy read it); the portable file keeps its inline copy. The service worker treats both the same and reads
+  both, so a clip kept under one is carried over to the other. A new field the app needs at run time goes in both.
 - **Key**: `audioKey(mode, text)` in `src/core/audioKey.ts`. It is a hash of the voice id (`gemini-kore`),
   `AUDIO_STYLE_VERSION`, the mode (`connected` / `careful`, or `plain` for a playback without a mode) and the exact
   text, trimmed. The router computes the

@@ -1,5 +1,5 @@
 // "Học xây phố" (docs/motivation.md §1): the right answers of the lessons and the practice pages pay xu to the town,
-// so studying builds the town too. Pure: the IO is ./studyStore.
+// so studying builds the town too. Pure: the IO is ./studyStore (read) and ./studySettle (pay).
 //
 // What pays: the right answers this browser recorded in its own bucket of the progress history (core/history,
 // per day and module), in STUDY_MODULES only. The town's own answers are a game and pay through their own rules,

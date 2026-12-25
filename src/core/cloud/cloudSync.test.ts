@@ -1166,6 +1166,52 @@ describe('bookkeeping', () => {
     expect(plan.merged).toEqual({ [P + 'lessons-progress']: v });
   });
 
+  // Hashes and "readable" are remembered per key by the text itself: a cycle after nothing changed parses and hashes nothing again,
+  // and everything another way in wrote is still seen.
+  describe('what is remembered between cycles', () => {
+    it('a second cycle with nothing new does not parse the values again, a changed one is', async () => {
+      const { A } = setup();
+      const value = lessons(['l1']);
+      A.write('lessons-progress', value);
+      A.write('town-cafe', emptyTownCafe());
+      await A.sync();
+      const parse = vi.spyOn(JSON, 'parse');
+      const parsed = (v: unknown) => parse.mock.calls.filter(([s]) => s === JSON.stringify(v)).length;
+      expect((await A.sync()).kind).toBe('noop');
+      expect(parsed(value)).toBe(0);
+      const next = lessons(['l1', 'l2']);
+      A.write('lessons-progress', next);
+      expect((await A.sync()).kind).toBe('pushed');
+      expect(parsed(next)).toBeGreaterThan(0);
+      expect(A.meta().base['lessons-progress'].hash).toBe(valueHash(JSON.stringify(next)));
+      parse.mockRestore();
+    });
+
+    it('a value written past the app (another tab) and one put back to what it was are both seen', async () => {
+      const { A, table } = setup();
+      A.write('lessons-progress', lessons(['l1']));
+      await A.sync();
+      A.storage.setItem(P + 'lessons-progress', JSON.stringify(lessons(['l1', 'l2'])));
+      expect((await A.sync()).kind).toBe('pushed');
+      expect(table.get('lessons-progress')).toEqual(lessons(['l1', 'l2']));
+      A.storage.setItem(P + 'lessons-progress', JSON.stringify(lessons(['l1'])));
+      expect((await A.sync()).kind).toBe('pushed');
+      expect(table.get('lessons-progress')).toEqual(lessons(['l1']));
+    });
+
+    it('a broken value refuses the whole in every cycle, not only the first', () => {
+      const junk = JSON.stringify({ theme: 'dark', made: 'up' });
+      const meta: CloudMeta = { ...emptyCloudMeta(), userId: USER };
+      const plan = (extra: Record<string, string>) => planCycle({ settings: junk, ...extra }, [], new Map(), meta, USER).merged[P + 'settings'];
+      expect(plan({ 'some-later-key': '{bad' })).toBe(junk);
+      expect(plan({ 'some-later-key': '{bad' })).toBe(junk);
+      // (and settings are cleaned every time, known or not)
+      expect(plan({})).toBe('{"theme":"dark"}');
+      expect(plan({})).toBe('{"theme":"dark"}');
+      expect(plan({ 'some-later-key': '{bad' })).toBe(junk);
+    });
+  });
+
   it('a failed write keeps the old base, so the change is retried', async () => {
     const { A, table } = setup();
     A.write('lessons-progress', lessons(['l1']));

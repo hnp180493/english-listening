@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   _resetAudioManifestForTests,
+  AUDIO_COMPACT_URL,
+  AUDIO_MANIFEST_URL,
   clipEngine,
   clipFileFor,
   clipsDisabled,
   clipUrl,
   loadAudioManifest,
+  manifestClipsFrom,
   CLIPS_RETRY_MS,
   hasShippedClip,
   MANIFEST_RETRY_MS,
@@ -22,10 +25,12 @@ import {
   STATIC_DISABLE_AFTER,
   type LoadNote,
 } from './audioManifest';
+import { compactAudioManifest } from '../../scripts/compactManifest.mjs';
 
 afterEach(() => {
   _resetAudioManifestForTests();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('parseAudioManifest', () => {
@@ -232,6 +237,82 @@ describe('loading', () => {
     _resetAudioManifestForTests();
     expect((await loadAudioManifest())?.size).toBe(0);
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe('the short manifest of the web build (audio/clips.json)', () => {
+  const FULL = {
+    version: 1,
+    styleVersion: 3,
+    generatedAt: '2026-12-24T11:48:12.100Z',
+    clips: {
+      sa: { f: 'sa.mp3', d: 1008, src: 'dictation' },
+      sb: { f: 'sb.mp3', d: 1311.6, src: 'city-scenes', v: 'Puck', eng: 'kokoro' },
+      sc: { f: 'sc.mp3', src: 'city-scenes', v: 'Puck' },
+    },
+  };
+  const compact = compactAudioManifest(FULL);
+  const json = (body: unknown, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { headers });
+  /** A served production build, with these answers by address (undefined = 404). */
+  const serve = (files: Record<string, () => Response | undefined>) => {
+    vi.stubEnv('PROD', true);
+    vi.stubGlobal('document', { getElementById: () => null });
+    const f = vi.fn(async (url: string) => files[url]?.() ?? new Response('', { status: 404 }));
+    vi.stubGlobal('fetch', f);
+    _resetAudioManifestForTests();
+    return f;
+  };
+
+  it('says all the app reads: files, versions, engines, clips per source', async () => {
+    const f = serve({ [AUDIO_COMPACT_URL]: () => json(compact) });
+    const m = (await loadAudioManifest())!;
+    expect(f.mock.calls.map((c) => c[0])).toEqual([AUDIO_COMPACT_URL]);
+    expect(m.size).toBe(3);
+    expect([m.get('sa'), m.get('sb'), m.get('sc'), m.get('nope')]).toEqual(['sa.mp3', 'sb.mp3', 'sc.mp3', undefined]);
+    expect([hasShippedClip(m, 'sa'), hasShippedClip(m, 'nope'), hasShippedClip(m, '')]).toEqual([true, false, false]);
+    expect(['sa.mp3', 'sb.mp3', 'sc.mp3'].map(clipUrl)).toEqual(['audio/sa.mp3?v=1008', 'audio/sb.mp3?v=1312', 'audio/sc.mp3']);
+    expect([clipEngine(m, 'sa'), clipEngine(m, 'sb')]).toEqual(['gemini', 'kokoro']);
+    expect([manifestClipsFrom(m, ['city-scenes']), manifestClipsFrom(m, ['dictation', 'town'])]).toEqual([2, 1]);
+  });
+
+  it('not there (404, or a server that answers with its index page): the whole manifest is read', async () => {
+    for (const missing of [() => undefined, () => new Response('<!doctype html>')]) {
+      const f = serve({ [AUDIO_COMPACT_URL]: missing, [AUDIO_MANIFEST_URL]: () => json(FULL) });
+      expect((await loadAudioManifest())?.get('sb')).toBe('sb.mp3');
+      expect(f.mock.calls.map((c) => c[0])).toEqual([AUDIO_COMPACT_URL, AUDIO_MANIFEST_URL]);
+    }
+  });
+
+  it('a server error is a passing failure, not a reason to ask for the whole one', async () => {
+    const f = serve({ [AUDIO_COMPACT_URL]: () => new Response('', { status: 503 }), [AUDIO_MANIFEST_URL]: () => json(FULL) });
+    expect(await loadAudioManifest()).toBeNull();
+    expect(manifestUnavailable()).toBe(true);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('the worker answers with the whole manifest it kept from before the update; the short one replaces it later', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); // (a Response is read with setImmediate)
+    try {
+      let kept = true;
+      serve({ [AUDIO_COMPACT_URL]: () => (kept ? json({ clips: { sa: { f: 'sa.mp3', d: 900 } } }, { 'X-NNA-Manifest': 'cached' }) : json(compact)) });
+      expect((await loadAudioManifest())?.size).toBe(1);
+      expect(clipUrl('sa.mp3')).toBe('audio/sa.mp3?v=900');
+      kept = false;
+      await vi.advanceTimersByTimeAsync(MANIFEST_REFRESH_MS + 10);
+      vi.useRealTimers();
+      await vi.waitFor(() => expect(peekAudioManifest()?.size).toBe(3));
+      expect(clipUrl('sa.mp3')).toBe('audio/sa.mp3?v=1008');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('an empty one lists nothing; the build stops on a file that is not <key>.mp3', async () => {
+    serve({ [AUDIO_COMPACT_URL]: () => json(compactAudioManifest({ clips: {} })) });
+    const m = (await loadAudioManifest())!;
+    expect([m.size, m.has('')]).toEqual([0, false]);
+    expect(() => compactAudioManifest({ clips: { k: { f: 'other.mp3', d: 1 } } })).toThrow(/clips\.json/);
+    expect(() => compactAudioManifest({ clips: { 'a b': { f: 'a b.mp3', d: 1 } } })).toThrow();
   });
 });
 

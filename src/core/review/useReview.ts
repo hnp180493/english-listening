@@ -4,13 +4,11 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { CardState } from '../srs';
 import { STORAGE_PREFIX } from '../storage';
-import { ensureReconciled, getReviewSnapshot, invalidateReview, isReviewInput, subscribeReview } from './api';
+import { ensureReconciled, getReviewSnapshot, invalidateReview, reviewClockTick, reviewInputWritten, subscribeReview } from './api';
 import { statesByRef } from './queue';
 import type { ReviewKind, ReviewSnapshot } from './types';
 
 const CLOCK_MS = 60_000;
-/** Pseudo key for clock ticks: invalidates the snapshot, not the catalog. */
-const CLOCK_KEY = 'clock';
 
 let subscribers = 0;
 let stopExternal: (() => void) | null = null;
@@ -23,11 +21,10 @@ function startExternal(): () => void {
       return;
     }
     if (!e.key.startsWith(STORAGE_PREFIX)) return;
-    const key = e.key.slice(STORAGE_PREFIX.length);
-    if (isReviewInput(key)) invalidateReview(Date.now(), key);
+    reviewInputWritten(e.key.slice(STORAGE_PREFIX.length));
   };
   // Same logic as features/home/hooks useNow (core must not import features/home).
-  const tick = () => invalidateReview(Date.now(), CLOCK_KEY);
+  const tick = () => reviewClockTick();
   const onVisible = () => {
     if (document.visibilityState === 'visible') tick();
   };
@@ -49,7 +46,7 @@ function subscribe(fn: () => void): () => void {
   if (subscribers === 1) {
     stopExternal = startExternal();
     // The clock may have moved while nobody listened.
-    invalidateReview(Date.now(), CLOCK_KEY);
+    invalidateReview(Date.now(), 'clock');
   }
   return () => {
     unsubscribe();

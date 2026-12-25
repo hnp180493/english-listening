@@ -4,6 +4,7 @@ import { isValidElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SKIP_AFTER_ANSWER } from '../../core/shortcuts';
 import { KEYS, STORAGE_PREFIX } from '../../core/storage';
+import { emptyTownCity } from '../../core/town/city';
 import { emptyTownLife, withProfile } from '../../core/town/life';
 import RideButton from './RideButton';
 import TownPage from './TownPage';
@@ -20,6 +21,8 @@ const H = vi.hoisted(() => ({
   dirty: false,
   /** What the page lets come by itself now, or a key do. */
   free: {} as Record<string, boolean>,
+  /** How many times Westbay's long stories were loaded. */
+  seasons: 0,
   /** 'list': the page without the 3D stage; a window as narrow as a phone. */
   mode: 'stage',
   narrow: false,
@@ -71,6 +74,7 @@ vi.mock('./growUi', async (orig) => ({ ...(await orig<object>()), useTownGrow: (
 // (the partner stands beside the player)
 vi.mock('./affection/affectionModel', () => ({ usePartnerNear: () => null, affectionPeople: () => [{}], useAffectionKey: (on: boolean) => void (H.free.wheel = on) }));
 vi.mock('./softMode', async (orig) => ({ ...(await orig<object>()), useStageMode: () => H.mode }));
+vi.mock('../../data/city/seasons', async (orig) => (H.seasons++, await orig<object>()));
 vi.mock('./three/TownStage3D', () => ({ default: () => null }));
 
 type El = ReactElement<Record<string, unknown>>;
@@ -129,6 +133,22 @@ it('on a narrow window the way to somebody says E only where E does something: n
   expect(says()).toEqual(['E', true]);
   Object.assign(H, { slots: [], i: 0, effects: [], mode: 'list' });
   expect(says()).toEqual([undefined, false]);
+});
+
+// (in this order: a module is loaded once in a test file)
+describe("Thị trấn: Westbay's long stories", () => {
+  it('are not loaded for somebody who has never been there', async () => {
+    open();
+    await vi.dynamicImportSettled();
+    expect(H.seasons).toBe(0);
+  });
+
+  it('are loaded for somebody who has', async () => {
+    window.localStorage.setItem(STORAGE_PREFIX + KEYS.townCity, JSON.stringify({ ...emptyTownCity(), first: Date.now() - 86_400_000 }));
+    open();
+    await vi.dynamicImportSettled();
+    expect(H.seasons).toBe(1);
+  });
 });
 
 describe('Thị trấn: under Cinema', () => {

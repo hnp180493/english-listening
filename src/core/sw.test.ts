@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { compactAudioManifest } from '../../scripts/compactManifest.mjs';
 
 // public/sw.js is a classic worker script, not a module: it is evaluated here in a sandbox with a stub `self`
 // and `caches`, and its top-level functions are read from the sandbox.
@@ -9,6 +10,7 @@ const vm = await nodeModule('node:vm');
 
 const SCOPE = 'https://app.example/';
 const MANIFEST_URL = SCOPE + 'audio/manifest.json';
+const COMPACT_URL = SCOPE + 'audio/clips.json';
 const META = 'nghe-noi-am-audio-meta';
 const CLIPS_PREFIX = 'nghe-noi-am-audio-c-';
 
@@ -366,6 +368,136 @@ describe('service worker: shipped clips', () => {
   });
 });
 
+describe('service worker: the short manifest (audio/clips.json)', () => {
+  const full = (generatedAt: string, d: Record<string, number>) => ({
+    version: 1,
+    styleVersion: 3,
+    generatedAt,
+    clips: Object.fromEntries(Object.entries(d).map(([k, ms]) => [k, { f: k + '.mp3', d: ms, src: 'town', v: 'Puck' }])),
+  });
+  const clip = (k: string, d: number) => SCOPE + 'audio/' + k + '.mp3?v=' + d;
+  /** The site of a deploy: both manifests of `now.m` (etag when given), every clip; counts what was asked. */
+  function site(m: ReturnType<typeof full>) {
+    const now = { m, online: true, etag: '', compact: true };
+    const asked: string[] = [];
+    const fetchImpl = async (url: string) => {
+      if (!now.online) throw new TypeError('offline');
+      asked.push(url.slice(SCOPE.length));
+      if (url === COMPACT_URL && !now.compact) return basic(new Response('', { status: 404 }));
+      if (url !== COMPACT_URL && url !== MANIFEST_URL) return basic(clipResponse());
+      const res = manifestResponse(url === COMPACT_URL ? compactAudioManifest(now.m) : now.m);
+      if (now.etag) res.headers.set('ETag', now.etag);
+      return res;
+    };
+    return { now, asked, fetchImpl };
+  }
+
+  it('the update: the first clips.json carries over the clips kept under the old manifest.json', async () => {
+    const shared = new Map<string, MemCache>();
+    const s = site(full('g1', { a: 1000, b: 2000 }));
+    const before = await loadSw(s.fetchImpl, undefined, shared);
+    await before.dispatch(MANIFEST_URL);
+    await before.dispatch(clip('a', 1000));
+    await before.dispatch(clip('b', 2000));
+    // the new worker; the new deploy also made b again
+    s.now.m = full('g2', { a: 1000, b: 2100, c: 500 });
+    const sw = await loadSw(s.fetchImpl, undefined, shared);
+    expect((await (await sw.dispatch(COMPACT_URL))!.json()).k).toBe('a b c');
+    expect(sw.clipStores().map(([k]) => k)).toEqual([CLIPS_PREFIX + 'g2']);
+    expect([...sw.clipStores()[0][1].map.keys()]).toEqual([clip('a', 1000)]);
+    // and from one clips.json to the next, a worker restart between
+    s.now.m = full('g3', { a: 1000, c: 500 });
+    const later = await loadSw(s.fetchImpl, undefined, shared);
+    await later.dispatch(COMPACT_URL);
+    expect(later.clipStores().map(([k, c]) => [k, [...c.map.keys()]])).toEqual([[CLIPS_PREFIX + 'g3', [clip('a', 1000)]]]);
+  });
+
+  it('offline right after the update: the kept manifest.json answers for clips.json, marked, and its clips play', async () => {
+    const shared = new Map<string, MemCache>();
+    const s = site(full('g1', { a: 1000 }));
+    const before = await loadSw(s.fetchImpl, undefined, shared);
+    await before.dispatch(MANIFEST_URL);
+    await before.dispatch(clip('a', 1000));
+    s.now.online = false;
+    const sw = await loadSw(s.fetchImpl, undefined, shared);
+    const res = (await sw.dispatch(COMPACT_URL))!;
+    expect(res.headers.get('X-NNA-Manifest')).toBe('cached');
+    expect((await res.json()).clips.a.f).toBe('a.mp3');
+    expect((await sw.dispatch(clip('a', 1000)))!.status).toBe(200);
+  });
+
+  it('an old tab offline is never given the short form', async () => {
+    const s = site(full('g1', { a: 1000 }));
+    const sw = await loadSw(s.fetchImpl);
+    await sw.dispatch(COMPACT_URL);
+    s.now.online = false;
+    await expect(sw.dispatch(MANIFEST_URL)).rejects.toThrow('offline');
+    expect((await (await sw.dispatch(COMPACT_URL))!.json()).k).toBe('a');
+  });
+
+  it('both files name the same clip cache: tabs of two deploys do not empty it for each other', async () => {
+    const s = site(full('g1', { a: 1000 }));
+    const sw = await loadSw(s.fetchImpl);
+    await sw.dispatch(COMPACT_URL);
+    await sw.dispatch(clip('a', 1000));
+    await sw.dispatch(MANIFEST_URL);
+    await sw.dispatch(COMPACT_URL);
+    expect(sw.clipStores().map(([k, c]) => [k, c.map.size])).toEqual([[CLIPS_PREFIX + 'g1', 1]]);
+    // the old tab brings the new manifest first: the clip is compared with the copy its cache was named after
+    s.now.m = full('g2', { a: 1000 });
+    await sw.dispatch(MANIFEST_URL);
+    expect(sw.clipStores().map(([k, c]) => [k, c.map.size])).toEqual([[CLIPS_PREFIX + 'g2', 1]]);
+    s.now.m = full('g3', { a: 1000 });
+    await sw.dispatch(COMPACT_URL); // its own kept copy is g1, manifest.json's is g2
+    expect(sw.clipStores().map(([k, c]) => [k, c.map.size])).toEqual([[CLIPS_PREFIX + 'g3', 1]]);
+  });
+
+  it('a missing clips.json is passed on as a 404, so the app asks for manifest.json', async () => {
+    const s = site(full('g1', { a: 1000 }));
+    const sw = await loadSw(s.fetchImpl);
+    await sw.dispatch(MANIFEST_URL);
+    s.now.compact = false;
+    expect((await sw.dispatch(COMPACT_URL))!.status).toBe(404);
+  });
+
+  it('the same ETag: neither stored nor read again; another ETag, or no clip cache name yet: all of it', async () => {
+    const s = site(full('g1', { a: 1000 }));
+    s.now.etag = 'W/"1"';
+    const sw = await loadSw(s.fetchImpl);
+    await sw.dispatch(COMPACT_URL);
+    const meta = sw.stores.get(META)!;
+    const put = vi.spyOn(meta, 'put');
+    expect((await (await sw.dispatch(COMPACT_URL))!.json()).k).toBe('a'); // the page still gets its answer
+    expect(put).not.toHaveBeenCalled();
+    // the name was lost (cut short): done again though the file is the same
+    await meta.delete({ url: SCOPE + 'audio/__clip-cache-name' });
+    await sw.dispatch(COMPACT_URL);
+    expect(put).toHaveBeenCalledTimes(2);
+    s.now.etag = 'W/"2"';
+    s.now.m = full('g2', { a: 1000 });
+    await sw.dispatch(COMPACT_URL);
+    expect(await (await meta.match(SCOPE + 'audio/__clip-cache-name'))!.text()).toBe(CLIPS_PREFIX + 'g2');
+  });
+
+  it('a new manifest whose adoption was cut short is adopted at the next load, its clips carried over', async () => {
+    const shared = new Map<string, MemCache>();
+    const s = site(full('g1', { a: 1000 }));
+    s.now.etag = 'W/"1"';
+    const sw = await loadSw(s.fetchImpl, undefined, shared);
+    await sw.dispatch(COMPACT_URL);
+    await sw.dispatch(clip('a', 1000));
+    s.now.etag = 'W/"2"';
+    s.now.m = full('g2', { a: 1000 });
+    const put = vi.spyOn(shared.get(META)!, 'put').mockRejectedValueOnce(new Error('worker stopped'));
+    await sw.dispatch(COMPACT_URL);
+    put.mockRestore();
+    expect((await (await shared.get(META)!.match(COMPACT_URL))!.json()).generatedAt).toBe('g1');
+    const next = await loadSw(s.fetchImpl, undefined, shared);
+    await next.dispatch(COMPACT_URL);
+    expect(next.clipStores().map(([k, c]) => [k, c.map.size])).toEqual([[CLIPS_PREFIX + 'g2', 1]]);
+  });
+});
+
 describe('service worker: build assets', () => {
   const BUILD = { id: 'b2', assets: ['assets/index-N.js', 'assets/town-N.js'], lazy: ['assets/three-N.js'] };
   const ok = (body: string) => basic(new Response(body, { status: 200, headers: { 'Content-Type': 'text/plain' } }));
@@ -427,13 +559,13 @@ describe('service worker: build assets', () => {
     await b.install();
     await b.activate();
     const names = () => [...shared.keys()].filter((k) => /-b[ABC]$/.test(k));
-    expect(names().sort()).toEqual(['nghe-noi-am-v1.10.0-bA', 'nghe-noi-am-v1.10.0-bB']);
+    expect(names().sort()).toEqual(['nghe-noi-am-v1.11.0-bA', 'nghe-noi-am-v1.11.0-bB']);
     // the old tab's lazy chunk: the server has it no more, the kept cache answers
     const res = await b.dispatch(`${SCOPE}assets/review-A.js`);
     expect(res?.status).toBe(200);
     const c = await loadSw(gone, { id: 'bC', assets: ['assets/review-C.js'] }, shared);
     await c.install();
     await c.activate();
-    expect(names().sort()).toEqual(['nghe-noi-am-v1.10.0-bB', 'nghe-noi-am-v1.10.0-bC']);
+    expect(names().sort()).toEqual(['nghe-noi-am-v1.11.0-bB', 'nghe-noi-am-v1.11.0-bC']);
   });
 });

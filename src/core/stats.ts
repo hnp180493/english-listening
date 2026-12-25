@@ -104,8 +104,10 @@ export function recordAttempt(
   opts: { inReview?: boolean; once?: boolean } = {},
 ): StatsState {
   const at = a.at ?? Date.now();
-  // Clone so the in-memory session copy is never mutated in place.
-  const s = structuredClone(loadStats());
+  // The counters change below: copied, so the in-memory session copy is never mutated in place. The attempts are not.
+  const before = loadStats();
+  const s: StatsState = { ...before, byPhenomenon: { ...before.byPhenomenon } };
+  for (const p of PHENOMENA) s.byPhenomenon[p] = { ...before.byPhenomenon[p] };
   const attempt: Attempt = { ...a, at };
   s.attempts = [...s.attempts, attempt].slice(-MAX_ATTEMPTS);
   for (const p of new Set(a.seen)) s.byPhenomenon[p].seen += 1;

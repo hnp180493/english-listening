@@ -7,6 +7,7 @@ import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, runnerImport, type HtmlTagDescriptor, type Plugin, type Rollup, type UserConfig } from 'vite'
+import { compactAudioManifest } from './scripts/compactManifest.mjs'
 
 type OutputBundle = Rollup.OutputBundle
 
@@ -22,7 +23,7 @@ const LAZY_PAGE = /[/\\]src[/\\]features[/\\](town[/\\]TownRoute\.tsx|admin[/\\]
  * chunk graph itself: precached is everything the entry reaches by static or dynamic import without entering a
  * LAZY_PAGE chunk or an English dictionary (`en-*`, loaded only in English mode), with the CSS and assets those
  * chunks import. So the other pages work offline after install, with whatever town data they import themselves
- * (Ôn tập's session plan reads Westbay's jobs and the stories, Chép chính tả the town's store: static imports, so
+ * (Ôn tập's session plan reads Westbay's jobs and the stories: static imports, so
  * they must be there). A non-chunk asset no chunk claims (a font of index.css) is precached. Only files `exists`
  * accepts are listed (Vite drops the empty JS of a CSS-only chunk after generateBundle).
  */
@@ -141,6 +142,21 @@ function sitePages(): Plugin {
   }
 }
 
+/**
+ * Web build only: audio/clips.json, the clip manifest in a quarter of the bytes (scripts/compactManifest.mjs), which is what
+ * the app asks for (src/core/audioManifest.ts). manifest.json still ships next to it: tabs of an earlier deploy read it.
+ */
+function compactClips(): Plugin {
+  return {
+    name: 'nna-compact-clips',
+    apply: 'build',
+    async generateBundle() {
+      const manifest = await readFile(fileURLToPath(new URL('./public/audio/manifest.json', import.meta.url)), 'utf8')
+      this.emitFile({ type: 'asset', fileName: 'audio/clips.json', source: JSON.stringify(compactAudioManifest(JSON.parse(manifest))) })
+    },
+  }
+}
+
 /** Vite's usual warning for a chunk over this size (kB, minified). */
 const CHUNK_WARN_KB = 500
 
@@ -245,9 +261,13 @@ const webBuild: UserConfig['build'] = {
           // act (all of them together are over 500 kB)
           { name: 'city-jobs-2', test: /src[/\\]data[/\\]city[/\\]jobs[/\\]act2/, priority: 1 },
           { name: 'city-jobs-3', test: /src[/\\]data[/\\]city[/\\]jobs[/\\](act3|side)/, priority: 1 },
-          // places.ts stays out: the scanner's clip list imports it, and that list must not import the jobs chunk
-          // (city-jobs already imports the scanner chunk; the two importing each other failed smoke, 2026-12-12)
-          { name: 'city-jobs', test: /src[/\\]data[/\\]city[/\\](jobs[/\\]|dispatch[/\\](?!places\.ts$))/ },
+          // names.ts stays out: it reads the city's map (data/cityWorld.ts), which only the town needs, and in here it made
+          // Ôn tập load the map and fill Westbay's streets, 160 ms of a phone's first open (2026-12-25)
+          { name: 'city-jobs', test: /src[/\\]data[/\\]city[/\\](jobs[/\\]|dispatch[/\\](?!(places|names)\.ts$))/ },
+          // the places the jobs and the map both read: two data files that import types alone, in a chunk of their own.
+          // With the scanner's clip list they tied city-jobs to the map; in city-jobs the clip list would import the jobs
+          // (the two importing each other failed smoke, 2026-12-12)
+          { name: 'city-spots', test: /src[/\\]data[/\\]city[/\\](dispatch[/\\]places|warehouses)\.ts$/, priority: 1 },
           // Westbay's eight routes (2026-12-10: Tess, Claire and Amira rewritten took the shared chunk they sat in over 500 kB)
           { name: 'city-romance', test: /src[/\\]data[/\\]city[/\\]romance[/\\]/, priority: 1 },
           { name: 'city-romance-2', test: /src[/\\]data[/\\]city[/\\]romance[/\\](tess|claire|priya|amira)\.ts$/, priority: 2 },
@@ -332,7 +352,7 @@ export default defineConfig(({ mode }) => {
   const portable = mode === 'portable'
   return {
     base: portable ? './' : '/',
-    plugins: portable ? [i18nJsx(), react()] : [i18nJsx(), react(), swBuildManifest(), sitePages(), chunkSizeGuard()],
+    plugins: portable ? [i18nJsx(), react()] : [i18nJsx(), react(), swBuildManifest(), compactClips(), sitePages(), chunkSizeGuard()],
     build: portable ? portableBuild : webBuild,
     // dev: only this app. By default Vite scans every .html under the folder and watches every file, the agents' worktrees
     // (.claude/worktrees, dozens of copies of the app) and scratch folders too: it took 4.6 GB and stopped answering

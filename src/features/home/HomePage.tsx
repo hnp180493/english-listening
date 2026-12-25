@@ -6,6 +6,7 @@ import { exampleResult } from '../../components/exampleResult';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import PlayButton from '../../components/PlayButton';
+import { useWarmAhead } from '../../components/session/useWarmAhead';
 import { checkupDue, useCheckups } from '../../core/benchmark';
 import { CATEGORY_LABEL, writingInsight, writingTip, type WritingTip } from '../../core/chat/notes';
 import { useWritingNotes } from '../../core/chat/store';
@@ -202,8 +203,23 @@ function MoreRows({ rows, note, done }: { rows: readonly { key: string; row: Rea
 
 // ───────────────────────── Beside it ─────────────────────────
 
+/** True once the page itself is loaded (main.tsx asks for the clip manifest then, not before: it would slow the first view). */
+function usePageLoaded(): boolean {
+  const [loaded, setLoaded] = useState(() => document.readyState === 'complete');
+  useEffect(() => {
+    if (loaded) return;
+    const done = () => setLoaded(true);
+    if (document.readyState === 'complete') done();
+    else window.addEventListener('load', done, { once: true });
+    return () => window.removeEventListener('load', done);
+  }, [loaded]);
+  return loaded;
+}
+
 function SentenceOfDay({ sentence }: { sentence: Sentence }) {
   const result = useMemo(() => decode(sentence.text), [sentence]);
+  const spoken = useMemo(() => connectedText(sentence.text, null, sentence.say), [sentence]);
+  useWarmAhead(usePageLoaded() ? [{ text: spoken, mode: 'connected' }] : []);
   return (
     <section className="home-daily" aria-labelledby="home-daily-h">
       <h2 id="home-daily-h">Câu của ngày</h2>
@@ -211,7 +227,7 @@ function SentenceOfDay({ sentence }: { sentence: Sentence }) {
       <BigSentence size="sm" result={result} tapToHear={!sentence.say} className="home-say" />
       {sentence.vi && <p className="home-gloss">{sentence.vi}</p>}
       <div className="home-listen">
-        <PlayButton text={connectedText(sentence.text, null, sentence.say)} mode="connected" label="Nghe" title={CONNECTED_TITLE} />
+        <PlayButton text={spoken} mode="connected" label="Nghe" title={CONNECTED_TITLE} />
         <a className="link-btn" href={hrefFor('decoder', { text: sentence.text })}>
           Luyện câu này
         </a>

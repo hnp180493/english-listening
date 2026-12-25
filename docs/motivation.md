@@ -8,7 +8,7 @@ Quy tắc chung vẫn như docs/town.md: phần thưởng nào cũng đến từ
 - Mỗi câu trả lời đúng ở Chép chính tả, Cặp từ, Luyện cụm, Video và Bài học (`STUDY_MODULES`, core/town/study.ts) góp 1 xu
   cho thị trấn, tối đa `STUDY_DAILY_XU` = 25 xu một ngày. Thị trấn tự có luật trả xu riêng nên không nằm trong danh sách;
   Nói theo và Giải mã cũng không (không phải nghe hiểu).
-- Trả lúc mở thị trấn (`settleStudy`, core/town/studyStore.ts): hôm nay trả dần (`studyXu` trong dòng ngày của trình duyệt
+- Trả lúc mở thị trấn (`settleStudy`, core/town/studySettle.ts): hôm nay trả dần (`studyXu` trong dòng ngày của trình duyệt
   này); một ngày cũ trong 7 ngày gần nhất được trả một lần rồi đánh dấu (`studied`: 'd' + ngày, trong dòng hôm nay), nên
   không bao giờ trả hai lần. Không ghi vào dòng của ngày cũ: `updateDaily` sẽ xoá các ngày sau nó.
 - Ngày trước `STUDY_FROM` (ngày tính năng này ra) và trước lần chơi lại từ đầu không được trả.
