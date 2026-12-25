@@ -92,6 +92,7 @@ import {
   retryDelayMs,
   msPerCharOk,
   packEndsAbruptly,
+  padRegions,
   scanMp3,
   sleep,
   splitBundleSpeech,
@@ -104,7 +105,8 @@ import {
   writeFileAtomic,
   writeJsonAtomic,
 } from './audio-lib.mjs'
-import { heardAlone, heardExactly, heardMore, isSpotClip, loudRuns, placeSpots, SPOT_STYLE_EXTRA, spotLine, spotPiece, unchainSpots } from './spot-cut.mjs'
+import { heardAlone, heardExactly, heardMore, isLoneShort, isSpotClip, loneShortOk, loudRuns, placeSpots, SPOT_STYLE_EXTRA, spotLine, spotPiece, unchainSpots } from './spot-cut.mjs'
+import { isPairClip, isPhraseClip, partPairs, placeByQuiet, shortPaceOk } from './study-cut.mjs'
 import { WHISPER_LINE_SIM } from './whisper-align.mjs'
 
 /** Joiner inside a bundled TTS text (blank lines; style asks for ~2 s silence — not spoken as "dot"). */
@@ -340,7 +342,9 @@ export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS, solo = nul
     }
     // lines cut from one sentence never side by side: the voice would read the sentence (spot-cut.mjs unchainSpots)
     const alone = list.filter((c) => solo?.has(c.key))
-    const ordered = isSpotClip(list[0]) ? [...alone, ...unchainSpots(list.filter((c) => !solo?.has(c.key)), size)] : list
+    // and the two sentences of a pair in different packs: the voice leaves out the twin (study-cut.mjs partPairs)
+    const arrange = isSpotClip(list[0]) ? unchainSpots : list.some(isPairClip) ? partPairs : null
+    const ordered = arrange ? [...alone, ...arrange(list.filter((c) => !solo?.has(c.key)), size)] : list
     for (const c of ordered) {
       if (solo?.has(c.key)) {
         packs.push([c])
@@ -929,6 +933,16 @@ export async function run(argv, env = process.env) {
         await log(`Không chạy được Whisper, các gói này để lại như cũ: ${e.message}`)
       }
     }
+    // a one-line pack of a word or two ("Oh.", "Yay!"): slow for its letters, so what two models hear in it decides
+    const lone = unsure.filter((u) => u.lines.length === 1 && isLoneShort(u.lines[0].text) && heard?.get(u.base))
+    const loneAgain = lone.filter((u) => !heardExactly(u.lines[0].text, heard.get(u.base)) && !heardMore(u.lines[0].text, heard.get(u.base)))
+    let loneSecond = new Map()
+    if (loneAgain.length) {
+      loneSecond = await whisperWords(
+        loneAgain.map((u) => ({ id: u.base, wav: join(fromDir, `${u.base}.wav`) })),
+        { model: opts.whisperModel === 'base.en' ? WHISPER_MODEL : 'base.en', python: env.WHISPER_PYTHON || undefined, modelsDir: env.WHISPER_MODELS_DIR || undefined },
+      ).catch(() => new Map())
+    }
     for (const u of unsure) {
       const words = heard?.get(u.base)
       if (!words) {
@@ -937,6 +951,36 @@ export async function run(argv, env = process.env) {
       }
       const pcm = await readPack(u.base)
       const texts = u.lines.map((c) => c.text)
+      const abruptEnd = packEndsAbruptly(pcm.samples, pcm.sampleRate)
+      if (lone.includes(u) && !abruptEnd) {
+        const { text } = u.lines[0]
+        const an = bundleAnalysis(pcm.samples, pcm.sampleRate, texts)
+        const cut = splitBundleSpeech(pcm.samples, pcm.sampleRate, texts, { padMs: BUNDLE_PAD_MS })
+        const ms = cut.length === 1 ? (cut[0].length / pcm.sampleRate) * 1000 : 0
+        // only the too-slow side: a line too fast for its letters is refused below as before
+        if (an && ms > 150 * text.length && loneShortOk(text, loudRuns(an), an.frameMs) && heardAlone(text, words, loneSecond.get(u.base))) {
+          if (await keep(u.name, u.base, { ...u.meta, why: u.meta.why ?? u.why }, u.lines, cut, pcm.sampleRate, 'Whisper, câu một hai từ nghe đúng chữ')) rescued++
+          continue
+        }
+      }
+      // study-phrases: a lone "gonna" fits neither the pack's pace nor Whisper's spelling. Cut at the clear quiets, each
+      // stretch checked by the words heard in it (study-cut.mjs); what does not pass goes the usual way below
+      if (u.lines.every(isPhraseClip)) {
+        const an = bundleAnalysis(pcm.samples, pcm.sampleRate, texts)
+        const place = placeByQuiet(texts, an, words)
+        if (place.cuts) {
+          const bounds = an.toBounds(place.cuts)
+          const cut = Object.assign(padRegions(pcm.samples, pcm.sampleRate, bounds, BUNDLE_PAD_MS), { plan: { bounds, lines: an.lineStats(bounds) } })
+          const wrong = bundleLineProblems(u.lines, cut, pcm.sampleRate, { abruptEnd, shortPhrases: true })
+          const doubt = u.lines.flatMap((_, i) => (!place.trusted[i] ? [`câu ${i + 1}: nghe "${place.heard[i]}"`] : wrong[i] ? [wrong[i]] : []))
+          const sure = new Set(u.lines.flatMap((_, i) => (place.trusted[i] && !wrong[i] ? [i] : [])))
+          if (!doubt.length || (opts.perLine && sure.size)) {
+            const how = `Whisper, từng cụm giữa các chỗ lặng rõ${doubt.length ? `; bỏ ${doubt.join('; ')}` : ''}`
+            if (await keep(u.name, u.base, { ...u.meta, why: u.meta.why ?? u.why }, u.lines, cut, pcm.sampleRate, how, doubt.length ? sure : null)) rescued++
+            continue
+          }
+        }
+      }
       const parts = splitBundleSpeechFromWords(pcm.samples, pcm.sampleRate, texts, words, { padMs: BUNDLE_PAD_MS, partial: opts.perLine })
       const al = parts.plan?.whisper
       // where Whisper heard other words than the line: maybe Gemini read it wrong. Listed, never cut.
@@ -945,7 +989,7 @@ export async function run(argv, env = process.env) {
         offHeard.push(`${u.base}: ${o}`)
         await log(`  [Whisper nghe khác chữ] ${u.base}: ${o}`)
       }
-      const probs = parts.why ? [] : bundleLineProblems(u.lines, parts, pcm.sampleRate, { abruptEnd: packEndsAbruptly(pcm.samples, pcm.sampleRate) })
+      const probs = parts.why ? [] : bundleLineProblems(u.lines, parts, pcm.sampleRate, { abruptEnd })
       const trusted = parts.plan?.trusted
       const unsureLines = trusted ? trusted.flatMap((t, i) => (t ? [] : [i + 1])) : []
       const why = parts.why ?? (unsureLines.length ? `Whisper không chắc câu ${unsureLines.join(', ')}` : null) ?? (probs.filter(Boolean).join('; ') || null)
@@ -1803,12 +1847,14 @@ export function checkBundleCuts(clips, parts, sampleRate) {
  * splitter gave the line (`parts.plan.lines[i].breathMs`) is not words: it does not count in the line's pace, so a sigh
  * neither makes a line "too slow" nor hides a rushed one.
  */
-export function bundleLineProblems(clips, parts, sampleRate, { abruptEnd = false } = {}) {
+export function bundleLineProblems(clips, parts, sampleRate, { abruptEnd = false, shortPhrases = false } = {}) {
   return clips.map((clip, i) => {
     // the pack's own last line, when Gemini stopped in the middle of a sound (the owner heard Max's S8 cut short): left
     if (abruptEnd && i === clips.length - 1) return `câu ${i + 1} kết thúc cụt (gói dừng giữa tiếng, không có đuôi lặng)`
     const ms = Math.round((parts[i].length / sampleRate) * 1000) - (parts.plan?.lines?.[i]?.breathMs ?? 0)
-    if (!msPerCharOk(ms, clip.text)) return `câu ${i + 1} ${ms} ms / ${clip.text.length} ký tự (ngoài 35–150 ms/ký tự)`
+    // a phrase of a word or two is long for its letters, the more so with the pad of both ends ("cuz": 180 ms each)
+    const shortOk = shortPhrases && ms >= BUNDLE_MIN_MS_PER_CHAR * clip.text.length && shortPaceOk(ms - 2 * BUNDLE_PAD_MS, clip.text)
+    if (!shortOk && !msPerCharOk(ms, clip.text)) return `câu ${i + 1} ${ms} ms / ${clip.text.length} ký tự (ngoài 35–150 ms/ký tự)`
     const minMs = Math.round(BUNDLE_MIN_MS_PER_CHAR * clip.text.length)
     if (ms < minMs) return `câu ${i + 1} quá nhanh (${ms} ms < ${minMs} ms, nhanh hơn clip đã ship)`
     return null

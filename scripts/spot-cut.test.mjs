@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { bundleAnalysis } from './audio-lib.mjs'
 import { BUNDLE_SEP, bundleRequest, packBundles, run } from './generate-audio.mjs'
-import { heardAlone, heardExactly, isSpotClip, loudRuns, placeSpots, SPOT_PAUSE_MS, SPOT_STYLE_EXTRA, spotPiece, unchainSpots } from './spot-cut.mjs'
+import { heardAlone, heardExactly, isSpotClip, loneShortOk, loudRuns, placeSpots, SPOT_PAUSE_MS, SPOT_STYLE_EXTRA, spotPiece, unchainSpots } from './spot-cut.mjs'
 
 const { packs, packs2 } = JSON.parse(await readFile(new URL('./spot-cut.fixture.json', import.meta.url), 'utf8'))
 const heard = (list) => list.map(([w, s, e]) => ({ w, s, e }))
@@ -191,4 +191,31 @@ test('without Whisper a study-spots pack is never cut by silence: it waits where
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+describe('a word or two alone in a pack (2026-12-25)', () => {
+  test('six of the seven refused tapes hold just the line; the "Yay!" with another sound before it does not', () => {
+    for (const [text, runs, ok] of [
+      ['No!', [[1, 92]], true],
+      ['Oh.', [[30, 72], [90, 91]], true],
+      ['Yay!', [[0, 21], [30, 102]], false],
+      ['Yay!', [[0, 130]], true],
+      ['Oh.', [[28, 83]], true],
+      ['One. Two.', [[0, 69], [180, 237]], true],
+      ['Yes.', [[26, 91]], true],
+    ])
+      assert.equal(loneShortOk(text, runs), ok, `${text} ${JSON.stringify(runs)}`)
+  })
+  test('not a stuck sound, not a longer line; the words heard still have to be the line', () => {
+    assert.ok(!loneShortOk('Oh.', [[0, 200]]))
+    assert.ok(!loneShortOk('Whaddaya think of the new guy?', [[0, 96]]))
+    const w = (t) => said(t)
+    assert.ok(heardAlone('One. Two.', w('1, 2,')))
+    assert.ok(!heardAlone('Oh.', w('Oh, no.'), w('Oh.')))
+  })
+  test("aisle and isle are I'll; Ben is not been, and is not an", () => {
+    assert.ok(heardExactly("her, I'll", said('her aisle.')) && heardExactly("her, I'll", said('Her. Isle.')))
+    assert.ok(!heardExactly('been, up', said('Ben, up.')))
+    assert.ok(!heardExactly('an, old', said('and old.')))
+  })
 })
