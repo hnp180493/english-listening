@@ -1,7 +1,7 @@
 // CardId → what the Ôn tập session renders (docs/review-system.md §6.1). Pure: the page passes the
 // learner's custom sentences and media library in; the static content is imported here.
 
-import { estimateLevel, toSentence, wordCount, type CustomSentence } from '../../core/dictation/custom';
+import { toSentence, type CustomSentence } from '../../core/dictation/custom';
 import { parseCardId, parseMediaRef } from '../../core/review/ids';
 import { PAIR_REVIEW_SIZE } from '../../core/review/constants';
 import type { CardId } from '../../core/review/types';
@@ -29,7 +29,7 @@ import { CHUNKS } from '../../data/chunks';
 import { LESSONS, type Lesson } from '../../data/lessons';
 import { PAIR_SETS, type PairSet } from '../../data/pairs';
 import { SENTENCES } from '../../data/sentences';
-import { annotationCount, detectedPhenomena } from '../dictation/decodeCache';
+import { lazySentence } from '../dictation/lazySentence';
 import { sanitizeChunks } from '../drill/chunkData';
 import type { MediaItem } from '../media/library';
 import { createRng, itemPriority, type PairsProgress, type Question } from '../pairs/game';
@@ -76,14 +76,7 @@ export interface Resolver {
 
 /** A transcript line served as TTS dictation. */
 export function mediaSentence(id: CardId, item: Pick<MediaItem, 'title'>, text: string): Sentence {
-  return {
-    id,
-    text,
-    vi: '',
-    level: estimateLevel(wordCount(text), annotationCount(text)),
-    topic: item.title,
-    focus: detectedPhenomena(text),
-  };
+  return lazySentence({ id, text, vi: '', topic: item.title });
 }
 
 /**
@@ -102,11 +95,15 @@ export function talkSource(item: Pick<Extract<Resolved, { kind: 'talk' }>, 'job'
 
 /** A line of a town episode served as a dictation: its text, authored connected spelling and meaning. */
 export function talkSentence(id: CardId, line: { text: string; vi: string; say?: string }, episode: { level: Sentence['level']; title: string }): Sentence {
-  const s: Sentence = { id, text: line.text, vi: line.vi, level: episode.level, topic: episode.title, focus: detectedPhenomena(line.text) };
+  const s = lazySentence({ id, text: line.text, vi: line.vi, level: episode.level, topic: episode.title });
   if (line.say) s.say = line.say;
   return s;
 }
 
+/**
+ * Resolving a card must stay cheap: every card of the store goes through it to pick a session of a dozen (sessionPlan
+ * queueFrom), so nothing here runs the decoder (lazySentence).
+ */
 export function createResolver(src: ResolveSources): Resolver {
   const customs = new Map(src.customs.map((c) => [c.id, c]));
   const media = new Map(src.media.map((m) => [m.id, m]));
@@ -123,7 +120,7 @@ export function createResolver(src: ResolveSources): Resolver {
         if (builtin) return { kind, id, ref, sentence: builtin, custom: false };
         const c = customs.get(ref);
         if (!c || !c.text.trim()) return null;
-        return { kind, id, ref, sentence: toSentence(c, detectedPhenomena(c.text)), custom: true };
+        return { kind, id, ref, sentence: lazySentence(toSentence(c)), custom: true };
       }
       case 'media': {
         const m = parseMediaRef(ref);
