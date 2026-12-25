@@ -542,7 +542,10 @@ export default function TownPage() {
   const [townStory, setTownStory] = useState<{ id: string; text: string; at: string; title: string; n: number; main: boolean } | null>(null);
   useEffect(() => {
     let gone = false;
-    void Promise.all([import('../../core/town/cityStore'), import('../../core/town/city'), import('../../data/city/seasons')]).then(([store, rules, data]) => {
+    const find = async () => {
+      const store = await import('../../core/town/cityStore');
+      if (gone || !store.loadTownCity().first) return;
+      const [rules, data] = await Promise.all([import('../../core/town/city'), import('../../data/city/seasons')]);
       const city = store.loadTownCity();
       if (gone || !city.first) return;
       const ch = rules.chaptersToday(data.CITY_SEASONS, city, Date.now()).find((c) => c.chapter.where === 'town');
@@ -558,7 +561,9 @@ export default function TownPage() {
             }
           : null,
       );
-    });
+    };
+    // (a file that does not come, offline: no story line, asked again when a panel closes)
+    find().catch(() => undefined);
     return () => {
       gone = true;
     };
