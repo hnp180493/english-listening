@@ -81,7 +81,8 @@ import { atHome, isFamily, kidsOut, ownsHome, roomCast, roomFollow, type RoomCas
 import { gameHour } from '../../core/town/sky';
 import { HOME_BUILT, HOME_FOR_SALE, HOME_ROOM_ID, HOME_SITE, HOME_THING, type HomeFurnish } from '../../data/townHomeSite';
 import { lanternIds, statueId } from '../../data/motivationSites';
-import { settleStudy, studyToday } from '../../core/town/studyStore';
+import { settleStudy } from '../../core/town/studySettle';
+import { studyToday } from '../../core/town/studyStore';
 import { bestEver, tierOf } from '../../core/weekly';
 import { useWeekly } from '../../core/weeklyStore';
 import './motivation3d';

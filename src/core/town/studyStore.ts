@@ -1,30 +1,11 @@
-// IO of "Học xây phố" (./study, docs/motivation.md §1): the call that pays this browser's study into the town, and
-// what Home shows. Nothing of its own is stored: the counters are in town-progress (./progress `studyXu`, `studied`),
-// the right answers in the progress history (core/history, this browser's bucket).
+// What Home shows of "Học xây phố" (./study, docs/motivation.md §1); the call that pays is ./studySettle. Nothing of its
+// own is stored: the counters are in town-progress (./progress `studyXu`, `studied`), the right answers in the progress
+// history (core/history, this browser's bucket). Home loads this file: never import ./store here (./progressRead).
 
 import { deviceId, historyDays, loadHistory } from '../history';
-import { gameResetAtNow } from './gameReset';
 import { townDay } from './progress';
-import { commitTown, loadTownProgress } from './store';
-import { lanternCount, payStudy, STUDY_FROM, studyOwed, studyPaidToday, studyWorth } from './study';
-
-/** Pays what this browser's study still owes the town. Returns the xu paid (0: nothing owed). Never throws. */
-export function settleStudy(now: number = Date.now()): number {
-  try {
-    const device = deviceId();
-    const today = townDay(now);
-    const reset = gameResetAtNow();
-    const from = reset > 0 && townDay(reset) > STUDY_FROM ? townDay(reset) : STUDY_FROM;
-    const own = loadHistory(now).devices[device] ?? {};
-    const before = loadTownProgress();
-    const pays = studyOwed(before, device, own, today, from);
-    if (pays.length === 0) return 0;
-    commitTown(payStudy(before, device, pays, today), now);
-    return pays.reduce((n, p) => n + p.xu, 0);
-  } catch {
-    return 0;
-  }
-}
+import { loadTownProgress } from './progressRead';
+import { lanternCount, STUDY_FROM, studyPaidToday, studyWorth } from './study';
 
 export interface StudyToday {
   /** Xu today's study can still bring (paid when the town opens). */

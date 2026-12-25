@@ -32,7 +32,8 @@ import { applyEpisodeFinish, applyEpisodeGist, daysUntilRelisten, dueRelisten, e
 import { goldEpisodeOf } from '../../data/gold';
 import { goldKnown, type GoldRelation } from './gold';
 import { playerGenderWith } from './romanceAudio';
-import { choiceOf, emptyTownProgress, episodeProgress, knowsFact, lineProgress, mergeTownProgress, parseTownProgress, townDay, type LineBest, type TownProgress } from './progress';
+import { choiceOf, episodeProgress, knowsFact, lineProgress, townDay, type LineBest, type TownProgress } from './progress';
+import { forgetTownCache, keepTownSession, loadTownProgress } from './progressRead';
 import {
   applyChatFriendship,
   applyHello,
@@ -64,20 +65,10 @@ import { choiceSeed, choicesFor, quickChatTurns, visitSummary, type LineChoices,
 import { westbayXp } from './westbayXp';
 import { tl } from '../../i18n';
 
-/** Set only while the last save failed (blocked or full storage): this session's progress lives here. */
-let session: TownProgress | null = null;
-let cacheRaw: string | null | undefined;
-let cacheSession: TownProgress | null = null;
-let cacheValue: TownProgress = emptyTownProgress();
-const listeners = new Set<() => void>();
+// (the stored progress and its cache are in ./progressRead, which the pages outside the town import alone)
+export { loadTownProgress };
 
-function readRaw(): string | null {
-  try {
-    return window.localStorage.getItem(STORAGE_PREFIX + KEYS.town);
-  } catch {
-    return null;
-  }
-}
+const listeners = new Set<() => void>();
 
 function notify(): void {
   for (const fn of [...listeners]) {
@@ -87,28 +78,6 @@ function notify(): void {
       // a listener must never break a write
     }
   }
-}
-
-/**
- * The progress now in storage (plus this session's unsaved changes after a failed save). Stable identity while
- * nothing changed: safe as a useSyncExternalStore snapshot.
- */
-export function loadTownProgress(): TownProgress {
-  const raw = readRaw();
-  if (raw !== cacheRaw || session !== cacheSession) {
-    let parsed: unknown = null;
-    try {
-      parsed = raw == null ? null : JSON.parse(raw);
-    } catch {
-      parsed = null;
-    }
-    const stored = parseTownProgress(parsed);
-    // another tab may have saved since the failed write: what it has is kept (same rule as the sync merge)
-    cacheValue = session ? mergeTownProgress(session, stored) : stored;
-    cacheRaw = raw;
-    cacheSession = session;
-  }
-  return cacheValue;
 }
 
 // ───────────────────────── celebrations ─────────────────────────
@@ -219,7 +188,7 @@ export function commitTown(next: TownProgress, now: number = Date.now(), review?
     // a settle that fails must never lose the write itself
   }
   const saved = saveJSON(KEYS.town, settled.progress);
-  session = saved ? null : settled.progress;
+  keepTownSession(saved ? null : settled.progress);
   const fresh = queueCelebrations(settled.unlocked, settled.granted, friends);
   notify();
   return { saved, celebrations: fresh };
@@ -270,8 +239,8 @@ export function subscribeTown(fn: () => void): () => void {
 
 /** Account sync or a backup replaced the stored data: forget this session's copy and tell subscribers. */
 export function reloadTown(): void {
-  session = null;
-  cacheRaw = undefined;
+  keepTownSession(null);
+  forgetTownCache();
   notify();
 }
 
