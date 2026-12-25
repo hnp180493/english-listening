@@ -1,6 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const nodeModule = (name: string): Promise<any> => import(/* @vite-ignore */ name);
-const { readFileSync } = await nodeModule('node:fs');
+const { readdirSync, readFileSync } = await nodeModule('node:fs');
 import { describe, expect, it } from 'vitest';
 import { PORTRAIT_SHEETS } from '../portraitFiles';
 import { personColor } from './person';
@@ -43,7 +43,8 @@ function unreadable(all: Record<string, string>, pairs: readonly (readonly [stri
 }
 
 const GROUNDS = ['--surface', '--surface-2'] as const;
-const INKS = ['--text', '--text-muted', '--text-subtle', '--accent', '--ok', '--bad', '--warn'] as const;
+const SOUNDS = ['linking', 'elision', 'assimilation', 'weak', 'flap', 'reduction', 'h', 'contraction'].map((k) => `--ph-${k}`);
+const INKS = ['--text', '--text-muted', '--text-subtle', '--accent', '--ok', '--bad', '--warn', '--suggest', ...SOUNDS];
 const PLAIN = [...GROUNDS.flatMap((g) => INKS.map((i) => [i, g] as const)), ['--text', '--surface-3'], ['--ok', '--ok-bg'], ['--bad', '--bad-bg'], ['--warn', '--warn-bg'], ['--accent', '--accent-soft']] as const;
 
 // a drawn portrait is one square cell of a sheet: a frame that is not square (Sổ tay's cards) must cut it, never pull the
@@ -73,6 +74,21 @@ describe('the colours of the game', () => {
       expect(unreadable(all, [...white, ['--game-honey-ink', '--game-honey'], ['--game-honey-ink', '--game-honey-2'], ['--game-ink', '--game-cream']])).toEqual([]);
     });
   }
+
+  // light-dark() follows an inner colour scheme on the dev server only: the build settles it once, on <html>
+  it('sets every colour again that the app has one of for each theme, on the boxes and on the paper', () => {
+    const app = read('../../../index.css');
+    const two = [...app.slice(app.indexOf(':root {'), app.indexOf('\n}', app.indexOf(':root {'))).matchAll(/(--[\w-]+):[^;]*light-dark\(/g)].map((m) => m[1]);
+    const used = ['../', '../../chat/', '../../../components/'].flatMap((dir) =>
+      (readdirSync(new URL(dir, import.meta.url), { recursive: true }) as string[]).filter((f) => /\.(css|tsx?)$/.test(f) && !/\.test\.|^session/.test(f)).map((f) => read(dir + f.replace(/\\/g, '/'))),
+    ).join('\n') + read('../../../core/phenomena.ts');
+    const need = two.filter((t) => used.includes(`var(${t})`));
+    expect(need).toEqual(expect.arrayContaining(SOUNDS));
+    expect(need.filter((t) => !(t in town))).toEqual([]);
+    // the same on both: the shade behind a window, and what is honey everywhere in the game
+    const same = ['--overlay', '--focus-ring', '--focus-ring-color', '--accent-contrast', '--on-gradient', '--go', '--go-hover', '--go-ink', '--go-edge'];
+    expect(need.filter((t) => !(t in paperOver) && !same.includes(t))).toEqual([]);
+  });
 
   it('nobody has a colour their own name cannot be read on (the plate: color-mix 16% of it into #2a1712)', () => {
     const mix = (c: Rgb): Rgb => c.map((n, i) => n * 0.16 + [0x2a, 0x17, 0x12][i] * 0.84) as Rgb;

@@ -80,6 +80,31 @@
   --level-1: var(--game-cocoa-3);
   --level-2: var(--game-cream);
   --focus-ring-color: var(--game-honey);
+  /* A token the app writes as light-dark() must be set here AND on the paper below: the build turns light-dark() into
+   * variables that are settled once, on <html>, so a colour scheme set further in does not change them (the dev server
+   * does, so it never shows there; owner, 2026-12-25: pale words on the cream cards at night). */
+  --ph-linking: #a3caff;
+  --ph-elision: #ffb0ae;
+  --ph-assimilation: #dcbdff;
+  --ph-weak: #bfc8d8;
+  --ph-flap: #ffb788;
+  --ph-reduction: #55e0ce;
+  --ph-h: #ffb6d9;
+  --ph-contraction: #d2cc84;
+  --suggest: #ffb0d8;
+  --mod-home: #fbbf24;
+  --mod-decoder: #38bdf8;
+  --mod-pairs: #2dd4bf;
+  --mod-drill: #f472b6;
+  --mod-shadowing: #fb923c;
+  --mod-media: #fb7185;
+  --mod-listening: #22d3ee;
+  --town-grass: #17271d;
+  --town-path: #2b2c3a;
+  --town-tree: #4c9a68;
+  --town-water: #16293d;
+  --overlay: rgb(0 0 0 / 0.6);
+  --focus-ring: 0 0 0 3px rgb(255 197 82 / 0.35);
   --radius-sm: 13px;
   --radius-md: 16px;
   --radius-lg: 20px;
@@ -151,6 +176,26 @@
   --seg-on: var(--game-paper);
   --level-1: var(--game-paper-edge);
   --level-2: var(--game-ink);
+  --ph-linking: #2261a5;
+  --ph-elision: #a00c50;
+  --ph-assimilation: #5433a6;
+  --ph-weak: #4f6176;
+  --ph-flap: #803200;
+  --ph-reduction: #00544a;
+  --ph-h: #6a1070;
+  --ph-contraction: #646200;
+  --suggest: #be185d;
+  --mod-home: #d97706;
+  --mod-decoder: #0369a1;
+  --mod-pairs: #0f766e;
+  --mod-drill: #be185d;
+  --mod-shadowing: #c2410c;
+  --mod-media: #be123c;
+  --mod-listening: #0e7490;
+  --town-grass: #dff0dc;
+  --town-path: #f1e9d8;
+  --town-tree: #3f8f5a;
+  --town-water: #cfe5f6;
   color: var(--text);
 }
 
