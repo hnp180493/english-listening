@@ -164,6 +164,20 @@ Two trial packs of each group (Fenrir, `--raw --bundle 5`); one of two failed in
   From the refused pack 4 of 5 lines are cut; "Do yuh wanna grab some lunch?" is 44 ms under the fastest pace allowed and
   waits to be made again. The way these packs are asked for is unchanged.
 
+**Second look, same day (104 Fenrir packs).** With the twins apart, none of 38 `study-pairs` packs lost a line. Three
+changes for the rest (`placeByQuiet`, now used for `study-sentences` too; not for the pairs, where "I can…" is nearly "I
+can't…"):
+
+- **A line Gemini left out no longer costs the pack.** "dunno" (before "I dunno where he went.") is not on its tape: 1.6 s
+  of silence between its neighbours. The stretches that are there are matched to their lines, in order, a sentence at 0.9
+  or more; only the missing line is asked for again. One sentence pack of 60 lost a line the same way.
+- **A phrase and its own example go in different packs**, phrases and sentences in turn (`partPhrases`). Not tried on
+  Gemini; no request more than before.
+- **The pace floor is 38 ms a letter for these lines** (`STUDY_MIN_MS_PER_CHAR`), 40 everywhere else. The floor keeps
+  RUSHED lines out; a cut-off line is caught by the words heard and the abrupt-end check. Fenrir is quicker than Kore on
+  the same sentences (median 50 against 58), 7.6 % of his lines are under 40. Lines at 33–38 (up to six words a second)
+  stay refused: they are whole, but too fast to learn from.
+
 ### One-line packs of a word or two (2026-12-25)
 
 "Oh.", "No!", "Yes.", "Yay!", "One. Two." asked for alone take 0.7–1.3 s a word and were refused every day for more than
