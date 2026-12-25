@@ -1151,7 +1151,8 @@
   flex: 1 1 0;
   align-items: flex-end;
   min-height: 96px;
-  padding-left: 22px;
+  /* (a drawing keeps 4 to 15% of its square free on the left: this way the shoulders come out over the name plate) */
+  padding-left: 4px;
 }
 /* head and shoulders: as tall as the room above the panel lets them, never cut by it */
 .game-bust {
@@ -1160,6 +1161,11 @@
   height: min(100%, 320px);
   aspect-ratio: 1;
   transform-origin: 50% 100%;
+}
+/* they stand behind the panel: the plate overlaps it by its own height less 30px (18px; 16px on a phone), and a shoulder
+   wider than the plate would end in the air above it */
+.game-talk-stand > .game-bust:not(.is-card) {
+  top: 22px;
 }
 .game-bust-cell {
   position: absolute;
@@ -1191,6 +1197,9 @@
   border-radius: 24px;
   background: var(--who);
   box-shadow: 0 4px 0 color-mix(in oklab, var(--who) 66%, black);
+}
+.game-talk-stand > .game-bust.is-card {
+  margin-left: 18px;
 }
 .game-bust.is-card .town-portrait.is-card {
   border-radius: 19px;
@@ -2144,6 +2153,8 @@
   }
   .game-bust.is-card {
     height: min(100%, 132px);
+  }
+  .game-talk-stand > .game-bust.is-card {
     margin-left: 10px;
   }
   .game-plate {
