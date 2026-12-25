@@ -9,7 +9,8 @@ import { loadLessonProgress } from '../lessons';
 import { getSettings, sanitizeReviewMinutes } from '../settings';
 import { grade as gradeManual, isDueToday, newCard, type Grade, type CardState } from '../srs';
 import { noteReviewGrade } from '../history';
-import { KEYS, loadJSON, onAppWrite, saveJSON } from '../storage';
+import { parseRaw, readRaw, saveRaw } from '../rawStorage';
+import { KEYS, loadJSON, onAppWrite } from '../storage';
 import { mergeDrill, mergeReview } from '../syncMerge';
 import { PAIR_SET_ITEMS } from '../../data/pairIndex';
 import {
@@ -30,6 +31,7 @@ import { collectEntries, summarize } from './queue';
 import { reconcileCards, reconcileWordCards, type ReconcileInput } from './reconcile';
 import { applyReview, enrolSeenCard, pullInNow, resetCardState, seenToday, suspendCardState } from './schedule';
 import {
+  parsedAfterSave,
   parseReviewStore,
   rollReviewDaily,
   storesEqual,
@@ -40,6 +42,7 @@ import {
   withReviewed,
   withSince,
 } from './store';
+import { localDay } from './time';
 import type { ApplyResult, CardId, ReviewContext, ReviewSnapshot, ReviewStore } from './types';
 import { lessonWordMap } from './words';
 
@@ -57,13 +60,31 @@ function touchSince(now: number): void {
   if (!moduleSince) moduleSince = now;
 }
 
+/** The last parse of the stored text (thousands of cards; one check reads them four times). Shared: never changed in place. */
+interface Parsed {
+  raw: string | null;
+  day: string; // the parse picks this day's counters
+  store: ReviewStore;
+  foreign: Record<string, unknown>;
+}
+let parsed: Parsed | null = null;
+
+function readParsed(now: number): Parsed {
+  const raw = readRaw(KEYS.review);
+  const day = localDay(now);
+  if (parsed && parsed.raw === raw && parsed.day === day) return parsed;
+  const value = parseRaw(raw);
+  parsed = { raw, day, store: parseReviewStore(value, now), foreign: foreignCards(value) };
+  return parsed;
+}
+
 /**
- * The stored review data. After a failed save, the memory copy is merged with what is stored (another tab may have
+ * The stored review data (shared between callers: copy, never change it). After a failed save, the memory copy is merged with what is stored (another tab may have
  * saved since) with the sync merge rules, so the next successful save never drops the other tab's cards.
  */
 export function readReviewStore(now: number = Date.now()): ReviewStore {
+  if (!sessionStore) return readParsed(now).store;
   const raw = loadJSON<unknown>(KEYS.review, null);
-  if (!sessionStore) return rollReviewDaily(parseReviewStore(raw, now), now);
   if (raw === null) return rollReviewDaily(sessionStore, now);
   try {
     return rollReviewDaily(parseReviewStore(mergeReview(sessionStore, raw), now), now);
@@ -89,8 +110,7 @@ const KNOWN_KINDS = new Set<string>([...STORED_KINDS, 'chunk']);
  * Cards of kinds this build does not know (written by a newer build): parseReviewStore drops them, so they are
  * copied from the stored value into every save unchanged. Ignored everywhere else.
  */
-function foreignCards(): Record<string, unknown> {
-  const raw = loadJSON<unknown>(KEYS.review, null);
+function foreignCards(raw: unknown): Record<string, unknown> {
   const cards = raw && typeof raw === 'object' ? (raw as { cards?: unknown }).cards : undefined;
   const out: Record<string, unknown> = {};
   if (!cards || typeof cards !== 'object' || Array.isArray(cards)) return out;
@@ -105,9 +125,13 @@ function foreignCards(): Record<string, unknown> {
 /** Save `next` unless it equals `base`. Returns true when something was written (or kept in memory). */
 function write(base: ReviewStore, next: ReviewStore): { changed: boolean; saved: boolean } {
   if (storesEqual(base, next)) return { changed: false, saved: false };
-  const foreign = foreignCards();
-  const value = Object.keys(foreign).length ? { ...next, cards: { ...foreign, ...next.cards } } : next;
-  const saved = saveJSON(KEYS.review, value); // notifies write listeners → snapshot invalidated
+  const now = Date.now();
+  const { store: known, foreign } = readParsed(now); // what is stored now, another tab's cards of a newer build included
+  const raw = JSON.stringify(Object.keys(foreign).length ? { ...next, cards: { ...foreign, ...next.cards } } : next);
+  // Before the save: the write listeners read the store again during it.
+  parsed = { raw, day: localDay(now), store: parsedAfterSave(next, known, now), foreign };
+  const saved = saveRaw(KEYS.review, raw); // notifies write listeners → snapshot invalidated
+  if (!saved) parsed = null;
   sessionStore = saved ? null : next;
   if (!saved) invalidateReview(Date.now(), KEYS.review);
   return { changed: true, saved };
