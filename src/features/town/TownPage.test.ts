@@ -75,6 +75,8 @@ vi.mock('./growUi', async (orig) => ({ ...(await orig<object>()), useTownGrow: (
 vi.mock('./affection/affectionModel', () => ({ usePartnerNear: () => null, affectionPeople: () => [{}], useAffectionKey: (on: boolean) => void (H.free.wheel = on) }));
 vi.mock('./softMode', async (orig) => ({ ...(await orig<object>()), useStageMode: () => H.mode }));
 vi.mock('../../data/city/seasons', async (orig) => (H.seasons++, await orig<object>()));
+const warm = vi.hoisted(() => vi.fn());
+vi.mock('./loadCityPage', () => ({ warmCityPage: warm }));
 vi.mock('./three/TownStage3D', () => ({ default: () => null }));
 
 type El = ReactElement<Record<string, unknown>>;
@@ -149,6 +151,14 @@ describe("Thị trấn: Westbay's long stories", () => {
     await vi.dynamicImportSettled();
     expect(H.seasons).toBe(1);
   });
+});
+
+it("Westbay's page is fetched when the bus's panel opens, not for a bench", () => {
+  const { drawn } = open();
+  drawn('onActivity', 'onTalkCancel')!.onActivity('thing:bench-0');
+  expect(warm).not.toHaveBeenCalled();
+  drawn('onActivity', 'onTalkCancel')!.onActivity('thing:bus');
+  expect(warm).toHaveBeenCalledTimes(1);
 });
 
 describe('Thị trấn: under Cinema', () => {

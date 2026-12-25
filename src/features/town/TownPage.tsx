@@ -50,6 +50,7 @@ import ActivityHost from './ActivityHost';
 import { preloadFishPanel } from './activities/registry';
 import Celebrations from './activities/album/Celebrations';
 import { ACTIVITIES, hasSpot, type ActivityId } from './activities/types';
+import { warmCityPage } from './loadCityPage';
 import { Portrait } from './art';
 import { prewarmPortraits, warmPortrait } from './portraitWarm';
 import BuildSheet from './BuildSheet';
@@ -1243,6 +1244,7 @@ export default function TownPage() {
       // harbour jetty: same Câu cá panel as the lake pier (data/townWorld SEA_FISH_THING)
       else if (id === SEA_FISH_THING) openActivity('fish');
       else if (id.startsWith('thing:')) {
+        if (id === BUS_THING) warmCityPage();
         setListenAt(id);
         openActivity('listen');
       } else openActivity(id as ActivityId);
