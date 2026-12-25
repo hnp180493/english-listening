@@ -4,7 +4,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { CardState } from '../srs';
 import { STORAGE_PREFIX } from '../storage';
-import { ensureReconciled, getReviewSnapshot, invalidateReview, isReviewInput, subscribeReview } from './api';
+import { ensureReconciled, getReviewSnapshot, invalidateReview, reviewInputWritten, subscribeReview } from './api';
 import { statesByRef } from './queue';
 import type { ReviewKind, ReviewSnapshot } from './types';
 
@@ -23,8 +23,7 @@ function startExternal(): () => void {
       return;
     }
     if (!e.key.startsWith(STORAGE_PREFIX)) return;
-    const key = e.key.slice(STORAGE_PREFIX.length);
-    if (isReviewInput(key)) invalidateReview(Date.now(), key);
+    reviewInputWritten(e.key.slice(STORAGE_PREFIX.length));
   };
   // Same logic as features/home/hooks useNow (core must not import features/home).
   const tick = () => invalidateReview(Date.now(), CLOCK_KEY);

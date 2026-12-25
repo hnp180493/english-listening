@@ -24,7 +24,7 @@ import {
 import { sanitizeLibrary } from '../../features/media/library';
 import { sanitizeProgress as sanitizePairs } from '../../features/pairs/game';
 import { sanitizeState as sanitizeShadowing } from '../../features/shadowing/store';
-import { invalidateCatalog, readCatalog, readCustomSentenceIds, staticContentIds } from './catalog';
+import { invalidateCatalog, mediaContentChanged, readCatalog, readCustomSentenceIds, staticContentIds } from './catalog';
 import { NOTICE_MIN } from './constants';
 import { makeCardId, parseCardId, STORED_KINDS } from './ids';
 import { collectEntries, summarize } from './queue';
@@ -166,10 +166,15 @@ export function invalidateReview(now: number = Date.now(), key?: string): void {
   }
 }
 
+/** A key was written, here or in another tab: the snapshot is dropped when that can change it. */
+export function reviewInputWritten(key: string): void {
+  if (!isReviewInput(key)) return;
+  if (key === KEYS.media && !mediaContentChanged()) return;
+  invalidateReview(Date.now(), key);
+}
+
 function ensureWriteHook(): void {
-  writeHook ??= onAppWrite((key) => {
-    if (isReviewInput(key)) invalidateReview(Date.now(), key);
-  });
+  writeHook ??= onAppWrite(reviewInputWritten);
 }
 
 export function reviewBudgetSec(): number {

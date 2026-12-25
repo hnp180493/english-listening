@@ -171,3 +171,43 @@ describe('the snapshot is made only when it is read', () => {
     expect(api.recordReview(id(3), 'again', { ctx: 'practice', enrol: true }).reason).toBe('enrolled');
   });
 });
+
+describe('a write to the media library', () => {
+  const MEDIA = STORAGE_PREFIX + 'media-library';
+  const LINE = 'media:m1:1' as CardId;
+  const item = (more: object = {}, texts = ['one line', 'two lines']) => ({ id: 'm1', kind: 'file', title: 'T', units: texts.map((text, i) => ({ start: i, end: i + 1, text })), progress: { unitIndex: 0 }, ...more });
+
+  it('leaves the snapshot alone only while the titles and the lines stay the same', async () => {
+    map.set(REVIEW, JSON.stringify({ version: 1, cards: { [LINE]: card(0, { id: LINE }) }, since: 7 }));
+    map.set(MEDIA, JSON.stringify({ items: [item()] }));
+    const api = await fresh();
+    const { saveJSON } = await import('../storage');
+    let calls = 0;
+    api.subscribeReview(() => calls++);
+    const write = (...items: object[]) => {
+      const before = [calls, api.getReviewSnapshot()] as const;
+      saveJSON('media-library', { items });
+      const after = api.getReviewSnapshot();
+      expect(after !== before[1]).toBe(calls > before[0]);
+      return { told: calls > before[0], tracked: after.summary.tracked };
+    };
+    // the next line, a first play, a score, the date of opening, a setting
+    expect(write(item({ progress: { unitIndex: 1, heard: [0], done: [0], scores: { 0: 1 } }, openedAt: 9 }))).toEqual({ told: false, tracked: 1 });
+    // a resolver keeps titles and texts by snapshot version: a rename or other words need a new one
+    expect(write(item({ title: 'U' }))).toEqual({ told: true, tracked: 1 });
+    expect(write(item({ title: 'U' }, ['one line', 'other words']))).toEqual({ told: true, tracked: 1 });
+    expect(write(item({ title: 'U' }, ['one line']))).toEqual({ told: true, tracked: 0 });
+    expect(write(item({ title: 'U' }))).toEqual({ told: true, tracked: 1 });
+    expect(write(item({ title: 'U' }), item({ id: 'm2' }))).toEqual({ told: true, tracked: 1 });
+    expect(write()).toEqual({ told: true, tracked: 0 });
+  });
+
+  it('sync and restore (no key) still drop everything', async () => {
+    map.set(REVIEW, JSON.stringify({ version: 1, cards: { [LINE]: card(0, { id: LINE }) }, since: 7 }));
+    const api = await fresh();
+    expect(api.getReviewSnapshot().summary.tracked).toBe(0);
+    map.set(MEDIA, JSON.stringify({ items: [item()] }));
+    api.reloadReview();
+    expect(api.getReviewSnapshot().summary.tracked).toBe(1);
+  });
+});

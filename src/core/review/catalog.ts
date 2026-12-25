@@ -8,7 +8,7 @@ import { LESSONS } from '../../data/lessons';
 import { PAIR_SET_ITEMS } from '../../data/pairIndex';
 import { SENTENCES } from '../../data/sentences';
 import { sanitizeChunks } from '../../features/drill/chunkData';
-import { sanitizeLibrary } from '../../features/media/library';
+import { sanitizeLibrary, type MediaItem } from '../../features/media/library';
 import { cardWorthy, parseNotes } from '../chat/notes';
 import { parseCardId, parseMediaRef } from './ids';
 import { wordIndex } from './words';
@@ -120,22 +120,24 @@ export function readWriteRefs(): Set<string> {
   return new Set(parseNotes(loadJSON<unknown>(KEYS.writingNotes, null)).notes.filter(cardWorthy).map((n) => n.id));
 }
 
-/** Saved media items (session-only items are never stored): itemId → unit count. */
-export function readMediaUnits(): Map<string, number> {
-  const lib = sanitizeLibrary(loadJSON<unknown>(KEYS.media, null));
-  return new Map(lib.items.map((it) => [it.id, it.units.length]));
+/** Saved media items (session-only items are never stored). */
+function readMediaItems(): MediaItem[] {
+  return sanitizeLibrary(loadJSON<unknown>(KEYS.media, null)).items;
 }
 
 let cached: Catalog | null = null;
+/** The saved videos `cached` was made from. */
+let library: MediaItem[] = [];
 
 /** IO; cached until invalidateCatalog(). */
 export function readCatalog(): Catalog {
   if (cached) return cached;
   const s = staticContentIds();
+  library = readMediaItems();
   cached = buildCatalog({
     ...s,
     customSentenceIds: readCustomSentenceIds(),
-    media: readMediaUnits(),
+    media: new Map(library.map((it) => [it.id, it.units.length])),
     writeRefs: readWriteRefs(),
   });
   return cached;
@@ -144,4 +146,20 @@ export function readCatalog(): Catalog {
 /** Custom sentences, the media library or the chat notes changed. */
 export function invalidateCatalog(): void {
   cached = null;
+}
+
+/**
+ * The media library was written: false when it still says what the catalog was made from, so only the progress, the
+ * dates or the settings moved (every next line, first play and check of a video does that). Titles and texts count
+ * too: a resolver of Ôn tập holds them for a whole snapshot (features/review/sessionPlan.ts).
+ */
+export function mediaContentChanged(): boolean {
+  if (!cached) return true;
+  const now = readMediaItems();
+  if (now.length !== library.length) return true;
+  const before = new Map(library.map((it) => [it.id, it]));
+  return now.some((it) => {
+    const b = before.get(it.id);
+    return !b || b.title !== it.title || b.units.length !== it.units.length || it.units.some((u, i) => u.text !== b.units[i].text);
+  });
 }
