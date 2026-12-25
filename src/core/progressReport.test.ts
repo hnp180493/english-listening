@@ -644,3 +644,15 @@ describe('a learner who does not change is not told the score moved (audit 2026-
     expect(buildReport(input({ log: [entry('2026-10-05', 150)] })).overview.changeLabel).toBe('không nghe gì trong kỳ này, kỳ trước nghe 2 giờ 30 phút');
   });
 });
+
+// ReportView gives `firstDay` for "Tất cả" alone: working it out adds up every day the learner wrote or spoke.
+describe('firstDay (the first day of speaking and writing)', () => {
+  it('changes "Tất cả" and no other period', () => {
+    const base = input({ log: [entry('2026-10-30', 30)] });
+    for (const period of ['7d', '4w', '3m'] as const) {
+      expect(buildReport({ ...base, period, firstDay: '2025-02-03' })).toEqual(buildReport({ ...base, period, firstDay: null }));
+    }
+    expect(buildReport({ ...base, period: 'all', firstDay: '2025-02-03' }).overview.fromDay).toBe('2025-02-03');
+    expect(buildReport({ ...base, period: 'all', firstDay: null }).overview.fromDay).toBe('2026-10-26');
+  });
+});
