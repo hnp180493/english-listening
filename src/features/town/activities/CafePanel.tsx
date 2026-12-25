@@ -100,13 +100,14 @@ const ITEM: Record<CafeItemId, { name: string; icon: LucideIcon; big?: boolean }
  * The counter in groups (owner 2026-12-15: "nhiều món quá nội việc tao phải tìm món không cũng hết thời gian"): coffee,
  * tea, other drinks, sweets, food, extras; within a group a fixed order with the hot / iced / large of one drink side by
  * side, so a drink is always in the same place. Only the items open now show; a group with none is left out.
+ * The croissant is with the sweets (owner 2026-12-25), last so the others keep their places; the bagel stays with the food.
  */
 const MENU_GROUPS: readonly { name: string; items: readonly CafeItemId[] }[] = [
   { name: 'Cà phê', items: ['latte', 'iced-latte', 'large-latte', 'cappuccino', 'black-coffee'] },
   { name: 'Trà', items: ['tea', 'iced-tea', 'large-iced-tea', 'green-tea'] },
   { name: 'Nước khác', items: ['water', 'orange-juice', 'lemonade', 'smoothie', 'hot-chocolate'] },
-  { name: 'Bánh ngọt', items: ['muffin', 'cookie', 'lemon-cake', 'brownie'] },
-  { name: 'Đồ ăn', items: ['croissant', 'bagel', 'sandwich', 'salad'] },
+  { name: 'Bánh ngọt', items: ['muffin', 'cookie', 'lemon-cake', 'brownie', 'croissant'] },
+  { name: 'Đồ ăn', items: ['bagel', 'sandwich', 'salad'] },
   { name: 'Món thêm', items: ['extra-shot', 'oat-milk'] },
 ];
 

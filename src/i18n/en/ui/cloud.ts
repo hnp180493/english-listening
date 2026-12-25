@@ -3,6 +3,7 @@
 const cloud: Record<string, string> = {
   'Đã hủy đăng nhập Google.': 'Google sign-in was cancelled.',
   'Đăng nhập Google không thành công. Hãy thử lại.': 'Google sign-in didn’t work. Please try again.',
+  'App đang tạm ngừng nhận tài khoản mới. Bạn cứ học tiếp, không cần đăng nhập. Tiến độ vẫn lưu trên máy này.': 'We’re not taking new accounts right now. You can keep learning without signing in. Your progress is saved on this device.',
   'Không kết nối được máy chủ (đang ngoại tuyến?).': 'Couldn’t reach the server (are you offline?).',
   'Máy chủ trả về phiên đăng nhập không hợp lệ.': 'The server returned an invalid sign-in session.',
   'Máy chủ đăng nhập đang bận. Hãy thử lại sau.': 'The sign-in server is busy. Please try again later.',

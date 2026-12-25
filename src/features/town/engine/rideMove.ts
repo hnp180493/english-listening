@@ -57,7 +57,7 @@ const ASIDE_GAIN = 0.35;
 const ASIDE_KEEP = 0.25;
 /** How far to the side it must see for that. */
 const ASIDE_MOST = 1.2;
-/** What is this near (tiles past its own length) can be touched within a frame. */
+/** What is this near (tiles past its own length), or within its look ahead, can be touched within a frame. */
 const REACH = 0.4;
 
 /** A solid thing round the ride: a circle that holds it (for a quick no), and how near to it the way may lead. */
@@ -109,7 +109,7 @@ export class RideView {
         return;
       }
       see(c);
-      if (distanceTo(c, x, y) < nose + REACH) this.touch.push(c);
+      if (distanceTo(c, x, y) < nose + Math.max(look, REACH)) this.touch.push(c);
     });
     for (const o of round) see({ kind: 'circle', x: o.x, y: o.y, r: Math.max(0.01, o.gap - BODY_RADIUS), what: 'body' });
     this.wet = this.water && !onLand(world, x, y);
@@ -139,6 +139,8 @@ export class RideView {
       if (this.water) {
         const dry = shoreStop(this.world, px, py);
         if (dry) take(dry.x - px, dry.y - py);
+        // past the end of a jetty's planks the water is deep, with no shore near to be put back on: no way out of it
+        else if (!this.wet && !onLand(this.world, px, py)) return { depth: 1, x: 0, y: 0 };
       }
       for (const o of this.near) {
         // (a gap is between two middles of people: from a part, its own radius instead of a body's)
@@ -150,6 +152,11 @@ export class RideView {
       }
     }
     return depth > TOUCH ? { depth, x: wx, y: wy } : null;
+  }
+
+  /** The rider would be off the land (or a jetty's planks) there, and is not now. */
+  sinks(x: number, y: number): boolean {
+    return this.water && !this.wet && !onLand(this.world, x, y);
   }
 
   /** How far (tiles, at most `far`) the body goes along `yaw` before it meets something, from `aside` tiles to its left. */
@@ -196,7 +203,7 @@ function settle(view: RideView, x: number, y: number, yaw: number, most: number)
   let left: Contact | null = null;
   for (let i = 0; i < 8; i++) {
     left = view.deepest(px, py, yaw);
-    if (!left) break;
+    if (!left || (left.x === 0 && left.y === 0)) break;
     px += left.x * left.depth;
     py += left.y * left.depth;
     const d = Math.hypot(px - x, py - y);
@@ -220,7 +227,7 @@ export function rideTurn(view: RideView, x: number, y: number, yaw: number, turn
   for (const part of [1, 0.5, 0.25, 0.1]) {
     const to = yaw + turn * part;
     const at = settle(view, x, y, to, give);
-    if (at.depth > Math.max(was, BRUSH)) continue;
+    if (at.depth > Math.max(was, BRUSH) || view.sinks(at.x, at.y)) continue;
     const end = settle(view, at.x, at.y, to, BRUSH);
     return { x: end.x, y: end.y, yaw: to };
   }
@@ -245,11 +252,11 @@ export function rideGo(view: RideView, x: number, y: number, yaw: number, way: n
     // (a push adds no pace, and never sends it back the way it came)
     if (d < h * 0.1 || (at.x - x) * Math.cos(way) + (at.y - y) * Math.sin(way) < 0) return null;
     const k = Math.min(1, h / d);
-    if (k === 1) return at;
+    if (k === 1) return view.sinks(at.x, at.y) ? null : at;
     const nx = x + (at.x - x) * k;
     const ny = y + (at.y - y) * k;
     const cut = depthAt(view, nx, ny, yaw);
-    return cut > Math.max(depth, BRUSH) ? null : { x: nx, y: ny, depth: cut };
+    return cut > Math.max(depth, BRUSH) || view.sinks(nx, ny) ? null : { x: nx, y: ny, depth: cut };
   };
   for (let i = 0; i < n; i++) {
     let at: { x: number; y: number; depth: number } | null = null;

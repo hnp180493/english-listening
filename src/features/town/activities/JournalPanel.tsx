@@ -54,13 +54,18 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
             <button type="button" className="town-journal-row" style={personStyle(p.place.id)} onClick={() => onOpen(p.place.id)}>
               <Portrait placeId={p.place.id as PlaceId} size={96} shape="card" frame="bust" />
               <span className="town-journal-who">
-                <span className="town-journal-name">{p.place.resident}</span>
-                <span className="town-journal-sub">
-                  {p.friend.points > 0 ? `${heartsText(p.friend.hearts, p.friend.gold)} · ${tr(p.friend.title)}` : 'Chưa quen'}
-                  {p.friendEpisode ? tl` · Tập ${p.friendEpisode.order} cần ${p.friendEpisode.hearts ?? p.friend.hearts} tim` : ''}
-                  {blockFor(life, p.place.id, now) ? ` · ${tr('Chưa tiếp bạn')}` : ''}
-                  {dueRelisten(progress, p.place.id, now) ? ` · ${tr('Có tập nghe lại')}` : ''}
+                <span className="town-journal-name">
+                  {p.place.resident}
+                  {dueRelisten(progress, p.place.id, now) && (
+                    <span className="town-journal-due" title="Có tập nghe lại">
+                      <Icon icon={Headphones} size={15} />
+                      <span className="sr-only">Có tập nghe lại</span>
+                    </span>
+                  )}
                 </span>
+                {/* one short line: the hearts are on the picture, what the next episode waits for is on their page */}
+                <span className="town-journal-sub">{blockFor(life, p.place.id, now) ? 'Chưa tiếp bạn' : p.friend.points > 0 ? p.friend.title : 'Chưa quen'}</span>
+                {p.friend.hearts > 0 && <span className="sr-only">{heartsText(p.friend.hearts, p.friend.gold)}</span>}
               </span>
               {p.friend.hearts > 0 && (
                 <span className="town-journal-hearts" aria-hidden="true">

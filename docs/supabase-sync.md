@@ -20,7 +20,10 @@ browser glue), UI `src/features/settings/CloudSection.tsx` ("Tài khoản" card 
 - Client: `@supabase/supabase-js` with `flowType: 'pkce'`, `detectSessionInUrl`, redirect `${origin}/home` (site
   `dailyenglish.qzz.io`, `CNAME`). URL + publishable key come from `src/environments/environment*.ts` (git-ignored)
   and, for the deploy, from repository secrets written into `environment.prod.ts` by the workflow.
-- New sign-ups are refused when the database passes 410 MB (`auth.service.ts`, `get_database_size_mb`). Daily Listening
+- New accounts are refused when the database reaches 410 MB, for both apps: trigger `refuse_signup_when_full` on
+  `auth.users` (2026-12-24, daily-english `supabase-migrations/21-refuse-signup-when-full.sql`; before that only the old
+  Daily English site checked, in its own code). Existing accounts sign in and sync as before. Supabase sends the learner
+  back with "Database error saving new user", which `auth.ts` turns into a plain sentence. Daily Listening
   does not create a `users` row; its table references `auth.users` directly.
 
 Daily Listening uses only the **main** project. It does not use supabase-js: four GoTrue calls (authorize, PKCE token,

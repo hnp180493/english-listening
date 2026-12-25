@@ -6064,7 +6064,7 @@ only when asked: the horse summoned, four sides close up, a canter, getting off 
   khó chịu quá"). The way on was found for the rider's circle alone; then the head or the rump did not fit there, so the
   step was refused, or the whole horse was put aside at once (up to 0.36 tile in a frame), its pace cut to nothing, and
   0.2 s later let out again: over and over. Now the horse goes as ONE body (`engine/rideMove.ts`, `TownSim.moveLong`;
-  feet, bikes and cars keep `move`):
+  feet keep `move`):
   - it looks ahead by its own length and a bit more the faster it goes (`rideAhead`), and bears off, eased, before it
     touches: past a tree, a corner, somebody standing, along a wall met aslant. Not round a car (ridden into, it is hit
     as before) and not when ridden straight at a wall: there it goes up to it and stands;
@@ -6075,7 +6075,12 @@ only when asked: the horse summoned, four sides close up, a canter, getting off 
   - Measured by script, 150 rides of 2.5 s straight at Westbay's things at 7.2 tiles/s, old and new: stood and set off
     again 642 times, now 33; longest move aside in one frame 0.36 tile, now 0.15; still standing at the end 74 rides,
     now 33 (a bike: 36). The town: 389, now 5. `rideMove.test.ts` keeps it so. Nobody has watched it move.
-  - Not touched: a bike or a car rounding things turns a little left and right the same quick way its circle finds.
+  - **2026-12-25: everything ridden goes this way** (bikes, scooters, cars: the rider's circle as the whole body; only
+    feet keep `move`). They do not look ahead for people, only for things. By script, 100 rides at Westbay's things:
+    quick turns left and right 412 to 310 on a bike, 777 to 519 at 12 tiles/s; standing at the end 25 to 8 and 50 to 17.
+    The city still has a good third more of them than the town. Nobody has watched it.
+  - The same day: since 2026-12-24 a horse could be ridden off the END of a jetty into the bay (deep water has no shore
+    near to be pushed back to, and that read as "nothing there"). Closed (`RideView.sinks`), with a test.
 
 ## 52. Fewer hitches in the town and Westbay (2026-12-22)
 

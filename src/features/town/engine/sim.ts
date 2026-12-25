@@ -3355,7 +3355,7 @@ export class TownSim {
     let yaw = p.yaw ?? octAngle(p.oct);
     let dir: Pt2 = { x: Math.cos(yaw), y: Math.sin(yaw) };
     let goal = 0;
-    if (this.rideBody) return this.moveLong(dt, want, top, brake, reach, keys, bodies);
+    if (this.rideSpeed !== null || this.rideBody) return this.moveLong(dt, want, top, brake, reach, keys, bodies, aimAt);
     if (want) {
       const way = wayAlong(p.x, p.y, want, PLAYER_RADIUS, this.world, bodies, this.roundSide);
       this.roundSide = way.round ?? 0;
@@ -3405,7 +3405,7 @@ export class TownSim {
    * and bears off before it touches, slides along what it does touch, and only straight at a wall does it stand
    * (rideMove.ts; owner, 2026-12-24: "tông vào cảnh vật này nọ nó cứ giật giật khó chịu quá").
    */
-  private moveLong(dt: number, want: Pt2 | null, top: number, brake: number, reach: number, keys: boolean, bodies: readonly Body[]): number {
+  private moveLong(dt: number, want: Pt2 | null, top: number, brake: number, reach: number, keys: boolean, bodies: readonly Body[], aimAt: number): number {
     const p = this.player;
     const from = { x: p.x, y: p.y };
     const parts = this.rideBody ?? [];
@@ -3431,7 +3431,7 @@ export class TownSim {
       const asked = Math.atan2(want.y, want.x);
       const look = RIDE_LOOK + top * RIDE_LOOK_FOR;
       // (round people, not round a car: a car ridden into is hit, streets/streetsWorld.ts)
-      view = new RideView(p.x, p.y, body, look, this.world, bodies, bodies.filter((b) => !this.extraBodies.includes(b)));
+      view = new RideView(p.x, p.y, body, look, this.world, bodies, this.rideBody ? bodies.filter((b) => !this.extraBodies.includes(b)) : []);
       // (the last few tenths of a click walk go straight onto its end)
       const end = reach < 0.4;
       this.rideAim = end ? { side: 0, off: 0, shut: false } : rideAhead(view, asked, nose, look, this.rideAim);
@@ -3459,6 +3459,8 @@ export class TownSim {
       const off = Math.abs(angleTo(yaw, to));
       const gate = Math.max(0, Math.min(1, (Math.cos(off) + 0.6) / 1.1));
       goal = Math.min((out ? Math.min(top, RIDE_OUT_PACE) : top) * gate, brake);
+      // (a click walk aiming at a point close by: never faster than it can turn onto it, as on foot)
+      if (aimAt < Infinity) goal = Math.min(goal, (PLAYER_TURN * aimAt) / (2 * Math.max(0.05, Math.abs(Math.sin(angleTo(yaw, asked))))));
       way = end ? asked : yaw;
       if (aim.shut) {
         // up to what is there, and no slide along it
@@ -3476,7 +3478,7 @@ export class TownSim {
     if (this.drive > 0) {
       const len = Math.min(this.drive * dt, reach, room);
       if (len > 0) {
-        view ??= new RideView(p.x, p.y, body, 0, this.world, bodies, []);
+        view ??= new RideView(p.x, p.y, body, len + 0.2, this.world, bodies, []);
         const at = rideGo(view, p.x, p.y, yaw, way, len);
         const went = Math.hypot(at.x - p.x, at.y - p.y);
         // held by what it slides along: the pace comes down to what it covers, and gathers again from there
