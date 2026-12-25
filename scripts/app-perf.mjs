@@ -8,6 +8,7 @@
  *   … --runs 5                                                               runs per part
  *   … --cpu 4                                                                CPU slowed this many times (4 = a mid-range phone, roughly)
  *   … --seed .perf/heavy.json                                                a long-time learner's localStorage (scripts/perf-seed.mjs); "none" = a new learner only
+ *   … --town-net 10                                                          the `town` part on a line of this many Mbit/s (a first visit)
  *   … --profile                                                              also a CPU profile of a load and of the page changes (.perf/<label>-*.cpuprofile)
  *
  * The build: `node scripts/town-perf.mjs --build --build-only --dist <abs folder>` (the shipped code + ?r=soft).
@@ -23,7 +24,9 @@
  *   type    Chép chính tả: a key's cost while typing, and the check
  *   idle    main-thread time over 10 s of a page left alone
  *   audio   a ▶ clicked as soon as the page shows: ms until a clip sounds
- *   town    the 3D town opened and left four times: time to open, JS heap after a collection each time
+ *   town    the 3D town opened and left four times: time to open, JS heap after a collection each time. With --town-net
+ *           the line is that slow, 50 ms a request, and the avatars go gzipped as the live site sends them: the first
+ *           opening is a first visit's (kB: what it fetched), the later ones have the browser's cache
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -45,6 +48,7 @@ const CPU = +opt('cpu', 4);
 const PORT = +opt('port', 4190);
 const PARTS = opt('parts', 'load,nav,type,idle,audio,town').split(',');
 const SEED = opt('seed', '.perf/heavy.json');
+const TOWN_NET = +opt('town-net', 0);
 const PROFILE = args.includes('--profile');
 const heavy = SEED !== 'none' && existsSync(SEED) ? JSON.parse(readFileSync(SEED, 'utf8')) : null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -60,7 +64,7 @@ const server = createServer((req, res) => {
   const file = path.startsWith('..') ? undefined : [join(DIST, path), join('public', path)].find((f) => existsSync(f) && statSync(f).isFile());
   if (!file) return void res.writeHead(404).end();
   let body = packed.get(file);
-  const zip = /\.(html|js|css|json|svg|webmanifest)$/.test(file);
+  const zip = (TOWN_NET ? /\.(html|js|css|json|svg|webmanifest|vrm)$/ : /\.(html|js|css|json|svg|webmanifest)$/).test(file);
   if (!body) {
     body = readFileSync(file);
     if (zip) body = gzipSync(body);
@@ -110,7 +114,7 @@ const INIT = (seed) => `(() => {
   HTMLMediaElement.prototype.play = function (...a) { this.addEventListener('playing', () => (this.currentSrc || this.src).includes('/audio/') && P.playing.push(performance.now()), { once: true }); return play.apply(this, a); };
 })();`;
 
-/** A private page: its own storage and cache, thrown away after. */
+/** A private page: its own storage and cache, thrown away after. `net`: slow 4G (true), or a line of so many Mbit/s. */
 async function withPage({ seed = null, net = false, cpu = CPU, w = 1280, h = 800 }, fn) {
   const { browserContextId } = await send('Target.createBrowserContext');
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width: w, height: h });
@@ -158,7 +162,8 @@ async function withPage({ seed = null, net = false, cpu = CPU, w = 1280, h = 800
     await s('Performance.enable');
     // the service worker's own downloads are not the page's (`install` size: docs/performance.md)
     await s('Network.setBlockedURLs', { urls: ['*/sw.js'] });
-    if (net) await s('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6e6 / 8) | 0, uploadThroughput: (750e3 / 8) | 0 });
+    if (typeof net === 'number') await s('Network.emulateNetworkConditions', { offline: false, latency: 50, downloadThroughput: ((net * 1e6) / 8) | 0, uploadThroughput: ((net * 1e6) / 16) | 0 });
+    else if (net) await s('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6e6 / 8) | 0, uploadThroughput: (750e3 / 8) | 0 });
     if (cpu > 1) await s('Emulation.setCPUThrottlingRate', { rate: cpu });
     await s('Page.addScriptToEvaluateOnNewDocument', { source: INIT(seed) });
     return await fn(page);
@@ -345,11 +350,17 @@ const PARTS_RUN = {
   },
 
   async town() {
-    report.town = await withPage({ seed: heavy, cpu: 1, w: 960, h: 600 }, async (page) => {
+    report.town = await withPage({ seed: heavy, cpu: 1, w: 960, h: 600, net: TOWN_NET || false }, async (page) => {
       const rows = [];
       await page.s('Page.navigate', { url: base + '#/' });
       await page.shown();
       await sleep(1500);
+      // (on a slow line: what the home page still fetches is not the town's)
+      const busy = () => [...page.files.values()].some((f) => !f.end && f.url.startsWith(base) && !f.url.endsWith('sw.js'));
+      for (let k = 0, quiet = 0; TOWN_NET && k < 240 && quiet < 4; k++) {
+        await sleep(250);
+        quiet = busy() ? 0 : quiet + 1;
+      }
       const heap = async () => {
         await page.s('HeapProfiler.collectGarbage');
         await sleep(300);
@@ -360,14 +371,17 @@ const PARTS_RUN = {
       rows.push({ step: 'home', ...(await heap()) });
       for (let i = 1; i <= 4; i++) {
         const t0 = Date.now();
+        const had = new Set(page.files.keys());
         await page.run(`location.hash = '#/town?r=soft${i === 4 ? '&at=city' : ''}'`);
         const ok = await page.until('!!(window.__town3d && window.__town3d.statistics && window.__town3d.statistics.ready)', 90000);
         const openS = +((Date.now() - t0) / 1000).toFixed(1);
+        // (what had come by the time it showed)
+        const fetched = TOWN_NET ? { kB: Math.round([...page.files].reduce((a, [id, f]) => a + (had.has(id) ? 0 : f.kb), 0)) } : {};
         await sleep(4000);
         const info = await page.run('(() => { const i = window.__town3d.renderer.info; return { geo: i.memory.geometries, tex: i.memory.textures }; })()').catch(() => ({}));
         await page.run(`location.hash = '#/'`);
         await sleep(2500);
-        rows.push({ step: i === 4 ? 'Westbay, left' : `town ${i}, left`, ok, openS, ...info, ...(await heap()) });
+        rows.push({ step: i === 4 ? 'Westbay, left' : `town ${i}, left`, ok, openS, ...fetched, ...info, ...(await heap()) });
       }
       if (page.errors.length) console.log('  errors: ' + page.errors.join(' | '));
       return rows;
