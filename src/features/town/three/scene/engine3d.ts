@@ -40,7 +40,6 @@ import { disposeHats } from '../chars/hats';
 import { whileDrawing } from '../chars/lean';
 import { keepLookupOf, letGoSharedMaterials } from '../chars/materials';
 import { disposeProps } from '../chars/props';
-import { fetchAvatarsAhead } from './avatarsAhead';
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
 import { lighterMotion, motionFor, OFF_EVERY, type PeopleLod } from '../detail';
 import { InPicture } from './inPicture';
@@ -865,8 +864,6 @@ export class TownEngine3D {
           since = performance.now();
         }
       }
-      // (their first dressing, in the first frame, has its own order: what is not asked for by then is left to it)
-      void fetchAvatarsAhead(this.firstSeen(), () => !this.running || this.booted);
       await nextFrame();
       if (!this.running) return;
       // (the café, the first room there is, made while the card covers it: at once it is 140 ms, and made in idle time
@@ -897,15 +894,6 @@ export class TownEngine3D {
   /** How far from the camera's target somebody is drawn and animated: what shows, and a margin. */
   private drawnReach(e = groundHalfExtent(this.dist, this.pitch, this.camera.aspect)): number {
     return Math.max(e.across, e.deep) * 1.4 + 3;
-  }
-
-  /** Who the first picture shows: the learner, then the others within the drawn reach, the nearest first. */
-  private firstSeen(): Character3D[] {
-    const reach = this.drawnReach();
-    const d = (a: Actor): number => Math.hypot(a.x - this.target.x, a.y - this.target.z);
-    const others: Actor[] = [...[...this.sim.residents.values()].filter((r) => !r.hidden && this.inTown(r.place.id)), ...this.sim.folk.filter((f) => !f.hidden)];
-    const near = others.filter((a) => d(a) <= reach).sort((a, b) => d(a) - d(b));
-    return [this.sim.player, ...near].flatMap((a) => this.people.get(a.id)?.ch ?? []);
   }
 
   /** (avatars go on a little further out than people are drawn: on before they walk into view) */
