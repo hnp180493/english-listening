@@ -107,4 +107,7 @@ describe('what loads without the town', () => {
   it('Tiến độ', () => {
     expect(pathsToTown('src/features/stats/StatsPage.tsx')).toEqual([]);
   });
+  it('Chép chính tả', () => {
+    expect(pathsToTown('src/features/dictation/DictationPage.tsx')).toEqual([]);
+  });
 });

@@ -53,7 +53,7 @@ import { recordTypedCheck } from '../../core/practice/outcome';
 import { KEYS, loadJSON, saveJSON } from '../../core/storage';
 import { recordTombstone } from '../../core/syncMarkers';
 import { lineProgress } from '../../core/town/progress';
-import { loadTownProgress } from '../../core/town/store';
+import { loadTownProgress } from '../../core/town/progressRead';
 import { prefetchSpeech } from '../../core/tts';
 import { PHENOMENA, type Phenomenon, type Sentence } from '../../core/types';
 import { SENTENCES } from '../../data/sentences';
