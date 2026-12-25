@@ -82,7 +82,7 @@ import { gameHour } from '../../core/town/sky';
 import { HOME_BUILT, HOME_FOR_SALE, HOME_ROOM_ID, HOME_SITE, HOME_THING, type HomeFurnish } from '../../data/townHomeSite';
 import { lanternIds, statueId } from '../../data/motivationSites';
 import { settleStudy } from '../../core/town/studySettle';
-import { studyToday } from '../../core/town/studyStore';
+import { studyLanterns } from '../../core/town/studyStore';
 import { bestEver, tierOf } from '../../core/weekly';
 import { useWeekly } from '../../core/weeklyStore';
 import './motivation3d';
@@ -440,7 +440,7 @@ export default function TownPage() {
   // "Học xây phố" and "Thử thách tuần" (docs/motivation.md): what the lessons and practice pages owe the town is paid
   // as it opens (a line says so), a sky lantern hangs over the square for each day of study lately, and the statue of
   // the week's challenge stands south of it in the metal of the best score
-  const [study] = useState(() => ({ paid: settleStudy(), lanterns: studyToday().lanterns }));
+  const [study] = useState(() => ({ paid: settleStudy(), lanterns: studyLanterns() }));
   const weekly = useWeekly();
   const statueTier = tierOf(bestEver(weekly));
   const extraDecor = useMemo(

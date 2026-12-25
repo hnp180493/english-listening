@@ -12,8 +12,6 @@ export interface StudyToday {
   waiting: number;
   /** Xu today's study has already paid. */
   paid: number;
-  /** Lanterns over the square. */
-  lanterns: number;
 }
 
 /** Today's study and the town, for Home's line. */
@@ -21,11 +19,19 @@ export function studyToday(now: number = Date.now()): StudyToday {
   try {
     const device = deviceId();
     const today = townDay(now);
-    const history = loadHistory(now);
     const paid = studyPaidToday(loadTownProgress(), device, today);
-    const worth = today >= STUDY_FROM ? studyWorth(history.devices[device]?.[today]) : 0;
-    return { waiting: Math.max(0, worth - paid), paid, lanterns: lanternCount(historyDays(history), today) };
+    const worth = today >= STUDY_FROM ? studyWorth(loadHistory(now).devices[device]?.[today]) : 0;
+    return { waiting: Math.max(0, worth - paid), paid };
   } catch {
-    return { waiting: 0, paid: 0, lanterns: 0 };
+    return { waiting: 0, paid: 0 };
+  }
+}
+
+/** Lanterns over the square, for the town alone: it joins the days of every device, slow with a long history. */
+export function studyLanterns(now: number = Date.now()): number {
+  try {
+    return lanternCount(historyDays(loadHistory(now)), townDay(now));
+  } catch {
+    return 0;
   }
 }
