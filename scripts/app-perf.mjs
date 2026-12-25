@@ -8,6 +8,7 @@
  *   … --runs 5                                                               runs per part
  *   … --cpu 4                                                                CPU slowed this many times (4 = a mid-range phone, roughly)
  *   … --seed .perf/heavy.json                                                a long-time learner's localStorage (scripts/perf-seed.mjs); "none" = a new learner only
+ *   … --town-visits 1                                                        only the first of the town part's four visits
  *   … --town-net 10                                                          the `town` part on a line of this many Mbit/s (a first visit)
  *   … --profile                                                              also a CPU profile of a load and of the page changes (.perf/<label>-*.cpuprofile)
  *
@@ -21,7 +22,7 @@
  *           script time, kB sent before the page shows and in all
  *   nav     from page to page with the long-time learner's data: time to the page's heading, longest task, React commits,
  *           files; each page visited twice
- *   type    Chép chính tả: a key's cost while typing, and the check
+ *   type    Chép chính tả: a key's cost while typing, the first check of a page load, and the four after it
  *   idle    main-thread time over 10 s of a page left alone
  *   audio   a ▶ clicked as soon as the page shows: ms until a clip sounds
  *   town    the 3D town opened and left four times: time to open, JS heap after a collection each time. With --town-net
@@ -49,6 +50,7 @@ const PORT = +opt('port', 4190);
 const PARTS = opt('parts', 'load,nav,type,idle,audio,town').split(',');
 const SEED = opt('seed', '.perf/heavy.json');
 const TOWN_NET = +opt('town-net', 0);
+const TOWN_VISITS = +opt('town-visits', 4);
 const PROFILE = args.includes('--profile');
 const heavy = SEED !== 'none' && existsSync(SEED) ? JSON.parse(readFileSync(SEED, 'utf8')) : null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -152,7 +154,7 @@ async function withPage({ seed = null, net = false, cpu = CPU, w = 1280, h = 800
     if (m.method === 'Network.requestWillBeSent') files.set(m.params.requestId, { url: m.params.request.url, kb: 0, start: m.params.timestamp });
     else if (m.method === 'Network.loadingFinished') {
       const f = files.get(m.params.requestId);
-      if (f) (f.kb = m.params.encodedDataLength / 1000), (f.end = m.params.timestamp);
+      if (f) Object.assign(f, { kb: m.params.encodedDataLength / 1000, end: m.params.timestamp });
     } else if (m.method === 'Runtime.exceptionThrown') page.errors.push((m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text).slice(0, 300));
   });
   try {
@@ -160,8 +162,8 @@ async function withPage({ seed = null, net = false, cpu = CPU, w = 1280, h = 800
     await s('Page.enable');
     await s('Network.enable');
     await s('Performance.enable');
-    // the service worker's own downloads are not the page's (`install` size: docs/performance.md)
-    await s('Network.setBlockedURLs', { urls: ['*/sw.js'] });
+    // the service worker is not under this page's limit: with one, everything it answers would come at full speed
+    if (net) await s('Network.setBypassServiceWorker', { bypass: true });
     if (typeof net === 'number') await s('Network.emulateNetworkConditions', { offline: false, latency: 50, downloadThroughput: ((net * 1e6) / 8) | 0, uploadThroughput: ((net * 1e6) / 16) | 0 });
     else if (net) await s('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6e6 / 8) | 0, uploadThroughput: (750e3 / 8) | 0 });
     if (cpu > 1) await s('Emulation.setCPUThrottlingRate', { rate: cpu });
@@ -291,13 +293,30 @@ const PARTS_RUN = {
               await sleep(30);
             }
             const m1 = await page.metrics();
-            const t = await page.run(`(() => { const P = window.__perf; P.long.length = 0; return performance.now(); })()`);
-            await page.s('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
-            await page.s('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
-            await sleep(1500);
-            const m2 = await page.metrics();
-            const after = await page.run(`({ ev: Math.max(0, ...__perf.events.filter((e) => e[1] >= ${t} - 50).map((e) => e[2])), long: Math.max(0, ...__perf.long.map((x) => x[1])) })`);
-            return { keyMs: ((m1.TaskDuration - m0.TaskDuration) * 1000) / text.length, checkTaskMs: (m2.TaskDuration - m1.TaskDuration) * 1000, checkEventMs: after.ev, checkLongMs: after.long };
+            // the first check of a page load warms everything up; the four after it are what a learner practising meets
+            const enter = async () => {
+              await page.s('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+              await page.s('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+            };
+            const check = async () => {
+              await page.run('__perf.long.length = 0, true');
+              const before = await page.metrics();
+              await enter();
+              await sleep(1500);
+              const now = await page.metrics();
+              return { task: (now.TaskDuration - before.TaskDuration) * 1000, long: await page.run('Math.max(0, ...__perf.long.map((x) => x[1]))') };
+            };
+            const first = await check();
+            const next = [];
+            for (let k = 0; k < 4; k++) {
+              await enter(); // the next sentence
+              await sleep(900);
+              await page.s('Input.insertText', { text });
+              await sleep(200);
+              if (!(await page.run(`!!document.querySelector('main textarea, main input[type=text]')?.value`))) throw new Error('type: the next sentence did not take the answer');
+              next.push(await check());
+            }
+            return { keyMs: ((m1.TaskDuration - m0.TaskDuration) * 1000) / text.length, firstTaskMs: first.task, firstLongMs: first.long, nextTaskMs: median(next.map((x) => x.task)), nextLongMs: median(next.map((x) => x.long)) };
           });
         }),
       );
@@ -342,7 +361,7 @@ const PARTS_RUN = {
           const first = await click();
           await sleep(4000);
           const again = await click();
-          const mf = [...page.files.values()].find((f) => f.url.includes('audio/manifest'));
+          const mf = [...page.files.values()].find((f) => /audio\/(manifest|clips)\.json/.test(f.url));
           return { firstMs: first, againMs: again, manifestKB: mf?.kb ?? 0, manifestMs: mf?.end ? (mf.end - mf.start) * 1000 : NaN };
         }),
       );
@@ -369,7 +388,7 @@ const PARTS_RUN = {
         return { heapMB: +(m.JSHeapUsedSize / 1e6).toFixed(1), nodes: m.Nodes, listeners: m.JSEventListeners };
       };
       rows.push({ step: 'home', ...(await heap()) });
-      for (let i = 1; i <= 4; i++) {
+      for (let i = 1; i <= TOWN_VISITS; i++) {
         const t0 = Date.now();
         const had = new Set(page.files.keys());
         await page.run(`location.hash = '#/town?r=soft${i === 4 ? '&at=city' : ''}'`);
@@ -407,7 +426,8 @@ try {
     if (m.id) {
       const w = waiting.get(m.id);
       waiting.delete(m.id);
-      if (w) m.error ? w.reject(new Error(m.error.message)) : w.resolve(m.result);
+      if (w && m.error) w.reject(new Error(m.error.message));
+      else if (w) w.resolve(m.result);
     } else if (m.sessionId) onEvent.get(m.sessionId)?.(m);
   };
   console.log(`${LABEL}: ${DIST}, CPU ÷${CPU}, ${RUNS} runs, median (min–max)${heavy ? '' : ', no heavy data'}`);
