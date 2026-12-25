@@ -609,7 +609,7 @@ export function attachBreaths(lines, breaths) {
 }
 
 /** Apply edge pad between neighbouring speech regions (same rule as splitOnLongSilence). */
-function padRegions(samples, sampleRate, regions, padMs) {
+export function padRegions(samples, sampleRate, regions, padMs) {
   const pad = Math.round((Math.max(0, padMs) / 1000) * sampleRate)
   return regions.map(([a, b], i) => {
     const lo = i > 0 ? Math.ceil((regions[i - 1][1] + a) / 2) : 0
