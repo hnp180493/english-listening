@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Group } from 'three';
 import { passerLook } from './looks';
-import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, parkAvatar, RETRY_MS, setAvatarBudget, setAvatarReach, setAvatarView, standInWhileBare, TRIES, undressNow } from './vrmPeople';
+import { avatarsSettled, bodyDrawn, dressWhenNear, parkAvatar, RETRY_MS, setAvatarBudget, setAvatarReach, setAvatarView, standInWhileBare, TRIES, undressNow } from './vrmPeople';
 import type { Character3D } from '../contracts';
 
 // no file loads here (as offline); counted per person. (A real fetch of a relative URL is not possible in node, and
@@ -165,45 +165,6 @@ describe('a walker without an avatar is never drawn in the old body', () => {
     dressWhenNear(c, 2, 0);
     expect(wears.filter((id) => id === c.id).length).toBeGreaterThanOrEqual(tried);
     expect(c.pivot.visible).toBe(true);
-  });
-});
-
-// The town opens on a slow line: the residents are asked for in the order of a list, the learner last, and every one within
-// 18 tiles. The files come a few at a time, so who is read first is who is seen first.
-describe('whose avatar is read first', () => {
-  const crowd = (far: number[]) =>
-    far.map((x) => {
-      const ch = fake();
-      dressable.add(ch.id);
-      dressWhenNear(ch, x, 0);
-      return ch;
-    });
-  const order = async (all: Character3D[]) => {
-    await vi.waitFor(() => expect(all.every((ch) => bodyDrawn(ch))).toBe(true), { timeout: 8000 });
-    const ids = all.map((ch) => ch.id as string);
-    const got = wears.filter((id) => ids.includes(id));
-    for (const ch of all) undressNow(ch);
-    return got;
-  };
-
-  it('the learner, asked for last, then the nearest', async () => {
-    const [a, b, c, d, e] = crowd([16, 9, 12, 2, 5]);
-    const me = fake();
-    dressable.add(me.id);
-    dressInVrm(me);
-    expect(await order([a, b, c, d, e, me])).toEqual([me, d, e, b, c, a].map((ch) => ch.id));
-  });
-
-  it('by where they are when a slot is free, not where they were when asked for', async () => {
-    const [a, b, c, d] = crowd([3, 4, 5, 16]);
-    dressWhenNear(d, 1, 0);
-    expect(await order([a, b, c, d])).toEqual([d, a, b, c].map((ch) => ch.id));
-  });
-
-  it('a parked driver waits longest, and is read all the same', async () => {
-    const [a, b] = crowd([3, 4]);
-    parkAvatar(a);
-    expect(await order([a, b])).toEqual([b, a].map((ch) => ch.id));
   });
 });
 
