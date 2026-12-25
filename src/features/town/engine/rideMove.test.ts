@@ -2,7 +2,7 @@
 // "chạy ngựa trong thành phố tông vào cảnh vật này nọ nó cứ giật giật khó chịu quá".
 import { describe, expect, it } from 'vitest';
 import { distanceTo } from '../../../core/town/colliders';
-import { collidersIn } from '../../../core/town/map';
+import { collidersIn, onLand } from '../../../core/town/map';
 import { CITY_WORLD } from '../../../data/cityWorld';
 import type { Collider, TownWorld } from '../../../data/townWorld';
 import { RIDES } from '../three/scene/vehicles3d';
@@ -33,11 +33,11 @@ interface Ride {
   turned: number;
 }
 
-function ride(world: TownWorld, at: { x: number; y: number }, yaw: number, way: number, speed: number, secs: number): Ride {
+function ride(world: TownWorld, at: { x: number; y: number }, yaw: number, way: number, speed: number, secs: number, body: typeof BODY | null = BODY): Ride {
   const sim = new TownSim(world, () => 0.5, world.start);
   for (const r of sim.residents.values()) r.hidden = true;
   sim.setRideSpeed(speed);
-  sim.setRideBody(BODY);
+  sim.setRideBody(body);
   sim.placePlayer(at, yaw);
   sim.steer({ x: Math.cos(way), y: Math.sin(way) });
   const o: Ride = { sim, stops: 0, jumps: 0, longest: 0, inside: 0, slowest: Infinity, turned: 0 };
@@ -64,7 +64,7 @@ function ride(world: TownWorld, at: { x: number; y: number }, yaw: number, way: 
     }
     const now = p.yaw ?? 0;
     o.turned += Math.abs(turn(faced, now));
-    if (WHOLE.some((q) => !bodyFits(p.x + Math.cos(now) * q.along, p.y + Math.sin(now) * q.along, q.r - 0.02, world))) o.inside++;
+    if ((body ? WHOLE : [WHOLE[0]]).some((q) => !bodyFits(p.x + Math.cos(now) * q.along, p.y + Math.sin(now) * q.along, q.r - 0.02, world))) o.inside++;
     faced = now;
     x = p.x;
     y = p.y;
@@ -110,6 +110,46 @@ describe('a horse ridden up to something', () => {
     expect(aim.shut).toBe(false);
     expect(aim.off).toBeLessThan(-0.1);
     expect(aim.off).toBeGreaterThan(-0.8);
+  });
+});
+
+describe('the end of a jetty', () => {
+  it('nothing ridden goes off the planks into the bay', () => {
+    for (const [speed, body] of [[7.2, BODY], [8.8, BODY], [5.6, null], [12, null]] as const) {
+      for (const way of [Math.PI / 2, 1.35, 1.8]) {
+        const r = ride(CITY_WORLD, { x: 39.5, y: 60.5 }, Math.PI / 2, way, speed, 2.5, body);
+        expect(onLand(CITY_WORLD, r.sim.player.x, r.sim.player.y), `${speed} ${way}`).toBe(true);
+        expect(r.inside, `${speed} ${way}`).toBe(0);
+      }
+    }
+  });
+});
+
+describe('a bike or a car ridden at things', () => {
+  // (2026-12-25: the nose went left and right rounding them, and a fast car stood at every other thing)
+  it('gets by them, hardly turned, on all but a few', () => {
+    let seed = 5;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed / 0x7fffffff);
+    const things = collidersIn(CITY_WORLD).filter((c) => c.kind === 'circle' && c.r < 1);
+    let rides = 0;
+    let stood = 0;
+    let turned = 0;
+    let inside = 0;
+    while (rides < 40) {
+      const c = things[Math.floor(rnd() * things.length)];
+      if (c.kind !== 'circle') continue;
+      const a = rnd() * Math.PI * 2;
+      const at = { x: c.x + Math.cos(a) * 2.5, y: c.y + Math.sin(a) * 2.5 };
+      if (!bodyFits(at.x, at.y, 0.7, CITY_WORLD)) continue;
+      const r = ride(CITY_WORLD, at, a + Math.PI, a + Math.PI, [5.6, 9.8, 12][rides % 3], 2, null);
+      rides++;
+      if (r.sim.player.v < 0.4) stood++;
+      turned += r.turned;
+      inside += r.inside;
+    }
+    expect(inside).toBe(0);
+    expect(stood).toBeLessThan(rides * 0.25);
+    expect(turned / rides).toBeLessThan(4.5);
   });
 });
 
