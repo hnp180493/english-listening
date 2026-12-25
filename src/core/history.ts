@@ -24,6 +24,7 @@
 
 import type { Grade } from './srs';
 import type { ModuleId } from './stats';
+import { parseRaw, readRaw, saveRaw } from './rawStorage';
 import { KEYS, loadJSON, saveJSON } from './storage';
 
 export interface ModuleCount {
@@ -520,13 +521,21 @@ export function deviceId(rand: () => number = Math.random): string {
 /** Set only while the last write failed: this session's archive lives here. */
 let session: HistoryStore | null = null;
 
+/** The last parse of the stored text (years of days, read on every answer). Shared: never changed in place. */
+let parsed: { raw: string | null; store: HistoryStore } | null = null;
+
 function readStore(): HistoryStore {
-  const stored = parseHistory(loadJSON<unknown>(KEYS.history, null));
-  return session ? mergeHistoryStores(session, stored) : stored;
+  const raw = readRaw(KEYS.history);
+  if (!parsed || parsed.raw !== raw) parsed = { raw, store: parseHistory(parseRaw(raw)) };
+  return session ? mergeHistoryStores(session, parsed.store) : parsed.store;
 }
 
-function writeStore(s: HistoryStore): boolean {
-  const ok = saveJSON(KEYS.history, s);
+/** `clean`: what parseHistory gives for `s`, when the caller knows it (the next answer then reads nothing back). */
+function writeStore(s: HistoryStore, clean?: HistoryStore): boolean {
+  const raw = JSON.stringify(s);
+  parsed = clean ? { raw, store: clean } : null;
+  const ok = saveRaw(KEYS.history, raw);
+  if (!ok) parsed = null;
   session = ok ? null : s;
   return ok;
 }
@@ -553,14 +562,18 @@ export function loadHistory(now: number = Date.now()): HistoryStore {
 
 function bump(at: number, apply: (agg: DayAgg) => void): void {
   try {
-    const s = withBase(readStore(), at);
+    const stored = readStore();
+    const s = withBase(stored, at);
     const dev = deviceId();
     const days = { ...(s.devices[dev] ?? {}) };
     const day = dayOf(at);
     const agg = structuredClone(days[day] ?? {});
     apply(agg);
-    days[day] = agg;
-    writeStore({ ...s, devices: { ...s.devices, [dev]: days } });
+    const withDay = (d: DayAgg): HistoryStore => ({ ...s, devices: { ...s.devices, [dev]: { ...days, [day]: d } } });
+    // Only this day is new to a store just parsed. Kept as a read would give it, field order included: later saves
+    // must write the same bytes as before.
+    const known = s === stored && s === parsed?.store;
+    writeStore(withDay(agg), known ? withDay(sanitizeDayAgg(agg)) : undefined);
   } catch {
     // the archive is best effort: practice itself is saved elsewhere
   }
