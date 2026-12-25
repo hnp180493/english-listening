@@ -1,12 +1,8 @@
-// IO of the situations got through (./situations): the record, and the xu of the first time (a game score, an untuned guess:
-// what one question of a Westbay scene pays, for each thing to get done). No friendship points: this is a stranger's errand.
+// IO of the situations got through (./situations): the record. What the first time pays is ./situationPay, apart: Tiến độ
+// reads this file, and paying needs the town's store with all of its stories.
 
 import { useSyncExternalStore } from 'react';
 import { KEYS } from '../storage';
-import { CITY_XU } from '../town/city';
-import { gameResetAtNow } from '../town/gameReset';
-import { addEarned } from '../town/progress';
-import { commitTown, loadTownProgress, townDevice } from '../town/store';
 import { emptySituations, mergeSituations, parseSituations, withFinished, type SituationStore } from './situations';
 import { box } from './store';
 
@@ -19,12 +15,9 @@ export function useSituations(): SituationStore {
   return useSyncExternalStore(store.subscribe, store.load, store.load);
 }
 
-/** Everything of a situation was got done. Returns the xu it paid (0: it had paid before). */
-export function finishSituation(id: string, steps: number, hint: boolean, now: number = Date.now()): number {
-  const r = withFinished(store.load(), id, hint, now, gameResetAtNow());
+/** Written down as got through (./situations withFinished). True when this time pays: ./situationPay, the only caller. */
+export function recordFinished(id: string, hint: boolean, now: number, townReset: number): boolean {
+  const r = withFinished(store.load(), id, hint, now, townReset);
   store.write(r.store);
-  if (!r.pays) return 0;
-  const xu = steps * CITY_XU;
-  commitTown(addEarned(loadTownProgress(), townDevice(), xu), now);
-  return xu;
+  return r.pays;
 }

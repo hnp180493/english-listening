@@ -104,4 +104,7 @@ describe('what loads without the town', () => {
     expect(loadedWith('src/main.tsx').size).toBeGreaterThan(100);
     expect(pathsToTown('src/main.tsx')).toEqual([]);
   });
+  it('Tiến độ', () => {
+    expect(pathsToTown('src/features/stats/StatsPage.tsx')).toEqual([]);
+  });
 });

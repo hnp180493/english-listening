@@ -18,7 +18,7 @@ export interface SituationRun {
   take: (ids: readonly string[], sent?: TalkTask) => { done: readonly string[]; xu: number | null };
 }
 
-/** `finish`: writes it down and says what it paid (core/chat/situationStore finishSituation). */
+/** `finish`: writes it down and says what it paid (core/chat/situationPay finishSituation). */
 export function situationRun(s: Situation, finish: (id: string, steps: number, hint: boolean) => number): SituationRun {
   let done: readonly string[] = [];
   const told = new Set<string>();
