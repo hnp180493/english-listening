@@ -82,6 +82,11 @@ nothing, and the town does not grow: 40, 41, 42 MB of heap after leaving it once
 - **Ôn tập still loads the stories, the dates and the jobs** (some 1.1 MB gzipped beyond Home) for its cards. It matters
   only before the service worker has them: a first visit that goes straight to Ôn tập on a slow line.
 
+## Checked besides
+
+An update over an old visit, in Edge: the old build with its worker and a saved clip, then the new build, then no network. The
+worker changes over, the saved clip is kept and plays offline, and Hôm nay, Ôn tập, Chép chính tả, Báo cáo and Bài học open offline.
+
 ## Not known
 
 A real phone, a real slow network, iOS and Safari, sound. The walks here ran on this machine's RTX 3060 in a small window
