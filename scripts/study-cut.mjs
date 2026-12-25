@@ -11,12 +11,13 @@ export const isPhraseClip = (clip) => from(clip, 'study-phrases')
 /** The groups cut by placeByQuiet. Not the pairs: "I can…" is 0.95 like "I can't…", so likeness proves nothing there. */
 export const isStudyTalk = (clip) => isPhraseClip(clip) || from(clip, 'study-sentences')
 /**
- * The fastest pace (ms a character, pad included) of a line placeByQuiet trusts, against 40 for every other cut
+ * The fastest pace (ms a character, pad included) of a line placeByQuiet trusts: 40, the same as every other cut
  * (BUNDLE_MIN_MS_PER_CHAR, which keeps RUSHED lines out; it never was the check for a cut-off one). The second voice is
  * quicker: over 275 lines of 2026-12-25 its median is 50, the first voice's on the same sentences 58; 7.6 % of its lines
- * are under 40 against 0.3 %. 5 % of slack, no more: at 36 a line runs at six words a second, too fast to learn from.
+ * are under 40 against 0.3 %. 38 was tried for it and the owner kept 40 (2026-12-25): a faster line is asked for again,
+ * not shipped. Its own name, so the second voice's floor can be set apart from the others'.
  */
-export const STUDY_MIN_MS_PER_CHAR = 38
+export const STUDY_MIN_MS_PER_CHAR = 40
 
 /** The pairs a clip belongs to ("study-pairs:can-1#0" → "can-1"). */
 const itemsOf = (clip) => (clip.refs?.length ? clip.refs : [clip.ref]).filter(Boolean).map((r) => String(r).replace(/^[^:]*:/, '').split('#')[0])

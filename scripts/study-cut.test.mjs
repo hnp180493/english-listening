@@ -94,11 +94,13 @@ describe('a phrase Gemini left out ("dunno", 2026-12-25)', () => {
   })
 })
 
-test("the second voice's pace floor: 38 ms a letter, only where it is asked for", () => {
+test("the second voice's pace floor is every other cut's (40 ms a letter); a lower one only where it is asked for", () => {
   const line = [{ text: 'x'.repeat(40) }]
   const cut = (ms) => Object.assign([new Int16Array(ms)], { plan: null })
   const at = (ms, o) => bundleLineProblems(line, cut(ms), 1000, o)[0]
   assert.ok(at(1550) && !at(1600))
-  assert.equal(at(1550, { minMsPerChar: STUDY_MIN_MS_PER_CHAR }), null)
-  assert.ok(at(1500, { minMsPerChar: STUDY_MIN_MS_PER_CHAR }))
+  assert.equal(STUDY_MIN_MS_PER_CHAR, 40)
+  assert.ok(at(1550, { minMsPerChar: STUDY_MIN_MS_PER_CHAR }) && !at(1600, { minMsPerChar: STUDY_MIN_MS_PER_CHAR }))
+  assert.equal(at(1550, { minMsPerChar: 38 }), null)
+  assert.ok(at(1500, { minMsPerChar: 38 }))
 })
