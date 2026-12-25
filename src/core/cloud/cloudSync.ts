@@ -126,6 +126,29 @@ export function valueHash(raw: string): string {
   return dataHash({ v: raw });
 }
 
+/**
+ * What the last cycle worked out about each key's value: its fingerprint, and that it is readable JSON. A cycle runs a few
+ * seconds after every write, and almost nothing it reads has changed since the one before. Known by the text itself, so a
+ * value written by another tab, a restore or another account is worked out again. One text per key.
+ */
+interface Seen {
+  raw: string;
+  hash?: string;
+  readable?: true;
+}
+const seen = new Map<string, Seen>();
+
+function seenValue(shortKey: string, raw: string): Seen {
+  let e = seen.get(shortKey);
+  if (!e || e.raw !== raw) seen.set(shortKey, (e = { raw }));
+  return e;
+}
+
+function hashOf(shortKey: string, raw: string): string {
+  const e = seenValue(shortKey, raw);
+  return (e.hash ??= valueHash(raw));
+}
+
 const RESET_SHORT = KEYS.reset;
 const MAX_VALUE = 5_000_000;
 const MAX_ATTEMPTS = 3;
@@ -147,9 +170,9 @@ export function cleanRemoteValue(shortKey: string, value: string): string | null
   return value;
 }
 
-function localShortMap(storage: StorageLike, now: number): Record<string, string> {
+function shortMap(data: DataMap): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(exportBackup(storage, now).data)) {
+  for (const [k, v] of Object.entries(data)) {
     const short = k.slice(STORAGE_PREFIX.length);
     if (isSyncedShortKey(short)) out[short] = v;
   }
@@ -230,7 +253,7 @@ export function planCycle(
   // The marker the account holds: this browser's copy while the base proves they are the same, else the fetched one.
   const markerHere = local[RESET_SHORT] as string | undefined;
   const markerBase = base[RESET_SHORT] as BaseEntry | undefined;
-  const sameMarker = markerHere !== undefined && !!markerBase && remote.get(RESET_SHORT)?.rev === markerBase.rev && valueHash(markerHere) === markerBase.hash;
+  const sameMarker = markerHere !== undefined && !!markerBase && remote.get(RESET_SHORT)?.rev === markerBase.rev && hashOf(RESET_SHORT, markerHere) === markerBase.hash;
   const markerThere = sameMarker ? markerHere : (cleanRemoteValue(RESET_SHORT, values.get(RESET_SHORT)?.value ?? '') ?? undefined);
   const mine = resetOf(markerHere);
   const theirs = resetOf(markerThere);
@@ -243,7 +266,7 @@ export function planCycle(
     const L = Object.prototype.hasOwnProperty.call(local, k) ? local[k] : undefined;
     const row = remote.get(k);
     const b = Object.prototype.hasOwnProperty.call(base, k) ? base[k] : undefined;
-    const localUnchanged = b ? L !== undefined && valueHash(L) === b.hash : L === undefined;
+    const localUnchanged = b ? L !== undefined && hashOf(k, L) === b.hash : L === undefined;
 
     if (row && b && row.rev === b.rev) {
       if (resetThere(k) > 0) {
@@ -287,8 +310,13 @@ export function planCycle(
   const remoteNewer = newestRemote > meta.localChangedAt;
   let merged = mergeData(localMap, remoteMap, remoteNewer, { honorReset: !first });
   // Like an import: settings sanitised, broken values refused.
-  const check = validateBackup({ app: 'nghe-noi-am', version: 1, exportedAt: '', data: merged }, { allowEmpty: true });
-  if (check.ok) merged = check.backup.data;
+  const check = validateBackup({ app: 'nghe-noi-am', version: 1, exportedAt: '', data: merged }, { allowEmpty: true, known: (k, v) => seenValue(k.slice(STORAGE_PREFIX.length), v).readable === true });
+  if (check.ok) {
+    // Only once all were readable: a broken value must refuse the whole again next time.
+    for (const [k, v] of Object.entries(merged)) seenValue(k.slice(STORAGE_PREFIX.length), v).readable = true;
+    merged = check.backup.data;
+  }
+  for (const k of seen.keys()) if (!Object.prototype.hasOwnProperty.call(merged, full(k))) seen.delete(k);
 
   const changes: Change[] = [];
   const mergedShort = new Map<string, string>();
@@ -305,7 +333,7 @@ export function planCycle(
       }
       const fetched = values.get(k);
       const b = Object.prototype.hasOwnProperty.call(base, k) ? base[k] : undefined;
-      const same = fetched ? fetched.value === m : !!b && b.rev === row.rev && b.hash === valueHash(m);
+      const same = fetched ? fetched.value === m : !!b && b.rev === row.rev && b.hash === hashOf(k, m);
       if (!same) changes.push({ key: k, value: m, base: row.rev });
     } else if (row) {
       changes.push({ key: k, value: null, base: row.rev });
@@ -342,11 +370,11 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
     const marker = ctx.storage.getItem(full(RESET_SHORT));
     try {
       rows = await ctx.store.list();
-      const seen = meta.base[RESET_SHORT] as BaseEntry | undefined;
+      const synced = meta.base[RESET_SHORT] as BaseEntry | undefined;
       // A reset this browser has not seen: the rows nobody wrote since are needed too, they are what it kept.
-      const resetNews = rows.some((r) => r.key === RESET_SHORT && (marker === null || seen?.rev !== r.rev));
+      const resetNews = rows.some((r) => r.key === RESET_SHORT && (marker === null || synced?.rev !== r.rev));
       const all = meta.userId !== ctx.userId || resetNews;
-      const newMarker = marker !== null && valueHash(marker) !== seen?.hash; // a reset made here: compared with the account's
+      const newMarker = marker !== null && hashOf(RESET_SHORT, marker) !== synced?.hash; // a reset made here: compared with the account's
       const need = rows.filter((r) => all || meta.base[r.key]?.rev !== r.rev || (newMarker && r.key === RESET_SHORT)).map((r) => r.key);
       values = new Map((need.length ? await ctx.store.fetch(need) : []).map((r) => [r.key, r]));
       // The account's reset marker says whose data is older. Listed but unreadable, this browser's own old marker would look
@@ -362,7 +390,7 @@ export async function runCloudCycle(ctx: CloudContext, opts: CloudCycleOptions):
     if (ctx.meta.load().userId !== meta.userId) continue;
 
     const before = exportBackup(ctx.storage, ctx.now()).data;
-    const local = localShortMap(ctx.storage, ctx.now());
+    const local = shortMap(before);
     const plan = planCycle(local, rows, values, meta, ctx.userId);
     const localChanged = !sameMap(before, plan.merged);
     if (localChanged && !opts.canApply()) return stopped({ kind: 'remote-newer' });
@@ -433,12 +461,12 @@ function saveBase(ctx: CloudContext, before: CloudMeta, rows: RowHead[], plan: P
       continue;
     }
     if (changed.has(k)) {
-      if (written && finite(revs[k])) base[k] = { rev: revs[k], hash: valueHash(v) };
+      if (written && finite(revs[k])) base[k] = { rev: revs[k], hash: hashOf(k, v) };
       else if (oldBase[k]) base[k] = oldBase[k]; // still to be written: compared against the old base next time
       continue;
     }
     const row = remote.get(k);
-    if (row) base[k] = { rev: row.rev, hash: valueHash(v) };
+    if (row) base[k] = { rev: row.rev, hash: hashOf(k, v) };
   }
   // keys skipped with no local value keep their base too
   for (const k of plan.skipped) if (!base[k] && oldBase[k]) base[k] = oldBase[k];

@@ -108,6 +108,8 @@ export function serializeBackup(backup: Backup): string {
 export interface ValidateOptions {
   /** Accept a file with no data entries (the synced data after "Xóa dữ liệu"). Default false. */
   allowEmpty?: boolean;
+  /** Account sync only, never for a file: this very text was already found to be readable JSON, so it is not parsed again. */
+  known?: (key: string, value: string) => boolean;
 }
 
 /**
@@ -155,7 +157,7 @@ export function validateBackup(json: unknown, opts: ValidateOptions = {}): Valid
       return { ok: false, error: tl`Mục “${k.slice(STORAGE_PREFIX.length, STORAGE_PREFIX.length + 40)}” bị hỏng.` };
     }
     try {
-      JSON.parse(val);
+      if (!opts.known?.(k, val)) JSON.parse(val);
     } catch {
       return { ok: false, error: tl`Mục “${k.slice(STORAGE_PREFIX.length, STORAGE_PREFIX.length + 40)}” không phải JSON hợp lệ.` };
     }
