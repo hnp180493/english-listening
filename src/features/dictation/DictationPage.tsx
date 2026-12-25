@@ -66,6 +66,7 @@ import { MINE_TOPIC } from './constants';
 import CustomManager from './CustomManager';
 import { annotationCount, detectedPhenomena, dictationAudio, hasCloze } from './decodeCache';
 import Exercise, { type CheckedInfo } from './Exercise';
+import { lazySentence } from './lazySentence';
 import {
   linkedId,
   paramsOf,
@@ -196,7 +197,7 @@ export default function DictationPage() {
 
   const [customs, setCustoms] = useState<CustomSentence[]>(loadCustoms);
   const [customsVersion, setCustomsVersion] = useState(1);
-  const customSentences = useMemo(() => customs.map((c) => toSentence(c, detectedPhenomena(c.text))), [customs]);
+  const customSentences = useMemo(() => customs.map((c) => lazySentence(toSentence(c))), [customs]);
   const all = useMemo(() => [...builtins, ...customSentences], [builtins, customSentences]);
   const byId = useMemo(() => new Map(all.map((s) => [s.id, s])), [all]);
 
