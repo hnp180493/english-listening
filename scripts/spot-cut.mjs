@@ -77,6 +77,9 @@ const SAME_ALONE = {
   meat: 'meet', weak: 'week', bee: 'be', sea: 'see', scene: 'seen', weight: 'wait', weigh: 'way', sum: 'some',
   knight: 'night', write: 'right', knot: 'not', won: 'one', soar: 'sore', herd: 'heard', due: 'do', whose: 'whos',
   youre: 'your', awl: 'all', oar: 'or', ore: 'or', blew: 'blue', wood: 'would', butt: 'but',
+  // "I'll" (spokenLetters: ill). NOT here, heard on the tapes of 2026-12-25: "Ben" for "been" (the voice does say Ben) and
+  // "and" for "an" (another word: only the ear can tell whether a d is there)
+  aisle: 'ill', isle: 'ill',
 }
 const sound = (w) => {
   const l = spokenLetters(w)
@@ -99,6 +102,23 @@ export const heardMore = (text, words) => spotSounds((words ?? []).map((x) => x.
  * second does and the first did not hear MORE words (a lone weak word is easily misheard).
  */
 export const heardAlone = (text, first, second) => heardExactly(text, first) || (!heardMore(text, first) && heardExactly(text, second))
+
+/** A line of at most this many words and letters, alone in its pack, is judged by what is heard, not by ms per letter. */
+export const LONE_MAX_WORDS = 2
+export const LONE_MAX_LETTERS = 12
+/** The longest a word of such a line may sound: "Yay!" was drawn out over 1.3 s, "Oh." and "No!" take 0.4–0.9 s. */
+export const LONE_MAX_MS_PER_WORD = 1400
+export const isLoneShort = (text) => wordsOf(text).length <= LONE_MAX_WORDS && bare(String(text ?? '')).length <= LONE_MAX_LETTERS
+/**
+ * Whether a one-line pack that is too SLOW for its letters holds just the line: no more stretches of sound (`runs`:
+ * loudRuns, clicks under 50 ms not counted) than words, none longer than its words can be. The words are the caller's
+ * check (heardAlone). More stretches than words = something else is on the tape (a laugh or a false start before "Yay!").
+ */
+export function loneShortOk(text, runs, frameMs = 10) {
+  const long = runs.map(([a, b]) => (b - a) * frameMs).filter((ms) => ms >= 50)
+  const n = wordsOf(text).length
+  return isLoneShort(text) && long.length > 0 && long.length <= n && long.reduce((s, x) => s + x, 0) <= LONE_MAX_MS_PER_WORD * n
+}
 
 // ───────────────────────────────────────────── cutting
 

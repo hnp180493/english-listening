@@ -150,6 +150,42 @@ node scripts/generate-audio.mjs --cut-packs --per-line --packs Kore-
 node scripts/generate-audio.mjs --cut-packs --per-line --from-left --packs 2026-12-24T08-
 ```
 
+### study-pairs and study-phrases packs (2026-12-25)
+
+Two trial packs of each group (Fenrir, `--raw --bundle 5`); one of two failed in each, for different reasons
+(`scripts/study-cut.mjs`, `study-cut.test.mjs`, measured numbers in `study-cut.fixture.json`):
+
+- **Pairs: Gemini left lines out.** Three of five sentences are on the tape ("I can come to the party.", "She can
+  drive.", "She can't drive."), with about 4 s of room noise between them; "I can't come to the party." and the last line
+  were never said. The cutter is right to refuse, and nothing in it can help. `packBundles` now keeps the two sentences
+  of a pair in different packs (`partPairs`), at no extra request. That the twin is the cause is a GUESS from one pack
+  (the other pack held twins too and was said whole): **not tried on Gemini yet**. The proof is 4 requests
+  (`--only study-pairs --raw --bundle 5 --limit 4`): the group goes on when all 4 packs hold five lines.
+- **Phrases: all five lines are on the tape**, apart by 0.8–1.5 s. The cutter refused them: a lone "gonna" takes 0.34 s,
+  1.83 × the pace of a pack with whole sentences in it, and Whisper writes it "Genna". A pack of phrases the silence
+  splitter refuses is now cut at its k−1 longest quiets when they stand clear of the rest, and each stretch must hold
+  words more like its own line than like any other line of the pack (`placeByQuiet`; a phrase of up to 12 letters needs
+  half its letters and at most 650 ms a word, a longer line 0.75 as before). A very short phrase is not refused for ms
+  per letter ("cuz"). Counter-check on 11 packs with wrong scripts (neighbours swapped, a line moved on): 0 of 99 taken.
+  From the refused pack 4 of 5 lines are cut; "Do yuh wanna grab some lunch?" is 44 ms under the fastest pace allowed and
+  waits to be made again. The way these packs are asked for is unchanged.
+
+### One-line packs of a word or two (2026-12-25)
+
+"Oh.", "No!", "Yes.", "Yay!", "One. Two." asked for alone take 0.7–1.3 s a word and were refused every day for more than
+150 ms a letter. On the Whisper path a one-line pack of at most two words and 12 letters that is too SLOW is now kept
+when a model hears exactly the line (`heardAlone`) and the tape has no more stretches of sound than words, at most 1.4 s a
+word (`loneShortOk`). The too-fast side and the abrupt-end check are unchanged. Of the 7 packs refused that day it takes
+6; Achird's "Yay!" stays out: 0.2 s of another loud sound comes before the word, which Whisper does not write.
+
+The four study-spots lines refused on two takes, measured against the clips already kept (Kore):
+
+- "her, I'll" heard "her aisle" / "isle": the same sound, accepted now.
+- "been, up" heard "Ben": NOT accepted. The vowel is the one of "rest" (F1 625 and 708 Hz on the two takes; "rest" 728),
+  not of the kept "hasn't, been" (419) or "it" (481).
+- "an, online", "an, old" heard "and": NOT accepted by rule. The kept "an" clips (only four) and "and" clips overlap in the
+  strength of the last release, so the numbers cannot say whether there is a d. A person has to listen.
+
 ## The café counter's optional groups (2026-12-15)
 
 The café deepening (docs/town.md §16) adds two optional groups, made only with `--source` like Westbay's (an ordinary

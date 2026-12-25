@@ -1721,8 +1721,21 @@
   padding: 0 5px;
 }
 .town-page .town-journal-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 17px;
   font-weight: 800;
+}
+/* (a title is written to stand inside a sentence: here it begins the line) */
+.town-page .town-journal-row .town-journal-sub::first-letter {
+  text-transform: uppercase;
+}
+/* an episode to listen to again: a mark, not a line of words on every card */
+.town-journal-due {
+  display: inline-flex;
+  color: var(--text-muted);
 }
 .town-page .town-journal-hearts {
   position: absolute;
