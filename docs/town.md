@@ -6391,3 +6391,10 @@ Seen by an agent in still pictures only (day, night, dawn, dusk, rain, phone wid
 **Nobody has watched it move, played it on a weak laptop or a phone.** Known and left: the pond, Westbay's box buildings, its lawn's
 strong green, the rain's flat grey, the park stage indoors (`interiors/recipes/d.ts`, still the old plants), and a hitch when day turns
 to night (the sun's shadow goes off and every lit shader is made again: it was so before).
+
+## 58. What the town downloads for somebody who was never in Westbay (2026-12-25)
+
+- The town no longer fetches Westbay's long stories for a learner who has never been there. The rest it loads, its pictures and its
+  people are as before. The study pages read the town's progress through `core/town/progressRead.ts`, not `store.ts`.
+- Fetching the bus's road to Westbay or the residents' avatars earlier was tried and taken out: no gain past the noise, and a failed
+  early fetch left Westbay without its styles. Numbers and method: docs/performance.md.
