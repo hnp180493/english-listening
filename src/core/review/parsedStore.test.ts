@@ -14,7 +14,7 @@ const card = (i: number, more: object = {}) => ({ id: id(i), due: NOW - DAY_MS, 
 /** A card of a newer build, and one whose fields are in another order. */
 const START = JSON.stringify({
   version: 1,
-  cards: { 'zeta:q': { x: 1 }, [id(0)]: card(0), [id(1)]: { seenAt: 9, lastGrade: 'hard', ...card(1) }, [id(2)]: card(2, { suspended: true }) },
+  cards: { 'zeta:q': { x: 1 }, [id(0)]: card(0), [id(1)]: Object.assign({ seenAt: 9, lastGrade: 'hard' }, card(1)), [id(2)]: card(2, { suspended: true }) },
   daily: { newWords: 1, day: localDay(NOW), exempt: [], ids: [], enrolled: 2, extraSec: 0 },
   since: 7,
   notice: null,
@@ -169,6 +169,33 @@ describe('the snapshot is made only when it is read', () => {
     const api = await fresh();
     expect(api.recordReview(id(3), 'good', { ctx: 'practice', enrol: true }).reason).toBe('over-budget');
     expect(api.recordReview(id(3), 'again', { ctx: 'practice', enrol: true }).reason).toBe('enrolled');
+  });
+});
+
+describe('clock ticks', () => {
+  it('coming back to the tab (shown + focus) recomputes once; a write or a new day is never skipped', async () => {
+    const api = await fresh();
+    let calls = 0;
+    api.subscribeReview(() => {
+      calls++;
+      api.getReviewSnapshot();
+    });
+    api.getReviewSnapshot();
+    const tick = (at: number) => {
+      vi.setSystemTime(at);
+      const before = calls;
+      api.reviewClockTick();
+      return calls - before;
+    };
+    expect([tick(NOW + 60_000), tick(NOW + 60_005), tick(NOW + 60_999), tick(NOW + 61_000)]).toEqual([1, 0, 0, 1]);
+    expect(tick(NOW + 60_500)).toBe(1); // the clock went back
+    calls = 0;
+    api.reviewInputWritten('review-cards');
+    api.reviewInputWritten('settings');
+    expect(calls).toBe(2);
+    const midnight = new Date(2026, 4, 11).getTime();
+    expect([tick(midnight - 100), tick(midnight + 100)]).toEqual([1, 1]);
+    expect(api.getReviewSnapshot().now).toBe(midnight + 100);
   });
 });
 

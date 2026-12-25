@@ -152,7 +152,7 @@ export function isReviewInput(key: string): boolean {
   return WATCHED.has(key);
 }
 
-/** Inputs changed (or the clock moved): the next getReviewSnapshot() recomputes, subscribers are told. */
+/** Inputs changed (or the clock moved: key 'clock', the catalog stays): the next getReviewSnapshot() recomputes, subscribers are told. */
 export function invalidateReview(now: number = Date.now(), key?: string): void {
   if (key === undefined || key === KEYS.customSentences || key === KEYS.media || key === KEYS.writingNotes) invalidateCatalog();
   cacheVersion++;
@@ -164,6 +164,15 @@ export function invalidateReview(now: number = Date.now(), key?: string): void {
       // a listener must never break a write
     }
   }
+}
+
+/** The minute tick, the window's focus, the page shown again: those come in pairs, so a snapshot under a second old stays. */
+export function reviewClockTick(now: number = Date.now()): void {
+  if (cache && cache.version === cacheVersion) {
+    const age = now - cache.now;
+    if (age >= 0 && age < 1000 && localDay(now) === localDay(cache.now)) return;
+  }
+  invalidateReview(now, 'clock');
 }
 
 /** A key was written, here or in another tab: the snapshot is dropped when that can change it. */
