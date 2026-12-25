@@ -7,6 +7,7 @@ import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, runnerImport, type HtmlTagDescriptor, type Plugin, type Rollup, type UserConfig } from 'vite'
+import { compactAudioManifest } from './scripts/compactManifest.mjs'
 
 type OutputBundle = Rollup.OutputBundle
 
@@ -137,6 +138,21 @@ function sitePages(): Plugin {
         await writeFile(to, f.content)
       }
       this.info(`${files.length} file cho máy tìm kiếm, ${clips} dòng nghe được, ${missing} dòng chưa có clip`)
+    },
+  }
+}
+
+/**
+ * Web build only: audio/clips.json, the clip manifest in a quarter of the bytes (scripts/compactManifest.mjs), which is what
+ * the app asks for (src/core/audioManifest.ts). manifest.json still ships next to it: tabs of an earlier deploy read it.
+ */
+function compactClips(): Plugin {
+  return {
+    name: 'nna-compact-clips',
+    apply: 'build',
+    async generateBundle() {
+      const manifest = await readFile(fileURLToPath(new URL('./public/audio/manifest.json', import.meta.url)), 'utf8')
+      this.emitFile({ type: 'asset', fileName: 'audio/clips.json', source: JSON.stringify(compactAudioManifest(JSON.parse(manifest))) })
     },
   }
 }
@@ -332,7 +348,7 @@ export default defineConfig(({ mode }) => {
   const portable = mode === 'portable'
   return {
     base: portable ? './' : '/',
-    plugins: portable ? [i18nJsx(), react()] : [i18nJsx(), react(), swBuildManifest(), sitePages(), chunkSizeGuard()],
+    plugins: portable ? [i18nJsx(), react()] : [i18nJsx(), react(), swBuildManifest(), compactClips(), sitePages(), chunkSizeGuard()],
     build: portable ? portableBuild : webBuild,
     // dev: only this app. By default Vite scans every .html under the folder and watches every file, the agents' worktrees
     // (.claude/worktrees, dozens of copies of the app) and scratch folders too: it took 4.6 GB and stopped answering

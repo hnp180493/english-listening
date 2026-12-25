@@ -3,8 +3,9 @@
 //
 // public/audio/manifest.json is written by the generator together with the .mp3 files. Keys come from
 // audioKey() (./audioKey), so the playback router finds a clip with nothing but the exact text it is about
-// to speak. Served builds fetch the manifest once, lazily (first playback). The portable single-file build
-// cannot fetch on file://, so scripts/build-portable.mjs inlines the manifest into the HTML as
+// to speak. Served builds fetch the manifest once: the web build's short copy of it, audio/clips.json (keys and
+// durations: scripts/compactManifest.mjs), else manifest.json itself (dev server, no short copy). The portable
+// single-file build cannot fetch on file://, so scripts/build-portable.mjs inlines the manifest into the HTML as
 // <script type="application/json" id="nna-audio-manifest">; the clips themselves still load from the
 // "audio" folder next to the HTML through an <audio> element, which file:// allows.
 //
@@ -22,14 +23,18 @@
 // The service worker answers the manifest from its cached copy when the network stalls (public/sw.js) and says so in
 // MANIFEST_STALE_HEADER: that copy may predate today's clips, so it is asked for again after MANIFEST_REFRESH_MS.
 
+import { audioFileName } from './audioKey';
+
 /** Id of the inline JSON element of the portable build (scripts/portableAudio.mjs uses the same id). */
 export const AUDIO_MANIFEST_ELEMENT_ID = 'nna-audio-manifest';
 /** Folder of the clips, relative to the page (public/audio → /audio/ in dev and dist). */
 export const AUDIO_DIR = 'audio/';
-/** URL of the manifest in served builds, relative to the page. */
+/** URL of the whole manifest, relative to the page. */
 export const AUDIO_MANIFEST_URL = AUDIO_DIR + 'manifest.json';
+/** Its short copy, written by the web build only (vite.config.ts compactClips). */
+export const AUDIO_COMPACT_URL = AUDIO_DIR + 'clips.json';
 /**
- * The manifest fetch itself gives up after this long (it is ~370 KB: a slow phone network needs several seconds). A
+ * The manifest fetch itself gives up after this long (~380 KB: a slow phone network needs several seconds). A
  * playback does not wait that long: it waits MANIFEST_WAIT_MS (tts.ts) and plays the browser voice meanwhile.
  */
 export const MANIFEST_TIMEOUT_MS = 30_000;
@@ -49,7 +54,7 @@ export const MANIFEST_REFRESH_MS = 20_000;
 const MANIFEST_REFRESHES_MAX = 3;
 
 /** key → file name (inside AUDIO_DIR). */
-export type AudioManifest = ReadonlyMap<string, string>;
+export type AudioManifest = Pick<ReadonlyMap<string, string>, 'get' | 'has' | 'size'>;
 
 const FILE_RE = /^[A-Za-z0-9_-]{1,64}\.(?:mp3|m4a|aac|ogg|opus|wav)$/;
 const KEY_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -114,7 +119,7 @@ export function manifestClipsFrom(m: AudioManifest, sources: readonly string[]):
  * `{ clips: [{ key, f }] }`, or a bare `{ key: "f.mp3" | { f } }` map. Unusable entries are skipped;
  * anything that is not a manifest gives an empty one. Never throws.
  */
-export function parseAudioManifest(json: unknown): AudioManifest {
+export function parseAudioManifest(json: unknown): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
   const sources: Record<string, number> = {};
   const kokoro = new Set<string>();
@@ -139,9 +144,52 @@ export function parseAudioManifest(json: unknown): AudioManifest {
   return out;
 }
 
+/** The short manifest: key → duration (0 = not known); every file is `<key>.mp3`, its name made when it is asked for. */
+class CompactManifest implements AudioManifest {
+  readonly durations: ReadonlyMap<string, number>;
+  constructor(durations: ReadonlyMap<string, number>) {
+    this.durations = durations;
+  }
+  get size(): number {
+    return this.durations.size;
+  }
+  has(key: string): boolean {
+    return this.durations.has(key);
+  }
+  get(key: string): string | undefined {
+    return this.durations.has(key) ? audioFileName(key) : undefined;
+  }
+}
+
+/**
+ * The manifest a load brought, in either form: the short one of the web build (scripts/compactManifest.mjs), or any
+ * shape parseAudioManifest reads (the service worker may answer a request for the short one with the whole one it kept
+ * from before). The names in the short one need no check: they are looked up by audioKey, never listed.
+ */
+export function readAudioManifest(json: unknown): AudioManifest {
+  const c = json as { k?: unknown; d?: unknown; src?: unknown; eng?: unknown } | null;
+  if (!c || typeof c !== 'object' || typeof c.k !== 'string' || !Array.isArray(c.d)) {
+    return parseAudioManifest(json);
+  }
+  const keys = c.k ? c.k.split(' ') : [];
+  const durations = new Map<string, number>();
+  for (let i = 0; i < keys.length; i++) durations.set(keys[i], Number(c.d[i]) || 0);
+  const m = new CompactManifest(durations);
+  SOURCES.set(m, c.src && typeof c.src === 'object' ? (c.src as Record<string, number>) : {});
+  KOKORO.set(m, new Set(Array.isArray(c.eng) ? (c.eng as string[]) : []));
+  return m;
+}
+
+/** The version in a clip's URL: from the short manifest when that one is in use, else VERSIONS. */
+function clipVersion(file: string): string | undefined {
+  const d = manifest instanceof CompactManifest ? manifest.durations.get(file.slice(0, file.lastIndexOf('.'))) : undefined;
+  if (d !== undefined) return d > 0 ? String(Math.round(d)) : undefined;
+  return VERSIONS.get(file);
+}
+
 /** URL of a clip file, relative to the page ("audio/<f>?v=<duration>"; no version on file://, the portable file). */
 export function clipUrl(file: string): string {
-  const v = VERSIONS.get(file);
+  const v = clipVersion(file);
   const onDisk = typeof location !== 'undefined' && location.protocol === 'file:';
   return AUDIO_DIR + file + (v && !onDisk ? `?v=${v}` : '');
 }
@@ -190,8 +238,8 @@ async function defaultLoader(note: LoadNote): Promise<unknown> {
   if (typeof location !== 'undefined' && location.protocol === 'file:') return null; // file:// cannot fetch
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = setTimeout(() => ctrl?.abort(), MANIFEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(AUDIO_MANIFEST_URL, { signal: ctrl?.signal, cache: 'no-cache' });
+  const ask = async (url: string): Promise<unknown> => {
+    const res = await fetch(url, { signal: ctrl?.signal, cache: 'no-cache' });
     if (res.status === 404 || res.status === 410) return null;
     if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
     if (res.headers?.get?.(MANIFEST_STALE_HEADER)) note.stale();
@@ -202,6 +250,11 @@ async function defaultLoader(note: LoadNote): Promise<unknown> {
       if (ctrl?.signal.aborted || (e instanceof Error && (e.name === 'AbortError' || e.name === 'TypeError'))) throw e;
       return null; // not JSON: a broken manifest stays broken
     }
+  };
+  try {
+    // no short copy there (or a server that answers a missing file with its index page): the whole manifest
+    const short = import.meta.env.PROD ? await ask(AUDIO_COMPACT_URL) : null;
+    return short ?? (await ask(AUDIO_MANIFEST_URL));
   } finally {
     clearTimeout(timer);
   }
@@ -242,7 +295,7 @@ export function loadAudioManifest(): Promise<AudioManifest | null> {
     await undefined; // a loader that throws at once still lands in the catch below after `loading` is set
     try {
       let stale = false;
-      const parsed = parseAudioManifest(await (loaderOverride ?? defaultLoader)({ stale: () => (stale = true) }));
+      const parsed = readAudioManifest(await (loaderOverride ?? defaultLoader)({ stale: () => (stale = true) }));
       manifest = parsed;
       retryAt = 0;
       if (stale) refreshLater();
@@ -270,7 +323,7 @@ function refreshLater(): void {
     void (async () => {
       try {
         let stale = false;
-        const parsed = parseAudioManifest(await (loaderOverride ?? defaultLoader)({ stale: () => (stale = true) }));
+        const parsed = readAudioManifest(await (loaderOverride ?? defaultLoader)({ stale: () => (stale = true) }));
         if (parsed.size > 0 || !manifest?.size) manifest = parsed;
         if (stale) refreshLater();
       } catch {
