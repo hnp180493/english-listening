@@ -27,7 +27,7 @@
   font-weight: 600;
   line-height: 1;
 }
-/* the sync's state on the avatar: synced (accent), working (muted, pulsing), the learner has to act (warn) */
+/* on the avatar: a sign-in under way (muted, pulsing), the learner has to act (warn); nothing for a sync that works */
 .acct-dot {
   position: absolute;
   right: -1px;
@@ -36,9 +36,6 @@
   height: 10px;
   border: 2px solid var(--bg);
   border-radius: var(--radius-full);
-}
-.acct-dot.is-ok {
-  background: var(--accent);
 }
 .acct-dot.is-busy {
   background: var(--text-muted);

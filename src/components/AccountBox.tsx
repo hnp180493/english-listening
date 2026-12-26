@@ -166,8 +166,8 @@ function Panel({ view, cloud, close }: { view: AccountView; cloud: CloudState; c
 }
 
 /**
- * `row`: sidebar foot and the phone menu (avatar, name or "Đăng nhập", the sync's state); `chip`: the phone top bar's
- * round button (avatar and its dot only).
+ * `row`: sidebar foot and the phone menu (avatar, name or "Đăng nhập", a line only when there is something to do);
+ * `chip`: the phone top bar's round button (avatar and its dot only). A sync that works shows nowhere until the box is opened.
  */
 export default function AccountBox({ variant }: { variant: 'row' | 'chip' }) {
   const cloud = useCloudSync();
@@ -185,7 +185,7 @@ export default function AccountBox({ variant }: { variant: 'row' | 'chip' }) {
           <span className="acct-row-title" data-vi={ownName(view)}>
             {view.title}
           </span>
-          <span className="acct-row-line">{view.line}</span>
+          {view.rowLine && <span className="acct-row-line">{view.rowLine}</span>}
         </span>
       </>
     );

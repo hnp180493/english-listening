@@ -14,8 +14,8 @@ export type AccountKind =
   | 'expired'
   | 'signed-in';
 
-/** The small dot on the avatar: quiet when all is well, a warning only when the learner has to act. */
-export type AccountDot = 'ok' | 'busy' | 'warn' | null;
+/** The small dot on the avatar: a sign-in under way, or a warning when the learner has to act. Never a sync that works. */
+export type AccountDot = 'busy' | 'warn' | null;
 
 export interface AccountView {
   kind: AccountKind;
@@ -25,8 +25,13 @@ export interface AccountView {
   email: string | null;
   /** One letter for the round avatar (signed in only). */
   initial: string | null;
-  /** The second line: the sync's state now. */
+  /** The sync's state now, in words: for the panel, which the learner opens. */
   line: string;
+  /**
+   * What the box always on screen says under the title. Null while the sync looks after itself (owner, 2026-12-26: "bỏ cái
+   * sync đi giùm cái, gây mất tập trung quá": the line changed with every answer); a failed sync still says so.
+   */
+  rowLine: string | null;
   dot: AccountDot;
   /** The trigger's accessible name: "Tài khoản: …". */
   aria: string;
@@ -69,25 +74,31 @@ export function syncedLine(at: number | null, now: number): string {
 }
 
 /** The sync's state in a few words (signed in). */
-function signedInLine(state: AccountInput['state'], now: number): { line: string; dot: AccountDot; made?: boolean } {
+function signedInLine(state: AccountInput['state'], now: number): string {
   switch (state.status) {
     case 'checking':
     case 'syncing':
-      return { line: 'Đang đồng bộ…', dot: 'busy' };
+      return 'Đang đồng bộ…';
     case 'pending':
-      return { line: 'Có thay đổi, sắp ghi…', dot: 'busy' };
+      return 'Có thay đổi, sắp ghi…';
     case 'remote-newer':
-      return { line: 'Có dữ liệu mới, cần tải lại', dot: 'warn' };
+      return 'Có dữ liệu mới, cần tải lại';
     case 'offline':
-      return { line: 'Mất mạng, sẽ tự thử lại', dot: null };
+      return 'Mất mạng, sẽ tự thử lại';
     case 'error':
-      return { line: 'Lỗi đồng bộ', dot: 'warn' };
+      return 'Lỗi đồng bộ';
     default:
-      return { line: syncedLine(state.lastSyncAt, now), dot: 'ok', made: state.lastSyncAt !== null };
+      return syncedLine(state.lastSyncAt, now);
   }
 }
 
-export function accountView({ configured, admin, state, starting = false, now }: AccountInput): AccountView {
+export function accountView(input: AccountInput): AccountView {
+  const view = viewOf(input);
+  // signed in, only a failed sync is worth a word on every page; the other kinds say what to do next
+  return { ...view, rowLine: view.kind === 'signed-in' && view.dot !== 'warn' ? null : view.line };
+}
+
+function viewOf({ configured, admin, state, starting = false, now }: AccountInput): Omit<AccountView, 'rowLine'> {
   const base = { email: null, initial: null, canSignIn: false } as const;
   if (!configured) return { ...base, kind: 'hidden', title: '', line: '', dot: null, aria: '' };
   if (admin) {
@@ -108,16 +119,16 @@ export function accountView({ configured, admin, state, starting = false, now }:
   }
   const { user } = state;
   const title = user.name ?? user.email ?? 'Tài khoản Google';
-  const { line, dot, made } = signedInLine(state, now);
+  const line = signedInLine(state, now);
+  const failed = state.status === 'error';
   return {
     kind: 'signed-in',
     title,
     email: user.email,
     initial: initialOf(user.name, user.email),
     line,
-    dot,
-    // a line made by a template is already in the interface language; a plain label is looked up
-    aria: tl`Tài khoản: đã đăng nhập, ${asIs(made ? line : tr(line))}`,
+    dot: failed ? 'warn' : null,
+    aria: failed ? tl`Tài khoản: đã đăng nhập, ${asIs(tr(line))}` : 'Tài khoản: đã đăng nhập',
     canSignIn: false,
   };
 }

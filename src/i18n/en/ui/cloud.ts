@@ -45,6 +45,7 @@ const cloud: Record<string, string> = {
   'Để đồng bộ giữa các máy': 'To sync across devices',
   'Tài khoản: chưa đăng nhập': 'Account: not signed in',
   'Tài khoản Google': 'Google account',
+  'Tài khoản: đã đăng nhập': 'Account: signed in',
   'Tài khoản: đã đăng nhập, {}': 'Account: signed in, {0}',
   'Đã khớp với tài khoản, không có gì mới.': 'Already matches your account, nothing new.',
   'Đã gửi {} mục lên tài khoản.': '{0} {0|item|items} sent to your account.',

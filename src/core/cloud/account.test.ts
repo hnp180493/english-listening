@@ -71,20 +71,24 @@ describe('accountView', () => {
 
   it('signed in: the name, the email, an initial and the sync\'s state', () => {
     const v = view('synced');
-    expect(v).toMatchObject({ kind: 'signed-in', title: 'Bạn Thử', email: 'ban@example.com', initial: 'B', dot: 'ok', line: 'Đã đồng bộ lúc 15:25' });
-    expect(v.aria).toBe('Tài khoản: đã đăng nhập, Đã đồng bộ lúc 15:25');
+    expect(v).toMatchObject({ kind: 'signed-in', title: 'Bạn Thử', email: 'ban@example.com', initial: 'B', line: 'Đã đồng bộ lúc 15:25' });
+    expect(v.aria).toBe('Tài khoản: đã đăng nhập');
     expect(view('synced', {}, { user: { ...USER, name: null } }).title).toBe('ban@example.com');
     expect(view('synced', {}, { user: { ...USER, name: null, email: null } }).title).toBe('Tài khoản Google');
   });
 
-  it('every signed-in state has its own line; only the ones that need the learner warn', () => {
+  it('every signed-in state has its own line for the panel; the box on every page speaks up only when the sync failed', () => {
     const states: CloudStatus[] = ['checking', 'synced', 'pending', 'syncing', 'remote-newer', 'offline', 'error'];
     for (const s of states) {
       const v = view(s);
       expect(v.kind, s).toBe('signed-in');
       expect(v.line.length, s).toBeGreaterThan(0);
-      expect(v.dot === 'warn', s).toBe(s === 'remote-newer' || s === 'error');
+      const quiet = s !== 'error';
+      expect([v.rowLine, v.dot], s).toEqual(quiet ? [null, null] : ['Lỗi đồng bộ', 'warn']);
+      expect(v.aria === view('synced').aria, s).toBe(quiet);
     }
+    expect(view('signed-out').rowLine).toBe('Để đồng bộ giữa các máy');
+    expect(view('expired').rowLine).toBe('Đồng bộ đang dừng');
     expect(view('syncing').line).toBe('Đang đồng bộ…');
     expect(view('offline').line).toBe('Mất mạng, sẽ tự thử lại');
   });
