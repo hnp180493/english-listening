@@ -117,7 +117,7 @@ const dictation: Record<string, string> = {
   'Bạn đã': 'You',
   'Lỗi lần này không nằm ở chỗ nối âm nào, nhiều khả năng do từ vựng hoặc chính tả.': 'This time the mistakes aren\'t at any connected-speech spot; most likely it\'s vocabulary or spelling.',
   'Thiếu từ': 'Missing word',
-  'Mình phát chậm lại chỗ bạn hụt: “{}”. Nghe kỹ chỗ nối âm nhé.': 'I\'m replaying the part you missed, slowly: “{0}”. Listen closely to how the words link.',
+  'Mình phát chậm lại chỗ bạn hụt: “{}”. Nghe kỹ chỗ {}.': 'I\'m replaying the part you missed, slowly: “{0}”. Listen for: {1}.',
   'Câu này đã vào mục Câu trong game để bạn luyện lại.': 'This line is now in Game lines for you to practise again.',
   'Các chỗ bạn hụt': 'The spots you missed',
   '{} chỗ': '{0} {0|spot|spots}',

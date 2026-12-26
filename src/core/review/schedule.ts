@@ -23,6 +23,12 @@ export function isGraduated(card: CardState): boolean {
   return card.reps > 0 && card.interval >= 1;
 }
 
+/**
+ * Last missed BEFORE its time (applyReview's last branch, pullInNow): the due date was pulled in and nothing else, so the
+ * interval is still the one the card had. A real lapse cut the interval and left reps at 1 with a lapse counted.
+ */
+const missedEarly = (card: CardState): boolean => card.lastGrade === 'again' && (card.reps > 1 || card.lapses === 0);
+
 /** SM-2 variant for auto-graded kinds. Pure; the input is not mutated. Never used for chunks. */
 export function gradeAuto(card: CardState, g: Grade, now: number): CardState {
   const day = (n: number) => startOfLocalDay(now, n);
@@ -58,6 +64,14 @@ export function gradeAuto(card: CardState, g: Grade, now: number): CardState {
           lastGrade: g,
         };
     }
+  }
+
+  // Right after a miss that cost the card nothing: it gets its interval back, no more. It once grew by half here, so a card
+  // missed in practice and right the day after came back later than one never missed (2026-12-26).
+  if (g !== 'again' && missedEarly(card)) {
+    const interval = clampDays(card.interval);
+    const ease = g === 'hard' && card.ease > AUTO_HARD_MIN_EASE ? Math.max(AUTO_HARD_MIN_EASE, card.ease - 0.05) : card.ease;
+    return { ...card, interval, reps: card.reps + 1, ease: roundEase(ease), due: day(interval), lastGrade: g };
   }
 
   const overdue = Math.max(0, localDayDiff(card.due, now));

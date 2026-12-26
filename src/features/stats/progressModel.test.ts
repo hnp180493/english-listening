@@ -107,6 +107,17 @@ describe('practiceAttempts', () => {
 });
 
 describe('moduleBreakdown', () => {
+  it('counts the town from the daily archive, of which only the latest answers are kept', () => {
+    const day = (n: number, ok: number) => ({ mod: { town: { n, ok }, media: { n: 50, ok: 50 } } });
+    const days = new Map([[localDay(NOW), day(300, 150)], ['2026-01-05', day(100, 90)]]);
+    const rows = moduleBreakdown([att({ module: 'town' }), att({ module: 'media' })], NOW, days);
+    const town = rows.find((r) => r.module === 'town')!;
+    expect(town.week).toEqual({ total: 300, correct: 150, pct: 50 });
+    expect(town.all).toEqual({ total: 400, correct: 240, pct: 60 });
+    expect(rows.find((r) => r.module === 'media')!.all.total).toBe(1);
+    expect(moduleBreakdown([att({ module: 'town' })], NOW, new Map()).find((r) => r.module === 'town')!.all.total).toBe(1);
+  });
+
   it('splits attempts per module for the last 7 days and all time', () => {
     const rows = moduleBreakdown(
       [

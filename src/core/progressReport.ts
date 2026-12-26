@@ -52,6 +52,7 @@ import {
   type WeekCumulative,
   type WeekModuleAccuracy,
   type WeekRef,
+  TYPED_MODULES,
 } from './history';
 import type { LessonProgress } from './lessons';
 import {
@@ -74,7 +75,7 @@ import {
   type SourceShare,
   type Understood,
 } from './listening';
-import { PHENOMENON_INFO } from './phenomena';
+import { inSentence, PHENOMENON_INFO } from './phenomena';
 import { localDay, MODULE_LABEL, type ModuleId } from './stats';
 import { PHENOMENA, type Phenomenon } from './types';
 import { getLang, tl, tr } from '../i18n';
@@ -102,6 +103,8 @@ export const MIN_PRACTICE_SAMPLE = 20;
 export const MIN_RETENTION_SAMPLE = 20;
 /** New dictation sentences needed before "nghe 1 lần là đúng" is stated without a hedge, or compared between periods. */
 export const MIN_FIRST_LISTEN_SAMPLE = 20;
+/** From this day a word typed for another one ("went" for "want") is wrong, no longer a spelling slip (docs/progress-report.md §4). */
+export const OTHER_WORD_DAY = '2026-12-26';
 /** Smaller differences between two periods' first-listen rates are not called a change. */
 export const MIN_FIRST_LISTEN_CHANGE = 10;
 /**
@@ -986,22 +989,6 @@ function phenomenonInsight(i: InsightInput): string | null {
 
 const PH_LABEL = (p: Phenomenon) => PHENOMENON_INFO[p].label;
 
-/** Lower-case the first letter unless it starts a one-letter word ("T bật", "Âm yếu" → "âm yếu"). */
-function lower(label: string): string {
-  if (/^\p{Lu}(\s|$)/u.test(label)) return label;
-  return label.charAt(0).toLocaleLowerCase('vi') + label.slice(1);
-}
-
-/**
- * A sound change's name inside a sentence. Vietnamese: `lower`. English: translated first (the lower-cased
- * Vietnamese is no dictionary key), then lower-cased unless it starts with a lone capital ("H-dropping", "T …").
- */
-function inSentence(label: string): string {
-  if (getLang() !== 'en') return lower(label);
-  const en = tr(label);
-  return /^\p{Lu}(?!\p{Ll})/u.test(en) ? en : en.charAt(0).toLowerCase() + en.slice(1);
-}
-
 function capitalize(s: string): string {
   return s.charAt(0).toLocaleUpperCase('vi') + s.slice(1);
 }
@@ -1032,7 +1019,8 @@ function practiceInsight(i: InsightInput): string | null {
   const label = caveat ? `${tr(MODULE_LABEL[best.m])} (${tr(caveat)})` : MODULE_LABEL[best.m];
   const unit = 'trên các bài bạn chọn luyện';
   if (best.b - best.a >= 5) return tl`${label}: độ đúng ${unit} tăng từ ${best.a}% (nửa đầu kỳ) lên ${best.b}% (nửa sau).`;
-  if (best.a - best.b >= 5) return tl`${label}: độ đúng ${unit} giảm từ ${best.a}% (nửa đầu kỳ) xuống ${best.b}% (nửa sau); có thể bài đang khó hơn.`;
+  const why = TYPED_MODULES.includes(best.m) && stricterSince(i.fromDay, i.today) ? stricterReason() : tr('có thể bài đang khó hơn');
+  if (best.a - best.b >= 5) return tl`${label}: độ đúng ${unit} giảm từ ${best.a}% (nửa đầu kỳ) xuống ${best.b}% (nửa sau); ${why}.`;
   return tl`${label}: độ đúng ${unit} ổn định quanh ${best.b}%.`;
 }
 
@@ -1047,15 +1035,27 @@ function firstListenInsight(i: InsightInput): string | null {
   if (real) return real;
   const o = i.once;
   if (!o || o.pct === null || o.n < MIN_FIRST_LISTEN_SAMPLE) return null;
-  const s = tl`Câu mới trong Chép chính tả: bạn nghe 1 lần là viết đúng ở ${o.pct}% số câu (${o.n} câu)${vsPrevious(o, i.oncePrev)}`;
+  const s = tl`Câu mới trong Chép chính tả: bạn nghe 1 lần là viết đúng ở ${o.pct}% số câu (${o.n} câu)${vsPrevious(o, i.oncePrev, i)}`;
   return tl`${s}. Ngoài đời người ta chỉ nói một lần nên đây là số sát thực tế nhất trong app; giọng trong app rõ hơn người thật, nên nghe thật sẽ khó hơn.`;
 }
 
+/**
+ * A fall from the first half of `from`…`today` to the second may be the rule's (OTHER_WORD_DAY): at least half of the first
+ * was checked by the old one, and a good part of the second by the new one.
+ */
+function stricterSince(from: string, today: string): boolean {
+  const days = daysBetween(from, today);
+  return daysBetween(from, OTHER_WORD_DAY) * 4 >= days && daysBetween(OTHER_WORD_DAY, today) * 8 >= days;
+}
+const stricterReason = (): string => tl`có thể vì từ ${ddmm(OTHER_WORD_DAY)} nghe nhầm ra từ khác bị tính sai`;
+
 /** ", tăng so với 20% của kỳ trước" | ", thấp hơn …" | ", gần bằng …" | '' (no previous window with the sample). */
-function vsPrevious(o: FirstListen, p: FirstListen | null | undefined): string {
+function vsPrevious(o: FirstListen, p: FirstListen | null | undefined, i: Pick<InsightInput, 'fromDay' | 'today'>): string {
   if (o.pct === null || !p || p.pct === null || p.n < MIN_FIRST_LISTEN_SAMPLE) return '';
   if (o.pct - p.pct >= MIN_FIRST_LISTEN_CHANGE) return tl`, tăng so với ${p.pct}% của kỳ trước`;
-  if (p.pct - o.pct >= MIN_FIRST_LISTEN_CHANGE) return tl`, thấp hơn ${p.pct}% của kỳ trước (có thể câu đang khó hơn)`;
+  // the window before this one is as long as this one
+  const why = stricterSince(addDays(i.fromDay, -daysBetween(i.fromDay, i.today) - 1), i.today) ? stricterReason() : tr('có thể câu đang khó hơn');
+  if (p.pct - o.pct >= MIN_FIRST_LISTEN_CHANGE) return tl`, thấp hơn ${p.pct}% của kỳ trước (${why})`;
   return tl`, gần bằng kỳ trước (${p.pct}%)`;
 }
 
@@ -1067,7 +1067,7 @@ function vsPrevious(o: FirstListen, p: FirstListen | null | undefined): string {
 function realFirstListenInsight(i: InsightInput): string | null {
   const o = i.onceReal;
   if (!o || o.pct === null || o.n < MIN_FIRST_LISTEN_SAMPLE) return null;
-  const s = tl`Video thật: với câu mới, bạn nghe 1 lần là viết đúng ở ${o.pct}% số câu (${o.n} câu)${vsPrevious(o, i.onceRealPrev)}`;
+  const s = tl`Video thật: với câu mới, bạn nghe 1 lần là viết đúng ở ${o.pct}% số câu (${o.n} câu)${vsPrevious(o, i.onceRealPrev, i)}`;
   return tl`${s}. Đây là người thật nói ở tốc độ thật, nên là số sát thực tế nhất trong app; nó còn tùy độ khó của video bạn chọn.`;
 }
 

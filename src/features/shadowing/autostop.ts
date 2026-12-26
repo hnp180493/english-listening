@@ -3,14 +3,14 @@
 // short once the learner has reached the end of the sentence and longer while they are still
 // in the middle of it.
 
-import { align } from '../../core/dictation/align';
-import { splitWords } from '../../core/dictation/normalize';
+import { alignBy } from '../../core/dictation/alignBy';
+import { isTypo, splitWords } from '../../core/dictation/normalize';
 
 /** True when the transcript already reaches the end of the target sentence. */
 export function transcriptCoversTarget(targetRaw: readonly string[], transcript: string): boolean {
   const answer = splitWords(transcript);
   if (answer.length === 0) return false;
-  const al = align(targetRaw, answer);
+  const al = alignBy(isTypo, targetRaw, answer);
   const last = al.target.words.length - 1;
   if (last < 0) return true;
   if (al.answer.words.length >= al.target.words.length) return true;

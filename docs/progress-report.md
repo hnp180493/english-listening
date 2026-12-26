@@ -116,7 +116,10 @@ the last. A test within 7 days of the previous one asks for confirmation and is 
 
 ## 4. Long-term archive (`progress-history`, `core/history.ts`)
 
-Stats keep only the last 1000 attempts, so the report needs its own record: per local day, per module
+Stats keep only the last 1,000 answers, so the report needs its own record. Since 2026-12-26 a full list drops the town's first, down to
+its last 200, then the oldest of the study pages (`core/attemptsKept.ts`; before, by time alone, and a week of the town pushed the study
+answers out). The total stays 1,000 on purpose: a full list is how two machines, also one still on an older build, know not to count again
+what the other dropped. "Theo từng phần luyện" in Tiến độ counts the town from this archive instead. The record: per local day, per module
 `{ n, ok }`; Ôn tập grades `{ again, hard, good, easy }`; grades on graduated cards (retention); word cards
 graduated for the first time. Lessons passed come from `lessons-progress.completedAt`.
 
@@ -152,7 +155,14 @@ counted as correct in Chép chính tả and Video thật, and (2) dictating a vi
 archive. So Video thật's accuracy, and the headline with it, can move around that date from the rules, not the ear.
 Since 2026-12-23 one ending for another ("likes" for "liked", "send" for "sent"; a t for a d that makes no word, "frient", is still a slip) is a wrong word, no longer a spelling slip, and two words
 typed as one ("everyday" for "every day") are a slip, no longer wrong; the checkup keeps the old rule for both
-(`AlignOptions.plainTies`). More spellings of the same words are right everywhere, the checkup included ("Mom is here" for
+(`AlignOptions.plainTies`).
+Since 2026-12-26 a letter or two that make **another word** ("went" for "want", "then" for "them", "could" for "would", "your" for "you") are a
+wrong word too, in everything the learner types (Chép chính tả, Video thật, "Điền từ", lessons, the town's typed lines). A slip that makes no
+word ("tomorow") is still forgiven, and so are words that sound the same ("week" for "weak", "you're" for "your"), an apostrophe left out ("phones" for "phone's"), a doubled letter ("diner" for "dinner") and a
+dropped g ("waitin'"). The words are a list of about 2,700 common ones (`core/dictation/realWords.ts`); a rarer word still passes as a slip.
+The checkup keeps the old rule (its results are compared over months), and so does everything judged from speech recognition, whose
+mistakes are not the learner's. Accuracy can fall in the weeks around that day from the rule: the report says so (`progressReport.stricterSince`).
+More spellings of the same words are right everywhere, the checkup included ("Mom is here" for
 "Mom's here", "shoulda", "wheres": `core/dictation/normalize.ts`, `reconcile.ts`).
 
 **"Nghe 1 lần là đúng" (`DayAgg.once { n, ok }`, `core/dictation/listens.ts`).** Real speech is said once, so the
@@ -414,14 +424,16 @@ Which small words the learner does not hear, not only which sentences. `core/dic
   least five sentences of Chép chính tả (tested), so every word named can be practised. A long word is met once or twice: missing it says the
   word was not known, not that the ear failed.
 - **Where it is kept:** in the attempt itself (`Attempt.words`, `lost`, `told`), written by `recordTypedCheck`. No key of its own: the
-  merge, the 1,000 cap, "Xóa lịch sử" and backups are those of the attempts. Attempts from before say nothing.
+  merge, the cap (§4), "Xóa lịch sử" and backups are those of the attempts. Attempts from before say nothing.
 - **What proves nothing:** a hint, "Chịu, xem đáp án", less than half the sentence right; and, for the word a round was opened for, that
   round (the learner knew it was there). None of these wipes out an earlier answer.
 - **Spelling is not hearing:** "too" for "to", "were" for "we're", a slip like "jast" are heard right. "you" for "your" or "gave" for
-  "have" pass as slips in the score, but count as missed here.
+  "have" are wrong in the score too since 2026-12-26 (§4).
 - **When a word is named:** missed in 3 different sentences or more, and in 30% of those it was in, over 28 days; a sentence counts as it went the
   last time. A guess, not tuned.
 - **Where it shows:** Tiến độ, up to five words; Hôm nay's "điểm yếu" row, the first one ("Luyện chữ hay nghe sót: “him”"), which opens
   `#/dictation?word=him`: only sentences with it, the ones not met yet first, five for the day. No word sure enough: the sound change missed most in
   the last 28 days, then since the start, but never one that is mostly heard lately (`core/weakSpot.ts`).
+- **"N ngày qua"** is 28, or fewer when the answers it is told from do not go back that far (`weakSpot.ts daysTold`; the small words are
+  written down since 2026-12-26 only).
 - What Hôm nay names comes from the days before today, so the row and its count do not change while it is being done.

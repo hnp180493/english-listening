@@ -12,6 +12,7 @@ import { backLink } from '../../core/back';
 import { hrefFor, useRoute } from '../../core/nav';
 import { enrolSeen, makeCardId } from '../../core/review';
 import { microphoneSupported, secureContextOk, speechRecognitionSupported } from '../../core/speech';
+import { loadStats } from '../../core/stats';
 import { KEYS, loadJSON, saveJSON } from '../../core/storage';
 import { ttsSupported } from '../../core/tts';
 import { CHUNKS } from '../../data/chunks';
@@ -21,7 +22,7 @@ import PrivacyNote from './PrivacyNote';
 import { newestAttempt, shouldEnrolTake } from './reviewHook';
 import { shadowKeys } from './shortcuts';
 import SourcePicker from './SourcePicker';
-import { nextItemId, resolveSource, suggestSentence } from './sources';
+import { missedToday, nextItemId, resolveSource, suggestSentence } from './sources';
 import { loadShadowing, type ShadowState } from './store';
 import './shadowing.css';
 
@@ -36,13 +37,15 @@ const STEPS = ['Nghe mẫu', 'Nói theo', 'So sánh'] as const;
 
 /** The next sentence to practise: one action. */
 function Suggestion({ history }: { history: ShadowState }) {
-  const suggestion = useMemo(() => suggestSentence(SENTENCES, history), [history]);
+  const [now] = useState(() => Date.now());
+  const missed = useMemo(() => missedToday(SENTENCES, history, loadStats().attempts, now), [history, now]);
+  const suggestion = useMemo(() => missed ?? suggestSentence(SENTENCES, history), [missed, history]);
   const result = useMemo(() => (suggestion ? decode(suggestion.text) : null), [suggestion]);
   if (!suggestion || !result) return null;
   return (
     <section aria-labelledby="shadow-suggest-title">
       <h2 id="shadow-suggest-title" className="section-title">
-        Câu nên luyện tiếp
+        {missed ? 'Câu bạn chép sai hôm nay' : 'Câu nên luyện tiếp'}
       </h2>
       <BigSentence result={result} size="sm" className="shadow-suggest" />
       <p className="shadow-suggest-vi">{suggestion.vi}</p>

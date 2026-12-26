@@ -1,3 +1,4 @@
+import { getLang, tr } from '../i18n';
 import type { Phenomenon } from './types';
 
 export interface PhenomenonInfo {
@@ -10,6 +11,22 @@ export interface PhenomenonInfo {
    * leaves short fragments like "going to" (no verb after) unchanged, so each example carries its own.
    */
   example: { written: string; spoken: string; say: string };
+}
+
+/** Lower-case the first letter unless it starts a one-letter word ("T bật", "Âm yếu" → "âm yếu"). */
+function lower(label: string): string {
+  if (/^\p{Lu}(\s|$)/u.test(label)) return label;
+  return label.charAt(0).toLocaleLowerCase('vi') + label.slice(1);
+}
+
+/**
+ * A sound change's name (`label`) inside a sentence. Vietnamese: `lower`. English: translated first (the lower-cased
+ * Vietnamese is no dictionary key), then lower-cased unless it starts with a lone capital ("H-dropping", "T …").
+ */
+export function inSentence(label: string): string {
+  if (getLang() !== 'en') return lower(label);
+  const en = tr(label);
+  return /^\p{Lu}(?!\p{Ll})/u.test(en) ? en : en.charAt(0).toLowerCase() + en.slice(1);
 }
 
 export const PHENOMENON_INFO: Record<Phenomenon, PhenomenonInfo> = {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_ATTEMPTS } from './attemptsKept';
 import { STORAGE_PREFIX } from './storage';
 import {
   mergeCustomSentences,
@@ -16,7 +17,6 @@ import {
   mergeStats,
   mergeTown,
   mergeValue,
-  STATS_MAX_ATTEMPTS,
 } from './syncMerge';
 
 const K = (k: string) => STORAGE_PREFIX + k;
@@ -77,10 +77,10 @@ describe('mergeStats', () => {
   it('caps attempts and does not double count attempts a full side already dropped', () => {
     // Older copy: attempts 0..9. The newer side went on to 1500 attempts and kept only the last 1000.
     const o = { attempts: Array.from({ length: 10 }, (_, i) => att(i, 'x' + i)), byPhenomenon: { linking: { seen: 10, missed: 0 } }, activeDays: [] };
-    const full = Array.from({ length: STATS_MAX_ATTEMPTS }, (_, i) => att(500 + i, 'x' + (500 + i)));
+    const full = Array.from({ length: MAX_ATTEMPTS }, (_, i) => att(500 + i, 'x' + (500 + i)));
     const n = { attempts: full, byPhenomenon: { linking: { seen: 1500, missed: 0 } }, activeDays: [] };
     const m = mergeStats(n, o) as StatsLike;
-    expect(m.attempts).toHaveLength(STATS_MAX_ATTEMPTS);
+    expect(m.attempts).toHaveLength(MAX_ATTEMPTS);
     expect(m.attempts[0].at).toBe(500);
     expect(m.byPhenomenon.linking.seen).toBe(1500);
   });

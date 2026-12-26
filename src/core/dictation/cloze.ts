@@ -5,7 +5,8 @@ import type { Annotation, DecodeResult, Phenomenon } from '../types';
 import { spaceAfter, writtenWords } from '../../components/bigSentenceParts';
 import { align } from './align';
 import { buildDiff, type DiffUnit } from './diff';
-import { isTypo, normalizeToken, splitWords, wordsEqual } from './normalize';
+import { normalizeToken, splitWords, wordsEqual } from './normalize';
+import { isSlip } from './realWords';
 import { canonicalPair } from './reconcile';
 
 export type ClozeUnit =
@@ -196,8 +197,8 @@ export type BlankVerdict = 'ok' | 'typo' | 'wrong' | 'empty';
 
 /**
  * Compare one blank. Equivalent spellings count ("I'm" = "I am", "gonna" = "going to",
- * "2" = "two"); a one-letter slip in a long word is a 'typo' (still correct), so is a slip of the space bar
- * ("wantto", "to day"), as `align` has it.
+ * "2" = "two"); a one-letter slip in a long word is a 'typo' (still correct) unless it makes another word, so is a slip
+ * of the space bar ("wantto", "to day"), as `align` has it.
  */
 export function checkBlank(target: string, answer: string): BlankVerdict {
   const pair = canonicalPair(splitWords(target ?? ''), splitWords(answer ?? ''));
@@ -208,7 +209,7 @@ export function checkBlank(target: string, answer: string): BlankVerdict {
   let typo = false;
   for (let k = 0; k < t.length; k++) {
     if (wordsEqual(t[k], a[k])) continue;
-    if (isTypo(t[k], a[k])) {
+    if (isSlip(t[k], a[k])) {
       typo = true;
       continue;
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dailyPlan, FOCUS_TARGET, type PlanInput } from './goals';
 import type { Attempt } from './stats';
-import { weakSpot } from './weakSpot';
+import { weakSpot, wordDays } from './weakSpot';
 
 const NOW = new Date(2026, 11, 26, 15).getTime();
 const DAY = 86_400_000;
@@ -22,7 +22,7 @@ const missed3 = [att('a'), att('b'), att('c')];
 describe('what is heard worst lately', () => {
   it('names the word missed in three sentences, and the sound change of all time while recent sentences are few', () => {
     const w = weakSpot(stats(missed3, { linking: { seen: 10, missed: 6 } }), NOW);
-    expect(w.word).toEqual({ word: 'him', sentences: 3, lost: 3 });
+    expect(w.word).toEqual({ word: 'him', sentences: 3, lost: 3, days: 2 });
     expect(w.sound).toMatchObject({ phenomenon: 'linking', missed: 6, seen: 10, recent: false });
   });
 
@@ -55,6 +55,28 @@ describe('what is heard worst lately', () => {
   it('survives an empty store', () => {
     expect(weakSpot(null, NOW)).toEqual({ word: null, sound: null });
   });
+
+  it('a week of the town leaves it as it was', () => {
+    const game = Array.from({ length: 900 }, (_, i) => att(`g${i}`, { module: 'town', at: NOW - DAY + i, seen: [], missed: [], words: undefined, lost: undefined }));
+    expect(weakSpot(stats([...missed3, ...game]), NOW)).toEqual(weakSpot(stats(missed3), NOW));
+  });
+
+  it('says how many days it was really told from', () => {
+    const at = (daysAgo: number, over: Partial<Attempt> = {}) => att(`d${daysAgo}`, { at: NOW - daysAgo * DAY, ...over });
+    const missed = [at(13), at(5), at(4)];
+    expect(weakSpot(stats(missed), NOW).word?.days).toBe(14);
+    expect(weakSpot(stats([at(40), at(30), ...missed]), NOW).word?.days).toBe(28);
+    // answers of before 2026-12-26 know the sounds missed, not the words
+    const old = Array.from({ length: 12 }, (_, i) => at(27 - i, { words: undefined, lost: undefined }));
+    const w = weakSpot(stats([...old, at(5), at(4), at(3)]), NOW);
+    expect(w.word?.days).toBe(6);
+    expect(w.sound).toMatchObject({ recent: true, days: 28 });
+    // more answers in ten days than are looked at
+    const busy = Array.from({ length: 1000 }, (_, i) => att(`m${i}`, { at: NOW - 10 * DAY + i * 600_000 }));
+    expect(weakSpot(stats(busy), NOW).sound?.days).toBeLessThan(11);
+    expect(wordDays(missed, NOW)).toBe(14);
+    expect(wordDays([], NOW)).toBe(28);
+  });
 });
 
 describe('its row on Hôm nay', () => {
@@ -67,7 +89,7 @@ describe('its row on Hôm nay', () => {
   it('names the word and opens its sentences', () => {
     const row = plan(missed3)!;
     expect(row.title).toBe('Luyện chữ hay nghe sót: “him”');
-    expect(row.detail).toBe('28 ngày qua sót ở 3/3 câu · Chép chính tả 5 câu (0/5)');
+    expect(row.detail).toBe('2 ngày qua sót ở 3/3 câu · Chép chính tả 5 câu (0/5)');
     expect(row).toMatchObject({ route: 'dictation', params: { word: 'him' }, done: false });
   });
 

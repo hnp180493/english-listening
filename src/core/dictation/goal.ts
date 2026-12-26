@@ -1,11 +1,24 @@
 // Session goal ("Mục tiêu phiên: 10 câu") and the end-of-session summary. Pure functions.
 
-import { PHENOMENA, type Phenomenon } from '../types';
+import { PHENOMENA, type Annotation, type Phenomenon } from '../types';
 
 export const SESSION_GOAL = 10;
 
+/** A place not heard: "tell him", said "tel-lim". */
+export interface MissedSpot {
+  phenomenon: Phenomenon;
+  original: string;
+  spoken: string;
+}
+
+/** The places behind the missed annotations (core/dictation/classify), in sentence order. */
+export const spotsOf = (annotations: readonly Annotation[], missedIds: readonly string[]): MissedSpot[] =>
+  annotations.filter((a) => missedIds.includes(a.id)).map((a) => ({ phenomenon: a.type, original: a.original, spoken: a.spoken }));
+
 export interface SessionCheck {
   id: string; // sentence id
+  text?: string; // the sentence, for the summary
+  spots?: MissedSpot[]; // the places missed in it
   score: number; // 0..1
   seen: Phenomenon[];
   missed: Phenomenon[];
@@ -34,6 +47,8 @@ export interface MissedStat {
   phenomenon: Phenomenon;
   missed: number; // checks in which it was missed
   seen: number; // checks in which it appeared
+  /** One of the sentences it was missed in, and the place. Two sounds show two sentences when they can. */
+  where?: MissedSpot & { text: string };
 }
 
 export interface SessionSummary {
@@ -69,6 +84,14 @@ export function summarizeChecks(checks: readonly SessionCheck[], limit = 3): Ses
     .filter((s) => s.missed > 0)
     .sort((a, b) => b.missed - a.missed || b.missed / Math.max(1, b.seen) - a.missed / Math.max(1, a.seen) || PHENOMENA.indexOf(a.phenomenon) - PHENOMENA.indexOf(b.phenomenon))
     .slice(0, Math.max(0, limit));
+  const shown = new Set<string>();
+  for (const m of topMissed) {
+    const places = valid.flatMap((c) => (c.text ? (c.spots ?? []).filter((s) => s.phenomenon === m.phenomenon).map((s) => ({ ...s, text: c.text! })) : []));
+    const where = places.find((p) => !shown.has(p.text)) ?? places[0];
+    if (!where) continue;
+    shown.add(where.text);
+    m.where = where;
+  }
   const heard = valid.filter((c) => c.heard === true);
   return { count, avg, perfect, topMissed, heard: heard.length, once: heard.filter((c) => c.once === true).length };
 }

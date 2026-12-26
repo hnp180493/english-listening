@@ -66,6 +66,7 @@ const shadowing: Record<string, string> = {
   'Máy đọc cụm ngắn, bạn nhắc lại.': 'The app reads a short phrase, you repeat it.',
   'Máy chấm từng từ và chỉ chỗ vấp.': 'Each word is checked and the stumbles are shown.',
   'Câu nên luyện tiếp': 'Sentence to practise next',
+  'Câu bạn chép sai hôm nay': 'A sentence you got wrong today',
   'Bắt đầu luyện câu này': 'Practise this sentence',
   'Trình duyệt này không có giọng đọc mẫu.': 'This browser has no voice to read the model.',
   'Trang không chạy qua HTTPS nên trình duyệt chặn micro. Hãy mở bằng https:// hoặc localhost.': 'The page is not served over HTTPS, so the browser blocks the microphone. Open it with https:// or localhost.',

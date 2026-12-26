@@ -395,8 +395,9 @@ export function isEndingSwap(a: string, b: string): boolean {
  * ("recieve" for "receive", "tomorow" for "tomorrow"). Grammatical endings
  * (-s, -d, -ed) are NOT typos: missing them is exactly what elision causes.
  * `endingSwaps`: "likes" for "liked" passes as a typo, the checkup's old rule (AlignOptions.plainTies).
+ * `other`: the answer is another word, so no slip ("went" for "want"). What a learner typed is judged with it: realWords.isSlip.
  */
-export function isTypo(target: string, answer: string, endingSwaps = false): boolean {
+export function isTypo(target: string, answer: string, endingSwaps = false, other?: (target: string, answer: string) => boolean): boolean {
   if (!target || !answer || wordsEqual(target, answer)) return false;
   const ts = target.split('|');
   const as = answer.split('|');
@@ -405,7 +406,7 @@ export function isTypo(target: string, answer: string, endingSwaps = false): boo
     for (const a of as) {
       if (/\d/.test(a)) continue;
       if (isInflectionPair(t, a) || (!endingSwaps && isEndingSwap(t, a))) continue;
-      if (editDistance(t, a) === 1) return true;
+      if (editDistance(t, a) === 1 && !other?.(t, a)) return true;
     }
   }
   return false;

@@ -4,6 +4,7 @@ import { Icon } from '../../components/Icon';
 import { refocusAnswer } from '../../components/session/refocusAnswer';
 import { SessionBody, SessionDock } from '../../components/session/SessionScreen';
 import { buildCloze, clozeBlanks, clozeDiff, gradeCloze, type ClozeOutcome } from '../../core/dictation/cloze';
+import { spotsOf } from '../../core/dictation/goal';
 import { makeHint } from '../../core/dictation/hint';
 import { normalizeText, splitWords } from '../../core/dictation/normalize';
 import type { Phenomenon, Sentence } from '../../core/types';
@@ -99,7 +100,7 @@ export default function ClozeExercise({
     const g = gradeCloze(units, answers, decoded.annotations);
     setOutcome(g);
     setNudge(false);
-    onChecked({ score: g.score, seen: g.seen, missed: g.missed, hinted: hintShown, revealed: reveal });
+    onChecked({ score: g.score, seen: g.seen, missed: g.missed, hinted: hintShown, revealed: reveal, spots: spotsOf(decoded.annotations, g.missedAnnotationIds) });
   };
 
   // the result takes the focus once checked (Exercise.tsx says why); Enter → next is useDictationKeys

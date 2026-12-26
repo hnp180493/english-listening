@@ -522,9 +522,11 @@ export default function DictationPage() {
     if (out.review) setReviewNote(out.review.note ? { key: exerciseKey, text: out.review.note } : null);
     recordSessionCheck({
       id: current.id,
+      text: current.text,
       score: info.score,
       seen: info.seen,
       missed: info.missed,
+      spots: info.spots,
       // the round's "Nghe 1 lần là đúng: x/y" leaves out sentences the learner already knew (as the verdict does)
       heard: mode !== 'cloze' && !known && totalListens(info.listens) > 0,
       once: mode !== 'cloze' && !known && rightOnFirstListen(info),

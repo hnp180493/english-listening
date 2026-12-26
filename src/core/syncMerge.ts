@@ -35,6 +35,7 @@ import { mergeTownJobs, parseTownJobs, type TownJobs } from './town/jobProgress'
 import { mergeTownHideout, parseTownHideout } from './town/hideout';
 import { mergeTownCg, parseTownCg } from './town/cgSeen';
 import { mergeWeeklyStores, parseWeekly } from './weekly';
+import { keepRecent, keptFrom } from './attemptsKept';
 import { mergeMoodNotes, parseMoodNotes } from './town/moodNotes';
 
 /** Full storage key (with prefix) → raw stored JSON string, as in Backup.data. */
@@ -44,8 +45,6 @@ type Obj = Record<string, unknown>;
 /** (newer, older) → merged value. May throw on unexpected shapes; the caller falls back to the newer side. */
 type Merger = (newer: unknown, older: unknown) => unknown;
 
-/** Same cap as core/stats.ts (MAX_ATTEMPTS). */
-export const STATS_MAX_ATTEMPTS = 1000;
 /** Same limits as features/shadowing/store.ts. */
 const SHADOW_HISTORY_LEN = 5;
 const SHADOW_MAX_ITEMS = 400;
@@ -127,14 +126,10 @@ function contribution(attempts: AttemptLike[]): Record<string, { seen: number; m
   return out;
 }
 
-/**
- * Attempts that only `other` has, minus those `side` most likely dropped because its list hit the
- * cap (older than its oldest kept attempt): those are already in its counters.
- */
+/** Attempts that only `other` has, minus those `side` most likely dropped because its list is full: its counters have them. */
 function missingFrom(side: AttemptLike[], other: AttemptLike[], sideKeys: Set<string>): AttemptLike[] {
-  const full = side.length >= STATS_MAX_ATTEMPTS;
-  const oldest = side.length ? Math.min(...side.map((a) => a.at)) : -Infinity;
-  return other.filter((a) => !sideKeys.has(attemptKey(a)) && (!full || a.at >= oldest));
+  const from = keptFrom(side);
+  return other.filter((a) => !sideKeys.has(attemptKey(a)) && a.at >= from);
 }
 
 export const mergeStats: Merger = (newer, older) => {
@@ -147,7 +142,9 @@ export const mergeStats: Merger = (newer, older) => {
 
   const byKey = new Map<string, AttemptLike>();
   for (const a of [...oa, ...na]) byKey.set(attemptKey(a), a);
-  const attempts = [...byKey.values()].sort((x, y) => x.at - y.at).slice(-STATS_MAX_ATTEMPTS);
+  // (two answers of one moment: in the order of their keys, whichever side is the newer)
+  const all = [...byKey].sort(([k, x], [l, y]) => x.at - y.at || (k < l ? -1 : 1)).map(([, a]) => a);
+  const attempts = keepRecent(all);
 
   // Each side's counters plus what the other side did that it has not seen. The exact total is
   // the larger of the two estimates (truncated histories can only make an estimate too small).

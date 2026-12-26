@@ -13,12 +13,14 @@ import { useCloudSync, useSharedDays } from '../../core/cloud/cloudController';
 import { unionDays } from '../../core/cloud/shared';
 import { weakWords, type WeakWord } from '../../core/dictation/heardWords';
 import { readDailyEnglish } from '../../core/dailyEnglish';
+import { historyDays, loadHistory } from '../../core/history';
 import { useListeningEntries } from '../../core/listening';
 import { hrefFor } from '../../core/nav';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import type { ReviewSnapshot } from '../../core/review';
 import { useSettings } from '../../core/settings';
 import { currentStreak, type StatsState } from '../../core/stats';
+import { wordDays } from '../../core/weakSpot';
 import { tl } from '../../i18n';
 import ActivityCalendar, { CalendarLegend } from './ActivityCalendar';
 import DetailedHistory from './DetailedHistory';
@@ -47,6 +49,7 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
   const attempts = useMemo(() => validAttempts(stats.attempts), [stats.attempts]);
   const shared = useSharedDays();
   const user = useCloudSync().user?.id ?? null;
+  const archive = useMemo(() => historyDays(loadHistory(now)), [now]);
   const translated = useMemo(() => readDailyEnglish(now, user)?.days ?? [], [now, user]);
 
   if (attempts.length === 0) return <Empty review={review} />;
@@ -55,7 +58,7 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
   const practice = practiceAttempts(attempts);
   // Stored active days may be junk or lag behind attempts: merge both sources.
   const activeDays = mergeActiveDays(stats.activeDays, practice);
-  const history = historyInfo(attempts, activeDays);
+  const history = historyInfo(practice, activeDays);
   const streak = currentStreak(activeDays, now);
   const best = Math.max(streak, longestStreak(activeDays));
   // The streak counting Daily English too (shown only when it says more than this app's own): the days of its old site come
@@ -85,7 +88,7 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
       <div className="stats-col">
         <WeakestSpot weakest={weakest} ranked={weak.ranked.length} />
         <OtherSpots rows={weak.ranked.filter((r) => r !== weakest)} total={weak.ranked.length} />
-        <MissedWords rows={words} />
+        <MissedWords rows={words} days={wordDays(stats.attempts, now)} />
       </div>
       <div className="stats-col">
         <section className="stats-sec" aria-labelledby="stats-week-h">
@@ -110,7 +113,7 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
         </section>
         <DetailedHistory
           weeks={weeklyAccuracy(practice, now, 8, history.trimmed ? history.oldestAt : null)}
-          modules={moduleBreakdown(attempts, now)}
+          modules={moduleBreakdown(attempts, now, archive)}
           recent={recentAttempts(attempts, 10)}
           history={history}
           review={review}
@@ -237,14 +240,14 @@ function OtherSpots({ rows, total }: { rows: MissRate[]; total: number }) {
   );
 }
 
-/** The small words missed in the last 28 days (core/dictation/heardWords); a row opens sentences with that word. */
-function MissedWords({ rows }: { rows: WeakWord[] }) {
+/** The small words missed in the last `days` days (core/dictation/heardWords); a row opens sentences with that word. */
+function MissedWords({ rows, days }: { rows: WeakWord[]; days: number }) {
   if (rows.length === 0) return null;
   return (
     <section className="stats-sec" aria-labelledby="stats-words-h">
       <div className="stats-sec-head">
         <h2 id="stats-words-h">Chữ hay nghe sót</h2>
-        <span className="stats-sub">28 ngày qua</span>
+        <span className="stats-sub">{tl`${days} ngày qua`}</span>
       </div>
       <ul className="stats-rates">
         {rows.map((r) => {

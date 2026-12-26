@@ -1,9 +1,9 @@
 // Compare what the speech recognizer heard with the target sentence.
 
-import { align, extraAnswerTokens } from '../../core/dictation/align';
+import { alignBy, extraAnswerTokens } from '../../core/dictation/alignBy';
 import { classify, type ClassifyResult } from '../../core/dictation/classify';
 import { buildDiff, type DiffUnit } from '../../core/dictation/diff';
-import { splitWords } from '../../core/dictation/normalize';
+import { isTypo, splitWords } from '../../core/dictation/normalize';
 import { writtenWords } from '../../components/bigSentenceParts';
 import type { Annotation, DecodeResult, Phenomenon } from '../../core/types';
 
@@ -65,7 +65,8 @@ export function evaluateShadow(result: DecodeResult, transcript: string): Shadow
 
 function evaluateOne(result: DecodeResult, transcript: string, answerRaw: string[]): ShadowFeedback {
   const targetRaw = writtenWords(result);
-  const al = align(targetRaw, answerRaw);
+  // the words are the recognizer's: one letter off is forgiven even when it makes another word (core/dictation/realWords)
+  const al = alignBy(isTypo, targetRaw, answerRaw);
   const classified = classify(result, al.ops, answerRaw, targetRaw);
 
   // the recognizer spells for the learner: a near spelling that counts as right is no slip of theirs, so no mark

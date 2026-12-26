@@ -199,7 +199,7 @@ const stats: Record<string, string> = {
   'Yếu nhất từ trước tới nay': 'Weakest so far',
   'Nghe sót {}/{} lần gặp, tức {}%': 'Missed {0} of {1} times, that is {2}%',
   'Chữ hay nghe sót': 'Words you often miss',
-  '28 ngày qua': 'Last 28 days',
+  '{} ngày qua': 'Last {0} {0|day|days}',
   'Luyện chữ “{}”: nghe sót ở {} trên {} câu': 'Practise “{0}”: missed in {1} of {2} sentences',
   'Các chỗ khác': 'The others',
   'tỉ lệ nghe sót': 'miss rate',

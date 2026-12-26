@@ -2,7 +2,7 @@
 // learner sees WHY they misheard (linking, elision, flap T …) rather than just "wrong".
 
 import type { Annotation, DecodeResult, Phenomenon } from '../types';
-import type { AlignOp } from './align';
+import type { AlignOp } from './alignBy';
 import { displayCanon } from './normalize';
 
 export interface DictationError {

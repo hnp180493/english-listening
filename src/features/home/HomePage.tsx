@@ -259,7 +259,7 @@ function Weakest({ weak }: { weak: WeakSound | null }) {
   return (
     <section className="home-weak" aria-labelledby="home-weak-h">
       <h2 id="home-weak-h">{tl`Yếu nhất: ${PHENOMENON_INFO[weak.phenomenon].label}`}</h2>
-      <p className="home-gloss tabular">{weak.recent ? tl`28 ngày qua sót ở ${weak.missed}/${weak.seen} câu` : tl`Nghe sót ${weak.missed}/${weak.seen} lần gặp`}</p>
+      <p className="home-gloss tabular">{weak.recent ? tl`${weak.days} ngày qua sót ở ${weak.missed}/${weak.seen} câu` : tl`Nghe sót ${weak.missed}/${weak.seen} lần gặp`}</p>
       <BigSentence size="sm" result={exampleResult(weak.phenomenon)} tapToHear={false} className="home-say" />
       <a className="btn" href={hrefFor('pairs', { focus: weak.phenomenon })}>
         Luyện ngay

@@ -238,6 +238,14 @@
 .dict-sum-list .snd-map {
   font-size: var(--fs-md);
 }
+/* the sentence it was missed in */
+.dict-sum-in {
+  grid-column: 1 / -1;
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-wrap: pretty;
+}
 .dict-sum-links {
   display: flex;
   gap: 0 22px;
@@ -255,6 +263,7 @@
   .dict-sum-links {
     grid-column: 1 / -1;
     justify-content: flex-start;
+    order: 1; /* after the sentence */
   }
 }
 

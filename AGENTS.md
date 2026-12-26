@@ -52,7 +52,7 @@ src/
     dictation/      normalize/align/diff/classify for typed answers
     review/         spaced repetition (tuned SM-2) for Ôn tập, docs/review-system.md
     practice/       "Practice outcome": recordTypedCheck(place, check), the one place that decides and writes what a checked TYPED answer records (correct, light, archive, first listen, dictation progress, review grade + note) for Chép chính tả, Video thật and the dictation cards; the other practice pages still call recordAttempt themselves (docs/progress-report.md §4)
-    stats.ts        practice attempts (capped at 1000) + per-phenomenon counters
+    stats.ts        practice attempts (capped at 1,000, the town's dropped first: attemptsKept.ts) + per-phenomenon counters
     history.ts      daily aggregate archive (per-device buckets, merge by max), so the report survives the cap
     listening.ts    real-listening log, stopwatch (device-local), media auto-log
     benchmark.ts    periodic checkup scoring, results, the draw of a test from the pool

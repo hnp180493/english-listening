@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { goalProgress, SESSION_GOAL, summarizeChecks, type SessionCheck } from './goal';
+import type { Annotation, Phenomenon } from '../types';
+import { goalProgress, SESSION_GOAL, spotsOf, summarizeChecks, type SessionCheck } from './goal';
 
 describe('goalProgress', () => {
   it('counts checks since the round start, capped at the goal', () => {
@@ -11,6 +12,31 @@ describe('goalProgress', () => {
   it('handles odd input', () => {
     expect(goalProgress(2, 5).done).toBe(0);
     expect(goalProgress(5, 0, 0).goal).toBe(SESSION_GOAL);
+  });
+});
+
+describe('where a sound was missed', () => {
+  const ann = (id: string, type: Phenomenon, original: string, spoken: string): Annotation => ({ id, type, from: 0, to: 1, original, spoken, rule: '' });
+  const him = { phenomenon: 'h-dropping' as const, original: 'tell him', spoken: 'tel-lim' };
+  const get = { phenomenon: 'flap-t' as const, original: 'get it', spoken: 'ge-dit' };
+
+  it('the places behind the missed annotations', () => {
+    expect(spotsOf([ann('a', 'linking', 'come on', 'cu-mon'), ann('b', 'h-dropping', 'tell him', 'tel-lim')], ['b'])).toEqual([him]);
+    expect(spotsOf([ann('a', 'linking', 'come on', 'cu-mon')], [])).toEqual([]);
+  });
+  it('the summary shows the learner their own sentence, a different one for each sound when there is one', () => {
+    const both: SessionCheck = { id: 'a', text: 'Tell him to get it.', score: 0.5, seen: ['h-dropping', 'flap-t'], missed: ['h-dropping', 'flap-t'], spots: [him, get] };
+    const second: SessionCheck = { id: 'b', text: 'Get it now.', score: 0.5, seen: ['flap-t'], missed: ['flap-t'], spots: [get] };
+    const top = summarizeChecks([both, second]).topMissed;
+    expect(top.map((m) => [m.phenomenon, m.where?.text])).toEqual([
+      ['flap-t', 'Tell him to get it.'],
+      ['h-dropping', 'Tell him to get it.'],
+    ]);
+    const other = summarizeChecks([both, second, { ...second, id: 'c', text: 'Tell him.', seen: ['h-dropping'], missed: ['h-dropping'], spots: [him] }]).topMissed;
+    expect(new Set(other.map((m) => m.where?.text)).size).toBe(2);
+  });
+  it('without a kept place the summary has none to show', () => {
+    expect(summarizeChecks([{ id: 'a', score: 0.5, seen: ['linking'], missed: ['linking'] }]).topMissed).toEqual([{ phenomenon: 'linking', missed: 1, seen: 1 }]);
   });
 });
 

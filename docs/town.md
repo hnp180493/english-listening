@@ -2404,7 +2404,7 @@ remembering a text seen earlier. Never a choice line of an episode; the same lin
 later lines say.
 
 - Judged like Chép chính tả's "Điền từ" (`judgeTyped`: `checkBlank` + `align`): "wanna" = "want to", "I would" = "I'd",
-  a one-letter slip in a long word is right, a dropped -ed is not. A **close miss** (half the words right, a dropped
+  a one-letter slip in a long word is right unless it makes another word (docs/progress-report.md §4), a dropped -ed is not. A **close miss** (half the words right, a dropped
   ending, or a short gap off by a letter or two) gets one more try with the first letters as a hint ("w___ t_"), like
   "Gợi ý" there. "Chịu, xem đáp án" gives up (a miss).
 - It counts as the line's answer (`typedOutcome`): right at the first check after one normal play = `first`, with

@@ -166,6 +166,15 @@ export function canonicalPair(targetRaw: readonly string[], answerRaw: readonly 
     target = { ...target, words: target.words.map((w, k) => (isBecause(target, targetRaw, k) ? 'because' : w)) };
   }
 
+  // "you're" typed for "your": one sound, and its "you" alone would be read as another word
+  if (target.words.includes('your') && !hasRun(target.words, ['you', 'are'])) {
+    for (let k = answer.words.length - 2; k >= 0; k--) {
+      if (answer.words[k] !== 'you' || answer.words[k + 1] !== 'are' || answer.origin[k] !== answer.origin[k + 1]) continue;
+      const keep = <T>(xs: readonly T[], x: T) => [...xs.slice(0, k), x, ...xs.slice(k + 2)];
+      answer = { words: keep(answer.words, 'your'), origin: keep(answer.origin, answer.origin[k]) };
+    }
+  }
+
   target = withDollars(target, targetRaw, answer);
   answer = withDollars(answer, answerRaw, target);
   target = withoutPoint(target, targetRaw, answer);

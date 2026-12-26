@@ -13,7 +13,7 @@ import { cleanAttempts } from '../goals';
 import { TYPED_MODULES } from '../history';
 import { addDays } from '../listening';
 import { localDay } from '../stats';
-import type { AlignResult } from './align';
+import type { AlignResult } from './alignBy';
 import { canonicalize, normalizeToken, splitWords, type Canon } from './normalize';
 
 /** The endings of a contraction are followed as themselves: "I'll" heard as "I" misses "'ll", never "will". */
@@ -51,17 +51,6 @@ const SAME_SOUND = [
 const bare = (w: string): string => w.replaceAll("'", '');
 /** … and an apostrophe left out is spelling too: "were" for "we're", "id" for "I'd". */
 const soundsLike = (a: string, b: string): boolean => bare(a) === bare(b) || SAME_SOUND.some((g) => g.includes(a) && g.includes(b));
-
-/**
- * Real words one letter away from a followed one. The check takes one letter as a slip of the finger (align's `typo`), and
- * so it stays in the score; for the ear "you" for "your", "gave" for "have" is another word heard.
- */
-const OTHER_WORDS = new Set(
-  (
-    'you our four hour tour pour than what hat chat gave hate cave save wave must dust seen same come home could would cloud ' +
-    'world wound wish will abort'
-  ).split(' '),
-);
 
 const plain = (raw: string): string => normalizeToken(raw).join(' ');
 
@@ -119,8 +108,7 @@ export function heardWords(
   if (!proof || al.total === 0 || al.matched / al.total < MIN_WRITTEN) return { words };
   const lost = new Set<string>();
   for (const o of al.ops) {
-    const other = o.kind === 'match' && !!o.typo && OTHER_WORDS.has(o.answerWord ?? '');
-    if (o.canonIndex === undefined || (o.kind !== 'sub' && o.kind !== 'del' && !other)) continue;
+    if (o.canonIndex === undefined || (o.kind !== 'sub' && o.kind !== 'del')) continue;
     const name = names[o.canonIndex];
     if (!name) continue;
     // what was typed for the whole written word ("their" for "they're")

@@ -63,11 +63,12 @@ export default function SessionSummaryCard({
           <ul className="dict-sum-list">
             {summary.topMissed.map((m) => {
               const info = PHENOMENON_INFO[m.phenomenon];
+              const place = m.where ?? (info?.example && { original: info.example.written, spoken: info.example.spoken });
               return (
                 <li key={m.phenomenon} style={{ '--c': info?.color } as CSSProperties}>
                   <b>{info?.label ?? m.phenomenon}</b>
                   <span className="meta">{tl`sót ở ${m.missed}/${Math.max(m.seen, m.missed)} câu`}</span>
-                  {info?.example && <SoundMap a={{ original: info.example.written, spoken: info.example.spoken }} />}
+                  {place && <SoundMap a={place} />}
                   <span className="dict-sum-links">
                     <a className="link-btn" href={hrefFor('lessons', { id: m.phenomenon })} onClick={(e) => link(e, 'lessons', { id: m.phenomenon })}>
                       Học bài
@@ -76,6 +77,11 @@ export default function SessionSummaryCard({
                       Luyện riêng
                     </button>
                   </span>
+                  {m.where && (
+                    <p className="dict-sum-in" lang="en">
+                      {m.where.text}
+                    </p>
+                  )}
                 </li>
               );
             })}

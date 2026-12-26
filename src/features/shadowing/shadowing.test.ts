@@ -11,6 +11,7 @@ import {
   foldText,
   nextItemId,
   resolveSource,
+  missedToday,
   suggestSentence,
 } from './sources';
 import { buildSteps, repeatPauseMs } from './steps';
@@ -167,6 +168,26 @@ describe('sources', () => {
     expect(nextItemId('s3', SENTS, CHUNKS)).toBe('s3');
     expect(nextItemId('c001', SENTS, CHUNKS)).toBe('c002');
     expect(nextItemId('custom:abc', SENTS, CHUNKS)).toBeNull();
+  });
+
+  it('the sentence last written wrong today comes before the list', () => {
+    const now = new Date(2026, 11, 26, 20).getTime();
+    const a = (itemId: string, hoursAgo: number, correct: boolean, module = 'dictation') => ({ at: now - hoursAgo * 3_600_000, module, itemId, correct, seen: [], missed: correct ? [] : ['linking'] });
+    expect(missedToday(SENTS, {}, [], now)).toBeNull();
+    expect(missedToday(SENTS, {}, undefined, now)).toBeNull();
+    const missed = [a('s1', 3, false), a('s2', 2, false), a('s3', 1, true)];
+    expect(missedToday(SENTS, {}, missed, now)?.id).toBe('s2');
+    // right since, another day, another page, not one of these sentences
+    expect(missedToday(SENTS, {}, [...missed, a('s2', 0.5, true)], now)?.id).toBe('s1');
+    expect(missedToday(SENTS, {}, [a('s1', 30, false), a('s2', 1, false, 'media'), a('my-1', 1, false)], now)).toBeNull();
+    // every word right, but after "Gợi ý": not `correct`, and nothing was written wrong
+    expect(missedToday(SENTS, {}, [...missed, { ...a('s3', 0.5, false), missed: [] }], now)?.id).toBe('s2');
+    // a word with no sound change in it
+    expect(missedToday(SENTS, {}, [{ ...a('s3', 0.5, false), missed: [], lost: [] }], now)?.id).toBe('s3');
+    // said aloud since: the next one; said before the miss: still this one
+    const said = (hoursAgo: number): ShadowState => ({ s2: { attempts: [{ at: now - hoursAgo * 3_600_000, score: 0.5 }], total: 1, best: 0.5 } });
+    expect(missedToday(SENTS, said(1), missed, now)?.id).toBe('s1');
+    expect(missedToday(SENTS, said(5), missed, now)?.id).toBe('s2');
   });
 
   it('suggests unpractised sentences first, then the weakest', () => {

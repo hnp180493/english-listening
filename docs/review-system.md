@@ -185,7 +185,7 @@ account sync enumerate keys by prefix, so they carry it automatically. Only `syn
 | `LEARN_AHEAD_MS` | 20 min | Learning cards due within this window fill a short session. |
 | `PRACTICE_STEP_MS` | 1 h | Floor for a learning-step due date set in practice context. |
 | `LAPSE_KEEP` | 0.25 | Fraction of the interval a lapse keeps. |
-| `RECOVER_MULT` | 1.5 | Growth of a recovering card (last grade `again`) on `good`. |
+| `RECOVER_MULT` | 1.5 | Growth of a recovering card (it lapsed in a review: last grade `again`, reps 1) on `good`. |
 | `AUTO_HARD_MIN_EASE` | 2.0 | An auto `hard` never pushes ease below this. |
 | `SEED_PER_DAY` | 8 | Max reconciled (never graded) cards per day. Tuned from 12: with 12 a large migrated history kept back-pressure on for weeks (8 × 40 s ≈ half the default budget). |
 | `NOTICE_MIN` | 5 | A reconcile run that creates at least this many cards raises the seed notice. |
@@ -294,6 +294,10 @@ Graduated (`overdue = max(0, localDayDiff(card.due, now))`):
 | `hard` | `clamp(max(interval + 1, round(interval * 1.2)))` | `reps + 1`, ease: `ease > AUTO_HARD_MIN_EASE ? max(AUTO_HARD_MIN_EASE, ease − 0.05) : ease`, `due day(interval)` |
 | `good` | `G` = `reps === 1 && interval < 3` → 3; else `lastGrade === 'again'` (recovering) → `clamp(max(interval + 1, interval * RECOVER_MULT))`; else `clamp(max(interval + 1, (interval + overdue / 2) * ease))` | `reps + 1, due day(G)` |
 | `easy` | `clamp(max(G + 1, G * 1.3))` | `reps + 1, ease + 0.15, due day(interval)` |
+
+A card missed only **in practice** (D7: pulled in, no lapse; `missedEarly`: last grade `again` with reps above 1 or no lapse) keeps its interval
+on any passing grade of its next review, reps + 1 (since 2026-12-26; before, ×1.5: a miss made the card come back later than a right answer
+would have). The review after that grows as usual.
 
 **`isEffectivelyDue(prev, kind, now)`** = `isDueToday(prev, now) || prev.lastGrade === undefined ||
 (kind === 'lesson' && prev.interval >= MATURE_DAYS)` (never-graded cards and retired lessons count as due).
@@ -1166,7 +1170,7 @@ Top-level constants in `core/review` must not be read during another module's in
 | Suspending chunks | Not supported (menu hidden for chunk items). | Chunk state lives in the unchanged drill store. |
 | Reconcile catches old-build practice | Partly: weak records, lessons and media always reconcile; successful records after `since` do not. | They may have been declined by the budget; no per-id tombstones. Documented limitation. |
 | Lapse ease floor | Lapses floor at `MIN_EASE` (1.3); auto `hard` floors at 2.0, as proposed. | A real repeated miss should still lower ease. |
-| Pulled-in / lapsed card recalled next day | Added `RECOVER_MULT` 1.5 instead of full ease growth. | Otherwise a card missed yesterday would jump from 20 to 50 days. |
+| Pulled-in / lapsed card recalled next day | Added `RECOVER_MULT` 1.5 instead of full ease growth; a pulled-in one keeps its interval since 2026-12-26. | Otherwise a card missed yesterday would jump from 20 to 50 days. |
 | Time budget session size | Added `MAX_SESSION_ITEMS` 30. | A session of only chunks would otherwise be 25+ items. |
 
 ---

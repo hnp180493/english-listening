@@ -388,7 +388,7 @@ function dayNumber(now: number): number {
 }
 
 /** "Luyện chữ hay nghe sót: “him”": sentences with that word, written down as they are heard. */
-function wordPlan({ word, lost, sentences }: NonNullable<WeakSpot['word']>, today: Attempt[]): PlanItem {
+function wordPlan({ word, lost, sentences, days }: NonNullable<WeakSpot['word']>, today: Attempt[]): PlanItem {
   const n = new Set(today.filter((a) => a.module === 'dictation' && !a.light && a.words?.includes(word)).map((a) => a.itemId)).size;
   return {
     id: 'focus',
@@ -396,7 +396,7 @@ function wordPlan({ word, lost, sentences }: NonNullable<WeakSpot['word']>, toda
     detail:
       n >= FOCUS_TARGET
         ? tl`Đã chép ${n} câu có “${word}” hôm nay`
-        : tl`28 ngày qua sót ở ${lost}/${sentences} câu · Chép chính tả ${FOCUS_TARGET} câu (${n}/${FOCUS_TARGET})`,
+        : tl`${days} ngày qua sót ở ${lost}/${sentences} câu · Chép chính tả ${FOCUS_TARGET} câu (${n}/${FOCUS_TARGET})`,
     route: 'dictation',
     params: { word },
     done: n >= FOCUS_TARGET,
@@ -406,7 +406,7 @@ function wordPlan({ word, lost, sentences }: NonNullable<WeakSpot['word']>, toda
 
 function focusPlan(input: PlanInput, today: Attempt[]): PlanItem | null {
   if (input.weak?.word) return wordPlan(input.weak.word, today);
-  const recent = !!input.weak?.sound?.recent;
+  const recent = input.weak?.sound?.recent ? input.weak.sound : null;
   const weak = input.weak ? input.weak.sound : weakestRate(input.stats, input.minSeen ?? 3);
   if (!weak) return null;
   const info = PHENOMENON_INFO[weak.phenomenon];
@@ -422,7 +422,7 @@ function focusPlan(input: PlanInput, today: Attempt[]): PlanItem | null {
       n >= FOCUS_TARGET
         ? tl`Đã luyện ${n} lượt về ${info.label} hôm nay`
         : recent
-          ? tl`28 ngày qua nghe sót ${pct}% · ${page} ${FOCUS_TARGET} lượt (${n}/${FOCUS_TARGET})`
+          ? tl`${recent.days} ngày qua nghe sót ${pct}% · ${page} ${FOCUS_TARGET} lượt (${n}/${FOCUS_TARGET})`
           : tl`Bạn nghe sót ${pct}% · ${page} ${FOCUS_TARGET} lượt (${n}/${FOCUS_TARGET})`,
     route,
     params: { focus: weak.phenomenon },

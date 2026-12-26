@@ -154,9 +154,26 @@ describe('gradeAuto — graduated cards', () => {
     expect(gradeAuto(grad({ interval: 2, ease: 1.3, reps: 2 }), 'good', NOW).interval).toBe(3);
   });
 
-  it('good: a recovering card (last grade again) grows by RECOVER_MULT only', () => {
-    expect(gradeAuto(grad({ interval: 10, reps: 1, lastGrade: 'again' }), 'good', NOW).interval).toBe(15);
-    expect(gradeAuto(grad({ interval: 20, reps: 4, lastGrade: 'again' }), 'good', NOW).interval).toBe(30);
+  it('good: a card that lapsed grows by RECOVER_MULT only', () => {
+    expect(gradeAuto(grad({ interval: 10, reps: 1, lapses: 1, lastGrade: 'again' }), 'good', NOW).interval).toBe(15);
+  });
+
+  it('a card missed before its time gets its interval back, whatever the next right answer is worth', () => {
+    const early = grad({ interval: 20, reps: 4, ease: 2.5, lapses: 1, lastGrade: 'again' });
+    expect(gradeAuto(early, 'good', NOW)).toMatchObject({ interval: 20, reps: 5, ease: 2.5, due: day(20), lastGrade: 'good' });
+    expect(gradeAuto(early, 'easy', NOW)).toMatchObject({ interval: 20, ease: 2.5, due: day(20) });
+    expect(gradeAuto(early, 'hard', NOW)).toMatchObject({ interval: 20, ease: 2.45, due: day(20) });
+    expect(gradeAuto(early, 'again', NOW)).toMatchObject({ interval: 5, reps: 1, lapses: 2 });
+    // known at first sight (4 days), then missed: never lapsed, so its interval was not cut either
+    expect(gradeAuto(grad({ interval: 4, reps: 1, lapses: 0, lastGrade: 'again' }), 'good', NOW).interval).toBe(4);
+  });
+
+  it('missed in practice, right the next day, then on its way again', () => {
+    const missed = applyReview(grad({ interval: 20, reps: 4, due: day(12) }), 'dict:s001', 'again', opts()).card!;
+    expect(missed).toMatchObject({ interval: 20, lapses: 0, due: day(1) });
+    const back = applyReview(missed, 'dict:s001', 'good', opts({ ctx: 'review', now: day(1) + 1000 })).card!;
+    expect(back).toMatchObject({ interval: 20, due: day(21) });
+    expect(applyReview(back, 'dict:s001', 'good', opts({ ctx: 'review', now: day(21) + 1000 })).card!.interval).toBe(50);
   });
 
   it('good: overdue recall gets credit', () => {

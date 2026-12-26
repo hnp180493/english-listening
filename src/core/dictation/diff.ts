@@ -1,7 +1,7 @@
 // Turn alignment ops (over canonical tokens) into display units over the
 // ORIGINAL written words, for the colour-coded diff shown after checking.
 
-import { extraAnswerTokens, type AlignOp } from './align';
+import { extraAnswerTokens, type AlignOp } from './alignBy';
 import { displayCanon } from './normalize';
 
 export type DiffUnit =

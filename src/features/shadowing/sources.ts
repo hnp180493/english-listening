@@ -1,5 +1,7 @@
 // Where the practice text comes from: built-in sentences, chunk examples, or the learner's own text.
 
+import { attemptsToday } from '../../core/goals';
+import type { Attempt } from '../../core/stats';
 import type { Chunk, Level, Phenomenon, Sentence } from '../../core/types';
 import { tr } from '../../i18n';
 import { customItemId, type ShadowState } from './store';
@@ -146,6 +148,23 @@ export function nextItemId(
   const sorted = [...chunks].sort((a, b) => a.rank - b.rank);
   const ci = sorted.findIndex((c) => c.id === itemId);
   if (ci >= 0) return sorted[(ci + 1) % sorted.length].id;
+  return null;
+}
+
+/**
+ * The sentence last written wrong today (Chép chính tả, or its card in Ôn tập) and not said aloud since: what the ear just
+ * missed is worth more in the mouth than the next one of the list. null = none left.
+ */
+export function missedToday(sentences: readonly Sentence[], history: ShadowState, attempts: unknown, now: number): Sentence | null {
+  const last = new Map<string, Attempt>(); // per sentence, as it went the last time
+  for (const a of attemptsToday(attempts, now)) if (a.module === 'dictation' && a.at >= (last.get(a.itemId)?.at ?? 0)) last.set(a.itemId, a);
+  // (right in every word but after "Gợi ý" is not `correct` either: it has nothing missed, and no `lost`)
+  const wrong = (a: Attempt) => !a.correct && (a.missed.length > 0 || !!a.lost);
+  const left = [...last.values()].filter((a) => wrong(a) && !(history[a.itemId]?.attempts ?? []).some((t) => t.at > a.at)).sort((a, b) => b.at - a.at);
+  for (const a of left) {
+    const s = sentences.find((x) => x.id === a.itemId);
+    if (s) return s;
+  }
   return null;
 }
 

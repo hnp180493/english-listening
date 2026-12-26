@@ -2,7 +2,7 @@
 // Pure functions: no DOM, no storage. Callers pass data and `now` in.
 
 import type { Phenomenon } from '../../core/types';
-import { GAME_MODULES } from '../../core/history';
+import { GAME_MODULES, practiceTotals, type DayAgg, type ModuleCount } from '../../core/history';
 import { localDay, MODULE_LABEL, type Attempt, type ModuleId } from '../../core/stats';
 import { sortLessons, type LessonMeta, type LessonProgress } from '../../core/lessons';
 import type { RouteId } from '../../core/nav';
@@ -59,6 +59,9 @@ export function tally(list: readonly Attempt[]): Tally {
   return { total, correct, pct: total > 0 ? Math.round((correct / total) * 100) : null };
 }
 
+const larger = (kept: Tally, archived: ModuleCount | undefined): Tally =>
+  archived && archived.n > kept.total ? { total: archived.n, correct: archived.ok, pct: Math.round((archived.ok / archived.n) * 100) } : kept;
+
 export interface ModuleRow {
   module: ModuleId;
   label: string;
@@ -71,8 +74,9 @@ export interface ModuleRow {
 /**
  * Attempts and accuracy per module. Practised modules come first (most attempts first),
  * then untouched ones in canonical order. Unknown module ids are ignored.
+ * The town is counted from the daily archive (`days`): of its answers only the latest are kept (core/attemptsKept).
  */
-export function moduleBreakdown(attempts: readonly Attempt[], now: number): ModuleRow[] {
+export function moduleBreakdown(attempts: readonly Attempt[], now: number, days?: Map<string, DayAgg>): ModuleRow[] {
   const since = startOfLocalDay(now, 6);
   const until = startOfLocalDay(now, -1);
   const groups = new Map<ModuleId, Attempt[]>();
@@ -88,12 +92,15 @@ export function moduleBreakdown(attempts: readonly Attempt[], now: number): Modu
     if (list.length === 0 && UNSCORED_MODULES.includes(m)) continue;
     let lastAt: number | null = null;
     for (const a of list) if (lastAt == null || a.at > lastAt) lastAt = a.at;
+    const week = tally(list.filter((a) => a.at >= since && a.at < until));
+    const all = tally(list);
+    const archived = days && GAME_MODULES.includes(m);
     rows.push({
       module: m,
       label: MODULE_LABEL[m],
       route: MODULE_ROUTE[m],
-      week: tally(list.filter((a) => a.at >= since && a.at < until)),
-      all: tally(list),
+      week: archived ? larger(week, practiceTotals(days, localDay(since), localDay(now)).byModule[m]) : week,
+      all: archived ? larger(all, practiceTotals(days).byModule[m]) : all,
       lastAt,
     });
   }

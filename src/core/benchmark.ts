@@ -16,10 +16,10 @@
 import { useSyncExternalStore } from 'react';
 import type { BenchmarkForm, BenchmarkFormId, BenchmarkPool, BenchmarkQuestion, BenchmarkSentence } from '../data/benchmarkTypes';
 import { decode } from './decoder';
-import { align } from './dictation/align';
+import { alignBy } from './dictation/alignBy';
 import { classify } from './dictation/classify';
 import { buildDiff, type DiffUnit } from './dictation/diff';
-import { splitWords } from './dictation/normalize';
+import { isTypo, splitWords } from './dictation/normalize';
 import { PHENOMENON_INFO } from './phenomena';
 import { localDayDiff } from './review/time';
 import { KEYS, loadJSON, onAppWrite, removeKey, saveJSON, STORAGE_PREFIX } from './storage';
@@ -191,9 +191,9 @@ export function checkSentence(sentence: Pick<BenchmarkSentence, 'id' | 'text'>, 
   const decoded = safeDecode(sentence.text);
   const targetRaw = decoded.tokens.length ? decoded.tokens.map((t) => t.raw) : splitWords(sentence.text);
   const answerRaw = splitWords(text);
-  // plainTies: every checkup is scored by the one rule, so a new result compares with the old ones, and an old one
+  // its own slip rule and plainTies: every checkup is scored by the one rule, so a new result compares with the old ones, and an old one
   // opened again still adds up to the total it was saved with (but for a right spelling accepted since: "wheres")
-  const al = align(targetRaw, restoreBareContractions(targetRaw, answerRaw), { plainTies: true });
+  const al = alignBy((t, a) => isTypo(t, a, true), targetRaw, restoreBareContractions(targetRaw, answerRaw), { plainTies: true });
   const cls = classify(decoded, al.ops, answerRaw, targetRaw);
   return {
     item: {

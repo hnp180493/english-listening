@@ -104,6 +104,12 @@ describe('what loads without the town', () => {
     expect(loadedWith('src/main.tsx').size).toBeGreaterThan(100);
     expect(pathsToTown('src/main.tsx')).toEqual([]);
   });
+  it('the list of English words comes with the pages that check typing', () => {
+    const words = 'src/core/dictation/realWords.ts';
+    const has = (start: string) => [...loadedWith(start).keys()].map(rel).includes(words);
+    expect(has('src/features/dictation/DictationPage.tsx')).toBe(true);
+    expect(has('src/main.tsx')).toBe(false);
+  });
   it('Tiến độ', () => {
     expect(pathsToTown('src/features/stats/StatsPage.tsx')).toEqual([]);
   });

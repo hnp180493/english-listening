@@ -6,7 +6,8 @@ import { PHENOMENON_INFO } from '../../core/phenomena';
 import type { Phenomenon } from '../../core/types';
 import { decode } from '../../core/decoder';
 import { align } from '../../core/dictation/align';
-import { isTypo, splitWords, wordsEqual } from '../../core/dictation/normalize';
+import { splitWords, wordsEqual } from '../../core/dictation/normalize';
+import { isSlip } from '../../core/dictation/realWords';
 import { canonicalPair } from '../../core/dictation/reconcile';
 import type { Lesson, QuizItem, SilentLetterItem, SpotItem } from '../../data/lessonTypes';
 import { tl } from '../../i18n';
@@ -94,7 +95,7 @@ export function checkTyped(expected: string, input: string, exact = false): Type
   let typo = false;
   for (let i = 0; i < want.length; i++) {
     if (wordsEqual(want[i], got[i])) continue;
-    if (isTypo(want[i], got[i])) {
+    if (isSlip(want[i], got[i])) {
       typo = true;
       continue;
     }

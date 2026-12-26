@@ -10,6 +10,7 @@ import { SessionBody, SessionDock } from '../../components/session/SessionScreen
 import { align, type AlignResult } from '../../core/dictation/align';
 import { classify, type ClassifyResult } from '../../core/dictation/classify';
 import { buildDiff, type DiffUnit } from '../../core/dictation/diff';
+import { spotsOf, type MissedSpot } from '../../core/dictation/goal';
 import { heardWords } from '../../core/dictation/heardWords';
 import { makeHint } from '../../core/dictation/hint';
 import { rightOnFirstListen, type ListenKind, type ListenTally } from '../../core/dictation/listens';
@@ -19,7 +20,8 @@ import { annotationPlayback, snippetBrowserText } from '../../core/playback';
 import { FEEL_REPLAY_MS, feelOn } from '../../core/feel';
 import AiExplain from '../ai/AiExplain';
 import { playSfx } from '../town/sfx';
-import type { Phenomenon, Sentence } from '../../core/types';
+import { inSentence, PHENOMENON_INFO } from '../../core/phenomena';
+import type { Annotation, Phenomenon, Sentence } from '../../core/types';
 import { chunksOf, dictationAudio, safeDecode, targetTokens } from './decodeCache';
 import CheckedSentence from './CheckedSentence';
 import { clickTooSoon } from './constants';
@@ -42,6 +44,7 @@ export interface CheckedInfo {
   listens?: ListenTally; // plays before the check (whole-sentence dictation only; "Điền từ" leaves it out)
   words?: string[]; // the small words of the sentence, and those not heard (core/dictation/heardWords)
   lost?: string[];
+  spots?: MissedSpot[]; // the places missed, for the end of the round (core/dictation/goal)
 }
 
 /** A checked sentence, as much of it as its screen needs (core/practice/keptAnswer). */
@@ -164,7 +167,7 @@ export default function Exercise({
     if (clipAsked) window.clearTimeout(feelTimer.current);
   }, [clipAsked]);
   const [feel, setFeel] = useState<'right' | 'wrong' | null>(null);
-  const [slowSpot, setSlowSpot] = useState<string | null>(null);
+  const [slowSpot, setSlowSpot] = useState<Annotation | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -198,7 +201,7 @@ export default function Exercise({
       const missed = !right && !reveal ? decoded.annotations.find((a) => a.id === cls.missedAnnotationIds[0]) : undefined;
       const speech = missed ? annotationPlayback(missed, decoded.segments) : null;
       if (missed && speech) {
-        setSlowSpot(missed.original);
+        setSlowSpot(missed);
         window.clearTimeout(feelTimer.current);
         feelTimer.current = window.setTimeout(() => {
           player.stop(); // "Từng cụm" still going would say its next chunk over the replay
@@ -216,6 +219,7 @@ export default function Exercise({
       extra: al.extra,
       revealed: reveal,
       listens: tally,
+      spots: spotsOf(decoded.annotations, cls.missedAnnotationIds),
       ...heardWords(al, targetRaw, answerRaw, !hintShown && !reveal),
     });
   };
@@ -322,7 +326,7 @@ export default function Exercise({
               window.clearTimeout(feelTimer.current);
               player.stop();
             }}
-            note={slowSpot && <p className="meta dict-line">{tl`Mình phát chậm lại chỗ bạn hụt: “${slowSpot}”. Nghe kỹ chỗ nối âm nhé.`}</p>}
+            note={slowSpot && <p className="meta dict-line">{tl`Mình phát chậm lại chỗ bạn hụt: “${slowSpot.original.replace(/[.,!?;:]+$/, '')}”. Nghe kỹ chỗ ${inSentence(PHENOMENON_INFO[slowSpot.type].label)}.`}</p>}
           />
           <div className="sess-links is-grid">
             <button type="button" className="link-btn" onClick={onRetry}>

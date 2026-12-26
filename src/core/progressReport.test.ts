@@ -460,6 +460,26 @@ describe('honesty rules', () => {
     expect(all.insights.find((s) => /nghe 1 lần/.test(s))).not.toMatch(/kỳ trước/);
   });
 
+  it('a fall across the day another word stopped passing as a slip names the rule, never before or long after', () => {
+    const day = (n: number, ok: number) => ({ mod: { dictation: { n, ok } }, once: { n, ok } });
+    const fell = (now: Date, before: string, after: string) => {
+      const history: HistoryStore = { version: 1, devices: { d1: { [before]: day(40, 24), [after]: day(40, 12) } }, base: null };
+      return buildReport(input({ history, now: now.getTime() })).insights.find((s) => /nghe 1 lần/.test(s))!;
+    };
+    expect(fell(new Date(2027, 0, 10, 12), '2026-12-10', '2027-01-08')).toContain('thấp hơn 60% của kỳ trước (có thể vì từ 26/12 nghe nhầm ra từ khác bị tính sai)');
+    expect(fell(new Date(2026, 11, 20, 12), '2026-11-20', '2026-12-18')).toContain('(có thể câu đang khó hơn)');
+    expect(fell(new Date(2026, 11, 27, 12), '2026-11-20', '2026-12-18')).toContain('(có thể câu đang khó hơn)'); // hardly any answer by the new rule yet
+    expect(fell(new Date(2027, 3, 10, 12), '2027-03-01', '2027-04-08')).toContain('(có thể câu đang khó hơn)');
+    // all time, a year on: a few days of the old rule at the start explain nothing
+    const halves = (from: string, a: string, b: string, c: string, now: Date) => {
+      const only = (n: number, ok: number) => ({ mod: { dictation: { n, ok } } });
+      const history: HistoryStore = { version: 1, devices: { d1: { [from]: only(2, 2), [a]: only(200, 170), [b]: only(200, 120), [c]: only(200, 120) } }, base: null };
+      return buildReport(input({ history, now: now.getTime(), period: 'all' })).insights.find((s) => /^Chép chính tả/.test(s))!;
+    };
+    expect(halves('2026-12-20', '2027-08-10', '2027-11-10', '2027-12-10', new Date(2027, 11, 20, 12))).toContain('có thể bài đang khó hơn');
+    expect(halves('2026-11-10', '2026-12-10', '2027-01-15', '2027-02-10', new Date(2027, 1, 12, 12))).toContain('có thể vì từ 26/12');
+  });
+
   it('first listen on real videos: its own fact, and the insight when it has the sample (app voice otherwise)', () => {
     const day = (once: { n: number; ok: number }, onceReal: { n: number; ok: number }) => ({ mod: { dictation: { n: once.n, ok: once.ok }, media: { n: onceReal.n, ok: onceReal.ok } }, once, onceReal });
     const few = buildReport(input({ history: { version: 1, devices: { d1: { '2026-11-04': day({ n: 40, ok: 16 }, { n: 6, ok: 1 }) } }, base: null } }));

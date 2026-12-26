@@ -1,3 +1,4 @@
+import { keepRecent } from './attemptsKept';
 import { noteAttempt } from './history';
 import { KEYS, loadJSON, saveJSON } from './storage';
 import { recordKeyReset } from './syncMarkers';
@@ -42,12 +43,10 @@ export interface PhenomenonStat {
 }
 
 export interface StatsState {
-  attempts: Attempt[]; // most recent last, capped
+  attempts: Attempt[]; // most recent last, capped (core/attemptsKept)
   byPhenomenon: Record<Phenomenon, PhenomenonStat>;
   activeDays: string[]; // "YYYY-MM-DD" local dates with at least one attempt, sorted, unique
 }
-
-const MAX_ATTEMPTS = 1000;
 
 function emptyByPhenomenon(): Record<Phenomenon, PhenomenonStat> {
   const out = {} as Record<Phenomenon, PhenomenonStat>;
@@ -116,14 +115,14 @@ export function recordAttempt(
   const s: StatsState = { ...before, byPhenomenon: { ...before.byPhenomenon } };
   for (const p of PHENOMENA) s.byPhenomenon[p] = { ...before.byPhenomenon[p] };
   const attempt: Attempt = { ...a, at };
-  s.attempts = [...s.attempts, attempt].slice(-MAX_ATTEMPTS);
+  s.attempts = keepRecent([...s.attempts, attempt]);
   for (const p of new Set(a.seen)) s.byPhenomenon[p].seen += 1;
   for (const p of new Set(a.missed)) s.byPhenomenon[p].missed += 1;
   const day = localDay(at);
   // The town is a game: its answers fill its own counts, not the learning streak (audit 2026-12-18, finding 7).
   if (a.module !== 'town' && !s.activeDays.includes(day)) s.activeDays = [...s.activeDays, day].sort();
   sessionStats = saveJSON(KEYS.stats, s) ? null : s;
-  // long-term daily archive for the progress report (core/history; survives the MAX_ATTEMPTS cap)
+  // long-term daily archive for the progress report (core/history; survives the cap of the list)
   if (!opts.inReview) noteAttempt(a.module, a.correct, at, opts.once);
   listeners.forEach((fn) => fn(s));
   return s;
