@@ -91,6 +91,56 @@ describe('YouTube transcript copy', () => {
   });
 });
 
+describe("a copy from YouTube's panel of 2026: stamp, time in words and caption in one piece", () => {
+  const texts = (t: string) => parseTranscript(t).map((c) => [c.start, c.text]);
+  const COPY = [
+    'ranscript', '', '', '',
+    'Chapter 1: A slow morning',
+    "0:00Hi, it's me again.",
+    '0:011 secondso I got up late today.',
+    '0:055 secondsThe kettle [music] was already on and',
+    '0:4343 seconds[music]',
+    "Chapter 2: Why do we always end up in the kitchen when there's a party?",
+    '1:001 minuteAnd we had tea.',
+    "1:061 minute, 6 seconds6 cups of it, to be honest.",
+    '12:0112 minutes, 1 secondThen I left.',
+    '1:02:031 hour, 2 minutes, 3 seconds(Applause) Bye.',
+    '', '',
+  ].join('\n');
+  it('is read line by line, without the headings and the times in words', () => {
+    expect(parseTranscriptDetailed(COPY).format).toBe('youtube');
+    expect(texts(COPY)).toEqual([
+      [0, "Hi, it's me again."],
+      [1, 'so I got up late today.'],
+      [5, 'The kettle was already on and'],
+      [60, 'And we had tea.'],
+      [66, '6 cups of it, to be honest.'],
+      [721, 'Then I left.'],
+      [3723, 'Bye.'],
+    ]);
+  });
+  it('in Vietnamese, with Windows line ends, and with 0 written out', () => {
+    expect(texts('0:000 giâyHello.\r\n0:077 giâyIt is raining.\r\n1:061 phút, 6 giâyStill raining.\r\n')).toEqual([
+      [0, 'Hello.'],
+      [7, 'It is raining.'],
+      [66, 'Still raining.'],
+    ]);
+    expect(texts('0:000 secondsHello.\n1:001 minute, 0 secondsBye.')).toEqual([[0, 'Hello.'], [60, 'Bye.']]);
+  });
+  it('with a space or a tab between the pieces', () => {
+    expect(texts('0:07 7 seconds It is raining.\n1:06\t1 minute, 6 seconds\tStill raining.')).toEqual([
+      [7, 'It is raining.'],
+      [66, 'Still raining.'],
+    ]);
+  });
+  it('a caption that only happens to say its own time keeps its words', () => {
+    expect(texts('0:01 Get ready.\n0:05 5 seconds left.\n0:09 Go!')).toEqual([[1, 'Get ready.'], [5, '5 seconds left.'], [9, 'Go!']]);
+  });
+  it('a heading alone under its stamp is still a caption', () => {
+    expect(texts('0:00\nChapter 1: It was a dark night.\n0:04\nNobody spoke.')[0][1]).toBe('Chapter 1: It was a dark night.');
+  });
+});
+
 describe('SRT', () => {
   const srt = `1
 00:00:01,000 --> 00:00:03,500

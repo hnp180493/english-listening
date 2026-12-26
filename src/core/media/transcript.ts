@@ -256,8 +256,53 @@ const YT_STAMP_RE = /^\s*(\d{1,3}(?::\d{2}){1,2})(?:\s+(.*))?\s*$/;
 const DURATION_LINE_RE =
   /^\s*(?:\d+\s*(?:hours?|minutes?|seconds?|giờ|phút|giây)\s*,?\s*(?:and\s*)?)+$/i;
 
+/** Hour, minute, second in words: [one, more]. */
+const UNIT_WORDS = [
+  [/hour|giờ/, /hours|giờ/],
+  [/minute|phút/, /minutes|phút/],
+  [/second|giây/, /seconds|giây/],
+];
+const BETWEEN_UNITS = /(?:\s*,\s*|\s+)?(?:(?:and|và)\s+)?/;
+
+/** The words a stamp carries for screen readers: "1:06" → "1 minute, 6 seconds" (a part of 0 may be left out). */
+function spokenClock(clock: string): RegExp {
+  const nums = clock.split(':').map(Number);
+  while (nums.length < 3) nums.unshift(0);
+  // what joins two units goes with the second one: in "1 minuteAnd then" the "And" is the caption's
+  const parts = nums.map((n, i) => `(?:${i ? BETWEEN_UNITS.source : ''}${n}\\s*(?:${UNIT_WORDS[i][n === 1 ? 0 : 1].source}))${n ? '' : '?'}`);
+  return new RegExp('^\\s*' + parts.join(''), 'i');
+}
+
+const GLUED_RE = /^\s*(\d{1,3}(?::\d{2}){1,2})(.+)$/;
+
+/**
+ * YouTube's panel of 2026 copies a line as "0:1212 secondsSo in college…": the stamp, the same time in words and the
+ * caption, nothing between them. → "0:12⏎So in college…". Any other copy comes back as it is: most stamps must carry their
+ * own time in words ("0:05 5 seconds left" alone is a caption).
+ */
+function unglue(lines: string[]): string[] {
+  const split = lines.map((line) => {
+    const m = GLUED_RE.exec(line);
+    if (!m || parseClock(m[1]) == null) return null;
+    const words = spokenClock(m[1]).exec(m[2])?.[0] ?? '';
+    return { clock: m[1], rest: m[2], words: words.trim() ? words.length : 0 };
+  });
+  const stamped = split.filter((x) => x && parseClock(x.clock) !== 0);
+  const spoken = stamped.filter((x) => x!.words > 0).length;
+  if (!spoken || spoken * 2 < stamped.length) return lines;
+  return lines.flatMap((line, i) => {
+    const x = split[i];
+    // (0:00 may come without its words)
+    return x && (x.words > 0 || parseClock(x.clock) === 0) ? [x.clock, x.rest.slice(x.words)] : [line];
+  });
+}
+
+/** The panel's own headings; a video's chapter names alone are told by their looks. */
+const CHAPTER_RE = /^\s*(?:Chapter|Chương)\s+\d+\s*:/;
+
 function looksLikeChapterTitle(line: string): boolean {
   const t = line.trim();
+  if (CHAPTER_RE.test(t)) return true;
   if (!t || /[.?!,;:…]["'”’)]?$/.test(t)) return false;
   const words = t.split(/\s+/);
   if (words.length > 8) return false;
@@ -282,7 +327,7 @@ function stampsStandAlone(lines: string[]): boolean {
 
 /** Parse text copied from YouTube's "Show transcript" panel. */
 export function parseYouTubeCopy(text: string): Cue[] {
-  const lines = normalizeNewlines(text).split('\n');
+  const lines = unglue(normalizeNewlines(text).split('\n'));
   const entries: { start: number; lines: string[] }[] = [];
   let cur: { start: number; lines: string[] } | null = null;
   const standAlone = stampsStandAlone(lines);
@@ -338,7 +383,7 @@ export function detectFormat(text: string): TranscriptFormat {
     // SRT uses commas; a VTT without its header uses dots
     return lines.some((l) => /\d,\d{1,3}\s*-->/.test(l)) ? 'srt' : 'vtt';
   }
-  if (lines.some((l) => YT_STAMP_RE.test(l) && parseClock(YT_STAMP_RE.exec(l)?.[1] ?? '') != null)) return 'youtube';
+  if (unglue(lines).some((l) => YT_STAMP_RE.test(l) && parseClock(YT_STAMP_RE.exec(l)?.[1] ?? '') != null)) return 'youtube';
   return 'unknown';
 }
 

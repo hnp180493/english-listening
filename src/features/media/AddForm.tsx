@@ -330,8 +330,9 @@ export default function AddForm({ first }: { first?: boolean }) {
               Trên máy tính, mở video YouTube, bấm <strong>“…thêm”</strong> dưới video rồi <strong>“Hiện bản chép lời”</strong>.
             </li>
             <li>Chọn phụ đề tiếng Anh do người làm video tạo. Bản “tự động” hay sai chữ và thiếu dấu câu.</li>
-            <li>Bôi đen từ dòng đầu đến dòng cuối, nhấn Ctrl + C (⌘ + C trên Mac) rồi dán vào ô “Bản chép lời”. Giữ nguyên các dòng giờ như 0:05.</li>
+            <li>Bấm vào tên bảng ở trên cùng (“Bản chép lời” hoặc “Transcript”), cuộn xuống cuối, giữ Shift rồi bấm vào cuối dòng cuối: cả bảng sẽ được bôi đen. Nhấn Ctrl + C (⌘ + C trên Mac) rồi dán vào ô “Bản chép lời” ở trên. Giữ nguyên các mốc giờ như 0:05, dính liền với chữ cũng được.</li>
           </ol>
+          <p>Tránh video có chữ in sẵn trong hình: lúc chép sẽ thấy luôn đáp án.</p>
         </details>
       )}
     </div>
