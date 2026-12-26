@@ -11,6 +11,7 @@ import SwapLabel from '../../components/SwapLabel';
 import { useCheckups } from '../../core/benchmark';
 import { useCloudSync, useSharedDays } from '../../core/cloud/cloudController';
 import { unionDays } from '../../core/cloud/shared';
+import { weakWords, type WeakWord } from '../../core/dictation/heardWords';
 import { readDailyEnglish } from '../../core/dailyEnglish';
 import { useListeningEntries } from '../../core/listening';
 import { hrefFor } from '../../core/nav';
@@ -36,6 +37,8 @@ import {
 import { accuracyLast7Days, recentAttempts, reviewLine, validAttempts, weaknessReport, type MissRate } from './statsModel';
 import { exampleResult } from '../../components/exampleResult';
 
+/** Small words shown: the most missed ones. */
+const WORDS_SHOWN = 5;
 /** Other weak spots shown before "Xem cả N". */
 const OTHERS_VISIBLE = 4;
 
@@ -62,6 +65,7 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
   const week = accuracyLast7Days(practice, now);
   const weak = weaknessReport(stats.byPhenomenon);
   const weakest = weakestPhenomenon(weak);
+  const words = weakWords(stats.attempts, now).slice(0, WORDS_SHOWN);
   const heat = activityHeatmap(practice, now, 12, activeDays);
 
   // one day is no streak yet
@@ -81,6 +85,7 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
       <div className="stats-col">
         <WeakestSpot weakest={weakest} ranked={weak.ranked.length} />
         <OtherSpots rows={weak.ranked.filter((r) => r !== weakest)} total={weak.ranked.length} />
+        <MissedWords rows={words} />
       </div>
       <div className="stats-col">
         <section className="stats-sec" aria-labelledby="stats-week-h">
@@ -165,7 +170,7 @@ function WeakestSpot({ weakest, ranked }: { weakest: MissRate | null; ranked: nu
   const info = PHENOMENON_INFO[phenomenon];
   return (
     <section className="stats-hero" aria-labelledby="stats-weak-h">
-      <p className="stats-sub">Yếu nhất</p>
+      <p className="stats-sub">Yếu nhất từ trước tới nay</p>
       <h2 id="stats-weak-h" className="stats-hero-name">
         {info.label}
       </h2>
@@ -228,6 +233,39 @@ function OtherSpots({ rows, total }: { rows: MissRate[]; total: number }) {
           <Icon icon={all ? ChevronUp : ChevronDown} size={18} />
         </button>
       )}
+    </section>
+  );
+}
+
+/** The small words missed in the last 28 days (core/dictation/heardWords); a row opens sentences with that word. */
+function MissedWords({ rows }: { rows: WeakWord[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <section className="stats-sec" aria-labelledby="stats-words-h">
+      <div className="stats-sec-head">
+        <h2 id="stats-words-h">Chữ hay nghe sót</h2>
+        <span className="stats-sub">28 ngày qua</span>
+      </div>
+      <ul className="stats-rates">
+        {rows.map((r) => {
+          const pct = Math.round((r.lost / r.sentences) * 100);
+          return (
+            <li key={r.word}>
+              <NavLink to="dictation" params={{ word: r.word }} className="stats-rate" ariaLabel={tl`Luyện chữ “${r.word}”: nghe sót ở ${r.lost} trên ${r.sentences} câu`}>
+                <span className="stats-rate-word" lang="en">
+                  {r.word}
+                </span>
+                <span className="stats-rate-count">{tl`${r.lost}/${r.sentences} câu`}</span>
+                <span className="stats-rate-pct">{pct}%</span>
+                <Icon icon={ChevronRight} size={18} />
+                <span className="stats-rate-bar" aria-hidden="true">
+                  <span style={{ width: `${pct}%` }} />
+                </span>
+              </NavLink>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

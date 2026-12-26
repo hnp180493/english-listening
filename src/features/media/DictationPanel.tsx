@@ -12,6 +12,7 @@ import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { align, type AlignResult } from '../../core/dictation/align';
 import { classify, type ClassifyResult } from '../../core/dictation/classify';
 import { buildDiff, type DiffUnit } from '../../core/dictation/diff';
+import { heardWords } from '../../core/dictation/heardWords';
 import { makeHint } from '../../core/dictation/hint';
 import { rightOnFirstListen, type ListenTally } from '../../core/dictation/listens';
 import { normalizeText, splitWords } from '../../core/dictation/normalize';
@@ -40,6 +41,8 @@ export interface CheckOutcome {
   extra: number; // AlignResult.extra (extra words typed)
   revealed: boolean; // "Chịu, xem đáp án"
   listens: ListenTally; // plays of this line before the check, during this visit of the player
+  words: string[]; // the small words of the line, and those not heard (core/dictation/heardWords)
+  lost?: string[];
   /** The learner met the line for the first time (lineListens.ts lineIsFresh): the check can count as a first listen. */
   fresh: boolean;
 }
@@ -120,6 +123,7 @@ export default function DictationPanel({ text, decoded, bestScore, player, onChe
       revealed: reveal,
       listens,
       fresh,
+      ...heardWords(al, targetRaw, answerRaw, !hint && !reveal),
     });
   };
 

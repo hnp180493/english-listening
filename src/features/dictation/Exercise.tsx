@@ -10,6 +10,7 @@ import { SessionBody, SessionDock } from '../../components/session/SessionScreen
 import { align, type AlignResult } from '../../core/dictation/align';
 import { classify, type ClassifyResult } from '../../core/dictation/classify';
 import { buildDiff, type DiffUnit } from '../../core/dictation/diff';
+import { heardWords } from '../../core/dictation/heardWords';
 import { makeHint } from '../../core/dictation/hint';
 import { rightOnFirstListen, type ListenKind, type ListenTally } from '../../core/dictation/listens';
 import { normalizeText, splitWords } from '../../core/dictation/normalize';
@@ -24,6 +25,7 @@ import CheckedSentence from './CheckedSentence';
 import { clickTooSoon } from './constants';
 import FollowUps from './FollowUps';
 import ListenKeys, { NoVoice } from './ListenControls';
+import { useClipPlayer, type ClipSource } from './useClipPlayer';
 import { isCoarsePointer, usePlayer } from './usePlayer';
 import { useDictationKeys } from './useDictationKeys';
 import { tl } from '../../i18n';
@@ -38,6 +40,8 @@ export interface CheckedInfo {
   extra?: number; // AlignResult.extra (extra words typed)
   revealed?: boolean; // "Chịu, xem đáp án"
   listens?: ListenTally; // plays before the check (whole-sentence dictation only; "Điền từ" leaves it out)
+  words?: string[]; // the small words of the sentence, and those not heard (core/dictation/heardWords)
+  lost?: string[];
 }
 
 interface Outcome {
@@ -77,6 +81,8 @@ export interface ExerciseProps {
   secondVoice?: boolean;
   /** Never the paid AI voice (Ôn tập of a line of a Westbay job: the browser's voice, as in the city). */
   browserOnly?: boolean;
+  /** A real person says it, in a video shown above the work (Ôn tập of a line of "Video thật"); null = the app's voice. */
+  clip?: ClipSource | null;
   /** Inside a sheet that Esc closes (the town's "Nhờ việc"): Esc in the answer box is the sheet's. */
   escLeaves?: boolean;
 }
@@ -99,6 +105,7 @@ export default function Exercise({
   voice,
   secondVoice,
   browserOnly,
+  clip = null,
   escLeaves,
 }: ExerciseProps) {
   const decoded = useMemo(() => safeDecode(sentence.text), [sentence.text]);
@@ -118,8 +125,9 @@ export default function Exercise({
   // attempts.
   const checkedAtRef = useRef(0);
   const audio = useMemo(() => dictationAudio(sentence), [sentence]);
-  const player = usePlayer(audio, chunks, {
-    autoPlay,
+  const voicePlayer = usePlayer(audio, chunks, {
+    // (a video that turns out not to play: the app's voice reads the line instead, unless it was answered meanwhile)
+    autoPlay: autoPlay && !clip && !outcome,
     initial: heardBefore,
     voice,
     secondVoice,
@@ -129,12 +137,18 @@ export default function Exercise({
       if (!checkedAtRef.current) onListen?.(kind);
     },
   });
+  const player = useClipPlayer(voicePlayer, clip, autoPlay && !!clip);
   const { plays, listens } = player;
+  const voicePlays = voicePlayer.plays;
+  const clipAsked = clip?.asked ?? null;
 
   // "Âm thanh khi chấm bài" (core/feel, docs/motivation.md §4): the slow replay of the missed spot waits a moment
-  // and is dropped when the learner plays something meanwhile (`plays` counts every key) or leaves
+  // and is dropped when the learner plays something meanwhile (`voicePlays` counts every key; a video, from the press on) or leaves
   const feelTimer = useRef(0);
-  useEffect(() => () => window.clearTimeout(feelTimer.current), [plays]);
+  useEffect(() => () => window.clearTimeout(feelTimer.current), [voicePlays]);
+  useEffect(() => {
+    if (clipAsked) window.clearTimeout(feelTimer.current);
+  }, [clipAsked]);
   const [feel, setFeel] = useState<'right' | 'wrong' | null>(null);
   const [slowSpot, setSlowSpot] = useState<string | null>(null);
 
@@ -188,6 +202,7 @@ export default function Exercise({
       extra: al.extra,
       revealed: reveal,
       listens: tally,
+      ...heardWords(al, targetRaw, answerRaw, !hintShown && !reveal),
     });
   };
 
@@ -215,7 +230,8 @@ export default function Exercise({
   if (!outcome) {
     return (
       <div className="dict-ex" ref={rootRef}>
-        <SessionBody mid>
+        <SessionBody mid={!clip}>
+          {clip?.stage}
           {lead && <div className="sess-lab">{lead}</div>}
           <NoVoice player={player} />
           <AnswerField
@@ -277,6 +293,7 @@ export default function Exercise({
   return (
     <div className="dict-ex" ref={rootRef}>
       <SessionBody>
+        {clip?.stage}
         <div className={'dict-result' + (feel ? ` dict-feel-${feel}` : '')} ref={resultRef} tabIndex={-1}>
           <CheckedSentence
             decoded={decoded}

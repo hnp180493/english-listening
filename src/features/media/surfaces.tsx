@@ -6,6 +6,7 @@ import { RotateCw } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { YT_HOST, YT_STATE, loadYouTubeApi, youTubeErrorMessage, type YTPlayer } from './youtubeApi';
 import { asIs, tl } from '../../i18n';
+import './frame.css';
 
 export interface MediaHandle {
   play(): void;
@@ -22,7 +23,8 @@ export interface MediaHandle {
 
 interface SurfaceCallbacks {
   onReady: (h: MediaHandle | null) => void;
-  onError: (message: string) => void;
+  /** `player`: the player itself did not come, so no video will play for now. */
+  onError: (message: string, player?: boolean) => void;
   onPlayingChange: (playing: boolean) => void;
 }
 
@@ -36,7 +38,11 @@ function useLatest<T>(value: T) {
 
 // ------------------------------------------------------------------ YouTube
 
-export function YouTubeSurface({ videoId, onReady, onError, onPlayingChange }: SurfaceCallbacks & { videoId: string }) {
+/**
+ * `bare`: YouTube's own controls, keys and captions left out (Ôn tập: one line is heard and written down. The captions come
+ * on by themselves on a phone, `cc_load_policy` or not, and would print the answer: 2026-12-26).
+ */
+export function YouTubeSurface({ videoId, bare = false, onReady, onError, onPlayingChange }: SurfaceCallbacks & { videoId: string; bare?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const cb = useLatest({ onReady, onError, onPlayingChange });
   const [loading, setLoading] = useState(true);
@@ -59,6 +65,14 @@ export function YouTubeSurface({ videoId, onReady, onError, onPlayingChange }: S
         const el = document.createElement('div');
         host.appendChild(el);
         let state: number = YT_STATE.UNSTARTED;
+        const noCaptions = () => {
+          if (!bare || life.cancelled) return;
+          try {
+            p.unloadModule?.('captions');
+          } catch {
+            // the player is not ready yet: the next event asks again
+          }
+        };
         const p = new YT.Player(el, {
           videoId,
           host: YT_HOST,
@@ -71,12 +85,14 @@ export function YouTubeSurface({ videoId, onReady, onError, onPlayingChange }: S
             iv_load_policy: 3,
             cc_load_policy: 0,
             enablejsapi: 1,
+            ...(bare ? { controls: 0, disablekb: 1, fs: 0 } : {}),
             origin: window.location.origin,
           },
           events: {
             onReady: () => {
               if (life.cancelled) return;
               setLoading(false);
+              noCaptions();
               const safe = <T,>(fn: () => T, fallback: T): T => {
                 try {
                   return fn();
@@ -97,8 +113,10 @@ export function YouTubeSurface({ videoId, onReady, onError, onPlayingChange }: S
             },
             onStateChange: (e) => {
               state = e.data;
+              if (state === YT_STATE.PLAYING) noCaptions();
               if (!life.cancelled) cb.current.onPlayingChange(state === YT_STATE.PLAYING || state === YT_STATE.BUFFERING);
             },
+            onApiChange: noCaptions,
             onError: (e) => {
               if (!life.cancelled) {
                 setLoading(false);
@@ -115,6 +133,7 @@ export function YouTubeSurface({ videoId, onReady, onError, onPlayingChange }: S
         setFailed(true);
         cb.current.onError(
           'Không tải được trình phát YouTube. Kiểm tra kết nối mạng, hoặc tắt trình chặn quảng cáo/chặn theo dõi cho trang này rồi tải lại.',
+          true,
         );
       });
 
@@ -128,7 +147,7 @@ export function YouTubeSurface({ videoId, onReady, onError, onPlayingChange }: S
       }
       host.replaceChildren();
     };
-  }, [videoId, cb, attempt]);
+  }, [videoId, bare, cb, attempt]);
 
   return (
     <div className="media-frame">

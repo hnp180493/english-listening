@@ -17,6 +17,7 @@ const home: Record<string, string> = {
   '{} việc đã xong': '{0} {0|task|tasks} done',
   'Xem thêm {} việc': 'Show {0} more',
   'Nghe sót {}/{} lần gặp': 'Missed {0} of the {1} {1|time|times} you heard it',
+  '28 ngày qua sót ở {}/{} câu': 'Missed in {0} of {1} sentences in the last 28 days',
   'Câu của ngày': 'Sentence of the day',
   'Chào mừng bạn đến với {}': 'Welcome to {0}',
   'Người bản xứ nối, nuốt và rút gọn âm. Bài 1 chỉ mất vài phút để bạn bắt đầu nghe ra điều đó.': 'Native speakers link, drop and shorten sounds. Lesson 1 takes just a few minutes to help you start hearing it.',

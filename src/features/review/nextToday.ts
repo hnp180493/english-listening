@@ -6,6 +6,7 @@ import { loadLessonProgress, sortLessons } from '../../core/lessons';
 import { hrefFor } from '../../core/nav';
 import type { ReviewSummary } from '../../core/review';
 import { loadStats } from '../../core/stats';
+import { weakSpot } from '../../core/weakSpot';
 import { COURSES } from '../../data/courses';
 import { LESSONS } from '../../data/lessons';
 import { drillSummary } from '../drill/summary';
@@ -20,9 +21,11 @@ export interface NextStep {
 /** null when the plan is done (or cannot be read): the learner goes back to Hôm nay. */
 export function nextToday(summary: ReviewSummary, now: number): NextStep | null {
   try {
+    const stats = loadStats();
     const plan = dailyPlan({
       now,
-      stats: loadStats(),
+      stats,
+      weak: weakSpot(stats, now),
       drill: drillSummary(now, summary.heldBack > 0),
       lessons: sortLessons(LESSONS),
       lessonProgress: loadLessonProgress(),

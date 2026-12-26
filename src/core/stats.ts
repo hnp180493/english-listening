@@ -27,6 +27,13 @@ export interface Attempt {
   light?: boolean;
   /** A question of an old lesson asked again in Ôn tập: not a lesson being studied (lessons.lastLessonAttemptId). */
   review?: boolean;
+  /**
+   * The small words this answer says something about (core/dictation/heardWords): those of the sentence, and those not
+   * heard. No `lost` = the answer proves nothing. `told`: the word the round was opened for, so known to be there.
+   */
+  words?: string[];
+  lost?: string[];
+  told?: string;
 }
 
 export interface PhenomenonStat {

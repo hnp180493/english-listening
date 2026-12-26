@@ -9,6 +9,8 @@ export interface YTPlayer {
   getCurrentTime(): number;
   getPlayerState(): number;
   setPlaybackRate(rate: number): void;
+  /** 'captions': YouTube's subtitles off. Not in its documentation, so it may go one day. */
+  unloadModule?(name: string): void;
   destroy(): void;
 }
 
@@ -27,6 +29,8 @@ export interface YTPlayerOptions {
     onReady?: (e: YTPlayerEvent) => void;
     onStateChange?: (e: YTPlayerEvent) => void;
     onError?: (e: YTPlayerEvent) => void;
+    /** A module of the player (its captions) came. */
+    onApiChange?: (e: YTPlayerEvent) => void;
   };
 }
 

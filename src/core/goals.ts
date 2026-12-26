@@ -16,6 +16,7 @@ import {
 } from './lessons';
 import type { RouteId } from './nav';
 import { PHENOMENA, type Phenomenon } from './types';
+import type { WeakSpot } from './weakSpot';
 import { tl, tr } from '../i18n';
 
 export const MODULE_IDS: readonly ModuleId[] = ['dictation', 'drill', 'decoder', 'lesson', 'pairs', 'shadowing', 'media', 'town'];
@@ -47,6 +48,8 @@ function isPhenomenon(p: unknown): p is Phenomenon {
   return typeof p === 'string' && (PHENOMENA as readonly string[]).includes(p);
 }
 
+const isText = (v: unknown): v is string => typeof v === 'string';
+
 /** Attempts that are well-formed enough to count. Storage may hold anything. */
 export function cleanAttempts(attempts: unknown): Attempt[] {
   if (!Array.isArray(attempts)) return [];
@@ -65,6 +68,9 @@ export function cleanAttempts(attempts: unknown): Attempt[] {
       missed: Array.isArray(a.missed) ? a.missed.filter(isPhenomenon) : [],
       ...(a.light === true ? { light: true } : {}),
       ...(a.review === true ? { review: true } : {}),
+      ...(Array.isArray(a.words) ? { words: a.words.filter(isText) } : {}),
+      ...(Array.isArray(a.lost) ? { lost: a.lost.filter(isText) } : {}),
+      ...(isText(a.told) ? { told: a.told } : {}),
     });
   }
   return out;
@@ -178,6 +184,8 @@ export interface PlanInput {
   /** Sentence suggested for shadowing (e.g. the sentence of the day). */
   shadowSentenceId?: string;
   minSeen?: number;
+  /** What is heard worst lately (core/weakSpot). Without it: the sound change missed most since the start. */
+  weak?: WeakSpot;
   /** Ôn tập summary. When present, due drill cards are served by Ôn tập instead of the drill item. */
   review?: ReviewPlanInput;
 }
@@ -379,21 +387,43 @@ function dayNumber(now: number): number {
   return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
 }
 
+/** "Luyện chữ hay nghe sót: “him”": sentences with that word, written down as they are heard. */
+function wordPlan({ word, lost, sentences }: NonNullable<WeakSpot['word']>, today: Attempt[]): PlanItem {
+  const n = new Set(today.filter((a) => a.module === 'dictation' && !a.light && a.words?.includes(word)).map((a) => a.itemId)).size;
+  return {
+    id: 'focus',
+    title: tl`Luyện chữ hay nghe sót: “${word}”`,
+    detail:
+      n >= FOCUS_TARGET
+        ? tl`Đã chép ${n} câu có “${word}” hôm nay`
+        : tl`28 ngày qua sót ở ${lost}/${sentences} câu · Chép chính tả ${FOCUS_TARGET} câu (${n}/${FOCUS_TARGET})`,
+    route: 'dictation',
+    params: { word },
+    done: n >= FOCUS_TARGET,
+    progress: Math.min(1, n / FOCUS_TARGET),
+  };
+}
+
 function focusPlan(input: PlanInput, today: Attempt[]): PlanItem | null {
-  const weak = weakestRate(input.stats, input.minSeen ?? 3);
+  if (input.weak?.word) return wordPlan(input.weak.word, today);
+  const recent = !!input.weak?.sound?.recent;
+  const weak = input.weak ? input.weak.sound : weakestRate(input.stats, input.minSeen ?? 3);
   if (!weak) return null;
   const info = PHENOMENON_INFO[weak.phenomenon];
   // Alternate between minimal pairs and focused dictation day by day.
   const route: RouteId = dayNumber(input.now) % 2 === 0 ? 'pairs' : 'dictation';
   const n = today.filter((a) => (a.module === 'pairs' || a.module === 'dictation') && a.seen.includes(weak.phenomenon)).length;
   const pct = Math.round(weak.rate * 100);
+  const page = route === 'pairs' ? 'Phân biệt âm' : 'Chép chính tả';
   return {
     id: 'focus',
     title: tl`Luyện điểm yếu: ${info.label}`,
     detail:
       n >= FOCUS_TARGET
         ? tl`Đã luyện ${n} lượt về ${info.label} hôm nay`
-        : tl`Bạn nghe sót ${pct}% · ${route === 'pairs' ? 'Phân biệt âm' : 'Chép chính tả'} ${FOCUS_TARGET} lượt (${Math.min(n, FOCUS_TARGET)}/${FOCUS_TARGET})`,
+        : recent
+          ? tl`28 ngày qua nghe sót ${pct}% · ${page} ${FOCUS_TARGET} lượt (${n}/${FOCUS_TARGET})`
+          : tl`Bạn nghe sót ${pct}% · ${page} ${FOCUS_TARGET} lượt (${n}/${FOCUS_TARGET})`,
     route,
     params: { focus: weak.phenomenon },
     done: n >= FOCUS_TARGET,

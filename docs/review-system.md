@@ -22,7 +22,7 @@ that were rejected or only partly accepted are listed in §12.
 | --- | --- | --- |
 | D1 | Kinds: `dict`, `pair`, `lesson`, `media`, `chunk`. No separate `custom` kind: custom dictation sentences are `dict:<u-…id>`. | Dictation progress keeps built-in and custom ids in one map; same exercise, same grading. Deleted custom sentences become orphans (§3.8). |
 | D2 | **No `shadow` kind.** Shadowing a built-in sentence badly (score < 0.7) only *enrols* `dict:<id>` and never grades it. | Shadowing needs a mic, a quiet room and speech recognition (missing on Firefox). What shadowing practises is reviewed by `dict` and `chunk`. |
-| D3 | **`media` kind, served as TTS dictation of the transcript line**, enrolled **only for imperfect lines**. | The real audio is not usable offline. Perfect lines are not enrolled, so a whole video cannot flood the queue. |
+| D3 | **`media` kind, a dictation of the transcript line**, enrolled **only for imperfect lines**. A YouTube line is heard from the video itself (2026-12-26, below); a file's line, offline, in the portable file, or when the video does not play: the app's voice. | The learner missed it in a real person's mouth, so that is what has to be understood. Perfect lines are not enrolled, so a whole video cannot flood the queue. |
 | D4 | Chunks stay in the drill store (`KEYS.drill`, no data migration). Ôn tập reads them as virtual `chunk:<id>` entries and grades them with the unchanged manual `srs.grade` + `applyGrade`. | As required. The drill page keeps working unchanged. |
 | D5 | **Calendar-day due for graduated cards.** For review-store cards, `gradeAuto` sets `due = startOfLocalDay(now, interval)` (DST-safe). `availableAt(card)` = local midnight of the due day for `interval >= 1`, the exact time for learning cards. The drill page keeps its exact-time `isDue`. | A 1-day card reviewed at 21:00 is doable the next morning; no DST skips. |
 | D6 | **Auto-graded kinds use `gradeAuto`** (§3.4), not `srs.grade`. `hard` always grows the interval, a lapse keeps 25% of the interval and comes back tomorrow, overdue recall gets credit. Drill chunks keep the manual `srs.grade`. | Auto-grades are noisier than a learner's own button. With `srs.grade`, `hard` traps cards (interval 1 → 1, learning → +10 min forever). |
@@ -833,7 +833,16 @@ dock, the page nothing else:
 Items (all get `autoPlay` true, including the first: "Bắt đầu" supplies the gesture):
 - **dict / media** — `<Exercise sentence autoPlay focusOnMount onChecked onNext onRetry onSkip>`.
   - Media sentence: `{ id: cardId, text: unit.text, vi: '', level: estimateLevel(...), topic: item.title, focus: detectedPhenomena(text) }`.
-    Above it a muted note "Câu từ video · giọng đọc máy" and a ghost link "Mở video" → `hrefFor('media', { id: itemId, unit })`.
+    A muted note says whose voice it is ("Câu từ video, đúng giọng người nói" / "· giọng đọc máy"), with "Mở video" →
+    `hrefFor('media', { id: itemId, unit })`.
+  - The real voice (`clip.ts` rules, `useClip.tsx` player, `dictation/useClipPlayer.ts` the keys): the line's `playWindow` in a
+    bare YouTube frame above the answer, at 1× ("Chậm" 0.75×) whatever the video page is set to. "Từng cụm" and "Rõ từng từ" stay
+    the app's voice; never both at once. A play counts once the recording really moves inside the line. A tap on the
+    picture plays the line, never what comes after it. Nothing is written to the video's own progress. YouTube's captions are taken off
+    (`unloadModule`, not documented by YouTube): on a phone they come on by themselves and print the answer. Subtitles that are part of the
+    picture still show.
+  - Not up in 12 s, an error, or stuck for 25 s: the app's voice takes over in the same card, what was typed is kept, and that video (or, when the
+    player itself did not come, every video) is left alone for 10 minutes. A browser that waits for a tap says so, with "nghe giọng máy" beside it.
   - `onChecked(info)` when not graded at `pos`: `recordTypedCheck({ at: 'card', … })`, see §5.
   - `onSkip` → `skipItem` + add to `later`. `onRetry` → remount (practice only). `onNext` → `nextItem`.
 - **pair** — `questions = pairReviewQuestions(set, pairsProgress, now, seed(id, pos))`. For each question, one

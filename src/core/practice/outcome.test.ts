@@ -149,6 +149,17 @@ describe('Chép chính tả', () => {
     expect(out.review).toMatchObject({ grade: 'easy', current: { id: `dict:${ID}` }, note: 'Câu này sẽ quay lại trong Ôn tập sau 4 ngày.' });
   });
 
+  it('the small words go with the attempt, and the word the round was opened for', async () => {
+    await record(page({ word: 'him' }), { ...PERFECT, words: ['him', 'to'], lost: ['to'] });
+    expect(last()).toMatchObject({ words: ['him', 'to'], lost: ['to'], told: 'him' });
+    await record(page({ id: 's002' }), { ...PERFECT, words: ['of'] });
+    expect(last()).toMatchObject({ itemId: 's002', words: ['of'] });
+    expect(last()).not.toHaveProperty('lost');
+    await record(page({ id: 's003', word: 'him' }), { ...PERFECT, words: [], lost: [] });
+    expect(last()).not.toHaveProperty('words');
+    expect(last()).not.toHaveProperty('told');
+  });
+
   it('dictated before: counts for the day, not in the archive, no first listen, good instead of easy', async () => {
     await record(page(), MISSED);
     const out = await record(page(), PERFECT, NOW + 3 * HOUR);

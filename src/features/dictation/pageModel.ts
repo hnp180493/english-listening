@@ -1,6 +1,7 @@
 // Pure helpers for DictationPage: the URL ⇄ filter contract, storage events and links to one sentence. Kept free of
 // React so they can be unit-tested. What a check records is core/practice/outcome.ts.
 
+import { isTrackedWord } from '../../core/dictation/heardWords';
 import { parseFocus, parseLevel, parseMode, type DictMode } from '../../core/dictation/modes';
 import { STORAGE_PREFIX } from '../../core/storage';
 import { MINE_TOPIC } from './constants';
@@ -15,7 +16,7 @@ export interface DictView {
 export const usesTopic = (mode: DictMode): boolean => mode === 'normal' || mode === 'cloze';
 
 /** Route params that make a #/dictation link explicit. */
-export const FILTER_PARAMS = ['mode', 'level', 'focus', 'topic'] as const;
+export const FILTER_PARAMS = ['mode', 'level', 'focus', 'word', 'topic'] as const;
 
 export const hasFilterParams = (params: Record<string, string>): boolean => FILTER_PARAMS.some((k) => !!params[k]);
 
@@ -26,23 +27,29 @@ export function validTopic(t: unknown, topics: readonly string[]): string {
 
 /** The view a URL asks for: missing params mean the defaults (normal, all levels, any phenomenon, all topics). */
 export function viewFromParams(params: Record<string, string>, topics: readonly string[]): DictView {
-  const filters: DictFilters = { mode: parseMode(params.mode), level: parseLevel(params.level), focus: parseFocus(params.focus) };
+  const filters: DictFilters = {
+    mode: parseMode(params.mode),
+    level: parseLevel(params.level),
+    focus: parseFocus(params.focus),
+    word: isTrackedWord(params.word) ? params.word : '',
+  };
   return { filters, topic: usesTopic(filters.mode) ? validTopic(params.topic, topics) : '' };
 }
 
 /** Identity of a view as the URL sees it (the topic only counts in modes that use it). */
 export function viewKey(v: DictView): string {
-  const { mode, level, focus } = v.filters;
-  return `${mode}|${level}|${focus ?? ''}|${usesTopic(mode) ? v.topic : ''}`;
+  const { mode, level, focus, word } = v.filters;
+  return `${mode}|${level}|${focus ?? ''}|${usesTopic(mode) ? v.topic : ''}${word ? `|${word}` : ''}`;
 }
 
 /** Route params for a view (defaults are left out so the URL stays short). */
 export function paramsOf(v: DictView): Record<string, string | number | undefined> {
-  const { mode, level, focus } = v.filters;
+  const { mode, level, focus, word } = v.filters;
   return {
     mode: mode !== 'normal' ? mode : undefined,
     level: level || undefined,
     focus: focus ?? undefined,
+    word: word || undefined,
     topic: usesTopic(mode) && v.topic ? v.topic : undefined,
   };
 }
@@ -50,11 +57,12 @@ export function paramsOf(v: DictView): Record<string, string | number | undefine
 /**
  * The view to show for a #/dictation URL. A URL with any filter param is a complete request (a link from
  * another page starts from "all topics" unless it names one); a bare #/dictation keeps `current` — the same
- * rule whether the page is just mounting (current = last session) or already open (current = on screen).
+ * rule whether the page is just mounting (current = last session) or already open (current = on screen). But for a small
+ * word: few sentences have it, and it is asked for by a link each time.
  */
 export function resolveView(params: Record<string, string>, current: DictView, topics: readonly string[]): DictView {
   if (hasFilterParams(params)) return viewFromParams(params, topics);
-  return { filters: current.filters, topic: validTopic(current.topic, topics) };
+  return { filters: { ...current.filters, word: '' }, topic: validTopic(current.topic, topics) };
 }
 
 /** True when a 'storage' event (another tab) may have changed `key`; a null key means storage was cleared. */

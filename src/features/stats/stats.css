@@ -133,6 +133,10 @@
 .stats-rate > .icon {
   color: var(--text-muted);
 }
+.stats-rate-word {
+  grid-column: 1 / 3;
+  font-weight: 600;
+}
 .stats-rate-count {
   color: var(--text-muted);
   font-size: 15px;

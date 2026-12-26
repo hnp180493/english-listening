@@ -46,6 +46,10 @@ describe('createResolver', () => {
     const m = resolver.resolve('media:m1abc:0' as CardId);
     expect(m?.kind === 'media' && m.itemId).toBe('m1abc');
     expect(m?.kind === 'media' && m.unit).toBe(0);
+    // … and where it is in the video, to hear it from there
+    expect(m?.kind === 'media' && m.clip).toMatchObject({ videoId: 'abc', start: expect.any(Number), end: expect.any(Number) });
+    const file = createResolver({ customs: [], media: [{ ...mediaItem, kind: 'file', youtubeId: undefined }] }).resolve('media:m1abc:0' as CardId);
+    expect(file?.kind === 'media' && file.clip).toBeUndefined();
   });
 
   it('talk: a line of a town episode as a dictation, with who says it', () => {

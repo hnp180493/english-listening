@@ -58,6 +58,14 @@ describe('mergeStats', () => {
     expect(mergeStats(a, b)).toEqual(m);
   });
 
+  it('keeps what an attempt says about the small words (core/dictation/heardWords)', () => {
+    const said = { ...att(2, 'b'), words: ['him', 'to'], lost: ['him'], told: 'to' };
+    const a = { attempts: [att(1, 'a')], byPhenomenon: {}, activeDays: [] };
+    const b = { attempts: [att(1, 'a'), said], byPhenomenon: {}, activeDays: [] };
+    expect((mergeStats(a, b) as StatsLike).attempts[1]).toEqual(said);
+    expect((mergeStats(b, a) as StatsLike).attempts[1]).toEqual(said);
+  });
+
   it('is idempotent when one side already contains the other', () => {
     const a = { attempts: [att(1, 'a')], byPhenomenon: { linking: { seen: 1, missed: 0 } }, activeDays: ['2026-11-01'] };
     const b = { attempts: [att(1, 'a'), att(2, 'b')], byPhenomenon: { linking: { seen: 2, missed: 0 } }, activeDays: ['2026-11-01'] };

@@ -41,6 +41,9 @@ export interface TypedCheck {
   matched?: number;
   extra?: number;
   listens?: ListenTally; // plays before the check
+  // the small words of the sentence, and those not heard (core/dictation/heardWords); "Điền từ" has none
+  words?: string[];
+  lost?: string[];
 }
 
 /** The Chép chính tả page. */
@@ -51,6 +54,7 @@ export interface DictationPlace {
   retry: boolean; // the same sentence again after its answer was shown
   known: boolean; // the learner knew the words when the exercise started (listens.ts knownAtStart)
   memory?: ProgressMap; // the page's copy of the progress, used only when storage cannot be read
+  word?: string; // the round is of sentences with this word: the learner knew it was there
 }
 
 /** The dictation of Video thật. What the player's visit knows about the line, as it was BEFORE this check. */
@@ -216,6 +220,9 @@ export function recordTypedCheck(place: PracticePlace, check: TypedCheck, now: n
           seen: check.seen,
           missed: check.missed,
           ...(plan.light ? { light: true } : {}),
+          ...(check.words?.length ? { words: check.words } : {}),
+          ...(check.words?.length && check.lost ? { lost: check.lost } : {}),
+          ...(check.words?.length && place.at === 'dictation' && place.word ? { told: place.word } : {}),
         },
         { inReview: !attempt.firstTry, once: attempt.once },
       ),

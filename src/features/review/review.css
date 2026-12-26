@@ -40,6 +40,32 @@
   margin-top: 4px;
 }
 
+/* ───────── a line of a video: its picture above the work ───────── */
+.rev-clip {
+  width: min(100%, 420px);
+  margin: 0 0 var(--space-4);
+}
+.rev-clip .media-frame {
+  border-radius: var(--radius-md);
+}
+.rev-clip > .meta {
+  margin: var(--space-2) 0 0;
+}
+@media (max-width: 599px) {
+  .rev-clip {
+    margin-inline: auto;
+  }
+  /* the keyboard is up: a smaller picture, so the answer lines stay in sight */
+  .sess[style*='--kb']:not([style*='--kb: 0px']) .rev-clip {
+    width: 220px;
+  }
+}
+@media (max-height: 560px) {
+  .rev-clip {
+    width: 220px;
+  }
+}
+
 /* ───────── before a session ───────── */
 .rev-job {
   display: grid;

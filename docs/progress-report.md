@@ -342,7 +342,7 @@ counts once, as it went the last time. A sound change is "hay hụt" from `MIN_S
 `MIN_MISS_RATE` (30%, the report's own threshold). The most missed wins; those within 10 points of it (`NEAR_TIE`, no
 real difference on such samples) take turns. The row says "hay hụt", never "nhất", and no percentage. Nothing over the
 bar: the sound changes of the last 3 lessons passed take turns ("Bài bạn đã học: …"), with no claim about misses. No
-lesson either: no suggestion. "Yếu nhất" beside it on a desktop uses all-time counts of every exercise (from 3), so the
+lesson either: no suggestion. "Yếu nhất" beside it on a desktop is the most missed sound of the last 28 days too (§9), or, while those are few, all-time counts of every exercise (from 3), so the
 two can name different sounds.
 
 **The day.** The choice is stored, so it stays the same all local day whatever is practised; it is chosen again only
@@ -405,3 +405,23 @@ lines score better, that the AI misses and invents errors, that another AI provi
 
 **The way here:** where a talk face to face ends, "Xem Nói và viết", only when the report's own "4 tuần" (from a Monday, `fourWeekStart`)
 holds 20 judged turns.
+
+## 9. "Chữ hay nghe sót" (2026-12-26)
+
+Which small words the learner does not hear, not only which sentences. `core/dictation/heardWords.ts`.
+
+- **What is followed:** a fixed list of small weak words ("him", "of", "to") and the endings of contractions ("'ll", "n't"), each in at
+  least five sentences of Chép chính tả (tested), so every word named can be practised. A long word is met once or twice: missing it says the
+  word was not known, not that the ear failed.
+- **Where it is kept:** in the attempt itself (`Attempt.words`, `lost`, `told`), written by `recordTypedCheck`. No key of its own: the
+  merge, the 1,000 cap, "Xóa lịch sử" and backups are those of the attempts. Attempts from before say nothing.
+- **What proves nothing:** a hint, "Chịu, xem đáp án", less than half the sentence right; and, for the word a round was opened for, that
+  round (the learner knew it was there). None of these wipes out an earlier answer.
+- **Spelling is not hearing:** "too" for "to", "were" for "we're", a slip like "jast" are heard right. "you" for "your" or "gave" for
+  "have" pass as slips in the score, but count as missed here.
+- **When a word is named:** missed in 3 different sentences or more, and in 30% of those it was in, over 28 days; a sentence counts as it went the
+  last time. A guess, not tuned.
+- **Where it shows:** Tiến độ, up to five words; Hôm nay's "điểm yếu" row, the first one ("Luyện chữ hay nghe sót: “him”"), which opens
+  `#/dictation?word=him`: only sentences with it, the ones not met yet first, five for the day. No word sure enough: the sound change missed most in
+  the last 28 days, then since the start, but never one that is mostly heard lately (`core/weakSpot.ts`).
+- What Hôm nay names comes from the days before today, so the row and its count do not change while it is being done.

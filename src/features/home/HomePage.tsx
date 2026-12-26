@@ -13,7 +13,7 @@ import { DAILY_ENGLISH_URL, dailyEnglishDue, readDailyEnglish } from '../../core
 import { CATEGORY_LABEL, writingInsight, writingTip, type WritingTip } from '../../core/chat/notes';
 import { useWritingNotes } from '../../core/chat/store';
 import { decode } from '../../core/decoder';
-import { checkupPlan, dailyPlan, listeningLine, todayProgress, weakestRate, type PlanItem } from '../../core/goals';
+import { checkupPlan, dailyPlan, listeningLine, todayProgress, type PlanItem } from '../../core/goals';
 import { listeningToday, timerElapsedMs, timerStatus, useListeningEntries, useListeningTimer } from '../../core/listening';
 import { loadLessonProgress, sortLessons, type LessonMeta } from '../../core/lessons';
 import { hrefFor, navigate } from '../../core/nav';
@@ -22,6 +22,7 @@ import { CONNECTED_TITLE, connectedText } from '../../core/playback';
 import { useReview } from '../../core/review';
 import { useSettings } from '../../core/settings';
 import { currentStreak } from '../../core/stats';
+import { weakSpot, type WeakSound } from '../../core/weakSpot';
 import { KEYS, loadJSON, saveJSON } from '../../core/storage';
 import { studyToday } from '../../core/town/studyStore';
 import { daysLeftInWeek, weekBest, weekOf } from '../../core/weekly';
@@ -253,13 +254,12 @@ function SentenceOfDay({ sentence }: { sentence: Sentence }) {
 }
 
 /** Desktop only: on a phone the same thing is a row of the plan ("Luyện điểm yếu: …"). */
-function Weakest({ stats }: { stats: ReturnType<typeof useLiveStats> }) {
-  const weak = weakestRate(stats, 3);
+function Weakest({ weak }: { weak: WeakSound | null }) {
   if (!weak) return null;
   return (
     <section className="home-weak" aria-labelledby="home-weak-h">
       <h2 id="home-weak-h">{tl`Yếu nhất: ${PHENOMENON_INFO[weak.phenomenon].label}`}</h2>
-      <p className="home-gloss tabular">{tl`Nghe sót ${weak.missed}/${weak.seen} lần gặp`}</p>
+      <p className="home-gloss tabular">{weak.recent ? tl`28 ngày qua sót ở ${weak.missed}/${weak.seen} câu` : tl`Nghe sót ${weak.missed}/${weak.seen} lần gặp`}</p>
       <BigSentence size="sm" result={exampleResult(weak.phenomenon)} tapToHear={false} className="home-say" />
       <a className="btn" href={hrefFor('pairs', { focus: weak.phenomenon })}>
         Luyện ngay
@@ -290,6 +290,7 @@ export default function HomePage() {
 
   const activeDays = Array.isArray(stats.activeDays) ? stats.activeDays : [];
   const { attempts, goal } = todayProgress(stats, now, dailyGoal);
+  const weak = useMemo(() => weakSpot(stats, now), [stats, now]);
   const plan = dailyPlan({
     now,
     stats,
@@ -298,6 +299,7 @@ export default function HomePage() {
     lessonProgress,
     courses: COURSES,
     shadowSentenceId: sentence?.id,
+    weak,
     review: {
       dueToday: review.dueToday,
       reviewedToday: review.reviewedToday,
@@ -390,7 +392,7 @@ export default function HomePage() {
         </div>
         <div className="home-side">
           {sentence && <SentenceOfDay sentence={sentence} />}
-          <Weakest stats={stats} />
+          <Weakest weak={weak.sound} />
         </div>
       </div>
     </div>

@@ -58,6 +58,7 @@ import { prefetchSpeech } from '../../core/tts';
 import { PHENOMENA, type Phenomenon, type Sentence } from '../../core/types';
 import { SENTENCES } from '../../data/sentences';
 import { LESSONS } from '../../data/lessons';
+import { trackedWordsIn } from '../../core/dictation/heardWords';
 import { metElsewhere, metElsewhereKeys, type LessonLike } from '../../core/dictation/metElsewhere';
 import { loadLessonProgress } from '../../core/lessons';
 import { HISTORY_KEY, sanitizeHistory } from '../decoder/pageModel';
@@ -125,8 +126,6 @@ interface NavState {
 function loadCustoms(): CustomSentence[] {
   return sanitizeCustom(loadJSON<unknown>(KEYS.customSentences, []), annotationCount);
 }
-
-const filtersKey = (f: DictFilters) => `${f.mode}|${f.level}|${f.focus ?? ''}`;
 
 /** Reflect the filters in the URL (shareable) without a history entry or a scroll jump. */
 function syncUrl(v: DictView) {
@@ -254,7 +253,7 @@ export default function DictationPage() {
   }
 
   // ------------------------------------------------------------ filters
-  // The URL (#/dictation?mode=&level=&focus=&topic=) drives the filters. A URL with any of them is a complete
+  // The URL (#/dictation?mode=&level=&focus=&word=&topic=) drives the filters. A URL with any of them is a complete
   // request, so a link from another page starts from "all topics" unless it names one. A bare #/dictation keeps
   // what is current: the last session's filters on mount, the filters on screen while the page is open.
   // A linked sentence may switch the mode / topic to one that contains it.
@@ -280,7 +279,7 @@ export default function DictationPage() {
     // the queue is about to be built anew: the round starts with it, not behind the summary
     if (summaryOpen && (linkId || viewKey(next) !== viewKey({ filters, topic }))) startNewRound();
   }
-  const { mode, level, focus } = filters;
+  const { mode, level, focus, word } = filters;
   const usesTopic = modeUsesTopic(mode);
   const effTopic = usesTopic ? topic : '';
 
@@ -312,11 +311,12 @@ export default function DictationPage() {
     else if (mode === 'review') base = all;
     else base = effTopic === MINE_TOPIC ? customSentences : filterSentences(builtins, 0, effTopic);
     base = filterByFocus(filterSentences(base, level, ''), focus, detectedOf);
+    if (word) base = base.filter((s) => trackedWordsIn(s.text).includes(word));
     if (mode === 'cloze') base = base.filter((s) => hasCloze(s.text));
     return base;
-  }, [mode, level, focus, effTopic, builtins, customSentences, all]);
+  }, [mode, level, focus, word, effTopic, builtins, customSentences, all]);
 
-  const fkey = `${filtersKey(filters)}|${effTopic}`;
+  const fkey = viewKey({ filters, topic });
   const usesCustoms = mode === 'custom' || mode === 'review' || effTopic === MINE_TOPIC;
   const ckey = usesCustoms ? customsVersion : 0;
 
@@ -445,10 +445,12 @@ export default function DictationPage() {
 
   // ------------------------------------------------------------ session goal
   // the goal counts distinct sentences: retrying the same sentence does not fill it
-  const goal = roundProgress(checks, goalStart);
+  // (few sentences have the word a round is for: done when all of them are)
+  const goalSize = word ? Math.max(1, Math.min(SESSION_GOAL, pool.length)) : SESSION_GOAL;
+  const goal = roundProgress(checks, goalStart, goalSize);
   // the exercise on screen whose answer was checked (its tick is full; before, half)
   const [checkedKey, setCheckedKey] = useState('');
-  const summary = summaryOpen ? summarizeChecks(roundChecks(checks, goalStart)) : null;
+  const summary = summaryOpen ? summarizeChecks(roundChecks(checks, goalStart, goalSize)) : null;
 
   const dueTotal = useMemo(() => countDue(all, dictStates, review.now), [all, dictStates, review.now]);
 
@@ -498,7 +500,7 @@ export default function DictationPage() {
     setCheckedKey(exerciseKey);
     // the answer is on screen now: the plays so far are spent and the sentence is known for the rest of the session
     noteChecked(session.listenMemory, current.id);
-    const out = recordTypedCheck({ at: 'dictation', id: current.id, mode, retry: !!nav.retry, known, memory: progress }, info);
+    const out = recordTypedCheck({ at: 'dictation', id: current.id, mode, retry: !!nav.retry, known, memory: progress, word }, info);
     if (out.progress) setProgress(out.progress);
     if (out.review) setReviewNote(out.review.note ? { key: exerciseKey, text: out.review.note } : null);
     recordSessionCheck({
@@ -529,7 +531,7 @@ export default function DictationPage() {
   const practiseCustom = (id?: string) => {
     setManaging(false);
     // the button names every sentence of the list: a level or phenomenon picked in a session does not cut it
-    if (!id && (level || focus)) return applyFilters({ mode: 'custom', level: 0, focus: null });
+    if (!id && (level || focus || word)) return applyFilters({ mode: 'custom', level: 0, focus: null, word: '' });
     if (summaryOpen) startNewRound();
     if (!id) {
       // the sentence left on screen was checked: go on with the next one, never ask it again as a new one
@@ -581,12 +583,14 @@ export default function DictationPage() {
     }
   };
 
-  const resetFilters = () => applyView({ filters: { mode, level: 0, focus: null }, topic: '' });
+  const resetFilters = () => applyView({ filters: { mode, level: 0, focus: null, word: '' }, topic: '' });
 
   // ------------------------------------------------------------ render pieces
   const uid = useId();
   const focusInfo = focus ? PHENOMENON_INFO[focus] : null;
-  const filtered = level !== 0 || !!focus || !!effTopic;
+  // practised on its own: a sound change or a small word
+  const alone = word ? tl`chữ “${word}”` : focusInfo ? tr(focusInfo.label) : '';
+  const filtered = level !== 0 || !!focus || !!word || !!effTopic;
   // nothing to filter: "Đến hạn" with no due sentence at all
   const showFilters = !(mode === 'review' && dueTotal === 0);
 
@@ -703,7 +707,7 @@ export default function DictationPage() {
               )}
               <div className="dict-filter is-row">
                 <label htmlFor={`${uid}-focus`}>Hiện tượng</label>
-                <select id={`${uid}-focus`} className="select" value={focus ?? ''} onChange={(e) => applyFilters({ ...filters, focus: parseFocus(e.target.value) })}>
+                <select id={`${uid}-focus`} className="select" value={focus ?? ''} onChange={(e) => applyFilters({ ...filters, focus: parseFocus(e.target.value), word: '' })}>
                   <option value="">Mọi hiện tượng</option>
                   {PHENOMENA.map((p) => (
                     <option key={p} value={p}>
@@ -748,14 +752,14 @@ export default function DictationPage() {
   // under the work, one muted line each: what this round is, when the sentence comes back
   const comesBack = reviewNote && reviewNote.key === exerciseKey ? reviewNote.text : '';
   const note =
-    comesBack || (open && (nav.newRound || focusInfo)) ? (
+    comesBack || (open && (nav.newRound || alone)) ? (
       <>
         {comesBack}
         {open && nav.newRound && roundMsg}
-        {open && focusInfo && !nav.newRound && (
+        {open && alone && !nav.newRound && (
           <>
-            {tl`Đang luyện riêng: ${tr(focusInfo.label)}.`}{' '}
-            <button type="button" className="dict-link" onClick={() => applyFilters({ ...filters, focus: null })} aria-label={tl`Bỏ lọc ${focusInfo.label}`}>
+            {tl`Đang luyện riêng: ${alone}.`}{' '}
+            <button type="button" className="dict-link" onClick={() => applyFilters({ ...filters, focus: null, word: '' })} aria-label={tl`Bỏ lọc ${alone}`}>
               Bỏ lọc
             </button>
           </>
@@ -775,14 +779,14 @@ export default function DictationPage() {
       {summary ? (
         <SessionSummaryCard
           summary={summary}
-          goal={SESSION_GOAL}
+          goal={goalSize}
           reviewCount={dueTotal}
           onContinue={() => {
             startNewRound();
             leaveSummarySentence();
           }}
-          onReview={() => applyFilters({ mode: 'review', level: 0, focus: null })}
-          onFocus={(p) => applyFilters({ ...filters, mode: mode === 'review' ? 'normal' : mode, focus: p })}
+          onReview={() => applyFilters({ mode: 'review', level: 0, focus: null, word: '' })}
+          onFocus={(p) => applyFilters({ ...filters, mode: mode === 'review' ? 'normal' : mode, focus: p, word: '' })}
         />
       ) : current ? (
         mode === 'cloze' ? (

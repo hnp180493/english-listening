@@ -1,5 +1,5 @@
-// Ôn tập item: a dictation sentence (dict), a video transcript line read by TTS (media), or a line of a town episode
-// missed in Thị trấn (talk), said in its speaker's voice.
+// Ôn tập item: a dictation sentence (dict), a line of a video (media: heard from the video itself where it can be played,
+// else read by the app's voice), or a line of a town episode missed in Thị trấn (talk), said in its speaker's voice.
 
 import { useRef, useState } from 'react';
 import { hrefFor } from '../../../core/nav';
@@ -9,6 +9,7 @@ import { isSecondVoiceTurn } from '../../../core/studyVoice';
 import { tl } from '../../../i18n';
 import Exercise, { type CheckedInfo } from '../../dictation/Exercise';
 import { talkSource, talkVoice, type Resolved } from '../resolve';
+import { useClip } from '../useClip';
 import type { ItemBaseProps } from './types';
 
 type DictLike = Extract<Resolved, { kind: 'dict' | 'media' | 'talk' }>;
@@ -24,13 +25,14 @@ export interface DictItemProps extends ItemBaseProps {
   ctx?: ReviewContext;
 }
 
-/** Where the line came from: "Câu từ video · giọng đọc máy · Mở video". Nothing for a sentence of Chép chính tả. */
-function Source({ item, ctx }: { item: DictLike; ctx: ReviewContext }) {
+/** Where the line came from and who says it: "Câu từ video · Mở video". Nothing for a sentence of Chép chính tả. */
+function Source({ item, ctx, voice }: { item: DictLike; ctx: ReviewContext; voice: 'real' | 'machine' | 'instead' }) {
   if (item.kind === 'dict') return null;
   if (item.kind === 'media') {
     return (
       <span className="rev-note-line">
-        Câu từ video · giọng đọc máy{' · '}
+        {voice === 'real' ? 'Câu từ video, đúng giọng người nói' : voice === 'instead' ? 'Không phát được video, tạm nghe giọng máy' : 'Câu từ video · giọng đọc máy'}
+        {' · '}
         <a className="rev-note-link" href={hrefFor('media', { id: item.itemId, unit: item.unit })}>
           Mở video
         </a>
@@ -64,6 +66,9 @@ export default function DictItem({ item, state, graded, onGraded, onNext, onRetr
   // a sentence of Chép chính tả that comes back: every other time in a man's voice, where that clip is made
   const [secondVoice] = useState(() => item.kind === 'dict' && isSecondVoiceTurn(state?.reps ?? 0));
 
+  // the very moment of the video it was missed in: a real voice is what has to be understood
+  const { source: clip, failed, owed } = useClip(item.kind === 'media' ? item.clip : undefined);
+
   const onChecked = (info: CheckedInfo) => {
     if (graded || doneRef.current) return; // a retry is practice only
     doneRef.current = true;
@@ -75,7 +80,7 @@ export default function DictItem({ item, state, graded, onGraded, onNext, onRetr
     <Exercise
       sentence={item.sentence}
       known={retried}
-      autoPlay
+      autoPlay={!failed || owed}
       focusOnMount
       onChecked={onChecked}
       onNext={onNext}
@@ -84,13 +89,14 @@ export default function DictItem({ item, state, graded, onGraded, onNext, onRetr
       voice={voice}
       secondVoice={secondVoice}
       lead={lead}
+      clip={clip}
       browserOnly={item.kind === 'talk' && !!item.job}
       nextLabel={ctx === 'review' ? 'Thẻ tiếp' : undefined}
       note={
         back || item.kind !== 'dict' ? (
           <>
             {back && <span className="rev-note-line">{back}</span>}
-            <Source item={item} ctx={ctx} />
+            <Source item={item} ctx={ctx} voice={clip ? 'real' : failed ? 'instead' : 'machine'} />
           </>
         ) : undefined
       }

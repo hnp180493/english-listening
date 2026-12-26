@@ -140,6 +140,7 @@ const dictation: Record<string, string> = {
   'Mọi mức': 'All levels',
   'Chế độ luyện: {}': 'Practice mode: {0}',
   'Đang luyện riêng: {}.': 'Practising only: {0}.',
+  'chữ “{}”': 'the word “{0}”',
   'Cụm {}/{}': 'Chunk {0}/{1}',
   'Điểm trung bình {}%, {}/{} câu đúng hoàn toàn.': 'Average {0}%, {1}/{2} sentences fully correct.',
   'câu nghe 1 lần là đúng': 'sentences right on the first listen',

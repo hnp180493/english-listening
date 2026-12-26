@@ -10,6 +10,7 @@ export interface DictFilters {
   mode: DictMode;
   level: LevelFilter;
   focus: Phenomenon | null;
+  word: string; // only sentences with this small word (core/dictation/heardWords); '' = any
 }
 
 export interface SessionState {
@@ -33,7 +34,7 @@ export interface SessionState {
 export const session: SessionState = {
   seed: Math.floor(Math.random() * 2 ** 31),
   gestured: false,
-  filters: { mode: 'normal', level: 0, focus: null },
+  filters: { mode: 'normal', level: 0, focus: null, word: '' },
   topic: '',
   queueKey: '',
   queue: [],

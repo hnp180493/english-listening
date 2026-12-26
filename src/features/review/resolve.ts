@@ -31,7 +31,8 @@ import { PAIR_SETS, type PairSet } from '../../data/pairs';
 import { SENTENCES } from '../../data/sentences';
 import { lazySentence } from '../dictation/lazySentence';
 import { sanitizeChunks } from '../drill/chunkData';
-import type { MediaItem } from '../media/library';
+import { playWindow, type MediaItem } from '../media/library';
+import type { ClipSpec } from './clip';
 import { createRng, itemPriority, type PairsProgress, type Question } from '../pairs/game';
 
 // The lines a talk card can be: this page has them (the town's stories, quick chats and street talks, Westbay's jobs and calls), the app's entry does
@@ -48,7 +49,7 @@ const SET_BY_ID = new Map(PAIR_SETS.filter((s) => s.items.some((i) => i.options.
 
 export type Resolved =
   | { kind: 'dict'; id: CardId; ref: string; sentence: Sentence; custom: boolean }
-  | { kind: 'media'; id: CardId; ref: string; sentence: Sentence; itemId: string; unit: number; title: string }
+  | { kind: 'media'; id: CardId; ref: string; sentence: Sentence; itemId: string; unit: number; title: string; clip?: ClipSpec }
   | { kind: 'pair'; id: CardId; ref: string; set: PairSet }
   | { kind: 'lesson'; id: CardId; ref: string; lesson: Lesson }
   | { kind: 'chunk'; id: CardId; ref: string; chunk: Chunk }
@@ -135,6 +136,7 @@ export function createResolver(src: ResolveSources): Resolver {
           itemId: item.id,
           unit: m.unit,
           title: item.title,
+          ...(item.kind === 'youtube' && item.youtubeId ? { clip: { videoId: item.youtubeId, ...playWindow(item.units, m.unit) } } : {}),
         };
       }
       case 'pair': {

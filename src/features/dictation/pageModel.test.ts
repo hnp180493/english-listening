@@ -18,28 +18,30 @@ import {
 } from './pageModel';
 
 const TOPICS = ['Ăn uống', 'Công việc'];
-const DEFAULT: DictView = { filters: { mode: 'normal', level: 0, focus: null }, topic: '' };
+const DEFAULT: DictView = { filters: { mode: 'normal', level: 0, focus: null, word: '' }, topic: '' };
 
 describe('dictation URL contract', () => {
   it('a link with filter params starts from all topics, even when a topic was picked before', () => {
-    const current: DictView = { filters: { mode: 'normal', level: 2, focus: null }, topic: MINE_TOPIC };
+    const current: DictView = { filters: { mode: 'normal', level: 2, focus: null, word: '' }, topic: MINE_TOPIC };
     const v = resolveView({ focus: 'h-dropping' }, current, TOPICS);
-    expect(v).toEqual({ filters: { mode: 'normal', level: 0, focus: 'h-dropping' }, topic: '' });
+    expect(v).toEqual({ filters: { mode: 'normal', level: 0, focus: 'h-dropping', word: '' }, topic: '' });
     const lv = resolveView({ level: '3' }, { ...current, topic: 'Ăn uống' }, TOPICS);
     expect(lv.topic).toBe('');
     expect(lv.filters.level).toBe(3);
   });
 
   it('a bare #/dictation keeps the current view (same rule on mount and while open)', () => {
-    const current: DictView = { filters: { mode: 'review', level: 1, focus: 'flap-t' }, topic: 'Công việc' };
+    const current: DictView = { filters: { mode: 'review', level: 1, focus: 'flap-t', word: '' }, topic: 'Công việc' };
     expect(resolveView({}, current, TOPICS)).toEqual(current);
     expect(resolveView({ unrelated: 'x' }, current, TOPICS)).toEqual(current);
+    // … without the small word of a round, asked for by its own link
+    expect(resolveView({}, { ...current, filters: { ...current.filters, word: 'him' } }, TOPICS)).toEqual(current);
     // a stale topic that no longer exists falls back to all topics
     expect(resolveView({}, { ...current, topic: 'Gone' }, TOPICS).topic).toBe('');
   });
 
   it('round-trips the topic through the URL and validates it', () => {
-    const v: DictView = { filters: { mode: 'cloze', level: 2, focus: null }, topic: 'Ăn uống' };
+    const v: DictView = { filters: { mode: 'cloze', level: 2, focus: null, word: '' }, topic: 'Ăn uống' };
     const params = Object.fromEntries(
       Object.entries(paramsOf(v)).filter(([, x]) => x !== undefined).map(([k, x]) => [k, String(x)]),
     );
@@ -51,8 +53,17 @@ describe('dictation URL contract', () => {
     expect(hasFilterParams({})).toBe(false);
   });
 
+  it('one small word through the URL; a word that is not followed is no filter', () => {
+    const v: DictView = { filters: { mode: 'normal', level: 0, focus: null, word: "'ll" }, topic: '' };
+    expect(paramsOf(v)).toMatchObject({ word: "'ll" });
+    expect(viewFromParams({ word: "'ll" }, TOPICS)).toEqual(v);
+    expect(viewKey(v)).not.toBe(viewKey(DEFAULT));
+    expect(viewFromParams({ word: 'kitchen' }, TOPICS)).toEqual(DEFAULT);
+    expect(hasFilterParams({ word: 'him' })).toBe(true);
+  });
+
   it('modes without a topic select leave the topic out of the URL and the key', () => {
-    const v: DictView = { filters: { mode: 'review', level: 0, focus: null }, topic: 'Ăn uống' };
+    const v: DictView = { filters: { mode: 'review', level: 0, focus: null, word: '' }, topic: 'Ăn uống' };
     expect(paramsOf(v).topic).toBeUndefined();
     expect(viewKey(v)).toBe(viewKey({ ...v, topic: '' }));
     expect(viewKey({ ...DEFAULT, topic: 'Ăn uống' })).not.toBe(viewKey(DEFAULT));
@@ -87,7 +98,7 @@ describe('sentence links (#/dictation?id=…)', () => {
   const builtin: LinkedSentence = { custom: false, topic: 'Ăn uống', cloze: true, review: false };
   const mine: LinkedSentence = { custom: true, topic: '', cloze: true, review: false };
   const view = (mode: DictView['filters']['mode'], topic = '', level: 0 | 1 | 2 | 3 = 0): DictView => ({
-    filters: { mode, level, focus: null },
+    filters: { mode, level, focus: null, word: '' },
     topic,
   });
 
