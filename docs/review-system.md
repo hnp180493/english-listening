@@ -838,9 +838,9 @@ Items (all get `autoPlay` true, including the first: "Bắt đầu" supplies the
   - The real voice (`clip.ts` rules, `useClip.tsx` player, `dictation/useClipPlayer.ts` the keys): the line's `playWindow` in a
     bare YouTube frame above the answer, at 1× ("Chậm" 0.75×) whatever the video page is set to. "Từng cụm" and "Rõ từng từ" stay
     the app's voice; never both at once. A play counts once the recording really moves inside the line. A tap on the
-    picture plays the line, never what comes after it. Nothing is written to the video's own progress. YouTube's captions are taken off
-    (`unloadModule`, not documented by YouTube): on a phone they come on by themselves and print the answer. Subtitles that are part of the
-    picture still show.
+    picture plays the line, never what comes after it. Nothing is written to the video's own progress. YouTube's captions are turned off, as in
+    Video thật → Chép (`YouTubeSurface noCaptions`, `setOption('captions', 'track', {})`, not documented by YouTube): on a phone they come on
+    by themselves and print the answer. Subtitles that are part of the picture still show.
   - Not up in 12 s, an error, or stuck for 25 s: the app's voice takes over in the same card, what was typed is kept, and that video (or, when the
     player itself did not come, every video) is left alone for 10 minutes. A browser that waits for a tap says so, with "nghe giọng máy" beside it.
   - `onChecked(info)` when not graded at `pos`: `recordTypedCheck({ at: 'card', … })`, see §5.

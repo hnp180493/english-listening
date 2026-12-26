@@ -9,8 +9,8 @@ export interface YTPlayer {
   getCurrentTime(): number;
   getPlayerState(): number;
   setPlaybackRate(rate: number): void;
-  /** 'captions': YouTube's subtitles off. Not in its documentation, so it may go one day. */
-  unloadModule?(name: string): void;
+  /** ('captions', 'track', {}): YouTube's subtitles off. That option is not in its documentation, so it may go one day. */
+  setOption?(module: string, option: string, value: unknown): void;
   destroy(): void;
 }
 

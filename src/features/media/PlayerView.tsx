@@ -218,7 +218,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
     <div key="stage" className="media-stage" ref={stageRef} tabIndex={-1} role="group" aria-label="Trình phát">
       <div className="media-stage-in">
         {youtube ? (
-          <YouTubeSurface videoId={youtube} {...player.surface} />
+          <YouTubeSurface videoId={youtube} noCaptions={dictating} {...player.surface} />
         ) : file ? (
           <FileSurface file={file} fileType={item.fileType ?? 'video'} {...player.surface} />
         ) : (

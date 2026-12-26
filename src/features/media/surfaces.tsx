@@ -39,12 +39,23 @@ function useLatest<T>(value: T) {
 // ------------------------------------------------------------------ YouTube
 
 /**
- * `bare`: YouTube's own controls, keys and captions left out (Ôn tập: one line is heard and written down. The captions come
- * on by themselves on a phone, `cc_load_policy` or not, and would print the answer: 2026-12-26).
+ * `bare`: YouTube's own controls and keys left out (Ôn tập).
+ * `noCaptions`: its captions off, for a line that is heard and written down: on a phone they come on by themselves,
+ * `cc_load_policy` or not, and print the answer. It may change while the video is there ("Xem" and "Chép" share one
+ * frame). They stay off afterwards: YouTube does not say whether the learner had them on, and its own CC button is there.
  */
-export function YouTubeSurface({ videoId, bare = false, onReady, onError, onPlayingChange }: SurfaceCallbacks & { videoId: string; bare?: boolean }) {
+export function YouTubeSurface({
+  videoId,
+  bare = false,
+  noCaptions = false,
+  onReady,
+  onError,
+  onPlayingChange,
+}: SurfaceCallbacks & { videoId: string; bare?: boolean; noCaptions?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const cb = useLatest({ onReady, onError, onPlayingChange });
+  const quiet = useLatest(noCaptions);
+  const hideCaptions = useRef<(() => void) | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -65,14 +76,16 @@ export function YouTubeSurface({ videoId, bare = false, onReady, onError, onPlay
         const el = document.createElement('div');
         host.appendChild(el);
         let state: number = YT_STATE.UNSTARTED;
-        const noCaptions = () => {
-          if (!bare || life.cancelled) return;
+        // What the CC button does. (`unloadModule` lasts only until the next play, which brings them back: 2026-12-26.)
+        const captionsOff = () => {
+          if (!quiet.current || life.cancelled) return;
           try {
-            p.unloadModule?.('captions');
+            p.setOption?.('captions', 'track', {});
           } catch {
-            // the player is not ready yet: the next event asks again
+            // the captions are not there yet: onApiChange asks again when they come
           }
         };
+        hideCaptions.current = captionsOff;
         const p = new YT.Player(el, {
           videoId,
           host: YT_HOST,
@@ -92,7 +105,7 @@ export function YouTubeSurface({ videoId, bare = false, onReady, onError, onPlay
             onReady: () => {
               if (life.cancelled) return;
               setLoading(false);
-              noCaptions();
+              captionsOff();
               const safe = <T,>(fn: () => T, fallback: T): T => {
                 try {
                   return fn();
@@ -113,10 +126,10 @@ export function YouTubeSurface({ videoId, bare = false, onReady, onError, onPlay
             },
             onStateChange: (e) => {
               state = e.data;
-              if (state === YT_STATE.PLAYING) noCaptions();
+              if (state === YT_STATE.PLAYING) captionsOff();
               if (!life.cancelled) cb.current.onPlayingChange(state === YT_STATE.PLAYING || state === YT_STATE.BUFFERING);
             },
-            onApiChange: noCaptions,
+            onApiChange: captionsOff,
             onError: (e) => {
               if (!life.cancelled) {
                 setLoading(false);
@@ -139,6 +152,7 @@ export function YouTubeSurface({ videoId, bare = false, onReady, onError, onPlay
 
     return () => {
       life.cancelled = true;
+      hideCaptions.current = null;
       initial.onReady(null);
       try {
         player?.destroy();
@@ -147,7 +161,11 @@ export function YouTubeSurface({ videoId, bare = false, onReady, onError, onPlay
       }
       host.replaceChildren();
     };
-  }, [videoId, bare, cb, attempt]);
+  }, [videoId, bare, cb, quiet, attempt]);
+
+  useEffect(() => {
+    if (noCaptions) hideCaptions.current?.();
+  }, [noCaptions]);
 
   return (
     <div className="media-frame">

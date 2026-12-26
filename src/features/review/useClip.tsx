@@ -177,7 +177,7 @@ export function useClip(wanted: ClipSpec | undefined): Clip {
     source: {
       stage: (
         <div className="rev-clip">
-          <YouTubeSurface videoId={spec.videoId} bare onReady={onReady} onError={onError} onPlayingChange={onPlayingChange} />
+          <YouTubeSurface videoId={spec.videoId} bare noCaptions onReady={onReady} onError={onError} onPlayingChange={onPlayingChange} />
           {blocked && (
             <p className="meta" role="status">
               Chưa có tiếng? Chạm vào video một lần, hoặc{' '}
