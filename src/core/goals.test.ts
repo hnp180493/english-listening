@@ -166,6 +166,24 @@ describe('"Chép 10 câu" counts full tries only (audit 2026-12-18, finding 11)'
     expect(todayProgress({ attempts }, NOW, 10).attempts).toBe(3);
     expect(cleanAttempts(attempts).filter((a) => a.light)).toHaveLength(2);
   });
+  const row = (attempts: Attempt[]) => dailyPlan(input({ stats: { attempts } })).find((p) => p.id === 'dictation')!;
+  it('a line of a video counts like a sentence, and the row says how many are from videos', () => {
+    const attempts = [
+      att('dictation', NOW - 1000, { itemId: 's1' }),
+      att('media', NOW - 2000, { itemId: 'm1:0', correct: false }), // written with a mistake: written all the same
+      att('media', NOW - 3000, { itemId: 'm1:1' }),
+      att('media', NOW - 4000, { itemId: 'm1:1' }), // the same line again
+      att('media', NOW - 5000, { itemId: 'm1:2', light: true }), // "Chịu, xem đáp án"
+      att('media', YESTERDAY_LATE, { itemId: 'm1:3' }),
+    ];
+    expect(row(attempts)).toMatchObject({ detail: 'Đã chép 3/10 câu (2 câu từ video), còn 7 câu', done: false, route: 'dictation' });
+    expect(row(attempts).progress).toBeCloseTo(3 / 10);
+    expect(row(attempts.slice(0, 1)).detail).toBe('Đã chép 1/10 câu, còn 9 câu');
+  });
+  it('ten lines of a video are the whole of it', () => {
+    const attempts = Array.from({ length: DICTATION_TARGET }, (_, i) => att('media', NOW - i, { itemId: `m1:${i}` }));
+    expect(row(attempts)).toMatchObject({ done: true, progress: 1, detail: 'Đã chép 10 câu hôm nay' });
+  });
 });
 
 describe('dailyPlan', () => {

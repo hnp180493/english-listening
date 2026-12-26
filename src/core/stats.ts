@@ -24,7 +24,7 @@ export interface Attempt {
   correct: boolean;
   seen: Phenomenon[]; // phenomena present in the item
   missed: Phenomenon[]; // phenomena the learner got wrong (subset of seen, may repeat)
-  /** Not a full try at the item: a dictation "Điền từ" (cloze) or "Chịu, xem đáp án". Left out of "Chép N câu" (goals.dictationPlan). */
+  /** Not a full try at the item: a dictation "Điền từ" (cloze) or "Chịu, xem đáp án". Left out of "Chép chính tả N câu" (goals.dictationPlan). */
   light?: boolean;
   /** A question of an old lesson asked again in Ôn tập: not a lesson being studied (lessons.lastLessonAttemptId). */
   review?: boolean;

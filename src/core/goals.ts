@@ -26,7 +26,7 @@ export const GOAL_MAX = 100;
 export const GOAL_STEP = 5;
 export const GOAL_DEFAULT = 30;
 
-/** Distinct dictation sentences suggested per day. */
+/** Distinct sentences to write down per day, of Chép chính tả and of the learner's videos together. */
 export const DICTATION_TARGET = 10;
 /** Focused attempts (containing the weakest phenomenon) suggested per day. */
 export const FOCUS_TARGET = 5;
@@ -365,8 +365,10 @@ function drillPlan(input: PlanInput, today: Attempt[]): PlanItem | null {
 
 function dictationPlan(today: Attempt[]): PlanItem {
   // full tries only: not "Điền từ", not "Chịu, xem đáp án" (audit 2026-12-18, finding 11)
-  const ids = new Set(today.filter((a) => a.module === 'dictation' && !a.light).map((a) => a.itemId));
-  const n = ids.size;
+  const written = (m: ModuleId) => new Set(today.filter((a) => a.module === m && !a.light).map((a) => a.itemId)).size;
+  // a line of a real video is a sentence written down too (its only attempts are the dictation of Video thật and its cards)
+  const fromVideo = written('media');
+  const n = written('dictation') + fromVideo;
   return {
     id: 'dictation',
     title: tl`Chép chính tả ${DICTATION_TARGET} câu`,
@@ -374,7 +376,9 @@ function dictationPlan(today: Attempt[]): PlanItem {
       n >= DICTATION_TARGET
         ? tl`Đã chép ${n} câu hôm nay`
         : n > 0
-          ? tl`Đã chép ${n}/${DICTATION_TARGET} câu, còn ${DICTATION_TARGET - n} câu`
+          ? fromVideo > 0
+            ? tl`Đã chép ${n}/${DICTATION_TARGET} câu (${fromVideo} câu từ video), còn ${DICTATION_TARGET - n} câu`
+            : tl`Đã chép ${n}/${DICTATION_TARGET} câu, còn ${DICTATION_TARGET - n} câu`
           : 'Nghe câu nói tự nhiên rồi gõ lại',
     route: 'dictation',
     done: n >= DICTATION_TARGET,

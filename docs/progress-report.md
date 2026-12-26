@@ -145,8 +145,8 @@ the dictation cards of Ôn tập / Câu trong game) one module turns "what happe
 - *Archived* = a FIRST full try only: a sentence never dictated before (not "Điền từ", not "Đến hạn"), a video line with
   no stored score, never a card. A video line played or shown before but not dictated IS archived; the stricter "fresh"
   is the rule of `onceReal` alone. "Luyện lại từ đầu" clears a video's scores, so its lines count as first tries again.
-- *Light* (not a full try, `Attempt.light`) = "Điền từ", or "Chịu, xem đáp án" anywhere. So a `dict` / `talk` card given up in
-  Ôn tập / Câu trong game does not count in "Chép N câu" on Hôm nay. In "Nghe 1 lần là đúng" a given-up sentence is
+- *Light* (not a full try, `Attempt.light`) = "Điền từ", or "Chịu, xem đáp án" anywhere. So a `dict` / `talk` / `media` card given up
+  in Ôn tập / Câu trong game does not count in "Chép chính tả N câu" on Hôm nay. In "Nghe 1 lần là đúng" a given-up sentence is
   never right either (a measured one still counts in `n`, not in `ok`).
 - Order: read the progress → save it → schedule the review → stats; a step that fails never blocks the next.
 
@@ -330,7 +330,10 @@ The constants live in `core/progressReport.ts`; weakening one needs a reason wri
 - Town answers keep `town` in the attempts and the history (the card's own row) but never make an active day, a
   practice day or a goal attempt (streak, "x/goal lượt" and "ngày hoạt động" are learning only). Streak days written
   before 2026-12-18 may still hold town-only days: they are not rewritten.
-- "Chép N câu" counts full tries: a "Chịu, xem đáp án" and a "Điền từ" carry `Attempt.light`.
+- "Chép chính tả N câu" on Hôm nay counts full tries: a "Chịu, xem đáp án" and a "Điền từ" carry `Attempt.light`. Since
+  2026-12-26 a line of a video written down (Video thật → Chép, a `media` card of Ôn tập) counts too: "Đã chép 4/10 câu (3
+  câu từ video), còn 6 câu". Before, a learner who wrote down ten lines of a real video was told they had written none.
+  Any line counts, however short; "Luyện điểm yếu" / "Luyện chữ hay nghe sót" still count Chép chính tả (and Phân biệt âm) only.
 - "Nghe 1 lần là đúng" also treats as known a sentence decoded in Giải mã câu (`decoder-history`) or shown in a lesson
   the learner started (`core/dictation/metElsewhere.ts`, from the existing synced stores).
 

@@ -34,7 +34,7 @@ Nên mở bằng **Microsoft Edge**: Edge có sẵn giọng đọc "Natural", ng
 | Phân biệt âm | 16 bộ cặp dễ nhầm (can/can't, tell him/tell them, fifteen/fifty, 'd like/like…), 120 câu. Câu sai được hỏi lại trong lượt. |
 | Cụm từ | 192 cụm hay bị nói nhanh, ôn theo lặp lại ngắt quãng (SM-2), có thẻ gõ lại và thẻ chọn đáp án, luyện theo hiện tượng. |
 | Nói nhại | Nghe câu mẫu, ghi âm giọng mình, trình duyệt nhận dạng và so với câu gốc; nghe lại giọng mình cạnh giọng mẫu. |
-| Video thật | Dán link YouTube + transcript, hoặc mở file audio/video + phụ đề (SRT/VTT). Luyện từng câu với **giọng người thật**: nghe lại, chép chính tả, xem vì sao khó nghe. |
+| Video thật | Dán link YouTube + transcript, hoặc mở file audio/video + phụ đề (SRT/VTT). Luyện từng câu với **giọng người thật**: nghe lại, chép chính tả, xem vì sao khó nghe. Câu chép ở đây cũng tính vào phần "Chép chính tả 10 câu" mỗi ngày. |
 
 **Theo dõi**
 

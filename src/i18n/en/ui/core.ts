@@ -44,6 +44,7 @@ const core: Record<string, string> = {
   'Chép chính tả {} câu': 'Dictation: {0} {0|sentence|sentences}',
   'Đã chép {} câu hôm nay': 'Wrote {0} {0|sentence|sentences} today',
   'Đã chép {}/{} câu, còn {} câu': 'Wrote {0}/{1} sentences, {2} to go',
+  'Đã chép {}/{} câu ({} câu từ video), còn {} câu': 'Wrote {0}/{1} sentences ({2} from videos), {3} to go',
   'Nghe câu nói tự nhiên rồi gõ lại': 'Listen to natural speech, then type it',
   'Luyện điểm yếu: {}': 'Work on a weak spot: {0}',
   'Đã luyện {} lượt về {} hôm nay': '{0} {0|attempt|attempts} on {1} today',
