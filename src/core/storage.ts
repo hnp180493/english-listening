@@ -139,6 +139,8 @@ export const KEYS = {
   shadowBlind: 'shadow-blind', // Shadowing on this browser: "Ẩn chữ" left on, so the next visit starts with the text hidden
   practiceFeel: 'practice-feel', // "Âm thanh khi chấm bài" on this browser: a short sound on a check, the missed spot played slow (core/feel.ts)
   realListen: 'real-listen', // Hôm nay's real-speech suggestion of the day on this browser, and the ones before it (core/realListen.ts)
+  requestLines: 'request-lines', // "Nhờ việc" of the day on this browser: the line each resident asked for, once shown (core/town/requestStore.ts)
+  reviewLeft: 'review-left', // how much of Ôn tập is left today, for Daily English on the same address to say (core/dailyEnglish.ts)
   gameResetSeen: 'game-reset-seen', // "Chơi lại thị trấn từ đầu": the game reset this browser's device-local game keys were cleared for (core/town/gameReset.ts)
 } as const;
 
@@ -163,6 +165,8 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.townSpot,
   KEYS.townHeat,
   KEYS.townPhone,
+  KEYS.requestLines,
+  KEYS.reviewLeft,
   KEYS.gameResetSeen,
   KEYS.realListen,
   KEYS.practiceFeel,

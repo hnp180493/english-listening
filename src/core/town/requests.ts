@@ -4,8 +4,12 @@
 // 'helped', shared by every browser). The reward comes from understanding spoken English only: a revealed answer pays
 // nothing, and a wrong one can be tried again until it is right. Pure: the IO is in ./requestStore.
 
+import type { ReviewStore, CardId } from '../review/types';
+import { parseCardId } from '../review/ids';
+import { isEffectivelyDue } from '../review/schedule';
 import type { Sentence } from '../types';
 import { placeLines, townPlace } from '../../data/town';
+import { chatLineById } from './chatLines';
 import { builtPlaces } from './economy';
 import { addFriendPoints } from './friendship';
 import { addEarned, dayHas, daysBefore, townDay, updateDaily, type TownProgress } from './progress';
@@ -22,6 +26,8 @@ export interface TownRequest {
   /** The resident's name (data/town). */
   who: string;
   line: TownLine;
+  /** Set when it is a line of theirs the learner missed before: its review card. */
+  missed?: CardId;
 }
 
 function hash(s: string): number {
@@ -45,6 +51,24 @@ export function requestsOf(progress: TownProgress, day: string): TownRequest[] {
     const lines = placeLines(p.id).filter((l) => words(l.text) >= MIN_WORDS);
     return { placeId: p.id, who: p.resident, line: lines[hash(day + ':' + p.id + ':line') % lines.length] };
   });
+}
+
+/**
+ * A line `placeId`'s resident said and the learner did not catch, still waiting to be heard right: the one due longest
+ * first, else the one missed last time. Null: none, they ask for today's line. A quick chat's or a street talk's line is a
+ * `talk:` card, made by a miss only. (A line that is a built-in sentence has the sentence's own card, which Ôn tập brings
+ * back anyway; since 2026-12-05 nobody in the town says one.)
+ */
+export function missedLine(placeId: string, cards: ReviewStore['cards'], now: number): { line: TownLine; card: CardId } | null {
+  let best: { line: TownLine; card: CardId; due: number } | null = null;
+  for (const c of Object.values(cards)) {
+    const id = parseCardId(c.id);
+    if (id?.kind !== 'talk' || c.suspended || !isEffectivelyDue(c, 'talk', now)) continue;
+    const hit = chatLineById(id.ref);
+    if (!hit || hit.placeId !== placeId || words(hit.line.text) < MIN_WORDS) continue;
+    if (!best || c.due < best.due || (c.due === best.due && c.id < best.card)) best = { line: hit.line, card: c.id as CardId, due: c.due };
+  }
+  return best && { line: best.line, card: best.card };
 }
 
 /** The request's line as a dictation sentence (features/dictation/Exercise). */

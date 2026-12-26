@@ -168,6 +168,12 @@ Built 2026-11-22 (the owner asked for the first two rows below; words were not a
   "Tính cả Daily English: N ngày" when that is longer than its own streak (`useSharedDays`, fetched at most every
   10 minutes, signed in only); daily-english shows "Tính cả Daily Listening: chuỗi N ngày học" under the streak on its
   Today page when the learner has Daily Listening days.
+  **Since the new Daily English (2026-12-24)** nothing writes `user_progress` any more, so the function only knows the days up
+  to then. The days since come from the browser itself (2026-12-26, `core/dailyEnglish.ts`): both apps are on one address, and
+  Tiến độ reads the days in `dich-cau:progress` (skipped when its `dich-cau:synced` owner is another account). A machine where
+  Daily English was never opened therefore does not count them. The same module gives Hôm nay's "Daily English còn N câu cần
+  ôn" once the plan is done, and leaves `review-left` (device-local: the day, the number on the menu's Ôn tập, whether there is anything to review at all, whose it is) for
+  Daily English to say the same the other way round.
 
 The original proposal:
 

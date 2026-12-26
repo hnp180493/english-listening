@@ -19,7 +19,7 @@ import type { ApplyResult, CardId, ReviewCard, ReviewContext, ReviewKind, Stored
 const roundEase = (e: number) => Math.round(e * 100) / 100;
 const clampDays = (d: number) => Math.min(MAX_INTERVAL_DAYS, Math.max(1, Math.round(d)));
 
-function isGraduated(card: CardState): boolean {
+export function isGraduated(card: CardState): boolean {
   return card.reps > 0 && card.interval >= 1;
 }
 

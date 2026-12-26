@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useRef, type KeyboardEvent as ReactKeybo
 import { ArrowUpRight, Flame, Languages, Menu, X } from 'lucide-react';
 import { hrefFor, NAV_ROUTES, type RouteId } from '../core/nav';
 import { updateSettings, useSettings } from '../core/settings';
+import { DAILY_ENGLISH_URL, noteReviewLeft } from '../core/dailyEnglish';
+import { useCloudSync } from '../core/cloud/cloudController';
 import { useReview } from '../core/review';
 import { currentStreak } from '../core/stats';
 import { todayProgress } from '../core/goals';
@@ -50,8 +52,6 @@ function dueLabel(n: number): string {
 
 const DESKTOP_QUERY = '(min-width: 900px)';
 
-/** daily-english, the site this app is served under (/english-listening/, docs/custom-domain.md): the way back. */
-const DAILY_ENGLISH_URL = 'https://dailyenglish.qzz.io/';
 
 export function BrandMark({ size = 36 }: { size?: number }) {
   return (
@@ -203,6 +203,8 @@ export default function AppNav({ current }: AppNavProps) {
   // Mounted on every page (hidden during a session): also runs the once-per-load review reconcile (useReview's effect).
   const { summary } = useReview();
   const counts: Partial<Record<RouteId, number>> = { review: summary.dueToday };
+  const user = useCloudSync().user?.id ?? null;
+  useEffect(() => noteReviewLeft(summary.dueToday, summary.tracked > 0, user, summary.now), [summary.dueToday, summary.tracked, user, summary.now]);
 
   // Going anywhere closes the menu.
   useEffect(() => closeMenu(), [current]);

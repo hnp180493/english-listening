@@ -6,6 +6,8 @@ import {
   carriedListens,
   firstListenOutcome,
   forgetSentence,
+  heardHard,
+  heardHardVi,
   heardOnce,
   knownAtStart,
   listensLabelVi,
@@ -23,6 +25,25 @@ import {
 } from './listens';
 
 const t = (normal = 0, slow = 0, chunks = 0): ListenTally => ({ normal, slow, chunks });
+
+describe('heardHard', () => {
+  it('many plays, "Từng cụm", or "Chậm" beside a normal play', () => {
+    expect([t(), t(1), t(2), t(0, 1), t(0, 2)].map((x) => heardHard(x, 6))).toEqual([false, false, false, false, false]);
+    expect([t(3), t(0, 3), t(1, 1), t(1, 0, 1)].map((x) => heardHard(x, 6))).toEqual([true, true, true, true]);
+    expect(heardHard(null, 6)).toBe(false);
+  });
+  it('a long sentence may be played twice more', () => {
+    expect(heardHard(t(4), 13)).toBe(false);
+    expect(heardHard(t(5), 13)).toBe(true);
+    expect(heardHard(t(3), 12)).toBe(true);
+  });
+  it('says the plays, or that it was slowed when they were few', () => {
+    expect(heardHardVi(t(4, 1), 6)).toContain('5 lần');
+    expect(heardHardVi(t(1, 1), 6)).toContain('chậm');
+    expect(heardHardVi(t(2, 1), 14)).toContain('chậm'); // three plays are fine for a long one: the slow one is the reason
+    expect(heardHardVi(t(1, 0, 1), 6)).toContain('từng cụm');
+  });
+});
 
 describe('tallyKindFor: "Nghe" counts as normal speed only when Tốc độ đọc is normal', () => {
   it('"Nghe" below the normal-speed boundary is a slowed play', () => {

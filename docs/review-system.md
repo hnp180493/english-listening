@@ -367,6 +367,15 @@ export function lessonReviewItems(
 
 In review context callers pass `firstTry: false`.
 
+**Heard hard (2026-12-26, `heardHardGrade`, applied in `core/practice/outcome.ts`, `dict` and `talk`, never `media`).** An answer
+fully right that took 3 plays or more (5 for a sentence over 12 words), "Từng cụm", or "Chậm" beside a normal play
+(`core/dictation/listens.ts heardHard`) is still correct, but one grade lower: `easy` → `good` (tomorrow instead of 4 days),
+and `good` → `hard` on a graduated card only (on a card still being learned `hard` would mean minutes). When every play is
+tallied as slowed, that is Tốc độ đọc below normal, the learner's own speed: only the number of plays counts then. The line
+under the sentence says why ("Sớm hơn thường lệ, vì bạn nghe 5 lần mới ra"), only when the day really is sooner than the
+higher grade's. The 60-day simulation is run with such a learner
+too (`queue.test.ts`).
+
 **Pair set** (`gradePairSet(correct, total)`, first answers only): `total <= 0` → `null`; `correct === total && total >= 4`
 → `good`; `correct === total` → `hard`; `total - correct === 1 && total >= 4` → `hard`; otherwise `again`.
 A review round has 4 questions: 4/4 `good`, 3/4 `hard`, ≤ 2/4 `again` (guessing 4/4 ≈ 6%).

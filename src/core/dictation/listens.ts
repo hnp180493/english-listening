@@ -62,6 +62,29 @@ export function heardOnce(t: ListenTally | null | undefined): boolean {
   return !!t && n(t.normal) === 1 && n(t.slow) === 0 && n(t.chunks) === 0;
 }
 
+/** From this many plays on, a sentence written fully right was still hard to hear (two more for a long one). */
+export const MANY_LISTENS = 3;
+/** More words than this = a long sentence. */
+const LONG_WORDS = 12;
+const manyFor = (words: number): number => MANY_LISTENS + (words > LONG_WORDS ? 2 : 0);
+
+/**
+ * Right in the end, but only after many plays, "Từng cụm" or "Chậm": not a sentence the ear knows yet, so it comes back
+ * sooner (core/practice/outcome). "Chậm" is told by a normal play beside it: with Tốc độ đọc below normal EVERY play is
+ * tallied as slowed, and that is the learner's own speed, not help with this sentence.
+ */
+export function heardHard(t: ListenTally | null | undefined, words: number): boolean {
+  if (!t) return false;
+  return totalListens(t) >= manyFor(words) || n(t.chunks) > 0 || (n(t.slow) > 0 && n(t.normal) > 0);
+}
+
+/** Why it comes back sooner, after the line that says when. */
+export function heardHardVi(t: ListenTally, words: number): string {
+  const total = totalListens(t);
+  if (total >= manyFor(words)) return tl`Sớm hơn thường lệ, vì bạn nghe ${total} lần mới ra.`;
+  return n(t.chunks) > 0 ? tr('Sớm hơn thường lệ, vì bạn nghe từng cụm mới ra.') : tr('Sớm hơn thường lệ, vì bạn nghe chậm mới ra.');
+}
+
 /** The answer was fully right, unaided, after one normal-speed play. */
 export function rightOnFirstListen(check: { score: number; hinted: boolean; revealed?: boolean; listens?: ListenTally }): boolean {
   return check.score >= 1 && !check.hinted && !check.revealed && heardOnce(check.listens);

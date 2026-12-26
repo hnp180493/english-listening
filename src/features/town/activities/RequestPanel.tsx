@@ -3,8 +3,8 @@
 // friendship once a day (core/town/requests). Opened from the quest list ("Nhờ việc"), `focus` = the resident's place.
 
 import { useMemo, useState } from 'react';
-import { helpedToday, REQUEST_XU, requestRight, requestSentence, requestsOf } from '../../../core/town/requests';
-import { settleRequest } from '../../../core/town/requestStore';
+import { helpedToday, REQUEST_XU, requestRight, requestSentence } from '../../../core/town/requests';
+import { gradeRequest, requestNow, settleRequest } from '../../../core/town/requestStore';
 import { loadTownProgress, useTownProgress } from '../../../core/town/store';
 import { townDay } from '../../../core/town/progress';
 import { quickChatVoice } from '../../../core/town/storyAudio';
@@ -19,7 +19,7 @@ import './delivery.css';
 export default function RequestPanel({ onClose, onReward, focus }: ActivityPanelProps) {
   useTownProgress();
   const [now] = useState(() => Date.now());
-  const request = useMemo(() => requestsOf(loadTownProgress(), townDay(now)).find((r) => r.placeId === focus) ?? null, [focus, now]);
+  const request = useMemo(() => requestNow(focus, now), [focus, now]);
   const [take, setTake] = useState(0);
   const [paid, setPaid] = useState(false);
 
@@ -41,6 +41,7 @@ export default function RequestPanel({ onClose, onReward, focus }: ActivityPanel
   const voice = quickChatVoice(request.placeId, request.line);
 
   const onChecked = (info: CheckedInfo) => {
+    gradeRequest(request, info, Date.now(), townDay(now));
     if (done || !requestRight(info)) return;
     // paid for the day it was asked: midnight may pass while the panel is open
     const pay = settleRequest(request.placeId, info, Date.now(), townDay(now));
@@ -56,7 +57,7 @@ export default function RequestPanel({ onClose, onReward, focus }: ActivityPanel
         <Portrait placeId={request.placeId as PlaceId} size={56} />
         <div>
           <p className="town-dl-name">{request.who}</p>
-          <p className="town-dl-sub">{done ? tr('Bạn đã giúp xong hôm nay. Nghe lại thoải mái nhé.') : tl`Nhờ bạn nghe rồi chép lại câu này, chép đúng hết được ${REQUEST_XU} xu.`}</p>
+          <p className="town-dl-sub">{done ? tr('Bạn đã giúp xong hôm nay. Nghe lại thoải mái nhé.') : request.missed ? tl`Câu này từng làm khó bạn. Nghe lại rồi chép giúp nhé, đúng hết được ${REQUEST_XU} xu.` : tl`Nhờ bạn nghe rồi chép lại câu này, chép đúng hết được ${REQUEST_XU} xu.`}</p>
         </div>
       </div>
       <div className="sess-embed">

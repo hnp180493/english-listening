@@ -70,6 +70,9 @@
 .home-job-note {
   font-size: var(--fs-sm);
 }
+.home-job-other {
+  margin-top: 6px;
+}
 @container (min-width: 480px) {
   .home-job {
     grid-template-columns: minmax(0, 1fr) auto;

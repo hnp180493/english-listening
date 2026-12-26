@@ -68,7 +68,7 @@ export default function DictItem({ item, state, graded, onGraded, onNext, onRetr
     if (graded || doneRef.current) return; // a retry is practice only
     doneRef.current = true;
     const { correct, review } = recordTypedCheck({ at: 'card', kind: item.kind, ref: item.ref, ctx }, info);
-    onGraded({ grade: review.grade, correct, current: review.current });
+    onGraded({ grade: review.grade, correct, current: review.current, why: review.why });
   };
 
   return (

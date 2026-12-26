@@ -34,6 +34,16 @@ export function gradeDictation(c: DictationCheck): Grade {
   return 'again';
 }
 
+/**
+ * The grade of an answer that was right, but heard hard (core/dictation/listens heardHard): one step down. A new sentence
+ * comes back tomorrow instead of in 4 days; a learned card (`graduated`) waits a little longer than last time instead of
+ * about twice as long. A card still being learned keeps 'good': its next step is one day anyway, and 'hard' would be minutes.
+ */
+export function heardHardGrade(g: Grade, graduated: boolean): Grade {
+  if (g === 'easy') return 'good';
+  return g === 'good' && graduated ? 'hard' : g;
+}
+
 /** First answers of one pair set in a round (or a 4-question review). null when nothing was answered. */
 export function gradePairSet(correct: number, total: number): Grade | null {
   const t = count(total);

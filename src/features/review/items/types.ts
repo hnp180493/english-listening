@@ -10,6 +10,8 @@ export interface GradeOutcome {
   correct: boolean;
   /** The card's state after this answer (null when nothing could be scheduled). */
   current: CardState | null;
+  /** Why it comes back sooner than a right answer would, said after the line that says when. */
+  why?: string;
 }
 
 export interface ItemBaseProps {

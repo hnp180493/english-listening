@@ -1,6 +1,9 @@
 // English for the 'ui/core' area (docs/i18n.md). Keys are the Vietnamese strings exactly as written in the code;
 // a key with {} is a tl template: its English uses {0}, {1}… and {0|one|many} for a plural.
 const core: Record<string, string> = {
+  'Sớm hơn thường lệ, vì bạn nghe {} lần mới ra.': 'Sooner than usual, because it took you {0} plays.',
+  'Sớm hơn thường lệ, vì bạn nghe từng cụm mới ra.': 'Sooner than usual, because you needed it piece by piece.',
+  'Sớm hơn thường lệ, vì bạn nghe chậm mới ra.': 'Sooner than usual, because you needed it slowed down.',
   'Trình duyệt không phát được âm thanh.': 'The browser could not play the audio.',
   'Không phát được đoạn âm thanh.': 'Could not play the audio clip.',
   'Trình duyệt không mở hoặc không giải mã được âm thanh.': 'The browser could not open or decode the audio.',

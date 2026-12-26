@@ -126,7 +126,7 @@ export default function ReviewSession({ run, now, loading, setRun, undo, setUndo
       const prev = r.latest[id] ?? r.entries.get(id)?.state;
       const s = recordResult(r.state, pos, { id, kind, grade: o.grade, correct: o.correct });
       if (s === r.state) return r;
-      const note = wasRequeuedAt(s, pos) ? 'Gặp lại cuối phiên này' : o.current ? nextLine(prev, o.current, t) : '';
+      const note = wasRequeuedAt(s, pos) ? 'Gặp lại cuối phiên này' : o.current ? [nextLine(prev, o.current, t), o.why].filter(Boolean).join('. ') : '';
       return {
         ...r,
         state: s,

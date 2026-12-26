@@ -22,6 +22,10 @@ Quy tắc chung vẫn như docs/town.md: phần thưởng nào cũng đến từ
 
 - Mỗi ngày tối đa 3 cư dân ở những nơi đã xây nhờ bạn nghe rồi chép lại một câu của họ (`requestsOf`, core/town/requests.ts;
   câu có ít nhất 4 từ, chọn theo ngày nên mọi trình duyệt giống nhau).
+- Từ 2026-12-26: người đó hỏi lại câu của chính họ mà bạn từng nghe hụt (`missedLine`: thẻ `talk:` của trò chuyện nhanh hay
+  gặp trên đường, đã tới ngày, chờ lâu nhất trước; thẻ bị xóa hay cất đi giữa ngày thì thôi, quay về câu của ngày; câu của các tập truyện thì không, vì hỏi lại ngoài ngữ cảnh nghe kỳ). Không có câu nào
+  thì là câu của ngày như trên. Câu được chọn lúc mở bảng lần đầu và giữ cả ngày trên trình duyệt đó (`request-lines`, không
+  đồng bộ). Lần chép đầu tiên tính là một lần luyện của thẻ (`recordTypedCheck`, ngữ cảnh practice, như Câu trong game).
 - Hiện trong danh sách nhiệm vụ với nhãn "Nhờ việc"; bấm là đi tới người đó rồi mở bảng chép chính tả
   (features/town/activities/RequestPanel.tsx), đọc bằng giọng của người đó khi có file.
 - Chép đúng hết (không bấm xem đáp án) được `REQUEST_XU` = 4 xu và `REQUEST_FRIEND` = 10 điểm thân, mỗi người một lần

@@ -66,6 +66,51 @@ async function record(place: PracticePlace, check: TypedCheck, now = NOW) {
   return recordTypedCheck(place, check, now);
 }
 
+describe('right, but heard hard', () => {
+  const six = { normal: 6, slow: 0, chunks: 0 };
+  it('a new sentence comes back tomorrow instead of in 4 days, still correct, and says why', async () => {
+    expect((await record(page(), PERFECT)).review).toMatchObject({ grade: 'easy', current: { interval: 4 } });
+    map.clear();
+    vi.resetModules();
+    const out = await record(page(), { ...PERFECT, listens: six });
+    expect(out.correct).toBe(true);
+    expect(out.review).toMatchObject({ grade: 'good', current: { interval: 1 } });
+    expect(out.review?.note).toContain('ngày mai');
+    expect(out.review?.note).toContain('6 lần');
+  });
+  it('a learned card waits less than after a clear answer; one still being learned is not asked again in minutes', async () => {
+    const DAY = 24 * HOUR;
+    await record(page(), PERFECT);
+    const again = await record(review('dict', ID), { ...PERFECT, listens: { normal: 1, slow: 1, chunks: 0 } }, NOW + 4 * DAY);
+    expect(again.review).toMatchObject({ grade: 'hard', current: { interval: 5 } });
+    expect(again.review?.why).toContain('chậm');
+    map.clear();
+    vi.resetModules();
+    await record(page(), MISSED);
+    const learning = await record(review('dict', ID), { ...PERFECT, listens: six }, NOW + HOUR);
+    expect(learning.review).toMatchObject({ grade: 'good', current: { interval: 1 } });
+    expect(learning.review?.why).toBeUndefined();
+  });
+  it('says "sooner" only when it is: a wait of two days grows to three either way', async () => {
+    const { applyReview } = await import('../review/schedule');
+    const base = { id: `dict:${ID}`, due: NOW, interval: 2, ease: 2.3, reps: 1, lapses: 1, last: NOW - 48 * HOUR, lastGrade: 'good' } as const;
+    const due = (g: 'good' | 'hard') => applyReview(base, base.id as never, g, { ctx: 'review', enrol: true, enrolLeft: 1, now: NOW }).card?.due;
+    expect(due('hard')).toBe(due('good'));
+    map.set(P + 'review-cards', JSON.stringify({ version: 1, cards: { [base.id]: base }, daily: { day: '', ids: [], exempt: [], extraSec: 0, enrolled: 0 }, since: NOW - 9e8 }));
+    const out = await record(review('dict', ID), { ...PERFECT, listens: six });
+    expect(out.review).toMatchObject({ grade: 'hard', current: { interval: 3 } });
+    expect(out.review?.why).toBeUndefined();
+  });
+  it('says nothing for a card whose day has not come, and leaves a line of a video alone', async () => {
+    await record(page(), PERFECT);
+    const early = await record(page(), { ...PERFECT, listens: six }, NOW + HOUR);
+    expect(early.review?.why).toBeUndefined();
+    const v = await record(video(), { ...PERFECT, listens: six });
+    expect(v.review?.grade).toBe('good');
+    expect(card(`media:${LINE}`)).toBeUndefined();
+  });
+});
+
 describe('what counts as correct: one definition everywhere', () => {
   const places: [string, PracticePlace][] = [
     ['Chép chính tả', page()],

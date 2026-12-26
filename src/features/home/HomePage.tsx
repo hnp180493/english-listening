@@ -8,6 +8,8 @@ import PageHeader from '../../components/PageHeader';
 import PlayButton from '../../components/PlayButton';
 import { useWarmAhead } from '../../components/session/useWarmAhead';
 import { checkupDue, useCheckups } from '../../core/benchmark';
+import { useCloudSync } from '../../core/cloud/cloudController';
+import { DAILY_ENGLISH_URL, dailyEnglishDue, readDailyEnglish } from '../../core/dailyEnglish';
 import { CATEGORY_LABEL, writingInsight, writingTip, type WritingTip } from '../../core/chat/notes';
 import { useWritingNotes } from '../../core/chat/store';
 import { decode } from '../../core/decoder';
@@ -59,7 +61,7 @@ function safeDrillSummary(now: number, heldBack: boolean) {
 // ───────────────────────── The one job ─────────────────────────
 
 /** What to do now, in big type, with the page's one honey button. */
-function Job({ title, name, lines, cta, href }: { title: string; name?: string | null; lines: readonly (string | null | undefined)[]; cta: string; href: string }) {
+function Job({ title, name, lines, more, cta, href }: { title: string; name?: string | null; lines: readonly (string | null | undefined)[]; more?: ReactNode; cta: string; href: string }) {
   return (
     <section className="home-job" aria-labelledby="home-job-h">
       <div className="home-job-text">
@@ -68,6 +70,7 @@ function Job({ title, name, lines, cta, href }: { title: string; name?: string |
         </h2>
         {name && <p className="home-job-name">{name}</p>}
         {lines.map((line, i) => line && <p key={i} className={i === 0 ? 'home-job-line' : 'home-job-note'}>{line}</p>)}
+        {more}
       </div>
       <a className="btn btn-primary btn-lg home-job-go" href={href} aria-label={`${tr(cta)}: ${[tr(title), name].filter(Boolean).join(', ')}`}>
         {cta}
@@ -76,17 +79,30 @@ function Job({ title, name, lines, cta, href }: { title: string; name?: string |
   );
 }
 
+/** The day is done here: what is still due in Daily English on this address, one line, nothing when it is not in use. */
+function DailyEnglishLeft({ now }: { now: number }) {
+  const user = useCloudSync().user?.id ?? null;
+  const due = useMemo(() => dailyEnglishDue(readDailyEnglish(now, user), now), [now, user]);
+  if (due === 0) return null;
+  return (
+    <a className="link-btn home-job-other" href={DAILY_ENGLISH_URL}>
+      {tl`Daily English còn ${due} câu cần ôn`}
+      <Icon icon={ChevronRight} size={16} />
+    </a>
+  );
+}
+
 /**
  * The first unfinished item of the plan. The backlog ("Còn 180 mục tồn …") is a fact, not something to do: a line under
  * the review it is about. Nothing left: never "all done" next to a backlog, that one leads to Ôn tập; else the town.
  */
-function PlanJob({ next, note, done }: { next: PlanItem | undefined; note: PlanItem | undefined; done: number }) {
+function PlanJob({ next, note, done, now }: { next: PlanItem | undefined; note: PlanItem | undefined; done: number; now: number }) {
   if (next) {
     const { title, name, detail } = jobText(next);
     return <Job title={title} name={name} lines={[detail, next.id === 'review' ? note?.detail : null]} cta="Bắt đầu" href={hrefFor(next.route, next.params)} />;
   }
   if (note) return <Job title={tl`${done} việc đã xong`} lines={[note.detail]} cta="Ôn tập" href={hrefFor(note.route, note.params)} />;
-  return <Job title="Đã xong mọi việc hôm nay" lines={['Còn sức thì ghé thị trấn nghe người ta nói chuyện.']} cta="Vào thị trấn" href={hrefFor('town')} />;
+  return <Job title="Đã xong mọi việc hôm nay" lines={['Còn sức thì ghé thị trấn nghe người ta nói chuyện.']} more={<DailyEnglishLeft now={now} />} cta="Vào thị trấn" href={hrefFor('town')} />;
 }
 
 // ───────────────────────── Rows ─────────────────────────
@@ -347,7 +363,7 @@ export default function HomePage() {
       <div className="home-cols">
         <div ref={mainCol} className="home-main">
           {onboarded ? (
-            <PlanJob next={open[0]} note={note} done={done.length} />
+            <PlanJob next={open[0]} note={note} done={done.length} now={now} />
           ) : (
             <Onboarding
               hasLessons={lessons.length > 0}

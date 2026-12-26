@@ -5,7 +5,8 @@
 //  - the archive behind the report's trend (core/history): only a FIRST full try (docs/progress-report.md §4);
 //  - "Nghe 1 lần là đúng" (core/dictation/listens);
 //  - a dictation sentence's own progress;
-//  - the spaced-review grade, its schedule and the line shown to the learner (docs/review-system.md §5).
+//  - the spaced-review grade, its schedule and the line shown to the learner (docs/review-system.md §5). Right only after
+//    many plays or slowed down: one grade lower, so it comes back sooner (not for a line of a video: real speech).
 //
 // Order: read the progress → save the progress → schedule the review → stats. A first-ever try is told from the
 // progress BEFORE this answer. Each step is best effort: one that fails never blocks the next.
@@ -13,14 +14,15 @@
 // Imports specific core/review files, never the barrel (docs/review-system.md §11).
 
 import { isCustomId, sanitizeCustom } from '../dictation/custom';
-import { firstListenOutcome, type ListenTally } from '../dictation/listens';
+import { firstListenOutcome, heardHard, heardHardVi, type ListenTally } from '../dictation/listens';
 import type { DictMode } from '../dictation/modes';
 import { updateProgress, type ProgressMap } from '../dictation/progress';
 import { loadProgressOr } from '../dictation/progressStore';
-import { recordReview } from '../review/api';
+import { readReviewStore, recordReview } from '../review/api';
 import { reviewNoteVi } from '../review/copy';
-import { gradeDictation, type DictationCheck } from '../review/grading';
+import { gradeDictation, heardHardGrade, type DictationCheck } from '../review/grading';
 import { makeCardId } from '../review/ids';
+import { applyReview, isGraduated } from '../review/schedule';
 import type { CardId, ReviewCard, ReviewContext } from '../review/types';
 import type { Grade } from '../srs';
 import { recordAttempt } from '../stats';
@@ -75,6 +77,7 @@ export interface ReviewOutcome {
   grade: Grade;
   current: ReviewCard | null; // the card after this answer; null = not scheduled
   note: string | null; // when it comes back, for the learner; null = nothing to say
+  why?: string; // it comes back sooner than a right answer would: because of the plays it took (in `note` too)
 }
 
 export interface PracticeOutcome {
@@ -167,7 +170,7 @@ export function recordTypedCheck(place: PracticePlace, check: TypedCheck, now: n
   let review: ReviewOutcome | null = null;
   if (plan.review) {
     const { id, kind, ctx, firstTry, onlyMisses } = plan.review;
-    const grade = gradeDictation({
+    let grade = gradeDictation({
       total: check.total ?? 0,
       matched: check.matched ?? 0,
       extra: check.extra ?? 0,
@@ -176,13 +179,28 @@ export function recordTypedCheck(place: PracticePlace, check: TypedCheck, now: n
       firstTry,
       kind,
     });
+    let why: string | undefined;
+    if (kind !== 'media' && check.listens && heardHard(check.listens, check.total ?? 0)) {
+      let card: ReviewCard | undefined;
+      bestEffort(() => void (card = readReviewStore(now).cards[id]));
+      const lower = heardHardGrade(grade, !!card && isGraduated(card));
+      if (lower !== grade) {
+        // told only when it is sooner: after a short wait the two grades can give the same day
+        const day = (g: Grade) => applyReview(card, id, g, { ctx, enrol: true, enrolLeft: 1, now }).card?.due ?? 0;
+        bestEffort(() => void (day(lower) < day(grade) && (why = heardHardVi(check.listens!, check.total ?? 0))));
+      }
+      grade = lower;
+    }
     review = { grade, current: null, note: null };
     bestEffort(() => {
       const enrol = !onlyMisses || (grade !== 'good' && grade !== 'easy');
       const r = recordReview(id, grade, { ctx, enrol, now });
       review = { grade, current: r.current, note: null }; // first: a note that fails must not lose the card
       // the same clock as the grade: the note says "lúc 21:30", not "sau 60 phút"
-      review = { ...review, note: reviewNoteVi(r, now) };
+      const note = reviewNoteVi(r, now);
+      // (a card whose day has not come does not move, whatever the grade; a line of the game has no day in Ôn tập to speak of)
+      const sooner = why && kind === 'dict' && (r.reason === 'graded' || r.reason === 'enrolled') ? why : undefined;
+      review = { ...review, note: note && sooner ? `${note} ${sooner}` : note, ...(sooner ? { why: sooner } : {}) };
     });
   }
 

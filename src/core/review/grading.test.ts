@@ -5,6 +5,7 @@ import {
   gradeDictation,
   gradeLessonScore,
   gradePairSet,
+  heardHardGrade,
   lessonReviewItems,
   type DictationCheck,
 } from './grading';
@@ -62,6 +63,15 @@ describe('gradeDictation', () => {
 
   it('NaN counts → again (never throws)', () => {
     expect(gradeDictation(check({ total: 6, matched: NaN }))).toBe('again');
+  });
+});
+
+describe('heardHardGrade', () => {
+  it('one step down, and never minutes for a card still being learned', () => {
+    expect(heardHardGrade('easy', false)).toBe('good');
+    expect(heardHardGrade('good', true)).toBe('hard');
+    expect(heardHardGrade('good', false)).toBe('good');
+    for (const g of ['hard', 'again'] as const) expect(heardHardGrade(g, true)).toBe(g);
   });
 });
 

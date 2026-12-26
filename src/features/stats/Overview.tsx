@@ -9,8 +9,9 @@ import { PhDot } from '../../components/PhTag';
 import PlayButton from '../../components/PlayButton';
 import SwapLabel from '../../components/SwapLabel';
 import { useCheckups } from '../../core/benchmark';
-import { useSharedDays } from '../../core/cloud/cloudController';
+import { useCloudSync, useSharedDays } from '../../core/cloud/cloudController';
 import { unionDays } from '../../core/cloud/shared';
+import { readDailyEnglish } from '../../core/dailyEnglish';
 import { useListeningEntries } from '../../core/listening';
 import { hrefFor } from '../../core/nav';
 import { PHENOMENON_INFO } from '../../core/phenomena';
@@ -42,6 +43,8 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
   const settings = useSettings();
   const attempts = useMemo(() => validAttempts(stats.attempts), [stats.attempts]);
   const shared = useSharedDays();
+  const user = useCloudSync().user?.id ?? null;
+  const translated = useMemo(() => readDailyEnglish(now, user)?.days ?? [], [now, user]);
 
   if (attempts.length === 0) return <Empty review={review} />;
 
@@ -52,8 +55,10 @@ export default function Overview({ stats, now, review }: { stats: StatsState; no
   const history = historyInfo(attempts, activeDays);
   const streak = currentStreak(activeDays, now);
   const best = Math.max(streak, longestStreak(activeDays));
-  // Signed in: the streak counting daily-english too (shown only when it says more than this app's own).
-  const bothStreak = shared && shared.some((d) => d.de) ? currentStreak(unionDays(activeDays, shared), now) : 0;
+  // The streak counting Daily English too (shown only when it says more than this app's own): the days of its old site come
+  // from the account, those of the new one from this browser.
+  const others = [...(shared ?? []), ...translated.map((day) => ({ day, nna: false, de: true }))];
+  const bothStreak = others.some((d) => d.de) ? currentStreak(unionDays(activeDays, others), now) : 0;
   const week = accuracyLast7Days(practice, now);
   const weak = weaknessReport(stats.byPhenomenon);
   const weakest = weakestPhenomenon(weak);
