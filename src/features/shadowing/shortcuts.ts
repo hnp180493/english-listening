@@ -5,11 +5,11 @@ import type { ShortcutAction } from '../../core/shortcuts';
 
 /**
  * The keys that do something on this sentence. `speak`: there is a voice for the model. `record`: a take is possible.
- * `next`: a sentence comes after this one (none after one the learner typed).
+ * `next`: a sentence comes after this one (none after one the learner typed). `back`: "Quay lại video", instead of a next one.
  */
-export function shadowKeys({ speak, record, next }: { speak: boolean; record: boolean; next: boolean }): { shared: ShortcutAction[]; items: Shortcut[] } {
+export function shadowKeys({ speak, record, next, back }: { speak: boolean; record: boolean; next: boolean; back?: string }): { shared: ShortcutAction[]; items: Shortcut[] } {
   return {
-    shared: [...(speak ? (['replay', 'slow', 'careful'] as const) : []), ...(next ? (['skip'] as const) : [])],
-    items: [...(record ? [{ keys: ['R'], text: 'Nói lại: ghi âm / dừng' }] : []), ...(next ? [{ keys: ['Enter'], text: 'Câu tiếp' }] : [])],
+    shared: [...(speak ? (['replay', 'slow', 'careful'] as const) : []), ...(next && !back ? (['skip'] as const) : [])],
+    items: [...(record ? [{ keys: ['R'], text: 'Nói lại: ghi âm / dừng' }] : []), ...(next || back ? [{ keys: ['Enter'], text: back ?? 'Câu tiếp' }] : [])],
   };
 }

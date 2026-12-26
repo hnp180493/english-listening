@@ -19,6 +19,13 @@ import { tl, tr } from '../../i18n';
 
 const MAX_BLANK_CHARS = 80;
 
+/** A checked sentence, as much of it as its screen needs (core/practice/keptAnswer). */
+export interface CheckedCloze {
+  answers: string[];
+  outcome: ClozeOutcome;
+  hinted: boolean;
+}
+
 export interface ClozeExerciseProps {
   sentence: Sentence;
   focus: Phenomenon | null;
@@ -30,6 +37,10 @@ export interface ClozeExerciseProps {
   onSkip: () => void;
   /** One muted line at the end of the work. */
   note?: ReactNode;
+  /** The checked sentence the learner left for Nói nhại or Giải mã câu, shown again (read once, at mount). */
+  kept?: CheckedCloze | null;
+  /** They are leaving for one of them. */
+  onLeave?: (ex: CheckedCloze) => void;
 }
 
 function blanksTitle(o: ClozeOutcome): string {
@@ -48,6 +59,8 @@ export default function ClozeExercise({
   onRetry,
   onSkip,
   note,
+  kept = null,
+  onLeave,
 }: ClozeExerciseProps) {
   const decoded = useMemo(() => safeDecode(sentence.text), [sentence.text]);
   const targetRaw = useMemo(() => targetTokens(decoded, sentence.text), [decoded, sentence.text]);
@@ -56,10 +69,10 @@ export default function ClozeExercise({
   const blanks = useMemo(() => clozeBlanks(units), [units]);
   const allFallback = blanks.length > 0 && blanks.every((b) => b.fallback);
 
-  const [answers, setAnswers] = useState<string[]>(() => blanks.map(() => ''));
-  const [hintShown, setHintShown] = useState(false);
+  const [answers, setAnswers] = useState<string[]>(() => kept?.answers ?? blanks.map(() => ''));
+  const [hintShown, setHintShown] = useState(() => !!kept?.hinted);
   const [nudge, setNudge] = useState(false);
-  const [outcome, setOutcome] = useState<ClozeOutcome | null>(null);
+  const [outcome, setOutcome] = useState<ClozeOutcome | null>(() => kept?.outcome ?? null);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -74,7 +87,7 @@ export default function ClozeExercise({
     if (focusOnMount && !isCoarsePointer()) inputsRef.current[0]?.focus();
   }, [focusOnMount]);
 
-  const checkedAtRef = useRef(0);
+  const checkedAtRef = useRef(kept ? 1 : 0);
   const check = (reveal = false) => {
     if (outcome || checkedAtRef.current) return;
     if (!reveal && answers.every((a) => !normalizeText(a))) {
@@ -253,7 +266,7 @@ export default function ClozeExercise({
               <Icon icon={RotateCcw} size={18} />
               Làm lại
             </button>
-            {outcome.score < 1 && <FollowUps sentence={sentence} />}
+            {outcome.score < 1 && <FollowUps sentence={sentence} onLeave={() => onLeave?.({ answers, outcome, hinted: hintShown })} />}
           </div>
           {note && <p className="meta dict-note">{note}</p>}
         </div>

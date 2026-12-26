@@ -64,6 +64,8 @@ const common: Record<string, string> = {
   'Thêm': 'Add',
   'Tiếp': 'Next',
   'Câu tiếp': 'Next',
+  'Quay lại video': 'Back to the video',
+  'Quay lại {}': 'Back to {0}',
   'Bắt đầu': 'Start',
   'Kiểm tra': 'Check',
   'Bỏ qua': 'Skip',

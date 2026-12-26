@@ -3,7 +3,8 @@ import type { KeyboardEvent } from 'react';
 import { Link, Mic, PencilLine, Shuffle, TextCursorInput, TriangleAlert, X } from 'lucide-react';
 import type { DecodeResult, Sentence } from '../../core/types';
 import { decode } from '../../core/decoder';
-import { hrefFor, navigate, useRoute } from '../../core/nav';
+import { backLink, backParam } from '../../core/back';
+import { hrefFor, navigate, parseHash, useRoute } from '../../core/nav';
 import { scrollBehavior } from '../../core/motion';
 import { KEYS, loadJSON, saveJSON } from '../../core/storage';
 import { SENTENCES } from '../../data/sentences';
@@ -75,7 +76,8 @@ function loadHistory(): string[] {
 function syncUrl(text: string) {
   try {
     const t = cleanInput(text);
-    const next = hrefFor('decoder', t ? { text: t } : undefined);
+    const { back } = parseHash(window.location.hash).params;
+    const next = hrefFor('decoder', { text: t, back });
     if (window.location.hash !== next) window.history.replaceState(window.history.state, '', next);
   } catch {
     // history API unavailable: only the URL is stale
@@ -270,7 +272,8 @@ export default function DecoderPage() {
       return;
     }
     remember(current);
-    navigate('shadowing', { text: current });
+    const here = parseHash(window.location.hash);
+    navigate('shadowing', { text: current, back: backParam('shadowing', { ...here, params: { ...here.params, text: current } }) });
   };
 
   const share = async () => {
@@ -356,6 +359,7 @@ export default function DecoderPage() {
 
       <PageHeader
         title="Giải mã câu"
+        back={backLink(route.params) ?? undefined}
         subtitle="Dán một câu tiếng Anh, xem khi nói nhanh nó được nối âm thế nào."
         help={<ShortcutsHelp shared={SHARED} items={SHORTCUTS} />}
       />

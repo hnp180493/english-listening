@@ -1,7 +1,7 @@
 // One line of a real recording to write down: a session's body and dock (components/session), siblings, as in Chép chính
 // tả (features/dictation/Exercise.tsx). The keys play the line of the video itself, never the app's voice.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { ArrowRight, Eye, Lightbulb, Mic, RotateCcw, ScanText, Turtle } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
@@ -16,7 +16,9 @@ import { heardWords } from '../../core/dictation/heardWords';
 import { makeHint } from '../../core/dictation/hint';
 import { rightOnFirstListen, type ListenTally } from '../../core/dictation/listens';
 import { normalizeText, splitWords } from '../../core/dictation/normalize';
-import { hrefFor } from '../../core/nav';
+import { backParam } from '../../core/back';
+import { hrefFor, type Route } from '../../core/nav';
+import { leavesPage } from '../../core/practice/keptAnswer';
 import { CONNECTED_SLOW_TITLE } from '../../core/playback';
 import type { DecodeResult } from '../../core/types';
 import CheckedSentence from '../dictation/CheckedSentence';
@@ -49,6 +51,8 @@ export interface CheckOutcome {
 
 interface Props {
   text: string;
+  /** The recording's own address: Nói nhại and Giải mã câu lead back to it. */
+  here: Route;
   decoded: DecodeResult;
   bestScore?: number;
   player: LinePlayer;
@@ -61,6 +65,10 @@ interface Props {
   notice?: ReactNode;
   /** One muted line at the end: when the line comes back, what could not be saved. */
   note?: ReactNode;
+  /** The checked answer the learner left for one of those two pages, shown again (read once, at mount). */
+  kept?: CheckedLine | null;
+  /** They are leaving for one of them. */
+  onLeave?: (line: CheckedLine) => void;
   /** Nothing stands beside the work (a recording without a picture): it starts lower on a desktop. */
   mid?: boolean;
 }
@@ -74,9 +82,16 @@ interface Result {
   once: boolean; // a first meeting, fully right after one play at 1×
 }
 
-export default function DictationPanel({ text, decoded, bestScore, player, onChecked, onRetry, onNext, options, notice, note, mid }: Props) {
-  const [answer, setAnswer] = useState('');
-  const [result, setResult] = useState<Result | null>(null);
+/** A checked line, as much of it as its screen needs. */
+export interface CheckedLine {
+  answer: string;
+  result: Result;
+  retried: boolean;
+}
+
+export default function DictationPanel({ text, here, decoded, bestScore, player, onChecked, onRetry, onNext, options, notice, note, kept = null, onLeave, mid }: Props) {
+  const [answer, setAnswer] = useState(() => kept?.answer ?? '');
+  const [result, setResult] = useState<Result | null>(() => kept?.result ?? null);
   const [hint, setHint] = useState(false);
   const [nudge, setNudge] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -85,9 +100,9 @@ export default function DictationPanel({ text, decoded, bestScore, player, onChe
   // the decoder's own tokens: its annotations and the marks of the big sentence count words this way
   const targetRaw = useMemo(() => targetTokens(decoded, text), [decoded, text]);
   // Time of the check (0 = not checked). A ref, not just state: two checks in the same tick must not record twice.
-  const checkedAtRef = useRef(0);
+  const checkedAtRef = useRef(kept ? 1 : 0);
   // same semantics as the main dictation: a retry is not a new attempt, a hinted answer is not "correct"
-  const retriedRef = useRef(false);
+  const retriedRef = useRef(kept?.retried ?? false);
 
   const focusInput = () => {
     const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
@@ -125,6 +140,10 @@ export default function DictationPanel({ text, decoded, bestScore, player, onChe
       fresh,
       ...heardWords(al, targetRaw, answerRaw, !hint && !reveal),
     });
+  };
+
+  const leave = (e: MouseEvent) => {
+    if (result && leavesPage(e)) onLeave?.({ answer, result, retried: retriedRef.current });
   };
 
   const retry = () => {
@@ -296,11 +315,11 @@ export default function DictationPanel({ text, decoded, bestScore, player, onChe
               <Icon icon={RotateCcw} size={18} />
               Làm lại
             </button>
-            <a className="link-btn" href={hrefFor('shadowing', { text })}>
+            <a className="link-btn" href={hrefFor('shadowing', { text, back: backParam('shadowing', here) })} onClick={leave}>
               <Icon icon={Mic} size={18} />
               Nói nhại câu này
             </a>
-            <a className="link-btn" href={hrefFor('decoder', { text })}>
+            <a className="link-btn" href={hrefFor('decoder', { text, back: backParam('decoder', here) })} onClick={leave}>
               <Icon icon={ScanText} size={18} />
               Giải mã câu này
             </a>

@@ -13,11 +13,12 @@ import SessionScreen, { SessionBody, SessionDock } from '../../components/sessio
 import ShortcutsHelp, { type Shortcut } from '../../components/ShortcutsHelp';
 import { useShortcuts } from '../../components/useShortcuts';
 import { decode } from '../../core/decoder';
-import { hrefFor } from '../../core/nav';
+import { hrefFor, type Route } from '../../core/nav';
 import { recordTypedCheck } from '../../core/practice/outcome';
 import { mediaRef } from '../../core/review';
 import type { ShortcutAction } from '../../core/shortcuts';
-import DictationPanel, { type CheckOutcome } from './DictationPanel';
+import { dropAnswer, keepAnswer, keptAnswer } from '../../core/practice/keptAnswer';
+import DictationPanel, { type CheckedLine, type CheckOutcome } from './DictationPanel';
 import { nextUndone, recordScore, resetProgress, setDone, type MediaItem, type MediaPrefs, type PracticeMode } from './library';
 import { useListenAutoLog } from './listenAutoLog';
 import PlayOptions from './PlayOptions';
@@ -67,17 +68,22 @@ function FileInput({ onPick }: { onPick: (f: File | undefined) => void }) {
 
 export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem; prefs: MediaPrefs; startUnit?: number }) {
   const units = item.units;
+  const here: Route = { id: 'media', params: { id: item.id } }; // without a line: the player opens on the last one
   const mode: PracticeMode = units.length > 0 ? prefs.mode : 'watch';
   const dictating = mode === 'dictation';
+  // back from Nói nhại or Giải mã câu: the checked line as it was left
+  const [left, setLeft] = useState(() => (dictating ? keptAnswer<{ line: CheckedLine; note: string | null }>(`video:${item.id}:${startUnit ?? item.progress.unitIndex}`) : null));
+  useEffect(dropAnswer, []);
   // the line on screen has been checked (its answer is shown: no longer hidden in the list, its tick is full)
-  const [checked, setChecked] = useState(false);
+  const [checked, setChecked] = useState(!!left);
   // when the checked line comes back in Ôn tập
-  const [reviewNote, setReviewNote] = useState<string | null>(null);
+  const [reviewNote, setReviewNote] = useState<string | null>(left?.note ?? null);
   // "Chép" went past the last line
   const [ended, setEnded] = useState(false);
   const clearLine = useCallback(() => {
     setChecked(false);
     setReviewNote(null);
+    setLeft(null);
   }, []);
   const player = useLinePlayer(item, prefs, startUnit, clearLine);
   const { index, goTo, play, stop, toggle } = player;
@@ -355,12 +361,15 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
             <DictationPanel
               key={index}
               text={unit.text}
+              here={here}
               decoded={decoded}
               bestScore={item.progress.scores[index]}
               player={player}
               onChecked={onChecked}
               onRetry={clearLine}
               onNext={next}
+              kept={left?.line}
+              onLeave={(line) => keepAnswer(`video:${item.id}:${index}`, { line, note: reviewNote })}
               options={<PlayOptions prefs={prefs} onSpeed={player.setSpeed} look="link" />}
               notice={notice}
               note={
@@ -420,7 +429,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
         {!missing && unit && <PlayKeys player={player} prefs={prefs} onNext={next} />}
         {notice}
         {unit ? (
-          <WatchPanel key={index} text={unit.text} decoded={decoded} showSubs={prefs.showSubs} done={done.includes(index)} onToggleDone={toggleDone} onQuiet={stop} />
+          <WatchPanel key={index} text={unit.text} here={here} decoded={decoded} showSubs={prefs.showSubs} done={done.includes(index)} onToggleDone={toggleDone} onQuiet={stop} />
         ) : (
           <p className="muted">Mục này không có câu nào để luyện. Hãy xoá và thêm lại với bản chép lời khác.</p>
         )}

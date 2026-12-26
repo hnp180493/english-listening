@@ -81,7 +81,7 @@ const shell: Record<string, string> = {
   'Đăng nhập lại': 'Sign in again',
   'Nghe cụm {}': 'Hear the chunk {0}',
   '8 câu khó của tuần, giữ điểm cao nhất': 'This week\'s 8 hard sentences, keep your best score',
-  'Quay về Daily English': 'Back to Daily English',
+  'Dịch Việt sang Anh': 'Translate to English',
   'Bài nghe khoảng 12 phút để đo tiến bộ': 'About a 12-minute listening test to measure progress',
   'bạn gõ': 'you typed',
   ', đọc là {}, {}': ', sounds like {0}, {1}',

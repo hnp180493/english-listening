@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { ArrowUpRight, Flame, Languages, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Flame, Languages, Menu, PenLine, X } from 'lucide-react';
 import { hrefFor, NAV_ROUTES, type RouteId } from '../core/nav';
 import { updateSettings, useSettings } from '../core/settings';
 import { DAILY_ENGLISH_URL, noteReviewLeft } from '../core/dailyEnglish';
@@ -167,7 +167,21 @@ function Streak() {
   );
 }
 
-/** Settings, language, the way back to Daily English, the account: the quiet end of the menu. */
+/** The other app, a card under the list as Daily English has one for this app (its Shell.tsx, .sister). */
+function Sister() {
+  return (
+    <a className="nav-sister" href={DAILY_ENGLISH_URL}>
+      <Icon icon={PenLine} size={22} />
+      <span className="nav-sister-text">
+        <span data-vi="">Daily English</span>
+        <small>Dịch Việt sang Anh</small>
+      </span>
+      <Icon icon={ArrowUpRight} size={16} />
+    </a>
+  );
+}
+
+/** Settings, language, the account: the quiet end of the menu. */
 function Foot({ current, onNavigate, first }: { current: RouteId; onNavigate?: () => void; first?: ReactNode }) {
   return (
     <div className="nav-foot">
@@ -176,12 +190,6 @@ function Foot({ current, onNavigate, first }: { current: RouteId; onNavigate?: (
         <NavLink key={id} id={id} current={current} onNavigate={onNavigate} />
       ))}
       <LangSwitch look="row" />
-      <a className="nav-link" href={DAILY_ENGLISH_URL} title="Quay về Daily English">
-        <span className="nav-label" data-vi="">
-          Daily English
-        </span>
-        <Icon icon={ArrowUpRight} size={16} />
-      </a>
       <AccountBox variant="row" />
     </div>
   );
@@ -275,6 +283,7 @@ export default function AppNav({ current }: AppNavProps) {
           <LinkList ids={MAIN_ROUTES} className="nav-list--main" current={current} counts={counts} />
           <LinkList ids={MORE_ROUTES} className="nav-list--more" current={current} counts={counts} />
         </nav>
+        <Sister />
         <Foot current={current} first={
             <>
               <ListeningTimerPill current={current} placement="sidebar" />
@@ -314,6 +323,7 @@ export default function AppNav({ current }: AppNavProps) {
             <LinkList ids={MAIN_ROUTES} className="nav-list--main" current={current} counts={counts} onNavigate={close} />
             <LinkList ids={MORE_ROUTES} className="nav-list--more" current={current} counts={counts} onNavigate={close} />
           </nav>
+          <Sister />
           <Foot current={current} onNavigate={close} />
         </div>
       )}

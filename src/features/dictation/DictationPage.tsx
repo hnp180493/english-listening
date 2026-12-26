@@ -35,6 +35,7 @@ import {
 } from '../../core/dictation/progress';
 import { loadProgress, loadProgressOr } from '../../core/dictation/progressStore';
 import { hrefFor, navigate, useRoute } from '../../core/nav';
+import { dropAnswer, keepAnswer, keptAnswer } from '../../core/practice/keptAnswer';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import { formatDueVi, makeCardId, nextAvailable, resetCard, statesOfKind, useReview } from '../../core/review';
 import {
@@ -62,11 +63,11 @@ import { trackedWordsIn } from '../../core/dictation/heardWords';
 import { metElsewhere, metElsewhereKeys, type LessonLike } from '../../core/dictation/metElsewhere';
 import { loadLessonProgress } from '../../core/lessons';
 import { HISTORY_KEY, sanitizeHistory } from '../decoder/pageModel';
-import ClozeExercise from './ClozeExercise';
+import ClozeExercise, { type CheckedCloze } from './ClozeExercise';
 import { MINE_TOPIC } from './constants';
 import CustomManager from './CustomManager';
 import { annotationCount, detectedPhenomena, dictationAudio, hasCloze } from './decodeCache';
-import Exercise, { type CheckedInfo } from './Exercise';
+import Exercise, { type CheckedExercise, type CheckedInfo } from './Exercise';
 import { lazySentence } from './lazySentence';
 import {
   linkedId,
@@ -184,6 +185,13 @@ function buildQueue(
   // don't start a new round with the sentence the learner just finished
   if (avoidFirst && ids.length > 1 && ids[0] === avoidFirst) ids.push(ids.shift() as string);
   return ids;
+}
+
+/** A checked sentence left for Nói nhại or Giải mã câu: what its screen shows (core/practice/keptAnswer). */
+interface LeftSentence {
+  whole?: CheckedExercise;
+  cloze?: CheckedCloze;
+  note: string | null;
 }
 
 export default function DictationPage() {
@@ -406,6 +414,15 @@ export default function DictationPage() {
   const current = byId.get(currentId) ?? null;
   const exerciseKey = current ? `${current.id}:${nav.nonce}` : ''; // the exercise's React key
 
+  // Back from Nói nhại or Giải mã câu: the checked sentence as it was left. It is asked again only on "Làm lại".
+  const [returned] = useState(() => (current && !summaryOpen ? keptAnswer<LeftSentence>(`dict:${mode}:${current.id}`) : null));
+  const [returnedKey] = useState(exerciseKey);
+  const kept = returnedKey === exerciseKey ? returned : null;
+  useEffect(dropAnswer, []);
+  const leave = (part: Pick<LeftSentence, 'whole' | 'cloze'>) => {
+    if (current) keepAnswer(`dict:${mode}:${current.id}`, { ...part, note: reviewNote?.key === exerciseKey ? reviewNote.text : null } satisfies LeftSentence);
+  };
+
   // Did the learner already know the words when THIS exercise started? A retry, a sentence they wrote themselves,
   // or one whose answer / "Điền từ" text / hint was on screen earlier in the session. Such a sentence is never
   // praised or archived as a first listen. Decided once per exercise: its own check marks the sentence as shown,
@@ -449,7 +466,7 @@ export default function DictationPage() {
   const goalSize = word ? Math.max(1, Math.min(SESSION_GOAL, pool.length)) : SESSION_GOAL;
   const goal = roundProgress(checks, goalStart, goalSize);
   // the exercise on screen whose answer was checked (its tick is full; before, half)
-  const [checkedKey, setCheckedKey] = useState('');
+  const [checkedKey, setCheckedKey] = useState(returned ? exerciseKey : '');
   const summary = summaryOpen ? summarizeChecks(roundChecks(checks, goalStart, goalSize)) : null;
 
   const dueTotal = useMemo(() => countDue(all, dictStates, review.now), [all, dictStates, review.now]);
@@ -493,7 +510,7 @@ export default function DictationPage() {
     setNav({ ...nav, nonce: nav.nonce + 1, autoPlay: session.gestured, focus: true, newRound: false, retry: true });
 
   // the spaced-review line under the exercise it belongs to (`key` = the exercise's React key)
-  const [reviewNote, setReviewNote] = useState<{ key: string; text: string } | null>(null);
+  const [reviewNote, setReviewNote] = useState<{ key: string; text: string } | null>(returned?.note ? { key: exerciseKey, text: returned.note } : null);
 
   const onChecked = (info: CheckedInfo) => {
     if (!current) return;
@@ -797,6 +814,8 @@ export default function DictationPage() {
             autoPlay={nav.autoPlay}
             focusOnMount={nav.focus}
             note={note}
+            kept={kept?.cloze}
+            onLeave={(cloze) => leave({ cloze })}
             onChecked={onChecked}
             onNext={goNext}
             onRetry={retry}
@@ -809,6 +828,8 @@ export default function DictationPage() {
             autoPlay={nav.autoPlay}
             focusOnMount={nav.focus}
             note={note}
+            kept={kept?.whole}
+            onLeave={(whole) => leave({ whole })}
             known={known}
             heardBefore={heardBefore}
             onListen={(kind) => noteListen(session.listenMemory, current.id, kind)}

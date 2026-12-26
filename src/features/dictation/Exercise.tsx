@@ -44,6 +44,14 @@ export interface CheckedInfo {
   lost?: string[];
 }
 
+/** A checked sentence, as much of it as its screen needs (core/practice/keptAnswer). */
+export interface CheckedExercise {
+  answer: string;
+  outcome: Outcome;
+  heard: ListenTally | null;
+  hinted: boolean;
+}
+
 interface Outcome {
   al: AlignResult;
   cls: ClassifyResult;
@@ -83,6 +91,10 @@ export interface ExerciseProps {
   browserOnly?: boolean;
   /** A real person says it, in a video shown above the work (Ôn tập of a line of "Video thật"); null = the app's voice. */
   clip?: ClipSource | null;
+  /** The checked sentence the learner left for Nói nhại or Giải mã câu, shown again (read once, at mount). */
+  kept?: CheckedExercise | null;
+  /** They are leaving for one of them. */
+  onLeave?: (ex: CheckedExercise) => void;
   /** Inside a sheet that Esc closes (the town's "Nhờ việc"): Esc in the answer box is the sheet's. */
   escLeaves?: boolean;
 }
@@ -106,24 +118,26 @@ export default function Exercise({
   secondVoice,
   browserOnly,
   clip = null,
+  kept = null,
+  onLeave,
   escLeaves,
 }: ExerciseProps) {
   const decoded = useMemo(() => safeDecode(sentence.text), [sentence.text]);
   const targetRaw = useMemo(() => targetTokens(decoded, sentence.text), [decoded, sentence.text]);
   const chunks = useMemo(() => chunksOf(decoded, targetRaw), [decoded, targetRaw]);
 
-  const [answer, setAnswer] = useState('');
-  const [hintShown, setHintShown] = useState(false);
+  const [answer, setAnswer] = useState(() => kept?.answer ?? '');
+  const [hintShown, setHintShown] = useState(() => !!kept?.hinted);
   const [nudge, setNudge] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(() => kept?.outcome ?? null);
   // plays made before the check (later replays of the shown answer are not part of the result)
-  const [heard, setHeard] = useState<ListenTally | null>(null);
+  const [heard, setHeard] = useState<ListenTally | null>(() => kept?.heard ?? null);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   // Time of the check (0 = not checked). A ref, not just state: two checks in the same tick must not record two
   // attempts.
-  const checkedAtRef = useRef(0);
+  const checkedAtRef = useRef(kept ? 1 : 0);
   const audio = useMemo(() => dictationAudio(sentence), [sentence]);
   const voicePlayer = usePlayer(audio, chunks, {
     // (a video that turns out not to play: the app's voice reads the line instead, unless it was answered meanwhile)
@@ -315,7 +329,7 @@ export default function Exercise({
               <Icon icon={RotateCcw} size={18} />
               Làm lại
             </button>
-            {outcome.al.score < 1 && <FollowUps sentence={sentence} />}
+            {outcome.al.score < 1 && <FollowUps sentence={sentence} onLeave={() => onLeave?.({ answer, outcome, heard, hinted: hintShown })} />}
             {outcome.cls.errors.length > 0 && <AiExplain text={sentence.text} typed={answer} units={outcome.units} annotations={decoded.annotations} />}
           </div>
           {note && <p className="meta dict-note">{note}</p>}

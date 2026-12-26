@@ -287,6 +287,16 @@ describe('Nói nhại', () => {
     expect(navigate).toHaveBeenCalledWith('shadowing', { id: 'next' });
   });
 
+  it('opened from a video line, the next step is back to the video, also where another sentence could follow', () => {
+    H.rec = take;
+    open(PracticePanel, { ...props, back: { id: 'media', params: { id: 'v1' }, href: '#/media?id=v1', label: 'Quay lại video' } });
+    vi.advanceTimersByTime(1000);
+    click(key);
+    expect(press('Enter', key)).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith('media', { id: 'v1' });
+  });
+
   it('a button reached with Tab keeps its Enter ("Nói lại", a grade)', () => {
     H.rec = take;
     open(PracticePanel, props);
@@ -315,6 +325,9 @@ describe('Nói nhại', () => {
     expect(open(ShadowingPage).help()).toMatchObject({ shared: ['replay', 'slow', 'careful', 'skip'], keys: ['R', 'Enter'] });
     H.params = { text: 'I typed this one myself.' }; // nothing comes after it
     expect(open(ShadowingPage).help()).toMatchObject({ shared: ['replay', 'slow', 'careful'], keys: ['R'] });
+    H.params = { text: 'I typed this one myself.', back: 'media?id=v1' };
+    expect(open(ShadowingPage).help()).toMatchObject({ shared: ['replay', 'slow', 'careful'], keys: ['R', 'Enter'] });
+    H.params = { text: 'I typed this one myself.' };
     delete w.SpeechRecognition; // no microphone in this test either
     expect(open(ShadowingPage).help().keys).toEqual([]);
     H.tts = false;

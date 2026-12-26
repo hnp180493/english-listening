@@ -6,7 +6,8 @@ import BigSentence from '../../components/BigSentence';
 import { Icon } from '../../components/Icon';
 import SoundNotes from '../../components/SoundNotes';
 import SwapLabel from '../../components/SwapLabel';
-import { hrefFor } from '../../core/nav';
+import { backParam } from '../../core/back';
+import { hrefFor, type Route } from '../../core/nav';
 import type { DecodeResult } from '../../core/types';
 import { LONG_LINE, type MediaPrefs } from './library';
 import PlayOptions from './PlayOptions';
@@ -37,6 +38,8 @@ export function PlayKeys({ player, prefs, onNext }: { player: LinePlayer; prefs:
 
 interface Props {
   text: string;
+  /** The recording's own address: Nói nhại and Giải mã câu lead back to it. */
+  here: Route;
   decoded: DecodeResult;
   showSubs: boolean;
   done: boolean;
@@ -45,7 +48,7 @@ interface Props {
   onQuiet: () => void;
 }
 
-export default function WatchPanel({ text, decoded, showSubs, done, onToggleDone, onQuiet }: Props) {
+export default function WatchPanel({ text, here, decoded, showSubs, done, onToggleDone, onQuiet }: Props) {
   const [revealed, setRevealed] = useState(false);
   const [why, setWhy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -87,7 +90,7 @@ export default function WatchPanel({ text, decoded, showSubs, done, onToggleDone
           <Icon icon={Lightbulb} size={18} />
           <SwapLabel show={why ? 0 : 1} labels={['Ẩn phân tích', 'Vì sao khó nghe?']} />
         </button>
-        <a className="link-btn" href={hrefFor('shadowing', { text })} onClick={onQuiet}>
+        <a className="link-btn" href={hrefFor('shadowing', { text, back: backParam('shadowing', here) })} onClick={onQuiet}>
           <Icon icon={Mic} size={18} />
           Nói nhại câu này
         </a>
@@ -96,7 +99,7 @@ export default function WatchPanel({ text, decoded, showSubs, done, onToggleDone
           <SwapLabel show={done ? 0 : 1} labels={['Đã nghe hiểu', 'Đánh dấu đã hiểu']} />
         </button>
         {why && (
-          <a className="link-btn" href={hrefFor('decoder', { text })} onClick={onQuiet}>
+          <a className="link-btn" href={hrefFor('decoder', { text, back: backParam('decoder', here) })} onClick={onQuiet}>
             <Icon icon={ScanText} size={18} />
             Giải mã câu này
           </a>

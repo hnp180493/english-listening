@@ -1,9 +1,10 @@
 // One sentence to imitate: hear it, say it, compare. It returns a session's body and dock (components/session) as
 // siblings; ShadowingPage wraps them in <SessionScreen>. The dock always starts with "Nghe mẫu" and ends with the next
-// step: record, stop, then the next sentence.
+// step: record, stop, then the next sentence, or the way back to the video or the exercise this sentence came from.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
   AudioLines,
@@ -33,7 +34,8 @@ import { inOpenPopover } from '../../components/popoverFocus';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { WordByWord } from '../../components/WordByWord';
 import { decode } from '../../core/decoder';
-import { hrefFor, navigate } from '../../core/nav';
+import { backParam, type BackLink } from '../../core/back';
+import { hrefFor, navigate, type Route } from '../../core/nav';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_SLOW_TITLE, connectedText, naturalRate, sayOf } from '../../core/playback';
 import { secureContextOk } from '../../core/speech';
 import { recordAttempt } from '../../core/stats';
@@ -98,6 +100,8 @@ interface PracticePanelProps {
   source: ShadowSource;
   item: ShadowItem | undefined;
   nextId: string | null;
+  /** The page this one sentence was opened from: its last step goes back there, not to another sentence. */
+  back?: BackLink | null;
   /** Nothing recorded in Nói nhại yet: where the recording goes is said here (later only in "Nói nhại là gì?"). */
   firstTime: boolean;
   /** "Ẩn chữ": the written text stays hidden until the learner shows it. */
@@ -107,7 +111,7 @@ interface PracticePanelProps {
   onSaved: (state: ShadowState) => void;
 }
 
-export default function PracticePanel({ source, item, nextId, firstTime, blind, onStage, onSaved }: PracticePanelProps) {
+export default function PracticePanel({ source, item, nextId, back, firstTime, blind, onStage, onSaved }: PracticePanelProps) {
   const result = useMemo(() => decode(source.text), [source.text]);
   // The model the learner imitates must SOUND like the annotated sentence (tur-ni-doff), not a newsreader: the
   // connected version (say ?? speakText). "Rõ từng từ" is the only careful playback.
@@ -282,8 +286,10 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
     }
     rec.toggle();
   };
+  const onward = !!back || !!nextId;
   const goNext = () => {
-    if (nextId) navigate('shadowing', { id: nextId });
+    if (back) navigate(back.id, back.params);
+    else if (nextId) navigate('shadowing', { id: nextId });
   };
 
   // The shared practice keys (core/shortcuts.ts), the same as the keys of the dock.
@@ -291,11 +297,11 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
     replay: () => say('normal'),
     slow: () => say('slow'),
     careful: () => say('careful'),
-    skip: () => (nextId && !busy ? goNext() : false),
+    skip: () => (nextId && !back && !busy ? goNext() : false),
   });
   const aria = { normal: useShortcutAria('replay'), slow: useShortcutAria('slow'), careful: useShortcutAria('careful') };
 
-  // The page's own keys: R record / stop, Enter next sentence. Keys pressed inside the nav (incl. the modal drawer) or
+  // The page's own keys: R record / stop, Enter next sentence (or back). Keys pressed inside the nav (incl. the modal drawer) or
   // any dialog, or already handled, are not ours.
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   const onKey = (e: KeyboardEvent) => {
@@ -305,7 +311,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
     if (k === 'r' && !noInput) {
       e.preventDefault();
       onMic();
-    } else if (e.key === 'Enter' && nextId && !busy) {
+    } else if (e.key === 'Enter' && onward && !busy) {
       // Enter on a focused button or link keeps its own action, until there is a take: from "Nghe mình", clicked to
       // compare, Enter is then "Câu tiếp" (as in Chép chính tả). A button reached with Tab always keeps it.
       const compared = (outcome || rated) && focusedByClick(e.target);
@@ -330,6 +336,8 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
   }, []);
 
   // ---------------------------------------------------------------- what is on the screen
+  /** This sentence's address, for the pages opened from it. */
+  const here: Route = { id: 'shadowing', params: { ...(source.kind === 'custom' ? { text: source.text } : { id: source.itemId }), ...(back && { back: back.href.slice(2) }) } };
   const settled = !!fb || !!rated;
   const stage = settled ? 3 : outcome ? 2 : heard ? 1 : 0;
   useEffect(() => onStage(stage), [stage, onStage]);
@@ -376,7 +384,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
   );
   const ratedLine = rated && (
     <p className="shadow-line" role="status">
-      Đã ghi nhận: {SELF_LABEL[rated]}. {rated === 'good' ? 'Thử câu tiếp theo nhé!' : 'Luyện từng cụm rồi nói lại một lần nữa.'}
+      Đã ghi nhận: {SELF_LABEL[rated]}. {rated === 'good' ? (nextId && !back ? 'Thử câu tiếp theo nhé!' : '') : 'Luyện từng cụm rồi nói lại một lần nữa.'}
     </p>
   );
   const selfTips = (
@@ -401,7 +409,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
     />
   );
   const nextButton = (go: boolean): ReactNode =>
-    nextId && (
+    onward && (
       <button
         type="button"
         className={'btn btn-lg dock-main ' + (go ? 'btn-primary' : 'is-off')}
@@ -411,8 +419,9 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
         }}
         aria-keyshortcuts="Enter"
       >
-        Câu tiếp
-        <Icon icon={ArrowRight} size={19} />
+        {back && <Icon icon={ArrowLeft} size={19} />}
+        {back ? back.label : 'Câu tiếp'}
+        {!back && <Icon icon={ArrowRight} size={19} />}
       </button>
     );
 
@@ -486,7 +495,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
             disabled={!hasClip}
             title={hasClip ? 'Nghe lại bản ghi của bạn' : 'Không có bản ghi âm'}
           />
-          {nextId ? (
+          {onward ? (
             <>
               <DockKey icon={Mic} label="Nói lại" go={againGo} onClick={onMic} title="Ghi âm (R)" keys="R" />
               {nextButton(settled)}
@@ -596,7 +605,7 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
                   onOpen={() => setActiveAnn(null)}
                   onPlay={quiet}
                   extra={() => (
-                    <a className="link-btn" href={hrefFor('decoder', { text: source.text })}>
+                    <a className="link-btn" href={hrefFor('decoder', { text: source.text, back: backParam('decoder', here) })}>
                       <Icon icon={ScanText} size={18} />
                       Giải mã chi tiết
                     </a>
@@ -631,10 +640,10 @@ export default function PracticePanel({ source, item, nextId, firstTime, blind, 
                     Chấm lần nữa
                   </button>
                 )}
-                {nextId && !noInput && (
+                {onward && !noInput && (
                   <button type="button" className="link-btn" onClick={goNext} aria-keyshortcuts="Enter">
-                    <Icon icon={SkipForward} size={18} />
-                    Câu tiếp
+                    <Icon icon={back ? ArrowLeft : SkipForward} size={18} />
+                    {back ? back.label : 'Câu tiếp'}
                   </button>
                 )}
               </div>

@@ -86,6 +86,39 @@
   font-size: var(--fs-sm);
 }
 
+/* ───────── The other app: a card, the same as the one Daily English has for this app ───────── */
+.nav-sister {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.nav-sister:hover {
+  background: var(--key);
+  color: var(--text);
+}
+.nav-sister > svg {
+  flex: none;
+}
+.nav-sister-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+.nav-sister small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
 /* ───────── Desktop sidebar ───────── */
 .nav-sidebar {
   display: none;
@@ -131,6 +164,10 @@
     margin-top: 12px;
     padding-top: 12px;
     border-top: 1px solid var(--border);
+  }
+  .nav-sidebar .nav-sister {
+    flex: none;
+    margin: 18px -12px 0;
   }
   .nav-sidebar .nav-foot {
     margin-top: auto;
@@ -180,8 +217,9 @@
     display: none !important;
   }
 }
-/* a low window: the list first, everything still in reach without a scroll at 720px */
-@media (min-width: 900px) and (max-height: 760px) {
+/* a low window: the list first, everything still in reach without a scroll at 720px. The sidebar needs 870px at its usual
+   spacing, times its zoom in a wide window (--wide-nav, src/index.css) */
+@media (min-width: 900px) and (max-height: 870px), (min-width: 1700px) and (max-height: 915px), (min-width: 1880px) and (max-height: 960px), (min-width: 2300px) and (max-height: 1045px) {
   .nav-sidebar {
     padding-block: 18px 12px;
   }
@@ -198,6 +236,10 @@
   .nav-sidebar .nav-list--more {
     margin-top: 6px;
     padding-top: 6px;
+  }
+  .nav-sidebar .nav-sister {
+    margin-top: 10px;
+    padding-block: 7px;
   }
   .nav-sidebar .nav-foot {
     padding-top: 8px;
@@ -323,6 +365,11 @@
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--border);
+}
+.nav-drawer .nav-sister {
+  margin-top: 14px;
+  padding: 12px 14px;
+  font-size: 16.5px;
 }
 .nav-drawer .nav-list--more {
   display: grid;

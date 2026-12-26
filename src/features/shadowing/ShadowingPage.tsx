@@ -8,6 +8,7 @@ import PageHeader from '../../components/PageHeader';
 import SessionScreen from '../../components/session/SessionScreen';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { decode } from '../../core/decoder';
+import { backLink } from '../../core/back';
 import { hrefFor, useRoute } from '../../core/nav';
 import { enrolSeen, makeCardId } from '../../core/review';
 import { microphoneSupported, secureContextOk, speechRecognitionSupported } from '../../core/speech';
@@ -100,6 +101,7 @@ export default function ShadowingPage() {
     [source],
   );
   const nextId = source ? nextItemId(source.itemId, SENTENCES, CHUNKS) : null;
+  const back = useMemo(() => backLink(route.params), [route.params]);
   const wanted = !!(route.params.id || route.params.text);
   const fresh = Object.keys(history).length === 0;
   const [done, setDone] = useState(0); // steps of the open sentence behind the learner (PracticePanel)
@@ -110,12 +112,12 @@ export default function ShadowingPage() {
   }, [blind]);
 
   if (source) {
-    const keys = shadowKeys({ speak: ttsSupported(), record: microphoneSupported() || speechRecognitionSupported(), next: !!nextId });
+    const keys = shadowKeys({ speak: ttsSupported(), record: microphoneSupported() || speechRecognitionSupported(), next: !!nextId, back: back?.label });
     return (
       <SessionScreen
         title="Nói nhại"
-        exitHref={hrefFor('shadowing')}
-        exitLabel="Chọn câu khác"
+        exitHref={back?.href ?? hrefFor('shadowing')}
+        exitLabel={back?.label ?? 'Chọn câu khác'}
         steps={{ total: STEPS.length, done, open: true }}
         count={STEPS[Math.min(done, STEPS.length - 1)]}
         tools={
@@ -139,6 +141,7 @@ export default function ShadowingPage() {
           source={source}
           item={history[source.itemId]}
           nextId={nextId}
+          back={back}
           firstTime={fresh}
           blind={blind}
           onStage={setDone}
